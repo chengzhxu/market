@@ -24,6 +24,7 @@ $app = new Laravel\Lumen\Application(
 $app->withFacades();
 $app->configure('app');
 $app->configure('database');
+$app->configure('yly');
 
 
 // $app->withEloquent();
@@ -99,6 +100,7 @@ $app->router->group([
     'namespace' => 'App\Http\Controllers',
 ], function ($router) {
     require __DIR__.'/../routes/api.php';
+    require __DIR__.'/../routes/index.php';
 });
 
 return $app;

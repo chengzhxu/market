@@ -1,156 +1,51 @@
 <?php
 
-if (!function_exists('httpCurl')) {
-    function httpCurl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
+if (!function_exists('curlGet')) {
+    /**
+     * curlGet
+     *
+     * @param  string  $url
+     * @param  array   $query
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return \Psr\Http\Message\ResponseInterface
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    function curlGet($url, $query = [], $headers = [], $timeout = 10)
     {
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, $url);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        curl_setopt($ch, CURLOPT_TIMEOUT, $timeOut);
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
 
-        if ($requestType == 'post') {
-            curl_setopt($ch, CURLOPT_POST, 1);
-            if (!empty($param)) {
-                curl_setopt($ch, CURLOPT_POSTFIELDS, $param);
-            }
-        }
+        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
+        $options['header'] = $headers;
 
-        if (strpos($url, 'https') === true) {
-            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        }
-
-        if (!empty($header)) {
-            curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
-        }
-
-        $data = curl_exec($ch);
-        $error = curl_errno($ch);
-        var_dump($data);
-        if ($error) {
-            \Log::error(['url' => $url, 'header' => $header, 'param' => $param, 'error' => curl_error($ch)]);
-            return "";
-        }
-
-        curl_close($ch);
-        return $data;
+        return $client->request('get', $url, $options);
     }
 }
 
-if (!function_exists('httpGet')) {
-    function httpGet($url, $param, $header = [], $timeOut = 20)
+if (!function_exists('curlPost')) {
+    /**
+     * curlPost
+     *
+     * @param  string  $url
+     * @param  array   $post
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return \Psr\Http\Message\ResponseInterface
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    function curlPost($url, $post = [], $headers = [], $timeout = 10)
     {
-        if (!empty($param) && is_array($param)) {
-            $param = http_build_query($param);
-        }
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
 
-        if (!empty($param)) {
-            $url .= "?" . $param;
-        }
+        $headers['Content-Type'] = 'application/json';
 
-        return httpCurl($url, '', $header, $timeOut);
+        $options[\GuzzleHttp\RequestOptions::BODY] = \GuzzleHttp\json_encode($post, JSON_UNESCAPED_UNICODE);
+        $options['header'] = $headers;
+
+        return $client->request('post', $url, $options);
     }
 }
 
-if (!function_exists('httpPost')) {
-    function httpPost($url, array $param, $header = [], $timeOut = 20)
-    {
-        return httpCurl($url, $param, $header, $timeOut, 'post');
-    }
-}
-
-if (!function_exists('httpPostJson')) {
-    function httpPostJson($url, array $param, $header = [], $timeOut = 20)
-    {
-        $data = json_encode($param, JSON_UNESCAPED_UNICODE);
-        $header     = array_merge($header, [
-            'Content-Type: application/json',
-            'Content-Length: ' . strlen($data),
-        ]);
-
-        return httpCurl($url, $data, $header, $timeOut, 'post');
-    }
-}
-
-if (!function_exists('httpPostUrlencoded')) {
-    function httpPostUrlencoded($url, $param, $header = [], $timeOut = 20)
-    {
-        $param  = http_build_query($param);
-        $header = array_merge($header, [
-            'Content-Type: application/x-www-form-urlencoded',
-        ]);
-
-        return httpCurl($url, $param, $header, $timeOut, 'post');
-    }
-}
-
-function curlMultiOneUrl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
-{
-    $chList = array();
-    $curlMulti = curl_multi_init();
-    $curl = $url;
-    foreach ($param as $k => $v) {
-        $chList[$k] = curl_init();
-
-        if ($requestType == 'get') {
-            $curl  = $url . '?' . http_build_query($v);
-        }
-
-        curl_setopt($chList[$k], CURLOPT_URL, $curl);
-        curl_setopt($chList[$k], CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($chList[$k], CURLOPT_TIMEOUT, $timeOut);
-
-        if ($requestType == 'post') {
-            curl_setopt($chList[$k], CURLOPT_POST, 1);
-            if (!empty($v)) {
-                curl_setopt($chList[$k], CURLOPT_POSTFIELDS, $v);
-            }
-        }
-
-        if (!empty($header)) {
-            curl_setopt($chList[$k], CURLOPT_HTTPHEADER, $header);
-        }
-
-        curl_multi_add_handle($curlMulti, $chList[$k]);
-    }
-
-    $active = null;
-
-    do {
-        $mrc = curl_multi_exec($curlMulti, $active);
-    } while ($mrc == CURLM_CALL_MULTI_PERFORM);
-
-    while ($active && $mrc == CURLM_OK) {
-        //阻塞直到cURL批处理连接中有活动连接
-        if (curl_multi_select($curlMulti) != -1) {
-            do {
-                $mrc = curl_multi_exec($curlMulti, $active);
-            } while ($mrc == CURLM_CALL_MULTI_PERFORM);
-        }
-    }
-
-    $data = [];
-    foreach ($chList as $k => $ch) {
-        $res = curl_multi_getcontent($ch);
-        curl_multi_remove_handle($curlMulti, $ch);
-        curl_close($ch);
-        $data[$k] = $res;
-    }
-
-    curl_multi_close($curlMulti);
-    return $data;
-}
-
-function curlMultiOneUrlJson($url, array $param, $header = [], $timeOut = 20, $requestType = 'post')
-{
-    if (!empty($param)) {
-        foreach ($param as $k => $v) {
-            $param[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
-        }
-    }
-
-    return curlMultiOneUrl($url, $param, $header, $timeOut, $requestType);
-}
 
 if (!function_exists('dingNotify')) {
     function dingNotify($content = '')
@@ -168,7 +63,7 @@ if (!function_exists('dingNotify')) {
 
         $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
 
-        return httpPostJson($url, $data);
+        return curlPost($url, $data);
     }
 }
 

@@ -9,3 +9,6 @@ Homestead.yaml
 
 composer.lock
 .env
+
+/storage/*
+/storage/.gitkeep
