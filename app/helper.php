@@ -1,0 +1,246 @@
+<?php
+
+if (!function_exists('httpCurl')) {
+    function httpCurl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
+    {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeOut);
+
+        if ($requestType == 'post') {
+            curl_setopt($ch, CURLOPT_POST, 1);
+            if (!empty($param)) {
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $param);
+            }
+        }
+
+        if (strpos($url, 'https') === true) {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        }
+
+        if (!empty($header)) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
+        }
+
+        $data = curl_exec($ch);
+        $error = curl_errno($ch);
+        var_dump($data);
+        if ($error) {
+            \Log::error(['url' => $url, 'header' => $header, 'param' => $param, 'error' => curl_error($ch)]);
+            return "";
+        }
+
+        curl_close($ch);
+        return $data;
+    }
+}
+
+if (!function_exists('httpGet')) {
+    function httpGet($url, $param, $header = [], $timeOut = 20)
+    {
+        if (!empty($param) && is_array($param)) {
+            $param = http_build_query($param);
+        }
+
+        if (!empty($param)) {
+            $url .= "?" . $param;
+        }
+
+        return httpCurl($url, '', $header, $timeOut);
+    }
+}
+
+if (!function_exists('httpPost')) {
+    function httpPost($url, array $param, $header = [], $timeOut = 20)
+    {
+        return httpCurl($url, $param, $header, $timeOut, 'post');
+    }
+}
+
+if (!function_exists('httpPostJson')) {
+    function httpPostJson($url, array $param, $header = [], $timeOut = 20)
+    {
+        $data = json_encode($param, JSON_UNESCAPED_UNICODE);
+        $header     = array_merge($header, [
+            'Content-Type: application/json',
+            'Content-Length: ' . strlen($data),
+        ]);
+
+        return httpCurl($url, $data, $header, $timeOut, 'post');
+    }
+}
+
+if (!function_exists('httpPostUrlencoded')) {
+    function httpPostUrlencoded($url, $param, $header = [], $timeOut = 20)
+    {
+        $param  = http_build_query($param);
+        $header = array_merge($header, [
+            'Content-Type: application/x-www-form-urlencoded',
+        ]);
+
+        return httpCurl($url, $param, $header, $timeOut, 'post');
+    }
+}
+
+function curlMultiOneUrl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
+{
+    $chList = array();
+    $curlMulti = curl_multi_init();
+    $curl = $url;
+    foreach ($param as $k => $v) {
+        $chList[$k] = curl_init();
+
+        if ($requestType == 'get') {
+            $curl  = $url . '?' . http_build_query($v);
+        }
+
+        curl_setopt($chList[$k], CURLOPT_URL, $curl);
+        curl_setopt($chList[$k], CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($chList[$k], CURLOPT_TIMEOUT, $timeOut);
+
+        if ($requestType == 'post') {
+            curl_setopt($chList[$k], CURLOPT_POST, 1);
+            if (!empty($v)) {
+                curl_setopt($chList[$k], CURLOPT_POSTFIELDS, $v);
+            }
+        }
+
+        if (!empty($header)) {
+            curl_setopt($chList[$k], CURLOPT_HTTPHEADER, $header);
+        }
+
+        curl_multi_add_handle($curlMulti, $chList[$k]);
+    }
+
+    $active = null;
+
+    do {
+        $mrc = curl_multi_exec($curlMulti, $active);
+    } while ($mrc == CURLM_CALL_MULTI_PERFORM);
+
+    while ($active && $mrc == CURLM_OK) {
+        //阻塞直到cURL批处理连接中有活动连接
+        if (curl_multi_select($curlMulti) != -1) {
+            do {
+                $mrc = curl_multi_exec($curlMulti, $active);
+            } while ($mrc == CURLM_CALL_MULTI_PERFORM);
+        }
+    }
+
+    $data = [];
+    foreach ($chList as $k => $ch) {
+        $res = curl_multi_getcontent($ch);
+        curl_multi_remove_handle($curlMulti, $ch);
+        curl_close($ch);
+        $data[$k] = $res;
+    }
+
+    curl_multi_close($curlMulti);
+    return $data;
+}
+
+function curlMultiOneUrlJson($url, array $param, $header = [], $timeOut = 20, $requestType = 'post')
+{
+    if (!empty($param)) {
+        foreach ($param as $k => $v) {
+            $param[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    return curlMultiOneUrl($url, $param, $header, $timeOut, $requestType);
+}
+
+if (!function_exists('dingNotify')) {
+    function dingNotify($content = '')
+    {
+        if (empty($content)) {
+            return '';
+        }
+
+        $data = [
+            'msgtype' => 'text',
+            'text'    => [
+                'content' => $content,
+            ],
+        ];
+
+        $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
+
+        return httpPostJson($url, $data);
+    }
+}
+
+if (!function_exists('lumenExit')) {
+    function lumenExit()
+    {
+        exit;
+    }
+}
+
+if (!function_exists('getClientIp')) {
+
+    function getClientIp()
+    {
+        if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] && strtolower($_SERVER['HTTP_X_FORWARDED_FOR']) !== 'unknown') {//浏览当前页面的用户计算机的网关
+            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
+            if (strpos($ip, '::ffff:') !== false) {
+                $ip = str_replace('::ffff:', '', $ip);
+            }
+            $arr = explode(',', $ip);
+            $pos = array_search('unknown', $arr);
+            if (false !== $pos) {
+                unset($arr[$pos]);
+            }
+            $ip = trim($arr[0]);
+        } elseif (isset($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP'] && strtolower($_SERVER['HTTP_X_REAL_IP']) !== 'unknown') {//nginx 代理模式下，获取客户端真实IP
+            $ip = strtolower($_SERVER['HTTP_X_REAL_IP']);
+        } elseif (isset($_SERVER['REMOTE_ADDR'])) {
+            $ip = $_SERVER['REMOTE_ADDR'];//浏览当前页面的用户计算机的ip地址
+        } else {
+            $ip = '';
+        }
+
+        return $ip;
+    }
+
+}
+
+/*移动端判断*/
+if (!function_exists('isMobile')) {
+    function isMobile()
+    {
+        // 如果有HTTP_X_WAP_PROFILE则一定是移动设备
+        if (isset($_SERVER['HTTP_X_WAP_PROFILE'])) {
+            return true;
+        }
+
+        // 如果via信息含有wap则一定是移动设备,部分服务商会屏蔽该信息
+        if (isset($_SERVER['HTTP_VIA'])) {
+            // 找不到为flase,否则为true
+            return stristr($_SERVER['HTTP_VIA'], "wap") ? true : false;
+        }
+
+        // 脑残法，判断手机发送的客户端标志,兼容性有待提高
+        if (isset($_SERVER['HTTP_USER_AGENT'])) {
+            $clientkeywords = ['nokia', 'sony', 'ericsson', 'mot', 'samsung', 'htc', 'sgh', 'lg', 'sharp', 'sie-', 'philips', 'panasonic', 'alcatel', 'lenovo', 'iphone', 'ipod', 'blackberry', 'meizu', 'android', 'netfront', 'symbian', 'ucweb', 'windowsce', 'palm', 'operamini', 'operamobi', 'openwave', 'nexusone', 'cldc', 'midp', 'wap', 'mobile'];
+
+            // 从HTTP_USER_AGENT中查找手机浏览器的关键字
+            if (preg_match("/(" . implode('|', $clientkeywords) . ")/i", strtolower($_SERVER['HTTP_USER_AGENT']))) {
+                return true;
+            }
+        }
+
+        // 协议法，因为有可能不准确，放到最后判断
+        if (isset($_SERVER['HTTP_ACCEPT'])) {
+            // 如果只支持wml并且不支持html那一定是移动设备
+            // 如果支持wml和html但是wml在html之前则是移动设备
+            if ((strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') !== false) && (strpos($_SERVER['HTTP_ACCEPT'], 'text/html') === false || (strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') < strpos($_SERVER['HTTP_ACCEPT'], 'text/html')))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
