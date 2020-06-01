@@ -11,9 +11,21 @@ class NewCustomerController extends BaseController
     // 同步新客数据
     public function sync()
     {
-        dingNotify('医学分报警测试' . 'test');
 
-        return $this->response(['hello' => 'world']);
+        $mobile = '15155390732';
+
+        $url =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
+
+        $ts = time();
+        $token = config('yly.wyeth.wyeth_token');
+        $sig = md5($token . $ts);
+
+        $mobileTelMD5 = wyethMobileMD5($mobile);
+
+        $newMemberData = 'JsonParameter=' . "{\"token\":\"{$token}\",\"ts\":{$ts},\"sig\":\"{$sig}\",\"mobiletel\":\"{$mobileTelMD5}\"}";
+        $newMemberRes = curlPost($url, $newMemberData);
+
+        return $this->response($newMemberRes);
     }
 
 }

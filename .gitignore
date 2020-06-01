@@ -1,6 +1,7 @@
 /.idea/*
 /.vscode/*
 /config/*
+!config/.gitkeep
 /test/*
 
 Homestead.json
@@ -11,4 +12,4 @@ composer.lock
 .env
 
 /storage/*
-/storage/.gitkeep
+!storage/.gitkeep

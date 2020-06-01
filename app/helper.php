@@ -1,26 +1,26 @@
 <?php
 
-if (!function_exists('curlGet')) {
-    /**
-     * curlGet
-     *
-     * @param  string  $url
-     * @param  array   $query
-     * @param  array   $headers
-     * @param  int     $timeout
-     * @return \Psr\Http\Message\ResponseInterface
-     * @throws \GuzzleHttp\Exception\GuzzleException
-     */
-    function curlGet($url, $query = [], $headers = [], $timeout = 10)
-    {
-        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
-
-        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
-        $options['header'] = $headers;
-
-        return $client->request('get', $url, $options);
-    }
-}
+//if (!function_exists('curlGet')) {
+//    /**
+//     * curlGet
+//     *
+//     * @param  string  $url
+//     * @param  array   $query
+//     * @param  array   $headers
+//     * @param  int     $timeout
+//     * @return \Psr\Http\Message\ResponseInterface
+//     * @throws \GuzzleHttp\Exception\GuzzleException
+//     */
+//    function curlGet($url, $query = [], $headers = [], $timeout = 10)
+//    {
+//        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+//
+//        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
+//        $options['header'] = $headers;
+//
+//        return $client->request('get', $url, $options);
+//    }
+//}
 
 if (!function_exists('curlPost')) {
     /**
@@ -46,8 +46,25 @@ if (!function_exists('curlPost')) {
     }
 }
 
+if (!function_exists('wyethMobileMD5')) {
+
+    // 惠氏手机号加密
+    function wyethMobileMD5($mobile)
+    {
+        $str = mb_convert_encoding($mobile, 'UCS-2le','utf8');
+
+        return substr(md5($str), 8, 16);
+    }
+}
 
 if (!function_exists('dingNotify')) {
+    /**
+     * 方法描述
+     *
+     * @param  string  $content
+     * @return \Psr\Http\Message\ResponseInterface|string
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
     function dingNotify($content = '')
     {
         if (empty($content)) {
