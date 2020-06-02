@@ -1,30 +1,55 @@
 <?php
 
-//if (!function_exists('curlGet')) {
-//    /**
-//     * curlGet
-//     *
-//     * @param  string  $url
-//     * @param  array   $query
-//     * @param  array   $headers
-//     * @param  int     $timeout
-//     * @return \Psr\Http\Message\ResponseInterface
-//     * @throws \GuzzleHttp\Exception\GuzzleException
-//     */
-//    function curlGet($url, $query = [], $headers = [], $timeout = 10)
-//    {
-//        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
-//
-//        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
-//        $options['header'] = $headers;
-//
-//        return $client->request('get', $url, $options);
-//    }
-//}
+use Illuminate\Support\Facades\Log;
+
+if (!function_exists('curlGet')) {
+    /**
+     * curlGet
+     *
+     * @param  string  $url
+     * @param  array   $query
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return \Psr\Http\Message\ResponseInterface
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    function curlGet($url, $query = [], $headers = [], $timeout = 5)
+    {
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+
+        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
+        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
+
+        return $client->request('get', $url, $options);
+    }
+}
 
 if (!function_exists('curlPost')) {
     /**
      * curlPost
+     *
+     * @param  string                                            $url
+     * @param  string|Psr\Http\Message\StreamInterface|resource  $post
+     * @param  array                                             $headers
+     * @param  int                                               $timeout
+     * @return \Psr\Http\Message\ResponseInterface
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    function curlPost($url, $post, $headers = [], $timeout = 5)
+    {
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+
+        $body = is_string($post) ? $post : \GuzzleHttp\json_encode($post);
+        $options[\GuzzleHttp\RequestOptions::BODY] = $body;
+        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
+
+        return $client->request('post', $url, $options);
+    }
+}
+
+if (!function_exists('curlPostJson')) {
+    /**
+     * curlPostJson
      *
      * @param  string  $url
      * @param  array   $post
@@ -33,16 +58,62 @@ if (!function_exists('curlPost')) {
      * @return \Psr\Http\Message\ResponseInterface
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    function curlPost($url, $post = [], $headers = [], $timeout = 10)
+    function curlPostJson($url, $post, $headers = [], $timeout = 5)
     {
         $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
 
         $headers['Content-Type'] = 'application/json';
 
-        $options[\GuzzleHttp\RequestOptions::BODY] = \GuzzleHttp\json_encode($post, JSON_UNESCAPED_UNICODE);
-        $options['header'] = $headers;
+        $options[\GuzzleHttp\RequestOptions::JSON] = $post;
+        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
 
         return $client->request('post', $url, $options);
+    }
+}
+
+if (!function_exists('curlPostForm')) {
+    /**
+     * curlPost
+     *
+     * @param  string  $url
+     * @param  array   $form
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return string|array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    function curlPostForm($url, $form, $headers = [], $timeout = 10)
+    {
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+
+        $headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        $options[\GuzzleHttp\RequestOptions::FORM_PARAMS] = $form;
+        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
+
+        try {
+            $response = $client->request('post', $url, $options);
+
+            return $response->getBody()->getContents();
+        } catch (\Exception $e) {
+            Log::error('url='.$url . ', form='.\GuzzleHttp\json_encode($form) . ', error=' . $e->getMessage());
+
+            return ['error' => $e->getMessage()];
+        }
+    }
+}
+
+if (!function_exists('xml2Json')) {
+    /**
+     * xml 转json
+     *
+     * @param $xml
+     * @return mixed
+     */
+    function xml2Json($xml)
+    {
+        $temp = \GuzzleHttp\json_decode(\GuzzleHttp\json_encode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA)), true);
+
+        return \GuzzleHttp\json_decode($temp[0], true);
     }
 }
 
@@ -78,9 +149,9 @@ if (!function_exists('dingNotify')) {
             ],
         ];
 
-        $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
+        $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('yly.dingNotify.token');
 
-        return curlPost($url, $data);
+        return curlPostJson($url, $data);
     }
 }
 
