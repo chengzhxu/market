@@ -18,8 +18,17 @@ class NewCustomerService extends BaseService
      */
     public function sync($mobile)
     {
-        $mobile = '15155390732';
+        $result = $this->getWyethIsNewCustomer($mobile);
+        if ($result['code'] != 200) return $this->response();
 
+        $isNewCustomer = $result['data']['is_new_customer'];
+
+        $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+        $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+    }
+
+    public function getWyethIsNewCustomer($mobile)
+    {
         $newCustomerUrl =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
         $newCustomerParams = $this->buildWyethParams($mobile);
 
@@ -36,14 +45,14 @@ class NewCustomerService extends BaseService
             // 增加日志
             (new NewCustomerModel())->addWyethIfLog($data);
 
-            return $this->response([], '操作失败', 500);
+            return ['code' => 500, 'msg' => '操作失败'];
         }
 
         $curlResult = xml2Json($curlResult);
         if (!$curlResult['Flag']) { // 如果请求成功 Flag标志为false
             Log::error('url='.$newCustomerUrl.', params='.\GuzzleHttp\json_encode($newCustomerParams).', return='.$curlResult);
 
-            return $this->response([], '惠氏新客接口查询失败', 500);
+            return ['code' => 500, 'msg' => '惠氏新客接口查询失败'];
         }
 
         $isGaoMan = $curlResult['isgaoman'] == 0;
@@ -53,7 +62,7 @@ class NewCustomerService extends BaseService
 
         // 同步新客标签到有赞商城，人人商城
 
-        return $this->response(['is_new_member' => $isGaoMan]);
+        return ['code' => 200, 'data' => ['is_new_customer' => $isGaoMan]];
     }
 
     /**
@@ -80,5 +89,76 @@ class NewCustomerService extends BaseService
         return [
             "JsonParameter" => \GuzzleHttp\json_encode($jsonParameter)
         ];
+    }
+
+    public function syncNewCustomer($accountId)
+    {
+        $mobile = '15155390732';
+
+
+        $result = $this->getWyethIsNewCustomer($mobile);
+        if ($result['code'] != 200) return;
+
+        $isNewCustomer = $result['data']['is_new_customer'];
+
+        if ($isNewCustomer) {
+            // TODO 查询历史数据
+
+        } else {
+            $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+            $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+        }
+
+    }
+
+
+    /**
+     * 同步新客到有赞
+     *
+     * @param $mobile
+     * @param $isNewCustomer
+     */
+    public function syncNewCustomerToYouZan($mobile, $isNewCustomer)
+    {
+        $tagName = config('yly.youzan.new_customer_tag');
+
+        $url = config('yly.youzan.request_url');
+
+        $apiName =  $isNewCustomer ? 'youzan.scrm.tag.relation.add' : 'youzan.scrm.tag.relation.delete';
+
+        $yzParams = [
+            'apiName' => $apiName,
+            'apiVersion' => '4.0.0',
+            'kdtId' => config('yly.youzan.kdtId'),
+            'params' => [
+                'account_type' => 'Mobile',
+                'account_id' => strval($mobile),
+                'tags' => ['tag_name' => $tagName]
+            ]
+        ];
+
+        $response = curlPost($url, $yzParams);
+        Log::info('yly-youzan-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($yzParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
+    }
+
+    /**
+     * 同步新客到人人商城
+     *
+     * @param $mobile
+     * @param $isNewCustomer
+     */
+    public function syncNewCustomerToRenRen($mobile, $isNewCustomer)
+    {
+        // TODO 同步新客到人人商城
+
+        $url = config('yly.renren.request_url');
+
+        $rrParams = [
+            'mobile' => $mobile,
+            'is_new_customer' => $isNewCustomer
+        ];
+
+        $response = curlPost($url, $rrParams);
+        Log::info('yly-youzan-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($rrParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
     }
 }

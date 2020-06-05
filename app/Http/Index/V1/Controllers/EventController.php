@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Controllers;
 
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\EventService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +25,25 @@ class EventController extends BaseController
 
         // 处理过后的数组
         Log::info($request->post());
+
+
+        $event = 'register';
+        $msg = \GuzzleHttp\json_encode(['a' => 'b']);
+
+        $clsArr = [
+            // event => 方法
+            'register' => 'register',
+            'order'    => 'order',
+        ];
+
+        try {
+            $cls = new \ReflectionClass(EventService::class);
+            $clsInstance = $cls->newInstance();
+            $clsMethod = $clsInstance->getMethod($clsArr[$event]);
+            $clsMethod->invokeArgs($clsInstance, [$msg]);
+        } catch (\ReflectionException $e) {
+            Log::info('error ReflectionException');
+        }
 
         return $this->response([]);
     }
