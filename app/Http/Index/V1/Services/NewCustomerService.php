@@ -5,7 +5,7 @@ namespace App\Http\Index\V1\Services;
 
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\NewCustomerModel;
-use Ylyphp\Middle\Log;
+use Illuminate\Support\Facades\Log;
 
 class NewCustomerService extends BaseService
 {
@@ -50,6 +50,8 @@ class NewCustomerService extends BaseService
         $isNewCustomer = $isGaoMan ? 1 : 0;
 
         (new NewCustomerModel())->addYlyHaMobileList($mobile, 0, $isNewCustomer);
+
+        // 同步新客标签到有赞商城，人人商城
 
         return $this->response(['is_new_member' => $isGaoMan]);
     }
