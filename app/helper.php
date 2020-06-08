@@ -2,48 +2,86 @@
 
 use Illuminate\Support\Facades\Log;
 
-if (!function_exists('curlGet')) {
-    /**
-     * curlGet
-     *
-     * @param  string  $url
-     * @param  array   $query
-     * @param  array   $headers
-     * @param  int     $timeout
-     * @return \Psr\Http\Message\ResponseInterface
-     * @throws \GuzzleHttp\Exception\GuzzleException
-     */
-    function curlGet($url, $query = [], $headers = [], $timeout = 5)
-    {
-        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
-
-        $options[\GuzzleHttp\RequestOptions::QUERY] = $query;
-        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
-
-        return $client->request('get', $url, $options);
-    }
+/**
+ * curl get
+ *
+ * @param  string  $url
+ * @param  array   $query
+ * @param  array   $headers
+ * @param  int     $timeout
+ * @return mixed
+ */
+function curlGet($url, $query, $headers = [], $timeout = 5)
+{
+    return curlRequest('GET', $url, $query, $headers, $timeout);
 }
 
-if (!function_exists('curlPost')) {
-    /**
-     * curlPost
-     *
-     * @param  string                                            $url
-     * @param  string|Psr\Http\Message\StreamInterface|resource  $post
-     * @param  array                                             $headers
-     * @param  int                                               $timeout
-     * @return \Psr\Http\Message\ResponseInterface
-     * @throws \GuzzleHttp\Exception\GuzzleException
-     */
-    function curlPost($url, $post, $headers = [], $timeout = 5)
-    {
-        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+/**
+ * curl post
+ *
+ * @param  string  $url
+ * @param  array   $post
+ * @param  array   $headers
+ * @param  int     $timeout
+ * @return mixed
+ */
+function curlPost($url, $post, $headers = [], $timeout = 5)
+{
+    // 默认header头json传参数
+    isset($headers['Content-Type']) || $headers['Content-Type'] = 'application/json';
 
-        $body = is_string($post) ? $post : \GuzzleHttp\json_encode($post);
-        $options[\GuzzleHttp\RequestOptions::BODY] = $body;
-        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
+    return curlRequest('POST', $url, $post, $headers, $timeout);
+}
 
-        return $client->request('post', $url, $options);
+/**
+ * curl request 目前只兼容get post
+ *
+ * @param  string               $method
+ * @param  string               $url
+ * @param  string|array|object  $requestData
+ * @param  array                $headers
+ * @param  int                  $timeout
+ * @return mixed
+ */
+function curlRequest($method, $url, $requestData, $headers = [], $timeout = 5)
+{
+    $client = new \GuzzleHttp\Client([
+        'verify' => false,
+        \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout ?: 5
+    ]);
+
+    $method = strtoupper($method);
+    if ($method === 'GET') {
+        $options[\GuzzleHttp\RequestOptions::QUERY] = $requestData;
+    }
+
+    if ($method === 'POST') {
+        is_array($requestData) && $requestData = \GuzzleHttp\json_encode($requestData, JSON_UNESCAPED_UNICODE);
+        $options[\GuzzleHttp\RequestOptions::BODY] = $requestData;
+    }
+
+    $options['headers'] = $headers;
+
+    $logMessage =  'curlGuzzle, method='.$method.', url='.$url.', options='.\GuzzleHttp\json_encode($options, JSON_UNESCAPED_UNICODE);
+
+    try {
+        $response = $client->request($method, $url, $options);
+        $statusCode = $response->getStatusCode();
+        $content = $response->getBody()->getContents();
+        Log::info($logMessage.', statusCode=' . $statusCode .', content='. $content);
+
+        return $content;
+    } catch (\Exception $e) {
+        // TODO 钉钉警报
+        if ($jsonBody = $e->getResponse()) {
+            $content = $jsonBody->getBody()->getContents();
+        } else {
+            $content = $e->getMessage();
+        }
+
+        Log::error($logMessage.', error='.$content);
+
+        return $content;
     }
 }
 
@@ -55,19 +93,13 @@ if (!function_exists('curlPostJson')) {
      * @param  array   $post
      * @param  array   $headers
      * @param  int     $timeout
-     * @return \Psr\Http\Message\ResponseInterface
-     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @return mixed
      */
     function curlPostJson($url, $post, $headers = [], $timeout = 5)
     {
-        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
-
         $headers['Content-Type'] = 'application/json';
 
-        $options[\GuzzleHttp\RequestOptions::JSON] = $post;
-        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
-
-        return $client->request('post', $url, $options);
+        return curlRequest('POST', $url, $post, $headers, $timeout);
     }
 }
 
@@ -99,6 +131,35 @@ if (!function_exists('curlPostForm')) {
 
             return ['error' => $e->getMessage()];
         }
+    }
+}
+
+if (!function_exists('jsonEncode')) {
+    /**
+     * json_encode
+     *
+     * @param  array|object  $value
+     * @param  int  $options
+     * @param  int  $depth
+     * @return string
+     */
+    function jsonEncode($value, $options = JSON_UNESCAPED_UNICODE, $depth = 512) {
+        return \GuzzleHttp\json_encode($value, $options, $depth);
+    }
+}
+
+if (!function_exists('jsonDecode')) {
+    /**
+     * json_decode
+     *
+     * @param        $json
+     * @param  bool  $assoc
+     * @param  int   $depth
+     * @param  int   $options
+     * @return mixed
+     */
+    function jsonDecode($json, $assoc = false, $depth = 512, $options = 0) {
+        return \GuzzleHttp\json_decode($json, $assoc , $depth, $options);
     }
 }
 

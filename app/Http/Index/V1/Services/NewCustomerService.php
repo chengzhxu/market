@@ -5,6 +5,7 @@ namespace App\Http\Index\V1\Services;
 
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\NewCustomerModel;
+use App\Http\Index\V1\Models\YlyShopUsersModel;
 use Illuminate\Support\Facades\Log;
 
 class NewCustomerService extends BaseService
@@ -18,13 +19,24 @@ class NewCustomerService extends BaseService
      */
     public function sync($mobile)
     {
-        $result = $this->getWyethIsNewCustomer($mobile);
-        if ($result['code'] != 200) return $this->response();
+        $ylyNewCustomer = (new YlyShopUsersModel())->getNewCustomer($mobile);
 
-        $isNewCustomer = $result['data']['is_new_customer'];
+        if (!empty($ylyNewCustomer) && $ylyNewCustomer->is_lock == 1) {
+            $isNewCustomer = $ylyNewCustomer->new_customer == 1 ? 1 : 0;
+        } else {
+            $result = $this->getWyethIsNewCustomer($mobile);
+            if ($result['code'] != 200) return $this->response();
 
-        $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
-        $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+            $isNewCustomer = $result['data']['is_new_customer'];
+
+            if (is_null($ylyNewCustomer) || ($isNewCustomer == 1 && $ylyNewCustomer->new_customer == 1) || ($isNewCustomer == 0 && $ylyNewCustomer->new_customer == 2)) {
+                $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+                $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+            }
+        }
+
+        return $this->response(['code' => 200, 'is_new_customer' => $isNewCustomer]);
+
     }
 
     public function getWyethIsNewCustomer($mobile)

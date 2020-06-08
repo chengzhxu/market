@@ -1,0 +1,35 @@
+<?php
+
+
+namespace App\Http\Index\V1\Models;
+
+
+use App\Http\Base\Models\BaseModel;
+use App\Http\Base\Models\YlyDatabase\BaseToolsModel;
+use Illuminate\Support\Facades\DB;
+
+class RenRenModel extends BaseModel
+{
+    /**
+     * 获取惠氏新客的goodsId
+     *
+     * @return array
+     */
+    public function getNewCustomerGoods()
+    {
+        $goodsSku = (new BaseToolsModel())->dataDictionaryQuery('wyeth_crm_sku');
+        if ($goodsSku->isEmpty()) {
+            return [];
+        }
+
+        $skus = $goodsSku->pluck('sku')->all();
+
+        return DB::connection('db_conf')
+            ->table('we888.ims_ewei_shop_goods', 'goods')
+            ->whereIn('goods.goodssn', $skus)
+            ->pluck('goods.id')
+            ->toArray();
+    }
+
+
+}
