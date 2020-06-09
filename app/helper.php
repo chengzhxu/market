@@ -81,7 +81,7 @@ function curlRequest($method, $url, $requestData, $headers = [], $timeout = 5)
 
         Log::error($logMessage.', error='.$content);
 
-        return $content;
+        return false;
     }
 }
 

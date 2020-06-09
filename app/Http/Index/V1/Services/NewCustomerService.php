@@ -40,6 +40,13 @@ class NewCustomerService extends BaseService
 
     }
 
+    /**
+     * 获取惠氏新客
+     *
+     * @param $mobile
+     * @return array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
     public function getWyethIsNewCustomer($mobile)
     {
         $newCustomerUrl =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
@@ -114,7 +121,7 @@ class NewCustomerService extends BaseService
     {
         $tagName = config('yly.youzan.new_customer_tag');
 
-        $url = config('yly.youzan.request_url');
+        $url = config('yly.youzan.api_url');
 
         $apiName =  $isNewCustomer ? 'youzan.scrm.tag.relation.add' : 'youzan.scrm.tag.relation.delete';
 
