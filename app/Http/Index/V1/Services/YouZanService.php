@@ -74,6 +74,9 @@ class YouZanService
      */
     public function tradeBillCancelOrder($yzOpenId, $tid)
     {
+        // 暂时取消
+        return 1;
+
         $url = config('yly.youzan.api_url');
 
         $yzParams = [

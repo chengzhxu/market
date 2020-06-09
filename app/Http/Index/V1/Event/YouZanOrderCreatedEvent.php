@@ -104,7 +104,6 @@ class YouZanOrderCreatedEvent
             $refundStatus = $youZanService->tradeBillCancelOrder($yZOpenId, $orderNo);
             if ($refundStatus) {
                 $newCustomerService->syncNewCustomerToYouZan($mobile, 0);
-                $newCustomerService->syncNewCustomerToRenRen($mobile, 0);
             }
         }
     }

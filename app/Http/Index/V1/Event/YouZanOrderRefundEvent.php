@@ -36,10 +36,10 @@ class YouZanOrderRefundEvent
     {
         $tid = $params['tid'];
 
-//        $orderData = $this->getOrderInfo($tid);
-//        if (empty($orderData)) return;
+        $orderData = $this->getOrderInfo($tid);
+        if (empty($orderData)) return;
 
-        $mobile = '18321613962'; //$orderData['buyer_info']['buyer_phone'];
+        $mobile = $orderData['buyer_info']['buyer_phone'];
 
         $newCustomerService = new NewCustomerService();
         $ylyShopUsersModel = new YlyShopUsersModel();
