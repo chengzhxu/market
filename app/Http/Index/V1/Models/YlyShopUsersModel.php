@@ -18,7 +18,7 @@ class YlyShopUsersModel extends BaseModel
     public function getNewCustomer($phone)
     {
         return DB::connection('db_conf')
-            ->table('ylyshop.ylyshop_users')
+            ->table('ylyshop.ylyshop_wyeth_users')
             ->useWritePdo()
             ->where('mobile', '=', $phone)
             ->first();
@@ -27,7 +27,7 @@ class YlyShopUsersModel extends BaseModel
     public function updateNewCustomer($data, $where)
     {
         return DB::connection('db_conf')
-            ->table('ylyshop.ylyshop_users')
+            ->table('ylyshop.ylyshop_wyeth_users')
             ->useWritePdo()
             ->where($where)
             ->update($data);

@@ -25,20 +25,19 @@ class NewCustomerModel extends BaseModel
      * 新增是否惠氏新客的查询记录明细
      *
      * @param  string  $mobile 手机号
-     * @param  int     $type 0=惠氏接口来源，3=ectouch商城已下单来源
      * @param  bool    $isNewCustomer 是否新客，1=新客，其他为非新客
      * @return mixed
      */
-    public function addYlyHaMobileList($mobile, $type, $isNewCustomer)
+    public function addYlyHaMobileList($mobile, $isNewCustomer)
     {
+        $newCustomer = $isNewCustomer ? 1 : 2;
         $data = [
             'mobile'       => $mobile,
-            'type'         => $type,
-            'isnewcutomer' => $isNewCustomer
+            'new_customer' => $newCustomer
         ];
 
         return DB::connection('db_conf')
-            ->table('ylydatabase.yly_hamobilelist')
+            ->table('ylyshop.ylyshop_newcustomer_log')
             ->insertGetId($data);
     }
 }

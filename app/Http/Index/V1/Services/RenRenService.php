@@ -36,19 +36,20 @@ class RenRenService
     /**
      * 退单
      *
-     * @param $yzOpenId
-     * @param $tid
+     * @param $mobile
+     * @param $orderSn
      * @return mixed|null
      */
-    public function tradeBillCancelOrder($yzOpenId, $tid)
+    public function tradeBillCancelOrder($mobile, $orderSn)
     {
-        $url = config('yly.renren.api_url');
+        $url = config('yly.renren.api_order_refund_url');
 
         $rrParams = [
+            'order_sn' => $orderSn
         ];
 
         $response = curlPost($url, $rrParams);
-        Log::info('yly-youzan-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($rrParams) . ', result=' . $response);
+        Log::info('yly-renren-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($rrParams) . ', result=' . $response);
 
         $result = jsonDecode($response, true);
         if ($result['code'] != 200) return null;

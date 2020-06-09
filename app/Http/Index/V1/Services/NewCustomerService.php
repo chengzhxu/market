@@ -29,7 +29,8 @@ class NewCustomerService extends BaseService
 
             $isNewCustomer = $result['data']['is_new_customer'];
 
-            if (is_null($ylyNewCustomer) || ($isNewCustomer == 1 && $ylyNewCustomer->new_customer == 1) || ($isNewCustomer == 0 && $ylyNewCustomer->new_customer == 2)) {
+            // 如果状态不同， 则同步新客
+            if (is_null($ylyNewCustomer) || ($isNewCustomer == 1 && $ylyNewCustomer->new_customer == 2) || ($isNewCustomer == 0 && $ylyNewCustomer->new_customer == 1)) {
                 $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
                 $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
             }
@@ -70,11 +71,11 @@ class NewCustomerService extends BaseService
         $isGaoMan = $curlResult['isgaoman'] == 0;
         $isNewCustomer = $isGaoMan ? 1 : 0;
 
-        (new NewCustomerModel())->addYlyHaMobileList($mobile, 0, $isNewCustomer);
+        (new NewCustomerModel())->addYlyHaMobileList($mobile, $isNewCustomer);
 
         // 同步新客标签到有赞商城，人人商城
 
-        return ['code' => 200, 'data' => ['is_new_customer' => $isGaoMan]];
+        return ['code' => 200, 'data' => ['is_new_customer' => $isNewCustomer]];
     }
 
     /**
@@ -102,27 +103,6 @@ class NewCustomerService extends BaseService
             "JsonParameter" => \GuzzleHttp\json_encode($jsonParameter)
         ];
     }
-
-    public function syncNewCustomer($accountId)
-    {
-        $mobile = '15155390732';
-
-
-        $result = $this->getWyethIsNewCustomer($mobile);
-        if ($result['code'] != 200) return;
-
-        $isNewCustomer = $result['data']['is_new_customer'];
-
-        if ($isNewCustomer) {
-            // TODO 查询历史数据
-
-        } else {
-            $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
-            $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
-        }
-
-    }
-
 
     /**
      * 同步新客到有赞
@@ -161,9 +141,7 @@ class NewCustomerService extends BaseService
      */
     public function syncNewCustomerToRenRen($mobile, $isNewCustomer)
     {
-        // TODO 同步新客到人人商城
-
-        $url = config('yly.renren.request_url');
+        $url = config('yly.renren.api_new_customer_url');
 
         $rrParams = [
             'mobile' => $mobile,
@@ -171,6 +149,6 @@ class NewCustomerService extends BaseService
         ];
 
         $response = curlPost($url, $rrParams);
-        Log::info('yly-youzan-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($rrParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
+        Log::info('yly-renren-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($rrParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
     }
 }

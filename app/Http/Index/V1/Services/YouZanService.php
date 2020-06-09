@@ -17,13 +17,13 @@ class YouZanService
     public function getNewCustomerGoods()
     {
         $redis = Redis::connection();
-        $cacheKey = 'yly:marketing:youzan:newcustomer:goods';
+        $cacheKey = 'yly:market:youzan:newcustomer:goods';
 
         if ($value = $redis->get($cacheKey)) {
            return explode(',', $value);
         }
 
-        $tagAlias = config('yly.youzan.new_customer_tag');
+        $tagAlias = config('yly.youzan.new_customer_goods');
         $url = config('yly.youzan.api_url');
 
         $yzParams = [
