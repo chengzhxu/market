@@ -132,7 +132,9 @@ class NewCustomerService extends BaseService
             'params' => [
                 'account_type' => 'Mobile',
                 'account_id' => strval($mobile),
-                'tags' => ['tag_name' => $tagName]
+                'tags' => [
+                    ['tag_name' => $tagName]
+                ]
             ]
         ];
 
