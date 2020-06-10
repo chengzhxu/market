@@ -84,7 +84,7 @@ class YouZanService
             'order_sn' => $tid,
             'origin' => $origin
         ];
-        $pendingRefundOrderModel->add();
+        return $pendingRefundOrderModel->add($data);
 
 //        $url = config('yly.youzan.api_url');
 //
