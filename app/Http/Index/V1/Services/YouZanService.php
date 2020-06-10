@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Services;
 
 
+use App\Http\Index\V1\Models\PendingOrderModel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -74,27 +75,35 @@ class YouZanService
      */
     public function tradeBillCancelOrder($yzOpenId, $tid)
     {
-        // 暂时取消
-        return 1;
+        $origin = 'yz';
 
-        $url = config('yly.youzan.api_url');
+        // 暂时存入退单表
+        $pendingRefundOrderModel = new PendingOrderModel();
 
-        $yzParams = [
-            'apiName' => 'youzan.trade.bill.cancel.get',
-            'apiVersion' => '1.0.0',
-            'kdtId' => config('yly.youzan.kdtId'),
-            'params' => [
-                'yz_open_id' => $yzOpenId, // 有赞用户id，用户在有赞的唯一id
-                'tid' => $tid, // 有赞订单号
-            ]
+        $data = [
+            'order_sn' => $tid,
+            'origin' => $origin
         ];
+        $pendingRefundOrderModel->add();
 
-        $response = curlPost($url, $yzParams);
-        Log::info('yly-youzan-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($yzParams) . ', result=' . $response);
-
-        $result = jsonDecode($response, true);
-        if ($result['code'] != 200) return null;
-
-        return $result['data']['is_success'];
+//        $url = config('yly.youzan.api_url');
+//
+//        $yzParams = [
+//            'apiName' => 'youzan.trade.bill.cancel.get',
+//            'apiVersion' => '1.0.0',
+//            'kdtId' => config('yly.youzan.kdtId'),
+//            'params' => [
+//                'yz_open_id' => $yzOpenId, // 有赞用户id，用户在有赞的唯一id
+//                'tid' => $tid, // 有赞订单号
+//            ]
+//        ];
+//
+//        $response = curlPost($url, $yzParams);
+//        Log::info('yly-youzan-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($yzParams) . ', result=' . $response);
+//
+//        $result = jsonDecode($response, true);
+//        if ($result['code'] != 200) return null;
+//
+//        return $result['data']['is_success'];
     }
 }

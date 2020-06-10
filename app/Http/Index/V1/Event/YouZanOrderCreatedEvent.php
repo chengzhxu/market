@@ -3,7 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
-use App\Http\Index\V1\Models\YlyShopUsersModel;
+use App\Http\Index\V1\Models\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Utils\ConstantsUtil;
@@ -52,7 +52,7 @@ class YouZanOrderCreatedEvent
         }
 
         $newCustomerService = new NewCustomerService();
-        $ylyShopUsersModel = new YlyShopUsersModel();
+        $wyethUsersModel = new WyethUsersModel();
 
         $result = $newCustomerService->getWyethIsNewCustomer($mobile);
         if ($result['code'] != 200) return $result;
@@ -62,7 +62,7 @@ class YouZanOrderCreatedEvent
 
         if ($isWyethNewCustomer) { // 惠氏新客
             // 1.1 获取yly新客老客情况
-            $ylyNewCustomer = $ylyShopUsersModel->getNewCustomer($mobile);
+            $ylyNewCustomer = $wyethUsersModel->getNewCustomer($mobile);
 
             // 1,2 下单事件 置为老客
             // 1.2.1 yly新客记录不存在
@@ -74,7 +74,7 @@ class YouZanOrderCreatedEvent
                     'origin'       => ConstantsUtil::YLYSHOP_ORIGIN_APP,
                     'remark'       => '',
                 ];
-                $newCustomerId = $ylyShopUsersModel->addNewCustomer($newCustomerData);
+                $newCustomerId = $wyethUsersModel->addNewCustomer($newCustomerData);
                 $newCustomerId > 0 && $syncFlag = true;
 
             } elseif ( $ylyNewCustomer->new_customer == 1 ) { // 新客
@@ -84,7 +84,7 @@ class YouZanOrderCreatedEvent
                     'is_lock'      => 1,
                 ];
 
-                $updateAffected = $ylyShopUsersModel->updateNewCustomer($newCustomerData, ['phone' => $mobile]);
+                $updateAffected = $wyethUsersModel->updateNewCustomer($newCustomerData, ['phone' => $mobile]);
                 $updateAffected && $syncFlag = true;
             } elseif ( $ylyNewCustomer->new_customer == 2 ) {  // 老客
                 // 1.2.2 yly老客

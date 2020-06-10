@@ -5,7 +5,7 @@ namespace App\Http\Index\V1\Services;
 
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\NewCustomerModel;
-use App\Http\Index\V1\Models\YlyShopUsersModel;
+use App\Http\Index\V1\Models\WyethUsersModel;
 use Illuminate\Support\Facades\Log;
 
 class NewCustomerService extends BaseService
@@ -19,7 +19,7 @@ class NewCustomerService extends BaseService
      */
     public function sync($mobile)
     {
-        $ylyNewCustomer = (new YlyShopUsersModel())->getNewCustomer($mobile);
+        $ylyNewCustomer = (new WyethUsersModel())->getNewCustomer($mobile);
 
         if (!empty($ylyNewCustomer) && $ylyNewCustomer->is_lock == 1) {
             $isNewCustomer = $ylyNewCustomer->new_customer == 1 ? 1 : 0;

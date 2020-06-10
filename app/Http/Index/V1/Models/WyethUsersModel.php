@@ -6,7 +6,7 @@ namespace App\Http\Index\V1\Models;
 use App\Http\Base\Models\BaseModel;
 use Illuminate\Support\Facades\DB;
 
-class YlyShopUsersModel extends BaseModel
+class WyethUsersModel extends BaseModel
 {
 
     /**
@@ -36,7 +36,7 @@ class YlyShopUsersModel extends BaseModel
     public function addNewCustomer($data)
     {
         return DB::connection('db_conf')
-            ->table('ylyshop.ylyshop_users')
+            ->table('ylyshop.ylyshop_wyeth_users')
             ->useWritePdo()
             ->insertGetId($data);
     }

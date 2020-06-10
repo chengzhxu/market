@@ -3,7 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
-use App\Http\Index\V1\Models\YlyShopUsersModel;
+use App\Http\Index\V1\Models\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Utils\ConstantsUtil;
 
@@ -42,9 +42,9 @@ class YouZanConsumerCreatedEvent
 
         $isNewCustomer = $result['data']['is_new_customer'];
         if ($isNewCustomer) {
-            $ylyShopUsersModel = (new YlyShopUsersModel());
+            $wyethUsersModel = (new WyethUsersModel());
             // 1.1 获取yly新客老客情况
-            $ylyNewCustomer = $ylyShopUsersModel->getNewCustomer($mobile);
+            $ylyNewCustomer = $wyethUsersModel->getNewCustomer($mobile);
             if ( is_null($ylyNewCustomer) ) {
                 $newCustomerData = [
                     'phone'        => $mobile,
@@ -53,7 +53,7 @@ class YouZanConsumerCreatedEvent
                     'origin'       => ConstantsUtil::YLYSHOP_ORIGIN_APP,
                     'remark'       => '',
                 ];
-                $newCustomerId = $ylyShopUsersModel->addNewCustomer($newCustomerData);
+                $newCustomerId = $wyethUsersModel->addNewCustomer($newCustomerData);
                 $newCustomerId > 0 && $syncFlag = true;
             } else {
                 $isNewCustomer = $ylyNewCustomer->new_customer;

@@ -3,7 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
-use App\Http\Index\V1\Models\YlyShopUsersModel;
+use App\Http\Index\V1\Models\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Http\Index\V1\Services\YouZanService;
 use Illuminate\Support\Facades\Log;
@@ -42,17 +42,17 @@ class YouZanOrderRefundEvent
         $mobile = $orderData['buyer_info']['buyer_phone'];
 
         $newCustomerService = new NewCustomerService();
-        $ylyShopUsersModel = new YlyShopUsersModel();
+        $wyethUsersModel = new WyethUsersModel();
 
         $result = $newCustomerService->getWyethIsNewCustomer($mobile);
         if ($result['code'] != 200) return;
 
         $isWyethNewCustomer = $result['data']['is_new_customer'];
-        // $ylyNewCustomer = $ylyShopUsersModel->getNewCustomer($mobile);
+        // $ylyNewCustomer = $wyethUsersModel->getNewCustomer($mobile);
         $logMessage =  __METHOD__.'#'.__LINE__.', ';
         Log::info($logMessage.'mobile='.$mobile.', isWyethNewCustomer='.$isWyethNewCustomer);
 
-        $ylyShopUsersModel->updateNewCustomer(['is_lock' => 0], ['mobile' => $mobile]);
+        $wyethUsersModel->updateNewCustomer(['is_lock' => 0], ['mobile' => $mobile]);
 
         $newCustomerService->syncNewCustomerToYouZan($mobile, $isWyethNewCustomer);
         $newCustomerService->syncNewCustomerToRenRen($mobile, $isWyethNewCustomer);
