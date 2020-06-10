@@ -45,7 +45,7 @@ class RenRenService
         $url = config('yly.renren.api_order_refund_url');
 
         $rrParams = [
-            'order_sn' => $orderSn
+            'order_sn' => $orderSn,
         ];
 
         $response = curlPost($url, $rrParams);

@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Services;
 
 
 use App\Http\Base\Services\BaseService;
+use App\Http\Index\V1\Event\RenrenOrderCreatedEvent;
 use App\Http\Index\V1\Event\YouZanConsumerCreatedEvent;
 use App\Http\Index\V1\Event\YouZanOrderCreatedEvent;
 use App\Http\Index\V1\Event\YouZanOrderRefundEvent;
@@ -16,12 +17,17 @@ class EventService extends BaseService
     {
         $classes = [
             // event_type => event class
-            // 用户注册事件
+            // 有赞 用户注册事件
             'SCRM_CUSTOMER_CREATED_EVENT' => YouZanConsumerCreatedEvent::class,
-            // 订单下单事件
+
+            // 有赞 订单下单事件
             'SCRM_ORDER_CREATED_EVENT'    => YouZanOrderCreatedEvent::class,
-            // 订单退款事件
+
+            // 有赞 订单退款事件
             'SCRM_ORDER_REFUND_EVENT'     => YouZanOrderRefundEvent::class,
+
+            // 人人 订单下单事件
+            'RENREN_ORDER_REFUND_EVENT'     => RenrenOrderCreatedEvent::class,
         ];
 
         $eventType = $eventArr['event_type'];
