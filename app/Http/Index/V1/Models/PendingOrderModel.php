@@ -12,7 +12,7 @@ class PendingOrderModel extends BaseModel
     public function add($data)
     {
         return DB::connection('db_conf')
-            ->table('ylyshop.ylyshop_pending_order')
+            ->table('market.market_pending_order')
             ->insertGetId($data);
     }
 }

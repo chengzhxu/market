@@ -16,7 +16,7 @@ class NewCustomerController extends BaseController
         // account_id获取手机号
         $mobile = $request->json()->get('phone');
         if(empty($mobile) || !preg_match("/^1\d{10}$/", $mobile)){
-            return ['code' => 500, 'msg' => '手机号格式错误'];
+            return $this->response([], '手机号格式错误', 3005001);
         }
 
         return (new NewCustomerService())->sync($mobile);

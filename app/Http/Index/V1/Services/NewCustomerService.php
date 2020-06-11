@@ -5,7 +5,7 @@ namespace App\Http\Index\V1\Services;
 
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\NewCustomerModel;
-use App\Http\Index\V1\Models\WyethUsersModel;
+use App\Http\Index\V1\Models\Market\WyethUsersModel;
 use Illuminate\Support\Facades\Log;
 
 class NewCustomerService extends BaseService
@@ -25,19 +25,21 @@ class NewCustomerService extends BaseService
             $isNewCustomer = $ylyNewCustomer->new_customer == 1 ? 1 : 0;
         } else {
             $result = $this->getWyethIsNewCustomer($mobile);
-            if ($result['code'] != 200) return $this->response();
+            if ($result['code'] != 200) { // 获取惠氏接口失败 => 老客
+                $isNewCustomer = 0;
+            } else {
+                $isNewCustomer = $result['data']['is_new_customer'];
+            }
 
-            $isNewCustomer = $result['data']['is_new_customer'];
-
+            $isYlyNewCustomer = (!empty($ylyNewCustomer) && $ylyNewCustomer->new_customer == 1) ? 1 : 0;
             // 如果状态不同， 则同步新客
-            if (is_null($ylyNewCustomer) || ($isNewCustomer == 1 && $ylyNewCustomer->new_customer == 2) || ($isNewCustomer == 0 && $ylyNewCustomer->new_customer == 1)) {
+            if ($isNewCustomer != $isYlyNewCustomer) {
                 $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
                 $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
             }
         }
 
-        return $this->response(['code' => 200, 'is_new_customer' => $isNewCustomer]);
-
+        return $this->response(['is_new_customer' => $isNewCustomer]);
     }
 
     /**
@@ -75,12 +77,9 @@ class NewCustomerService extends BaseService
             return ['code' => 500, 'msg' => '惠氏新客接口查询失败'];
         }
 
-        $isGaoMan = $curlResult['isgaoman'] == 0;
-        $isNewCustomer = $isGaoMan ? 1 : 0;
+        $isNewCustomer = $curlResult['isgaoman'] == 0 ? 1 : 0;
 
         (new NewCustomerModel())->addYlyHaMobileList($mobile, $isNewCustomer);
-
-        // 同步新客标签到有赞商城，人人商城
 
         return ['code' => 200, 'data' => ['is_new_customer' => $isNewCustomer]];
     }

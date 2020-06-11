@@ -158,7 +158,7 @@ if (!function_exists('jsonDecode')) {
      * @param  int   $options
      * @return mixed
      */
-    function jsonDecode($json, $assoc = false, $depth = 512, $options = 0) {
+    function jsonDecode($json, $assoc = true, $depth = 512, $options = 0) {
         return \GuzzleHttp\json_decode($json, $assoc , $depth, $options);
     }
 }
@@ -172,9 +172,9 @@ if (!function_exists('xml2Json')) {
      */
     function xml2Json($xml)
     {
-        $temp = \GuzzleHttp\json_decode(\GuzzleHttp\json_encode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA)), true);
+        $temp = jsonDecode(jsonEncode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA)), true);
 
-        return \GuzzleHttp\json_decode($temp[0], true);
+        return jsonEncode($temp[0], true);
     }
 }
 

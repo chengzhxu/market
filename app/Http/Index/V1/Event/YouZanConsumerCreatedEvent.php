@@ -3,7 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
-use App\Http\Index\V1\Models\WyethUsersModel;
+use App\Http\Index\V1\Models\Market\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Utils\ConstantsUtil;
 

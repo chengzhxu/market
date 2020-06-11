@@ -37,7 +37,7 @@ class NewCustomerModel extends BaseModel
         ];
 
         return DB::connection('db_conf')
-            ->table('ylyshop.ylyshop_newcustomer_log')
+            ->table('market.market_newcustomer_log')
             ->insertGetId($data);
     }
 }
