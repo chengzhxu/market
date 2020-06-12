@@ -71,7 +71,7 @@ class FenXiao implements MarketInterface
         if (empty($res)) {
             $marketCommissionsModel->addDataGetId($data);
         } else {
-            $res = $marketCommissionsModel->updateData($where, $userData);
+            $res = $marketCommissionsModel->updateData($where, $data);
         }
 
         return 1;

@@ -14,7 +14,7 @@ class MarketWyethUsersModel extends BaseModel
     {
         return DB::connection('db_conf')
             ->table($this->table)
-            ->fields($fields)
+            ->select($fields)
             ->where(['mobile' => $mobile])
             ->first();
     }

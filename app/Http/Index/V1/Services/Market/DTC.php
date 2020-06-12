@@ -10,12 +10,12 @@ class DTC implements MarketInterface
     //$param = ['method' => 'register', 'data' => []]
     public function handle($param) {
         if (empty($param['method']) || !in_array($param['method'], ['register', 'placeOrder', 'chargeback'])) {
-            Log::error(['param' => $param, 'msg' => 'method error']);
+            Log::error(['param' => $param, 'msg' => 'dtc方法不存在']);
             return -1;
         }
 
         if (empty($param['data']['mobile'])) {
-            Log::error(['param' => $param, 'msg' => 'mobile empty']);
+            Log::error(['param' => $param, 'msg' => 'mobile空']);
             return -2;
         }
 
@@ -34,7 +34,7 @@ class DTC implements MarketInterface
         $user = $marketWyethUsersModel->findUserByMobile($mobile);
         //已购买新客商品返回老客
         if (!empty($user) && $user['have_bought'] == 1) {
-            Log::error(['mobile' => $mobile, 'msg' => 'already buy']);
+            Log::info(['mobile' => $mobile, 'msg' => 'already buy']);
             return 2;
         }
 
@@ -114,7 +114,7 @@ class DTC implements MarketInterface
             return $this->notifyShop($mobile, $isNewCustomer, $i);
         }
 
-        Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen]);
+        Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'msg' => '通知商城失败']);
         return 0;
     }
 
