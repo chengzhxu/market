@@ -3,6 +3,8 @@
 namespace App\Http\Index\V1\Event;
 
 
+use App\Http\Index\V1\Services\YouZanService;
+
 class EventCampaign
 {
     /**
@@ -116,33 +118,41 @@ class EventCampaign
 
         $data = [];
 
-        if (!isset($params['ordeSn'])) return false;
-
         if (!isset($params['accountId']) && !isset($params['unionid'])) {
             return false;
         }
 
-        if (!isset($params['mobile'])) {
-            return false;
-        }
-
-        if (isset($params['accountId'])) {
-            $data['accountId'] = $params['accountId'];
-        }
-
+        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
         (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
-        $data['mobile'] = $params['mobile'];
+        if (!isset($params['full_order_info'])) return false;
+        $orderData = $params['full_order_info'];
 
-        $data['goods'][] = [
-            'goodsId' => 1, //必传
-            'goodsFenHCP' => 600, //必传
-            'goodsFenXiaoB' => 300, //必传
-        ];
+        if ( !isset($orderData['order_info']['tid']) ) return false;
+        if ( !isset($orderData['buyer_info']['buyer_phone']) ) return false;
 
-        $data['hasNewGoods']  = 1;
+        $data['ordeSn'] = $orderData['order_info']['tid'];
+        $data['mobile'] = $orderData['buyer_info']['buyer_phone'];
 
-        $data['payTime'] =  date('Y-m-d H:i:s');
+        $data['goods'] = [];
+        $hasNewGoods = 0;
+        $goodsIds = (new YouZanService())->getNewCustomerGoods();
+        foreach ($orderData['orders'] as $order) {
+            $goodsId = $order['item_id'];
+            $data['goods'][] = [
+                'goodsId' => $goodsId, //必传
+                'fenHCP' => 600, //必传
+                'fenXiaoB' => 300, //必传
+            ];
+
+            if ( !$hasNewGoods ) {
+                in_array($goodsId, $goodsIds) && $hasNewGoods = 1;
+            }
+        }
+
+        $data['hasNewGoods']  = $hasNewGoods;
+
+        $data['payTime'] =  $orderData['order_info']['pay_time'];
 
         return $data;
     }
@@ -172,20 +182,21 @@ class EventCampaign
 
         $data = [];
 
-        if (!isset($params['ordeSn'])) return false;
-
         if (!isset($params['accountId']) && !isset($params['unionid'])) {
             return false;
         }
 
-        if (!isset($params['mobile'])) {
-            return false;
-        }
+        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
+        (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
+
+        if (!isset($params['ordeSn'])) return false;
+
+        if (!isset($params['mobile']))  return false;
 
         $data['goods'][] = [
             'goodsId' => 1, //必传
-            'goodsFenHCP' => 600, //必传
-            'goodsFenXiaoB' => 300, //必传
+            'fenHCP' => 600, //必传
+            'fenXiaoB' => 300, //必传
         ];
 
         $data['payTime'] =  date('Y-m-d H:i:s');
