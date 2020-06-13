@@ -9,11 +9,7 @@ use App\Http\Index\V1\Event\Distribution\CreateCommissionEvent;
 use App\Http\Index\V1\Event\EventCampaign;
 use App\Http\Index\V1\Event\Order\CreateOrderEvent;
 use App\Http\Index\V1\Event\Order\RefundOrderEvent;
-use App\Http\Index\V1\Event\RenrenOrderCreatedEvent;
 use App\Http\Index\V1\Event\UserCenter\RegisterEvent;
-use App\Http\Index\V1\Event\YouZanConsumerCreatedEvent;
-use App\Http\Index\V1\Event\YouZanOrderCreatedEvent;
-use App\Http\Index\V1\Event\YouZanOrderRefundEvent;
 use App\Http\Index\V1\Models\Market\CampaignProcessorModel;
 use App\Http\Index\V1\Models\Market\EventLogModel;
 use Illuminate\Support\Facades\Log;
@@ -109,19 +105,6 @@ class EventService extends BaseService
     private function getEventProcessors()
     {
         return [
-            // event_type => event class
-            // 有赞 用户注册事件
-            'SCRM_CUSTOMER_CREATED_EVENT' => YouZanConsumerCreatedEvent::class,
-
-            // 有赞 订单下单事件
-            'SCRM_ORDER_CREATED_EVENT'    => YouZanOrderCreatedEvent::class,
-
-            // 有赞 订单退款事件
-            'SCRM_ORDER_REFUND_EVENT'     => YouZanOrderRefundEvent::class,
-
-            // 人人 订单下单事件
-            'RENREN_ORDER_REFUND_EVENT'   => RenrenOrderCreatedEvent::class,
-
             'CREATE_ORDER' =>  CreateOrderEvent::class,
 
             'REFUND_ORDER' =>  RefundOrderEvent::class,
