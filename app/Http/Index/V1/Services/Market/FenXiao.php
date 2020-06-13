@@ -16,7 +16,7 @@ class FenXiao
             (empty($data['accountId']) && empty($data['unionid'])) ||
             empty($data['commissionTime']) ||
             empty($data['commissionType']) ||
-            ($data['commissionType'] != 1 && empty($data['commissionId']))
+            ($data['commissionType'] != 1 && (empty($data['commissionId']) || empty($data['commissionShop'])))
         ) {
             $msg = '分销关系参数不全';
             Log::error(['data' => $data, 'msg' => $msg]);
@@ -24,6 +24,11 @@ class FenXiao
                 'code' => 3000301,
                 'msg' => $msg
             ];
+        }
+
+        if ($data['commissionType'] == 1) {
+            $data['commissionShop'] = '';
+            $data['commissionId'] = '';
         }
 
         $dataFenXiao = [
@@ -50,6 +55,7 @@ class FenXiao
             ['commission_type', '=', $data['commissionType']],
         ];
 
+
         if (!empty($data['accountId'])) {
             $where[] = ['account_id', '=', $data['accountId']];
         }
@@ -59,16 +65,37 @@ class FenXiao
         }
 
         if ($data['commissionType'] != 1) {
+            $where[] = ['commission_shop', '=', $data['commissionShop']];
             $where[] = ['commission_id', '=', $data['commissionId']];
         } else {
+            $where[] = ['commission_shop', '=', ''];
             $where[] = ['commission_id', '=', ''];
         }
 
-        $res = $marketCommissionsModel->findCommission($where);
-        if (empty($res)) {
+        $commission = $marketCommissionsModel->findCommission($where);
+
+        if (empty($commission)) {
             $marketCommissionsModel->addDataGetId($dataFenXiao);
         } else {
-            $marketCommissionsModel->updateData($where, $dataFenXiao);
+            unset($dataFenXiao['from_account_id'], $dataFenXiao['commission_type']);
+            if (!empty($commission->account_id) && !empty($dataFenXiao['accountId'])) {
+                unset($dataFenXiao['account_id']);
+            }
+
+            if (!empty($commission->unionid) && !empty($dataFenXiao['unionid'])) {
+                unset($dataFenXiao['unionid']);
+            }
+
+            try {
+                $marketCommissionsModel->updateDataKV(['id' => $commission->id], $dataFenXiao);
+            } catch(\Exception $e) {
+                $msg = '更新分销关系失败';
+                Log::error(['data' => $data, 'msg' => $e->getMessage(), 'notice' => $msg]);
+                return [
+                    'code' => 3000302,
+                    'msg' => $msg
+                ];
+            }
         }
 
         return [

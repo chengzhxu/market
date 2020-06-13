@@ -60,7 +60,7 @@ class DTC
             if (empty($user)) {
                 $marketWyethUsersModel->addDataGetId($userData);
             } else {
-                $marketWyethUsersModel->updateData(['mobile' => $mobile], $userData);
+                $marketWyethUsersModel->updateDataKV(['mobile' => $mobile], $userData);
             }
         }
 
@@ -146,7 +146,7 @@ class DTC
 
         //更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
-        $marketWyethUsersModel->updateData(['mobile' => $data['mobile']], $userData);
+        $marketWyethUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
         return [
             'code' => 200,
             'data' => []
@@ -188,7 +188,7 @@ class DTC
 
         //更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
-        $marketWyethUsersModel->updateData(['mobile' => $data['mobile']], $userData);
+        $marketWyethUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
         return [
             'code' => 200,
             'data' => []
