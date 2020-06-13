@@ -1,14 +1,15 @@
 <?php
 
-namespace App\Http\Index\V1\Event;
+namespace App\Http\Index\V1\Event\Order;
 
 
+use App\Http\Index\V1\Event\BaseEvent;
 use App\Http\Index\V1\Models\Market\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Http\Index\V1\Services\YouZanService;
 use Illuminate\Support\Facades\Log;
 
-class YouZanOrderRefundEvent
+class RefundOrderEvent extends BaseEvent
 {
 
     /**

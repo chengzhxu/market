@@ -1,13 +1,14 @@
 <?php
 
-namespace App\Http\Index\V1\Event;
+namespace App\Http\Index\V1\Event\UserCenter;
 
 
+use App\Http\Index\V1\Event\BaseEvent;
 use App\Http\Index\V1\Models\Market\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Utils\ConstantsUtil;
 
-class YouZanConsumerCreatedEvent
+class RegisterEvent extends BaseEvent
 {
 
     /**
@@ -24,13 +25,6 @@ class YouZanConsumerCreatedEvent
         return ['code' => 200];
     }
 
-    /**
-     * 事件处理 用户注册
-     *
-     * @param array $event
-     * @param array $params
-     * @return bool|mixed
-     */
     public function handle($event, $params)
     {
         $mobile = $params['mobile'];

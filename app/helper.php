@@ -163,6 +163,24 @@ if (!function_exists('jsonDecode')) {
     }
 }
 
+function lineToHump($str)
+{
+    return preg_replace_callback('/(_[a-z])/', function ($match) {
+        return ucfirst(trim($match[0], '_'));
+    }, $str);
+}
+
+function humpToLine($str)
+{
+    return preg_replace_callback(
+        '/([A-Z])/',
+        function ($match) {
+            return '_'.lcfirst($match[0]);
+        },
+        $str
+    );
+}
+
 if (!function_exists('xml2Json')) {
     /**
      * xml 转json

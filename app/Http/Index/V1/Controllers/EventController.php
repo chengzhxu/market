@@ -28,7 +28,7 @@ class EventController extends BaseController
         $eventArr = $request->post();
         if (!isset($eventArr['event_data'])) {
             Log::error('event_data not exist');
-            return $this->response([]);
+            return $this->response([], 'event_data not exist', 3005401);
         }
 
 //        $sign = md5(jsonEncode($eventArr['event_data']));

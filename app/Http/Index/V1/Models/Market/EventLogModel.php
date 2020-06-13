@@ -13,7 +13,7 @@ class EventLogModel extends BaseModel
     public function addLog($data)
     {
         return DB::connection('db_conf')
-            ->table($this->table())
+            ->table($this->table)
             ->insertGetId($data);
     }
 }

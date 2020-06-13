@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Http\Index\V1\Event;
+
+
+use Illuminate\Support\Facades\Log;
+
+class DefaultEvent extends BaseEvent implements EventInterface
+{
+
+    public function start($event, $params)
+    {
+        //
+        Log::info('进入默认事件处理器, event='.jsonEncode($event).', params='.jsonEncode($params));
+
+        return ['code' => 200];
+    }
+}
