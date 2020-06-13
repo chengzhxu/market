@@ -121,6 +121,25 @@ class BaseModel
     }
 
     /**
+     * 更新数据
+     *
+     * @param    string    $table  表名
+     * @param    array     $wheres 查询条件
+     * @param    array     $data   更新数据
+     *
+     * @return   int
+     */
+    public function updateDataKV($wheres, $data, $table = '', $databaseWrite = '')
+    {
+        $db = $this->DBConnWrite($databaseWrite)->table($this->table($table));
+        foreach ($wheres as $field => $value) {
+            $db->where($field, $value);
+        }
+
+        return $db->update($data);
+    }
+
+    /**
      * 主键查询
      *
      * @param array $data 数据
