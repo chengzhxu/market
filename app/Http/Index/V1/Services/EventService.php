@@ -13,6 +13,7 @@ use App\Http\Index\V1\Event\UserCenter\RegisterEvent;
 use App\Http\Index\V1\Models\Market\CampaignProcessorModel;
 use App\Http\Index\V1\Models\Market\EventLogModel;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class EventService extends BaseService
 {
@@ -95,7 +96,7 @@ class EventService extends BaseService
      */
     private function buildCampaignParams($eventType, $eventData)
     {
-        $eventType = lineToHump(strtolower($eventType));
+        $eventType = Str::camel(Str::lower($eventType));
 
         $classObj = new EventCampaign();
 
