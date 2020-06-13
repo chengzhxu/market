@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Index\V1\Services\Market;
+
+use App\Http\Index\V1\Models\MarketCommissionLogModel;
+use App\Http\Index\V1\Models\MarketCommissionsModel;
+
+use Illuminate\Support\Facades\Log;
+
+class FenXiao
+{
+    public function save($data)
+    {
+        if (
+            empty($data['fromAccountId']) ||
+            (empty($data['accountId']) && empty($data['unionid'])) ||
+            empty($data['commissionTime']) ||
+            empty($data['commissionType']) ||
+            ($data['commissionType'] != 1 && empty($data['commissionId']))
+        ) {
+            $msg = '分销关系参数不全';
+            Log::error(['data' => $data, 'msg' => $msg]);
+            return [
+                'code' => 3000301,
+                'msg' => $msg
+            ];
+        }
+
+        $dataFenXiao = [
+            'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
+            'unionid' => isset($data['unionid']) ? $data['unionid'] : '',
+            'from_account_id' => $data['fromAccountId'],
+            'agent_role' => isset($data['agentRole']) ? $data['agentRole'] : '',
+            'source_code' => isset($data['sourceCode']) ? $data['sourceCode'] : '',
+            'commission_type' => $data['commissionType'],
+            'commission_shop' => isset($data['commissionShop']) ? $data['commissionShop'] : '',
+            'commission_id' => isset($data['commissionId']) ? $data['commissionId'] : '',
+            'commission_time' => $data['commissionTime'],
+            'remark' => isset($data['remark']) ? $data['remark'] : ''
+        ];
+
+        //保存日志表
+        $id = (new MarketCommissionLogModel())->addDataGetId($dataFenXiao);
+        $dataFenXiao['log_id'] = $id;
+
+        //更新关联表
+        $marketCommissionsModel = new MarketCommissionsModel();
+        $where = [
+            ['from_account_id', '=', $data['fromAccountId']],
+            ['commission_type', '=', $data['commissionType']],
+        ];
+
+        if (!empty($data['accountId'])) {
+            $where[] = ['account_id', '=', $data['accountId']];
+        }
+
+        if (!empty($data['unionid'])) {
+            $where[] = ['unionid', '=', $data['unionid']];
+        }
+
+        if ($data['commissionType'] != 1) {
+            $where[] = ['commission_id', '=', $data['commissionId']];
+        } else {
+            $where[] = ['commission_id', '=', ''];
+        }
+
+        $res = $marketCommissionsModel->findCommission($where);
+        if (empty($res)) {
+            $marketCommissionsModel->addDataGetId($dataFenXiao);
+        } else {
+            $marketCommissionsModel->updateData($where, $dataFenXiao);
+        }
+
+        return [
+            'code' => 200,
+            'data' => []
+        ];
+    }
+}
