@@ -6,7 +6,7 @@ use App\Http\Index\V1\Models\MarketCommissionsModel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
-class OrderXueFen implements MarketInterface
+class OrderXueFen
 {
     public function handle($param) {
         if (empty($param['method']) || !in_array($param['method'], ['placeOrder', 'chargeback'])) {

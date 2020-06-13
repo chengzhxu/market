@@ -10,7 +10,7 @@ class MarketWyethUsersModel extends BaseModel
 {
     protected $table = 'market_wyeth_users';
 
-    public function findUserByMobile($mobile, $fields = ['account_id', 'mobile', 'new_customer', 'have_bought'])
+    public function findUserByMobile($mobile, $fields = ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought'])
     {
         return DB::connection('db_conf')
             ->table($this->table)

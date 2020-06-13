@@ -17,3 +17,5 @@ $router->get('/', function () use ($router) {
     /* @var \Laravel\Lumen\Routing\Router $router */
     return $router->app->version();
 });
+
+$router->post('/testMarket', '\App\Http\Index\V1\Controllers\TestController@index');
