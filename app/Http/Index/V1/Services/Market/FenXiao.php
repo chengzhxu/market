@@ -55,13 +55,13 @@ class FenXiao
             ['commission_type', '=', $data['commissionType']],
         ];
 
-
+        $whereUser = [];
         if (!empty($data['accountId'])) {
-            $where[] = ['account_id', '=', $data['accountId']];
+            $whereUser['account_id'] = $data['accountId'];
         }
 
         if (!empty($data['unionid'])) {
-            $where[] = ['unionid', '=', $data['unionid']];
+            $whereUser['unionid'] = $data['unionid'];
         }
 
         if ($data['commissionType'] != 1) {
@@ -72,20 +72,11 @@ class FenXiao
             $where[] = ['commission_id', '=', ''];
         }
 
-        $commission = $marketCommissionsModel->findCommission($where);
-
+        $commission = $marketCommissionsModel->findCommission($where, $whereUser);
+        //是否处理分销人角色
         if (empty($commission)) {
             $marketCommissionsModel->addDataGetId($dataFenXiao);
         } else {
-            unset($dataFenXiao['from_account_id'], $dataFenXiao['commission_type']);
-            if (!empty($commission->account_id) && !empty($dataFenXiao['accountId'])) {
-                unset($dataFenXiao['account_id']);
-            }
-
-            if (!empty($commission->unionid) && !empty($dataFenXiao['unionid'])) {
-                unset($dataFenXiao['unionid']);
-            }
-
             try {
                 $marketCommissionsModel->updateDataKV(['id' => $commission->id], $dataFenXiao);
             } catch(\Exception $e) {

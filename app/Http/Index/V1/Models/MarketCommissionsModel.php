@@ -10,12 +10,17 @@ class MarketCommissionsModel extends BaseModel
 {
     protected $table = 'market_commissions';
 
-    public function findCommission($where, $fields = ['*'])
+    public function findCommission($where, $whereUser, $fields = ['*'])
     {
         return DB::connection('db_conf')
             ->table($this->table)
             ->select($fields)
             ->where($where)
+            ->where(function ($query) use ($whereUser) {
+                foreach ($whereUser as $field => $user) {
+                    $query->orWhere($field, $user);
+                }
+            })
             ->first();
     }
 
@@ -26,10 +31,11 @@ class MarketCommissionsModel extends BaseModel
             ->select($fields)
             ->where('commission_time', '>=', $commissionTime)
             ->where(function ($query) use ($paramUser) {
-                if (!empty($paramUser['accountId'])) {
-                    $query->where('account_id', $paramUser['accountId']);
-                } else {
-                    $query->where('unionid', $paramUser['unionid']);
+                foreach ($paramUser as $field => $user) {
+                    if (empty($user)) {
+                        continue;
+                    }
+                    $query->orWhere($field, $user);
                 }
             })
             ->get()
