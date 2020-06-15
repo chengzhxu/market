@@ -34,6 +34,8 @@ class EventCampaign
             return false;
         }
 
+        $data['fromAccountId'] = $params['fromAccountId'];
+
         isset($params['accountId']) && $data['accountId'] = $params['accountId'];
         isset($params['unionid']) && $data['unionid'] = $params['unionid'];
 
