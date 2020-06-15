@@ -68,18 +68,18 @@ class EventService extends BaseService
         if (false === $param) {
             $message = 'campaign param build error';
             Log::error($message);
-            return ['code' => 3005203, $message];
+            return ['code' => 3005203, 'msg' => $message];
         }
 
         // 3.2 执行营销处理器
         $marketClass = "App\\Http\\Index\\V1\\Services\\MarketService";
         if ( !class_exists($marketClass) ) {
-            return ['code' => 3005200, "campaign processor class ['.$marketClass.'] not exist"];
+            return ['code' => 3005200,  'msg' => "campaign processor class ['.$marketClass.'] not exist"];
         }
 
         $marketInstance = new $marketClass;
-        if ( method_exists($marketInstance, 'handle') ) {
-            return ['code' => 3005201, "campaign processor class method ['.$marketClass.'::handle] not exist"];
+        if ( !method_exists($marketInstance, 'handle') ) {
+            return ['code' => 3005201,  'msg' => "campaign processor class method [".$marketClass."::handle] not exist"];
         }
 
         $campaignCodes = (new CampaignProcessorModel())->getCampaignCodesEventType($eventType);
