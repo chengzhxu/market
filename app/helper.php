@@ -174,7 +174,7 @@ if (!function_exists('xml2Json')) {
     {
         $temp = jsonDecode(jsonEncode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA)), true);
 
-        return jsonEncode($temp[0], true);
+        return jsonDecode($temp[0], true);
     }
 }
 
