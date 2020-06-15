@@ -178,6 +178,35 @@ if (!function_exists('xml2Json')) {
     }
 }
 
+if (!function_exists('transformToCameKeys')) {
+
+    function transformToCameKeys(&$array)
+    {
+        foreach (array_keys($array) as $key) {
+            # Working with references here to avoid copying the value,
+            # since you said your data is quite large.
+            $value = &$array[$key];
+            unset($array[$key]);
+            # This is what you actually want to do with your keys:
+            #  - remove exclamation marks at the front
+            #  - snake_case to camelCase
+
+            $transformedKey = ucwords(str_replace(['-', '_'], ' ', $key));
+            $transformedKey = lcfirst(str_replace(' ', '', $transformedKey));
+
+            # Work recursively
+            if (is_array($value)) {
+                transformToCameKeys($value);
+            }
+
+            # Store with new key
+            $array[$transformedKey] = $value;
+            # Do not forget to unset references!
+            unset($value);
+        }
+    }
+}
+
 if (!function_exists('wyethMobileMD5')) {
 
     // 惠氏手机号加密

@@ -26,9 +26,9 @@ class EventController extends BaseController
 
         // 2. 解析参数 验证签名
         $eventArr = $request->post();
-        if (!isset($eventArr['event_data'])) {
-            Log::error('event_data not exist');
-            return $this->response([], 'event_data not exist', 3005401);
+        if (!isset($eventArr['eventData'])) {
+            Log::error('eventData not exist');
+            return $this->response([], 'eventData not exist', 3005401);
         }
 
 //        $sign = md5(jsonEncode($eventArr['event_data']));

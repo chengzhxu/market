@@ -7,6 +7,15 @@ use App\Http\Index\V1\Services\YouZanService;
 
 class EventCampaign
 {
+    private $eventType;
+    private $eventSource;
+
+    public function __construct($eventType, $eventSource)
+    {
+        $this->eventType = $eventType;
+        $this->eventSource = $eventSource;
+    }
+
     /**
      * 分销关系建立
      *
@@ -15,16 +24,6 @@ class EventCampaign
      */
     public function createCommission($params)
     {
-        //            'accountId' =>
-        //            'unionid', //与accountId其中一个必传
-        //            'fromAccountId', //必传
-        //            'agentRole',
-        //            'sourceCode',
-        //            'commissionType', //必传
-        //            'commissionId',
-        //            'commissionTime', //必传
-        //            'remark',
-
         $data = [];
 
         if ( !isset($params['accountId']) && !isset($params['unionid']) ) {
@@ -62,17 +61,17 @@ class EventCampaign
             $data['remark'] = $params['remark'];
         }
 
-
         return $data;
     }
 
+    /**
+     * 注册
+     *
+     * @param $params
+     * @return array|bool
+     */
     public function register($params)
     {
-//        'accountId'
-//        'nickname'
-//        'mobile' //必传
-//        'origin'
-
         $data = [];
 
         if (!isset($params['mobile'])) return false;
@@ -102,20 +101,6 @@ class EventCampaign
      */
     public function createOrder($params)
     {
-//        'ordeSn' => 'ME123', //必传
-//        'accountId', //与unionid其中一个必传
-//        'unionid', //与accountId其中一个必传
-//        'mobile' => '15911112222', //必传
-//        'goods' => [
-//            [
-//                'goodsId' => 1, //必传
-//                'goodsFenHCP' => 600, //必传
-//                'goodsFenXiaoB' => 300, //必传
-//            ]
-//        ],
-//        'hasNewGoods' => 1, //必传
-//        'payTime' => '2020-06-11 00:00:00' //必传
-
         $data = [];
 
         if (!isset($params['accountId']) && !isset($params['unionid'])) {
@@ -136,23 +121,34 @@ class EventCampaign
 
         $data['goods'] = [];
         $hasNewGoods = 0;
-        $goodsIds = (new YouZanService())->getNewCustomerGoods();
+        $isYouZan = $this->eventSource=== 'XIONGXIAOMAO';
+        $goodsIds = [];
+        $isYouZan && $goodsIds = (new YouZanService())->getNewCustomerGoods();
         foreach ($orderData['orders'] as $order) {
-            $goodsId = $order['item_id'];
+            $goodsId = $order['itemId'];
             $data['goods'][] = [
-                'goodsId' => $goodsId, //必传
-                'fenHCP' => 600, //必传
-                'fenXiaoB' => 300, //必传
+                'goodsId'  => $goodsId, //必传
+                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
+                'group'    => isset($order['group']) ? $order['group'] : '',
+                'fenHCP'   => $order['commissionHcp'], //必传
+                'fenXiaoB' => $order['commissionXiaob'], //必传
             ];
 
-            if ( !$hasNewGoods ) {
-                in_array($goodsId, $goodsIds) && $hasNewGoods = 1;
+            if ($hasNewGoods) continue;
+
+            // 有赞
+            if ($isYouZan && in_array($goodsId, $goodsIds)) {
+                $hasNewGoods = 1;
+            }
+
+            // 人人
+            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) { //
+                $hasNewGoods = 1;
             }
         }
 
-        $data['hasNewGoods']  = $hasNewGoods;
-
-        $data['payTime'] =  $orderData['order_info']['pay_time'];
+        $data['hasNewGoods'] =  $hasNewGoods;
+        $data['payTime'] =  $orderData['orderInfo']['payTime'];
 
         return $data;
     }
@@ -165,21 +161,6 @@ class EventCampaign
      */
     public function refundOrder(array $params)
     {
-//        'ordeSn' => 'ME123', //必传
-//        'accountId', //与unionid其中一个必传
-//        'unionid', //与accountId其中一个必传
-//        'mobile' => '15911112222', //必传
-//        'goods' => [
-//            [
-//                'goodsId' => 1, //必传
-//                'goodsFenHCP' => 600, //必传
-//                'goodsFenXiaoB' => 300, //必传
-//            ]
-//        ],
-//        'hasNewGoods' => 1, //必传
-//        'payTime' => '2020-06-11 00:00:00', //必传
-//        'chargebackTime' => '2020-06-11 15:00:00' //必传
-
         $data = [];
 
         if (!isset($params['accountId']) && !isset($params['unionid'])) {
@@ -189,18 +170,34 @@ class EventCampaign
         (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
         (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
-        if (!isset($params['ordeSn'])) return false;
+        if (!isset($params['full_order_info'])) return false;
+        $orderData = $params['full_order_info'];
 
-        if (!isset($params['mobile']))  return false;
+        if ( !isset($orderData['order_info']['tid']) ) return false;
+        if ( !isset($orderData['buyer_info']['buyer_phone']) ) return false;
 
-        $data['goods'][] = [
-            'goodsId' => 1, //必传
-            'fenHCP' => 600, //必传
-            'fenXiaoB' => 300, //必传
-        ];
+        $data['ordeSn'] = $orderData['order_info']['tid'];
+        $data['mobile'] = $orderData['buyer_info']['buyer_phone'];
 
-        $data['payTime'] =  date('Y-m-d H:i:s');
-        $data['chargebackTime'] =  date('Y-m-d H:i:s');
+        $hasNewGoods = 0;
+        foreach ($orderData['orders'] as $order) {
+            $data['goods'][] = [
+                'goodsId'  => $order['itemId'], //必传
+                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
+                'group'    => isset($order['group']) ? $order['group'] : '',
+                'fenHCP'   => $order['commissionHcp'], //必传
+                'fenXiaoB' => $order['commissionXiaob'], //必传
+            ];
+
+            if ($hasNewGoods) continue;
+            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
+                $hasNewGoods = 1;
+            }
+        }
+
+        $data['hasNewGoods'] =  $hasNewGoods;
+        $data['payTime'] =  $orderData['orderInfo']['payTime'];
+        $data['chargebackTime'] =  $orderData['refundOrder']['refundTime'];
 
         return $data;
     }

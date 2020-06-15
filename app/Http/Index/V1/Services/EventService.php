@@ -20,20 +20,23 @@ class EventService extends BaseService
 
     public function push($eventArr)
     {
-        $eventType = $eventArr['event_type'];
-        $eventData = $eventArr['event_data'];
-        unset($eventArr['event_data']);
+        $eventType = $eventArr['eventType'];
+        $eventSource = $eventArr['eventSource'];
+        $eventData = $eventArr['eventData'];
+        unset($eventArr['eventData']);
+
+        transformToCameKeys($eventData);
 
         $eventUser = $this->getAccount($eventData);
         // 1.事件日志表
         $eventLog = [
             'event_data'     => jsonEncode($eventData),
             'event_type'     => $eventType,
-            'event_category' => $eventArr['event_category'],
-            'event_id'       => $eventArr['event_id'],
-            'event_version'  => $eventArr['event_version'],
-            'event_source'   => $eventArr['event_source'],
-            'event_time'     => $eventArr['event_time'],
+            'event_category' => $eventArr['eventCategory'],
+            'event_id'       => $eventArr['eventId'],
+            'event_version'  => $eventArr['eventVersion'],
+            'event_source'   => $eventArr['eventSource'],
+            'event_time'     => $eventArr['eventTime'],
         ];
 
         $eventLog = array_merge($eventLog, $eventUser);
@@ -61,7 +64,7 @@ class EventService extends BaseService
 
         // 3. 营销处理
         // 3.1 构建营销处理器参数
-        $param = $this->buildCampaignParams($eventType, $eventData);
+        $param = $this->buildCampaignParams($eventType, $eventSource, $eventData);
         if (false === $param) {
             $message = 'campaign param build error';
             Log::error($message);
@@ -90,15 +93,16 @@ class EventService extends BaseService
     /**
      * 营销活动参数统一处理
      *
-     * @param $eventType
-     * @param $eventData
+     * @param string $eventType
+     * @param string $eventSource
+     * @param array $eventData
      * @return array
      */
-    private function buildCampaignParams($eventType, $eventData)
+    private function buildCampaignParams($eventType, $eventSource, $eventData)
     {
-        $eventType = Str::camel(Str::lower($eventType));
+        $classObj = new EventCampaign($eventType, $eventSource);
 
-        $classObj = new EventCampaign();
+        $eventType = Str::camel(Str::lower($eventType));
 
         return call_user_func_array(array($classObj, $eventType), [$eventData]);
     }
@@ -120,7 +124,7 @@ class EventService extends BaseService
     {
         $data = [];
 
-        isset($eventData['account_id']) && $data['account_id'] = $eventData['account_id'];
+        isset($eventData['accountId']) && $data['accountId'] = $eventData['accountId'];
         isset($eventData['unionid']) && $data['unionid'] = $eventData['unionid'];
         isset($eventData['openid']) && $data['openid'] = $eventData['openid'];
 

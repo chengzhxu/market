@@ -20,7 +20,7 @@ class RegisterEvent extends BaseEvent
      */
     public function start($event, $params)
     {
-        $this->handle($event, $params);
+        //$this->handle($event, $params);
 
         return ['code' => 200];
     }
