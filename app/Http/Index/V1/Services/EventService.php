@@ -26,6 +26,7 @@ class EventService extends BaseService
         $eventData = $eventArr['eventData'];
         unset($eventArr['eventData']);
 
+        // snake_case to camelCase
         transformToCameKeys($eventData);
 
         $eventUser = $this->getAccount($eventData);
@@ -64,7 +65,14 @@ class EventService extends BaseService
 
 
         // 3. 营销处理
-        // 3.1 构建营销处理器参数
+        // 3.1 构建营销处理器参数\
+        $campaignCodes = (new CampaignProcessorModel())->getCampaignCodesEventType($eventType);
+        if (empty($campaignCodes)) {
+            $message = 'event event_type='.$eventType.' has no campaign codes';
+            Log::info($message);
+            return ['code' => 200, 'msg' => $message];
+        }
+
         $param = $this->buildCampaignParams($eventType, $eventSource, $eventData);
         if (false === $param) {
             $message = 'campaign param build error, eventArr='.ToolsUtil::jsonEncode($eventArr);
@@ -83,7 +91,6 @@ class EventService extends BaseService
             return ['code' => 3005201,  'msg' => "campaign processor class method [".$marketClass."::handle] not exist"];
         }
 
-        $campaignCodes = (new CampaignProcessorModel())->getCampaignCodesEventType($eventType);
         foreach ($campaignCodes as $campaignCode) {
             $marketInstance->handle($campaignCode, $param);
         }
@@ -97,7 +104,7 @@ class EventService extends BaseService
      * @param string $eventType
      * @param string $eventSource
      * @param array $eventData
-     * @return array
+     * @return bool|array
      */
     private function buildCampaignParams($eventType, $eventSource, $eventData)
     {

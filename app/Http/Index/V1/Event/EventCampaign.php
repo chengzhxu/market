@@ -3,8 +3,6 @@
 namespace App\Http\Index\V1\Event;
 
 
-use App\Http\Index\V1\Services\YouZanService;
-
 class EventCampaign
 {
     private $eventType;
@@ -112,38 +110,31 @@ class EventCampaign
         (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
         (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
-        if (!isset($params['full_order_info'])) return false;
-        $orderData = $params['full_order_info'];
+        if (!isset($params['fullOrderInfo'])) return false;
+        $orderData = $params['fullOrderInfo'];
 
-        if ( !isset($orderData['order_info']['tid']) ) return false;
-        if ( !isset($orderData['buyer_info']['buyer_phone']) ) return false;
+        if ( !isset($orderData['orderInfo']['tid']) ) return false;
+        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
-        $data['ordeSn'] = $orderData['order_info']['tid'];
-        $data['mobile'] = $orderData['buyer_info']['buyer_phone'];
+        $data['ordeSn'] = $orderData['orderInfo']['tid'];
+        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['payment'] = $orderData['payInfo']['payment'];
 
         $data['goods'] = [];
         $hasNewGoods = 0;
-        $isYouZan = $this->eventSource=== 'XIONGXIAOMAO';
-        $goodsIds = [];
-        $isYouZan && $goodsIds = (new YouZanService())->getNewCustomerGoods();
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
             $data['goods'][] = [
                 'goodsId'  => $goodsId, //必传
+                'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
-                'fenHCP'   => $order['commissionHcp'], //必传
-                'fenXiaoB' => $order['commissionXiaob'], //必传
+                'fenHCP'   => $order['hcpCredit'], //必传
+                'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
 
             if ($hasNewGoods) continue;
 
-            // 有赞
-            if ($isYouZan && in_array($goodsId, $goodsIds)) {
-                $hasNewGoods = 1;
-            }
-
-            // 人人
             if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) { //
                 $hasNewGoods = 1;
             }
@@ -172,23 +163,25 @@ class EventCampaign
         (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
         (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
-        if (!isset($params['full_order_info'])) return false;
-        $orderData = $params['full_order_info'];
+        if (!isset($params['fullOrderInfo'])) return false;
+        $orderData = $params['fullOrderInfo'];
 
-        if ( !isset($orderData['order_info']['tid']) ) return false;
-        if ( !isset($orderData['buyer_info']['buyer_phone']) ) return false;
+        if ( !isset($orderData['orderInfo']['tid']) ) return false;
+        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
-        $data['ordeSn'] = $orderData['order_info']['tid'];
-        $data['mobile'] = $orderData['buyer_info']['buyer_phone'];
+        $data['ordeSn'] = $orderData['orderInfo']['tid'];
+        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['payment'] = $orderData['payInfo']['payment'];
 
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
             $data['goods'][] = [
                 'goodsId'  => $order['itemId'], //必传
+                'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
-                'fenHCP'   => $order['commissionHcp'], //必传
-                'fenXiaoB' => $order['commissionXiaob'], //必传
+                'fenHCP'   => $order['hcpCredit'], //必传
+                'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
 
             if ($hasNewGoods) continue;
