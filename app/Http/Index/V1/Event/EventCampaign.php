@@ -119,6 +119,7 @@ class EventCampaign
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
         $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
         $data['payment'] = $orderData['payInfo']['payment'];
+        $data['sourceCode'] =  $this->eventSource;
 
         $data['goods'] = [];
         $hasNewGoods = 0;
@@ -172,6 +173,7 @@ class EventCampaign
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
         $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
         $data['payment'] = $orderData['payInfo']['payment'];
+        $data['sourceCode'] =  $this->eventSource;
 
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
