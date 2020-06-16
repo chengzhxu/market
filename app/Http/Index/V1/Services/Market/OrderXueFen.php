@@ -8,9 +8,21 @@ use Illuminate\Support\Facades\Redis;
 
 class OrderXueFen
 {
+    protected $sourceCodes = [
+        'ewei_shopv2' => '101优选商城',
+        'ehealth' => '跨境商城',
+        'xiongxiaomao' => '熊小猫商城',
+    ];
+
     public function filterParam($param)
     {
-        if ((empty($param['accountId']) && empty($param['unionid'])) || empty($param['goods'] || empty($param['sourceCode']))) {
+        if (
+            (empty($param['accountId']) && empty($param['unionid'])) ||
+            empty($param['goods']) ||
+            empty($param['sourceCode']) ||
+            !isset($this->sourceCodes[$param['sourceCode']]) ||
+            empty($param['ord'])
+        ) {
             $msg = '订单学分用户信息不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000401, 'msg' => $msg];
@@ -53,23 +65,37 @@ class OrderXueFen
             ];
         }
 
+        $resData = [
+            'success' => 0,
+            'fail' => 0
+        ];
+
         foreach ($usersFen as $userFen) {
-            if ($userFen['score'] < $placeOrder) {
+            if ($userFen['score'] < 0) {
                 Log::error(['user' => $userFen, 'param' => $data, 'msg' => '订单学分分值为0']);
                 continue;
             }
 
-            $res = $this->addXuefen($userFen, 0);
+            $orderHandle = $placeOrder == 1 ? '下单' : '退单';
+            $remark = $this->sourceCodes[$data['sourceCode']] . $orderHandle . ':' . $data['payment'].' 订单号：'. $data['ordeSn'];
+            $userFen['orderno'] = $data['ordeSn'];
+            $userFen['remark'] = $remark;
+            $userFen['module'] = $data['sourceCode'];
+            $userFen['operator'] = $data['ord'];
+
+            $res = $this->addXuefen($userFen, $placeOrder);
             if (empty($res['code']) || $res['code'] != 200) {
                 Log::error(['data' => $data, 'res' => $res, 'msg' => '学分添加失败']);
+                $resData['fail']++;
             } else {
                 Log::info(['data' => $data, 'res' => $res, 'msg' => '学分添加完成']);
+                $resData['success']++;
             }
         }
 
         return [
             'code' => 200,
-            'data' => [],
+            'data' => $resData,
             'msg' => '学分添加完成'
         ];
     }
@@ -111,7 +137,6 @@ class OrderXueFen
             $data = [
                 'storeId' => $storeId,
                 'accountId' => $user->from_account_id,
-                'remark' => $param['ordeSn'],
                 'agentRole' => $agentRole,
                 'commission' => $commission
             ];
@@ -151,10 +176,8 @@ class OrderXueFen
                     if (!isset($usersFen[$user['accountId']])) {
                         $usersFen[$user['accountId']] = [
                             'score' => 0,
-                            'storeId' => $user['storeId'],
-                            'accountId' => $user['accountId'],
-                            'remark' => $user['remark'],
-                            'agentRole' => $user['agentRole'],
+                            'store_id' => $user['storeId'],
+                            'account_id' => $user['accountId'],
                         ]; //fenHCP fenXiaoB
                     }
 
@@ -205,16 +228,22 @@ class OrderXueFen
     public function addXuefen($usersFen, $isAdd = 1)
     {
         $data = [
-            'store_id' => 0,
-            'account_id' => $usersFen['accountId'],
-            'score'     => $isAdd == 1 ? $usersFen['score'] : -$usersFen['score'],
-            'remark' => $usersFen['remark'],
-            'key'       => config("app.jifen.key"),
-            'nonce_str'  => rand(10000, 99999)
+            'key'        => 'yly_consumer',
+            'nonce_str'  => rand(10000, 99999),
+            'account_id' => $usersFen['account_id'],
+            'store_id'   => $usersFen['store_id'],
+            'score'      => $usersFen['score'],
+            'module'     => $usersFen['module'],
+            'orderno'    => $usersFen['orderno'],
+            'remark'     => $usersFen['remark'],
+            'operator'   => $usersFen['operator'],
         ];
 
-        $data['sign'] = $this->xueFenSign($data, config("app.jifen.secret"));
-        $resJson = curlPostJson(config("app.jifen.baseurl"), $data);
+        $url = config("app.ylyJiFen.host");
+        $url .= $isAdd == 1 ? config("app.ylyJiFen.storeRecord") : config("app.ylyJiFen.refundRecord");
+
+        $data['sign'] = $this->xueFenSign($data, config("app.ylyJiFen.keySecret.yly_consumer"));
+        $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);
     }
 
@@ -259,14 +288,14 @@ class OrderXueFen
     {
         $xueFenTypes = [
             'HCP' => [
-                'renren' => 0,
-                'kuajing' => 19,
-                'youzan' => 33,
+                'ewei_shopv2' => 0,
+                'ehealth' => 19,
+                'xiongxiaomao' => 33,
             ],
             'XiaoB' => [
-                'renren' => 45,
-                'kuajing' => 47,
-                'youzan' => 48,
+                'ewei_shopv2' => 45,
+                'ehealth' => 47,
+                'xiongxiaomao' => 48,
             ]
         ];
 

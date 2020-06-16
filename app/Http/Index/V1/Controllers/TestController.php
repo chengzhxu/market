@@ -15,6 +15,6 @@ class TestController extends BaseController
             return $this->response([], $res['msg'], $res['code']);
         }
 
-        return $this->response([]);
+        return $this->response($res['data']);
     }
 }
