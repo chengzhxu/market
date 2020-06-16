@@ -79,8 +79,7 @@ class DTC
         $newCustomerUrl =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
         $newCustomerParams = $this->buildWyethParams($mobile);
 
-        $curlResult = curlPostForm($newCustomerUrl, $newCustomerParams, [], 1);
-
+        $curlResult = httpPostUrlencoded($newCustomerUrl, $newCustomerParams, [], 1);
         if (isset($curlResult['error'])) {
             Log::error(['url' => $newCustomerUrl, 'params' => $newCustomerParams, 'res' => $curlResult]);
             return [
@@ -247,7 +246,7 @@ class DTC
         ];
 
         return [
-            "JsonParameter" => \GuzzleHttp\json_encode($jsonParameter)
+            "JsonParameter" => json_encode($jsonParameter)
         ];
     }
 
@@ -278,7 +277,7 @@ class DTC
             ]
         ];
 
-        return curlPost($url, $yzParams);
+        return httpPostJson($url, $yzParams);
     }
 
     /**
@@ -296,6 +295,6 @@ class DTC
             'is_new_customer' => $isNewCustomer
         ];
 
-        return curlPost($url, $rrParams);
+        return httpPostJson($url, $rrParams);
     }
 }

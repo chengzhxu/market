@@ -4,7 +4,6 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketCommissionsModel;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 
 class OrderXueFen
 {
@@ -125,7 +124,7 @@ class OrderXueFen
                 continue;
             }
 
-            $agentRole = !empty($user->agent_role) ? $user->agent_role : $this->getAgentRole($user->from_account_id);
+            $agentRole = $user->agent_role;
             $storeId = $this->getXueFenType($agentRole, $param['sourceCode']);
             if ($storeId < 0) {
                 Log::error(['user' => $user, 'param' => $param, 'msg' => '未查到订单学分类型']);
@@ -245,20 +244,6 @@ class OrderXueFen
         $data['sign'] = $this->xueFenSign($data, config("app.ylyJiFen.keySecret.yly_consumer"));
         $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);
-    }
-
-    public function getAgentRole($accountId)
-    {
-        $cacheKey = 'market:urole:' . $accountId;
-        if (Redis::has($cacheKey)) {
-            return Redis::get($cacheKey);
-        }
-
-        //查询角色
-        $role = 'HCP';
-
-        Redis::set($cacheKey, $role, 3600);
-        return $role;
     }
 
     function xueFenSign($params, $secret)
