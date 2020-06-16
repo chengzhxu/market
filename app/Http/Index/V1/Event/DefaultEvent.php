@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 
 class DefaultEvent extends BaseEvent implements EventInterface
