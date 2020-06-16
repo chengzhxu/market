@@ -81,7 +81,7 @@ class OrderXueFen
             $userFen['orderno'] = $data['ordeSn'];
             $userFen['remark'] = $remark;
             $userFen['module'] = $data['sourceCode'];
-            $userFen['operator'] = $data['ord'];
+            $userFen['operator'] = $data['oid'];
 
             $res = $this->addXuefen($userFen, $placeOrder);
             if (empty($res['code']) || $res['code'] != 200) {
