@@ -6,6 +6,7 @@ namespace App\Http\Index\V1\Services;
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\NewCustomerModel;
 use App\Http\Index\V1\Models\Market\WyethUsersModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 
 class NewCustomerService extends BaseService
@@ -54,7 +55,7 @@ class NewCustomerService extends BaseService
         $newCustomerUrl =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
         $newCustomerParams = $this->buildWyethParams($mobile);
 
-        $curlResult = curlPostForm($newCustomerUrl, $newCustomerParams);
+        $curlResult = ToolsUtil::curlPostForm($newCustomerUrl, $newCustomerParams);
         if (isset($curlResult['error'])) { // curl报错, 记录历史数据
             $data = [
                 'mobile'   => $mobile,
@@ -67,14 +68,14 @@ class NewCustomerService extends BaseService
             // 增加日志
             (new NewCustomerModel())->addWyethIfLog($data);
 
-            return ['code' => 500, 'msg' => '操作失败'];
+            return ['code' => 3005500, 'msg' => '操作失败'];
         }
 
         $curlResult = xml2Json($curlResult);
         if (!$curlResult['Flag']) { // 如果请求成功 Flag标志为false
             Log::error('url='.$newCustomerUrl.', params='.\GuzzleHttp\json_encode($newCustomerParams).', return='.$curlResult);
 
-            return ['code' => 500, 'msg' => '惠氏新客接口查询失败'];
+            return ['code' => 3005501, 'msg' => '惠氏新客接口查询失败'];
         }
 
         $isNewCustomer = $curlResult['isgaoman'] == 0 ? 1 : 0;
@@ -137,7 +138,7 @@ class NewCustomerService extends BaseService
             ]
         ];
 
-        $response = curlPost($url, $yzParams);
+        $response = ToolsUtil::curlPost($url, $yzParams);
         Log::info('yly-youzan-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($yzParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
     }
 
@@ -156,7 +157,7 @@ class NewCustomerService extends BaseService
             'is_new_customer' => $isNewCustomer
         ];
 
-        $response = curlPost($url, $rrParams);
+        $response = ToolsUtil::curlPost($url, $rrParams);
         Log::info('yly-renren-res: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($rrParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
     }
 }

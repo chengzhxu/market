@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Utils;
+
+
+use Illuminate\Support\Facades\Log;
+
+class ToolsUtil
+{
+    /**
+     * curl get
+     *
+     * @param  string  $url
+     * @param  array   $query
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return mixed
+     */
+    static function curlGet($url, $query, $headers = [], $timeout = 5)
+    {
+        return static::curlRequest('GET', $url, $query, $headers, $timeout);
+    }
+
+    /**
+     * curl post
+     *
+     * @param  string  $url
+     * @param  array   $post
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return mixed
+     */
+    static function curlPost($url, $post, $headers = [], $timeout = 5)
+    {
+        // 默认header头json传参数
+        isset($headers['Content-Type']) || $headers['Content-Type'] = 'application/json';
+
+        return static::curlRequest('POST', $url, $post, $headers, $timeout);
+    }
+
+    /**
+     * curl request 目前只兼容get post
+     *
+     * @param  string               $method
+     * @param  string               $url
+     * @param  string|array|object  $requestData
+     * @param  array                $headers
+     * @param  int                  $timeout
+     * @return mixed
+     */
+    static function curlRequest($method, $url, $requestData, $headers = [], $timeout = 5)
+    {
+        $client = new \GuzzleHttp\Client([
+            'verify' => false,
+            \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout ?: 5
+        ]);
+
+        $method = strtoupper($method);
+        if ($method === 'GET') {
+            $options[\GuzzleHttp\RequestOptions::QUERY] = $requestData;
+        }
+
+        if ($method === 'POST') {
+            is_array($requestData) && $requestData = \GuzzleHttp\json_encode($requestData, JSON_UNESCAPED_UNICODE);
+            $options[\GuzzleHttp\RequestOptions::BODY] = $requestData;
+        }
+
+        $options['headers'] = $headers;
+
+        $logMessage =  'curlGuzzle, method='.$method.', url='.$url.', options='.\GuzzleHttp\json_encode($options, JSON_UNESCAPED_UNICODE);
+
+        try {
+            $response = $client->request($method, $url, $options);
+            $statusCode = $response->getStatusCode();
+            $content = $response->getBody()->getContents();
+            Log::info($logMessage.', statusCode=' . $statusCode .', content='. $content);
+
+            return $content;
+        } catch (\Exception $e) {
+            if ($jsonBody = $e->getResponse()) {
+                $content = $jsonBody->getBody()->getContents();
+            } else {
+                $content = $e->getMessage();
+            }
+
+            Log::error($logMessage.', error='.$content);
+            return ['error' => $content];
+        }
+    }
+
+    /**
+     * curlPostJson
+     *
+     * @param  string  $url
+     * @param  array   $post
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return mixed
+     */
+    static function curlPostJson($url, $post, $headers = [], $timeout = 5)
+    {
+        $headers['Content-Type'] = 'application/json';
+
+        return static::curlRequest('POST', $url, $post, $headers, $timeout);
+    }
+
+    /**
+     * curlPost
+     *
+     * @param  string  $url
+     * @param  array   $form
+     * @param  array   $headers
+     * @param  int     $timeout
+     * @return string|array
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    static function curlPostForm($url, $form, $headers = [], $timeout = 10)
+    {
+        $client = new \GuzzleHttp\Client(['verify' => false, \GuzzleHttp\RequestOptions::CONNECT_TIMEOUT => $timeout]);
+
+        $headers['Content-Type'] = 'application/x-www-form-urlencoded';
+        $options[\GuzzleHttp\RequestOptions::FORM_PARAMS] = $form;
+        $options[\GuzzleHttp\RequestOptions::HEADERS] = $headers;
+
+        try {
+            $response = $client->request('post', $url, $options);
+
+            return $response->getBody()->getContents();
+        } catch (\Exception $e) {
+            Log::error('url='.$url . ', form='.\GuzzleHttp\json_encode($form) . ', error=' . $e->getMessage());
+
+            return ['error' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * json_encode
+     *
+     * @param  array|object  $value
+     * @param  int  $options
+     * @param  int  $depth
+     * @return string
+     */
+    static function jsonEncode($value, $options = JSON_UNESCAPED_UNICODE, $depth = 512)
+    {
+        return \GuzzleHttp\json_encode($value, $options, $depth);
+    }
+
+    /**
+     * json_decode
+     *
+     * @param        $json
+     * @param  bool  $assoc
+     * @param  int   $depth
+     * @param  int   $options
+     * @return mixed
+     */
+    static function jsonDecode($json, $assoc = true, $depth = 512, $options = 0)
+    {
+        return \GuzzleHttp\json_decode($json, $assoc , $depth, $options);
+    }
+}
+
+

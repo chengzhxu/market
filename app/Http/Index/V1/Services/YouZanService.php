@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Services;
 
 
 use App\Http\Index\V1\Models\PendingOrderModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -40,11 +41,11 @@ class YouZanService
 
         $goodsIds = [];
         while(true) {
-            $response = curlPost($url, $yzParams);
-            Log::info('yly-youzan-listGoodsByTagAlias-res: url=' . $url . ', yzParams=' . jsonEncode($yzParams) . ', result=' . $response);
+            $response = ToolsUtil::curlPost($url, $yzParams);
+            Log::info('yly-youzan-listGoodsByTagAlias-res: url=' . $url . ', yzParams=' . ToolsUtil::jsonEncode($yzParams) . ', result=' . $response);
             if (empty($response)) break;
 
-            $result = jsonDecode($response, true);
+            $result = ToolsUtil::jsonDecode($response, true);
             if ($result['code'] != 200) break;
 
             $list = $result['data']['list'];
@@ -98,8 +99,8 @@ class YouZanService
 //            ]
 //        ];
 //
-//        $response = curlPost($url, $yzParams);
-//        Log::info('yly-youzan-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($yzParams) . ', result=' . $response);
+//        $response = ToolsUtil::curlPost($url, $yzParams);
+//        Log::info('yly-youzan-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . ToolsUtil::jsonEncode($yzParams) . ', result=' . $response);
 //
 //        $result = jsonDecode($response, true);
 //        if ($result['code'] != 200) return null;
