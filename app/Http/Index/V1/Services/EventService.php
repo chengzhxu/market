@@ -12,6 +12,7 @@ use App\Http\Index\V1\Event\Order\RefundOrderEvent;
 use App\Http\Index\V1\Event\UserCenter\RegisterEvent;
 use App\Http\Index\V1\Models\Market\CampaignProcessorModel;
 use App\Http\Index\V1\Models\Market\EventLogModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
