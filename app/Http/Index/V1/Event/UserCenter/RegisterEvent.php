@@ -4,11 +4,9 @@ namespace App\Http\Index\V1\Event\UserCenter;
 
 
 use App\Http\Index\V1\Event\BaseEvent;
-use App\Http\Index\V1\Models\Market\WyethUsersModel;
-use App\Http\Index\V1\Services\NewCustomerService;
-use App\Utils\ConstantsUtil;
+use App\Http\Index\V1\Event\EventInterface;
 
-class RegisterEvent extends BaseEvent
+class RegisterEvent extends BaseEvent implements EventInterface
 {
 
     /**
@@ -27,45 +25,5 @@ class RegisterEvent extends BaseEvent
 
     public function handle($event, $params)
     {
-        $mobile = $params['mobile'];
-        $syncFlag = false;
-
-        $newCustomerService = new NewCustomerService();
-        $result = $newCustomerService->getWyethIsNewCustomer($mobile);
-        if ($result['code'] != 200) return false;
-
-        $isNewCustomer = $result['data']['is_new_customer'];
-        if ($isNewCustomer) {
-            $wyethUsersModel = (new WyethUsersModel());
-            // 1.1 获取yly新客老客情况
-            $ylyNewCustomer = $wyethUsersModel->getNewCustomer($mobile);
-            if ( is_null($ylyNewCustomer) ) {
-                $newCustomerData = [
-                    'phone'        => $mobile,
-                    'new_customer' => 1,
-                    'is_lock'      => 0,
-                    'origin'       => ConstantsUtil::YLYSHOP_ORIGIN_APP,
-                    'remark'       => '',
-                ];
-                $newCustomerId = $wyethUsersModel->addNewCustomer($newCustomerData);
-                $newCustomerId > 0 && $syncFlag = true;
-            } else {
-                $isNewCustomer = $ylyNewCustomer->new_customer;
-                if ($ylyNewCustomer->is_lock == 1) {
-                    return $isNewCustomer;
-                }
-
-                $syncFlag = true;
-            }
-        } else {
-            $syncFlag = true;
-        }
-
-        if ($syncFlag) {
-            $newCustomerService->syncNewCustomerToYouZan($mobile, $isNewCustomer);
-            $newCustomerService->syncNewCustomerToRenRen($mobile, $isNewCustomer);
-        }
-
-        return $isNewCustomer;
     }
 }
