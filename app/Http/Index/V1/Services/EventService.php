@@ -68,7 +68,7 @@ class EventService extends BaseService
         // 3.1 构建营销处理器参数\
         $campaignCodes = (new CampaignProcessorModel())->getCampaignCodesEventType($eventType);
         if (empty($campaignCodes)) {
-            $message = 'event event_type='.$eventType.' has no campaign codes';
+            $message = 'event_success, event_type='.$eventType.' has no campaign codes';
             Log::info($message);
             return ['code' => 200, 'msg' => $message];
         }
@@ -136,7 +136,7 @@ class EventService extends BaseService
     {
         $data = [];
 
-        isset($eventData['accountId']) && $data['accountId'] = $eventData['accountId'];
+        isset($eventData['account_id']) && $data['account_id'] = $eventData['account_id'];
         isset($eventData['unionid']) && $data['unionid'] = $eventData['unionid'];
         isset($eventData['openid']) && $data['openid'] = $eventData['openid'];
 
