@@ -30,7 +30,7 @@ class EventService extends BaseService
         $eventUser = $this->getAccount($eventData);
         // 1.事件日志表
         $eventLog = [
-            'event_data'     => jsonEncode($eventData),
+            'event_data'     => ToolsUtil::jsonEncode($eventData),
             'event_type'     => $eventType,
             'event_category' => $eventArr['eventCategory'],
             'event_id'       => $eventArr['eventId'],
@@ -66,7 +66,7 @@ class EventService extends BaseService
         // 3.1 构建营销处理器参数
         $param = $this->buildCampaignParams($eventType, $eventSource, $eventData);
         if (false === $param) {
-            $message = 'campaign param build error';
+            $message = 'campaign param build error, eventArr='.ToolsUtil::jsonEncode($eventArr);
             Log::error($message);
             return ['code' => 3005203, 'msg' => $message];
         }
@@ -103,6 +103,10 @@ class EventService extends BaseService
         $classObj = new EventCampaign($eventType, $eventSource);
 
         $eventType = Str::camel(Str::lower($eventType));
+
+        if ( !method_exists($classObj, $eventType) ) {
+            return false;
+        }
 
         return call_user_func_array(array($classObj, $eventType), [$eventData]);
     }

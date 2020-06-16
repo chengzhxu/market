@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Services;
 
 
 use App\Http\Index\V1\Models\RenRenModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 
@@ -48,10 +49,10 @@ class RenRenService
             'order_sn' => $orderSn,
         ];
 
-        $response = curlPost($url, $rrParams);
-        Log::info('yly-renren-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . jsonEncode($rrParams) . ', result=' . $response);
+        $response = ToolsUtil::curlPost($url, $rrParams);
+        Log::info('yly-renren-tradeBillCancelOrder-res: url=' . $url . ', yzParams=' . ToolsUtil::jsonEncode($rrParams) . ', result=' . $response);
 
-        $result = jsonDecode($response, true);
+        $result = ToolsUtil::jsonDecode($response, true);
         if ($result['code'] != 200) return null;
 
         return $result['data']['is_success'];
