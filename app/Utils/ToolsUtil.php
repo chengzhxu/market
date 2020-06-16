@@ -77,7 +77,6 @@ class ToolsUtil
 
             return $content;
         } catch (\Exception $e) {
-            // TODO 钉钉警报
             if ($jsonBody = $e->getResponse()) {
                 $content = $jsonBody->getBody()->getContents();
             } else {
@@ -85,8 +84,7 @@ class ToolsUtil
             }
 
             Log::error($logMessage.', error='.$content);
-
-            return false;
+            return ['error' => $content];
         }
     }
 
