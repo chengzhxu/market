@@ -10,7 +10,7 @@ class OrderXueFen
 {
     public function filterParam($param)
     {
-        if ((empty($param['accountId']) && empty($param['unionid'])) || empty($param['goods'])) {
+        if ((empty($param['accountId']) && empty($param['unionid'])) || empty($param['goods'] || empty($param['sourceCode']))) {
             $msg = '订单学分用户信息不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000401, 'msg' => $msg];
@@ -86,8 +86,7 @@ class OrderXueFen
         ];
 
         $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role'];
-        $parentUsers = $marketCommissionsModel->getCommissions($paramUser, $commissionTime, $fields);
-
+        $parentUsers = $marketCommissionsModel->getCommissions($paramUser, $commissionTime, $param['sourceCode'], $fields);
         if (empty($parentUsers)) {
             Log::info(['param' => $param, 'time' => $commissionTime, 'msg' => 'no parent']);
             return ['code' => 200, 'data' => []];

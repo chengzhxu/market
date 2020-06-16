@@ -24,7 +24,7 @@ class MarketCommissionsModel extends BaseModel
             ->first();
     }
 
-    public function getCommissions($paramUser, $commissionTime, $fields = ['*'])
+    public function getCommissions($paramUser, $commissionTime, $sourceCode, $fields = ['*'])
     {
         return DB::connection('db_conf')
             ->table($this->table)
@@ -38,6 +38,7 @@ class MarketCommissionsModel extends BaseModel
                     $query->orWhere($field, $user);
                 }
             })
+            ->whereIn('commission_shop', [$sourceCode, ''])
             ->get()
             ->toArray();
     }

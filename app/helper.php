@@ -2,6 +2,157 @@
 
 use Illuminate\Support\Facades\Log;
 
+if (!function_exists('httpCurl')) {
+    function httpCurl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
+    {
+        $ch = curl_init();
+        curl_setopt($ch, CURLOPT_URL, $url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+        curl_setopt($ch, CURLOPT_TIMEOUT, $timeOut);
+
+        if ($requestType == 'post') {
+            curl_setopt($ch, CURLOPT_POST, 1);
+            if (!empty($param)) {
+                curl_setopt($ch, CURLOPT_POSTFIELDS, $param);
+            }
+        }
+
+        if (strpos($url, 'https') === true) {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        }
+
+        if (!empty($header)) {
+            curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
+        }
+
+        $data = curl_exec($ch);
+        $error = curl_errno($ch);
+        if ($error) {
+            \Log::error(['url' => $url, 'header' => $header, 'param' => $param, 'error' => curl_error($ch)]);
+            return "";
+        }
+
+        curl_close($ch);
+        return $data;
+    }
+}
+
+if (!function_exists('httpGet')) {
+    function httpGet($url, $param, $header = [], $timeOut = 20)
+    {
+        if (!empty($param) && is_array($param)) {
+            $param = http_build_query($param);
+        }
+
+        if (!empty($param)) {
+            $url .= "?" . $param;
+        }
+
+        return httpCurl($url, '', $header, $timeOut);
+    }
+}
+
+if (!function_exists('httpPost')) {
+    function httpPost($url, array $param, $header = [], $timeOut = 20)
+    {
+        return httpCurl($url, $param, $header, $timeOut, 'post');
+    }
+}
+
+if (!function_exists('httpPostJson')) {
+    function httpPostJson($url, array $param, $header = [], $timeOut = 20)
+    {
+        $data = json_encode($param, JSON_UNESCAPED_UNICODE);
+        $header     = array_merge($header, [
+            'Content-Type: application/json',
+            'Content-Length: ' . strlen($data),
+        ]);
+
+        return httpCurl($url, $data, $header, $timeOut, 'post');
+    }
+}
+
+if (!function_exists('httpPostUrlencoded')) {
+    function httpPostUrlencoded($url, $param, $header = [], $timeOut = 20)
+    {
+        $param  = http_build_query($param);
+        $header = array_merge($header, [
+            'Content-Type: application/x-www-form-urlencoded',
+        ]);
+
+        return httpCurl($url, $param, $header, $timeOut, 'post');
+    }
+}
+
+function curlMultiOneUrl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
+{
+    $chList = array();
+    $curlMulti = curl_multi_init();
+    $curl = $url;
+    foreach ($param as $k => $v) {
+        $chList[$k] = curl_init();
+
+        if ($requestType == 'get') {
+            $curl  = $url . '?' . http_build_query($v);
+        }
+
+        curl_setopt($chList[$k], CURLOPT_URL, $curl);
+        curl_setopt($chList[$k], CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($chList[$k], CURLOPT_TIMEOUT, $timeOut);
+
+        if ($requestType == 'post') {
+            curl_setopt($chList[$k], CURLOPT_POST, 1);
+            if (!empty($v)) {
+                curl_setopt($chList[$k], CURLOPT_POSTFIELDS, $v);
+            }
+        }
+
+        if (!empty($header)) {
+            curl_setopt($chList[$k], CURLOPT_HTTPHEADER, $header);
+        }
+
+        curl_multi_add_handle($curlMulti, $chList[$k]);
+    }
+
+    $active = null;
+
+    do {
+        $mrc = curl_multi_exec($curlMulti, $active);
+    } while ($mrc == CURLM_CALL_MULTI_PERFORM);
+
+    while ($active && $mrc == CURLM_OK) {
+        //阻塞直到cURL批处理连接中有活动连接
+        if (curl_multi_select($curlMulti) != -1) {
+            do {
+                $mrc = curl_multi_exec($curlMulti, $active);
+            } while ($mrc == CURLM_CALL_MULTI_PERFORM);
+        }
+    }
+
+    $data = [];
+    foreach ($chList as $k => $ch) {
+        $res = curl_multi_getcontent($ch);
+        curl_multi_remove_handle($curlMulti, $ch);
+        curl_close($ch);
+        $data[$k] = $res;
+    }
+
+    curl_multi_close($curlMulti);
+    return $data;
+}
+
+function curlMultiOneUrlJson($url, array $param, $header = [], $timeOut = 20, $requestType = 'post')
+{
+    if (!empty($param)) {
+        foreach ($param as $k => $v) {
+            $param[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
+        }
+    }
+
+    return curlMultiOneUrl($url, $param, $header, $timeOut, $requestType);
+}
+
 if (!function_exists('xml2Json')) {
     /**
      * xml 转json
