@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Event;
 
 
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 
 class DefaultEvent extends BaseEvent implements EventInterface
@@ -11,7 +12,7 @@ class DefaultEvent extends BaseEvent implements EventInterface
     public function start($event, $params)
     {
         //
-        Log::info('进入默认事件处理器, event='.jsonEncode($event).', params='.jsonEncode($params));
+        Log::info('进入默认事件处理器, event='.ToolsUtil::jsonEncode($event).', params='.ToolsUtil::jsonEncode($params));
 
         return ['code' => 200];
     }

@@ -31,7 +31,7 @@ class EventController extends BaseController
             return $this->response([], 'eventData not exist', 3005401);
         }
 
-//        $sign = md5(jsonEncode($eventArr['event_data']));
+//        $sign = md5(ToolsUtil::jsonEncode($eventArr['event_data']));
 //        if ($sign !== $eventArr['signature']) {
 //            Log::error('signature error, md5sign=' . $sign);
 //            return $this->response([]);

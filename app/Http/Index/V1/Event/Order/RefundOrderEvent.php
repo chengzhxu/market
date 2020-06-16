@@ -7,6 +7,7 @@ use App\Http\Index\V1\Event\BaseEvent;
 use App\Http\Index\V1\Models\Market\WyethUsersModel;
 use App\Http\Index\V1\Services\NewCustomerService;
 use App\Http\Index\V1\Services\YouZanService;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 
 class RefundOrderEvent extends BaseEvent
@@ -78,7 +79,7 @@ class RefundOrderEvent extends BaseEvent
             ]
         ];
 
-        $response = curlPost($url, $yzParams);
+        $response = ToolsUtil::curlPost($url, $yzParams);
         Log::info('youzan.trades.sold.get: url=' . $url . ', yzParams=' . \GuzzleHttp\json_encode($yzParams, JSON_UNESCAPED_UNICODE) . ', result=' . $response);
         // curl报错
         if (empty($response)) return false;
