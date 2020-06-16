@@ -7,69 +7,147 @@ use Illuminate\Support\Facades\Log;
 
 class pushMsg
 {
-    //$param = ['method' => 'register', 'data' => []]
-    public function handle($param) {
-        if (empty($param['method']) || !in_array($param['method'], ['send'])) {
-            Log::error(['param' => $param, 'msg' => 'send方法不存在']);
-            return -1;
+    protected $pushTypes = [
+        'weiXinKefu' => 'weiXinKefu',
+        'customerEvent' => 'customerEvent'
+    ];
+
+    public function send($param)
+    {
+        if (empty($param['pushType']) || !isset($this->pushTypes[$param['pushType']])) {
+            $msg = '未知推送类型';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
         }
 
-        if (empty($param['data']['event'])) {
-            Log::error(['param' => $param, 'msg' => '参数不全']);
-            return -2;
-        }
-
-        $event = $param['data']['event'];
-        $pushParam = !empty($param['data']['value']) ? $param['data']['value'] : [];
-
-        return $this->{$param['method']}($event, $pushParam);
+        return $this->{$this->pushTypes[$param['pushType']]}($param);
     }
 
-    public function send($event, $param)
+    //微信客服消息
+    public function weiXinKefu($param)
     {
-        //营销活动表查询pushType、pushContent
-        $dateTime = date("Y-m-d H:i:s");
-        $where = [
-            ['mcp.event_type', '=', $event],
-            ['mc.campaign_type', '=', 2],
-            ['mc.is_delete', '=', 0],
-            ['mc.start_time', '<=', $dateTime],
-            ['mc.end_time', '>=', $dateTime],
+        if (empty($param['appId']) || empty($param['openId']) || empty($param['content'])) {
+            $msg = '消息参数不全';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
+
+        $url = config('app.pushMsg.weixinKefuUrl');
+        $data = [
+            "appId" => $param['appId'],
+            "openId" => $param['openId'],
+            "text" =>  [
+                "content" => $param['content']
+            ]
         ];
 
-        $campaigns = (new MarketCampaignModel())->findCampaign($where, [
-            'mc.push_type', 'mc.msg_code', 'mc.msg_template'
-        ]);
-
-        if (empty($campaigns)) {
-            Log::error(['code' => $event, 'msg' => '未查到营销活动']);
-            return -1;
-        }
-
-        foreach ($campaigns as $campaign) {
-            $msg = str_replace($campaign['']);
-            //$formula = str_replace([$item['code']], [$value], $formula);
-        }
-
-
+        $resJson = httpPostJson($url, $data, ['Authorization:'.config("app.pushMsg.auth")]);
+        $res = json_decode($resJson, true);
+        return $res;
     }
 
-    //调用中台接口
-    public function sendMsgByZhongTai()
+    public function customerEvent($param)
     {
+        if (empty($param['FromUserName']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
+            $msg = '消息参数不全';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
 
+        $events = [
+            "subscribe" => 1,
+            "SCAN" => 3
+        ];
+
+        $openid     = $param['FromUserName'];
+
+        $data = [
+            "appId" => $param['appId'],
+            "openId" => $openid,
+            "content" => "success",
+        ];
+
+        $event = $param['Event'];
+        if (!isset($events[$event])) {
+            return $this->weiXinKefu($data);
+        }
+
+        $sceneValue = $param['EventKey'];
+
+        $qrscenes = [
+            'qrscene_3_',
+            'qrscene_4_',
+            'qrscene_healtest_',
+            'qrscene_wyethmm_',
+            'qrscene_sgroup_',
+            'qrscene_wyethcounty_',
+            'qrscene_5_',
+            'qrscene_qa101',
+            'qrscene_feed101',
+            'qrscene_wyethwplus_',
+            'qrscene_bwyethwplus_',
+            'qrscene_bwyethmo_',
+            'qrscene_hcpb_',
+            'qrscene_new_mother_school'
+        ];
+
+        $id = $events[$event];
+        if (!empty($sceneValue)) {
+            foreach ($qrscenes as $qrscene) {
+                if (strpos($sceneValue, $qrscene) !== FALSE) {
+                    $data['content'] = $this->getSendMsgForTemp($openid, $sceneValue, $id, 2);
+                    break;
+                };
+            }
+        }
+
+        if (empty($data['content'])) {
+            $data['content'] = $this->getSendMsgForTemp($openid, '', $id, 2);
+        }
+
+        if (empty($data['content'])) {
+            $data['content'] = '欢迎关注『壹零医101』公众号';
+            return $this->weiXinKefu($data);
+        }
+
+        return $this->weiXinKefu($data);
     }
 
-    public function contentDemo()
+
+    public function getSendMsgForTemp($openid, $sceneValue = '', $event, $wechat_code = 2)
     {
-        $this->textTpl       = "<xml>
-                    <ToUserName><![CDATA[#VAL_toUserName]]></ToUserName>
-                    <FromUserName><![CDATA[#VAL_fromUserName]]></FromUserName>
-                    <CreateTime>#VAL_createTime</CreateTime>
-                    <MsgType><![CDATA[#VAL_msgType]]></MsgType>
-                    <Content><![CDATA[#VAL_content]]></Content>
+        $postdata = [
+            'wechat_code' => $wechat_code,  // 推送公众号 (1:101在线， 2：101， 3: 101在线或101)
+            'openid'      => $openid,
+            'sceneValue'  => $sceneValue,
+            'event'       => $event //1表示subscribe 3表示 scan
+        ];
+        $url      = config('app.third_server.url_prefix') . config('app.third_server.temp_msg_url');
+        $curlRes  = json_decode(httpPostJson($url, $postdata), TRUE);
+
+        if ($curlRes['flag'] == 0) {
+            $contentStr = $curlRes['listData']['dataTxt'];
+        } else {
+            $contentStr = '';
+        }
+
+        return $contentStr;
+    }
+
+    public function getTextTpl()
+    {
+        return "<xml>
+                    <ToUserName><![CDATA[%s]]></ToUserName>
+                    <FromUserName><![CDATA[%s]]></FromUserName>
+                    <CreateTime>%s</CreateTime>
+                    <MsgType><![CDATA[%s]]></MsgType>
+                    <Content><![CDATA[%s]]></Content>
                     <FuncFlag>0</FuncFlag>
-                    </xml>";
-        $resultStr  = sprintf($this->textTpl, $fromUsername, $toUsername, $time, $msgType, $contentStr);
+                </xml>";
+    }
+
+    public function qrscenes()
+    {
+        return ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
     }
 }
