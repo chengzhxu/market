@@ -22,23 +22,38 @@ class NewCustomerService extends BaseService
     {
         $ylyNewCustomer = (new WyethUsersModel())->getNewCustomer($mobile);
 
-        if (!empty($ylyNewCustomer) && $ylyNewCustomer->is_lock == 1) {
-            $isNewCustomer = $ylyNewCustomer->new_customer == 1 ? 1 : 0;
+        $result = $this->getWyethIsNewCustomer($mobile);
+        if ($result['code'] != 200) { // 获取惠氏接口失败 => 老客
+            $isWyethNewCustomer = 0;
         } else {
-            $result = $this->getWyethIsNewCustomer($mobile);
-            if ($result['code'] != 200) { // 获取惠氏接口失败 => 老客
-                $isNewCustomer = 0;
-            } else {
-                $isNewCustomer = $result['data']['is_new_customer'];
+            $isWyethNewCustomer = $result['data']['is_new_customer'];
+        }
+
+        if ( !empty($ylyNewCustomer) ) {
+            $isNewCustomer = $ylyNewCustomer->new_customer == 1 ? 1 : 0;
+            if ($ylyNewCustomer->have_bought == 1) {
+                return $this->response(['is_new_customer' => $isNewCustomer]);
             }
 
-            $isYlyNewCustomer = (!empty($ylyNewCustomer) && $ylyNewCustomer->new_customer == 1) ? 1 : 0;
-            // 如果状态不同， 则同步新客
-            if ($isNewCustomer != $isYlyNewCustomer) {
-                $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
-                $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+            if ($isWyethNewCustomer == $isNewCustomer) {
+                return $this->response(['is_new_customer' => $isNewCustomer]);
             }
+
+        } else {
+            $isNewCustomer = $isWyethNewCustomer;
+            $newCustomer = [
+                'mobile' => $mobile,
+                'new_customer' => $isNewCustomer ? 1 : 2,
+                'have_bought' => 0,
+                'is_notify' => 2,
+                'remark' => '新客查询获取'
+            ];
+
+            (new WyethUsersModel())->addNewCustomer($newCustomer);
         }
+
+        $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+        $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
 
         return $this->response(['is_new_customer' => $isNewCustomer]);
     }
