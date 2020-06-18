@@ -93,7 +93,57 @@ class OrderXueFen extends Base
     //退单
     public function chargeback($data)
     {
-        return $this->handleOrderXueFen($data, 0);
+        return $this->chargebackXueFen($data);
+    }
+
+    public function chargebackXueFen($data)
+    {
+        $resData = [
+            'success' => 0,
+            'fail' => 0
+        ];
+
+        $remark = $this->sourceCodes[$data['sourceCode']] . '退单:' . $data['payment'] . ' 订单号：' . $data['ordeSn'];
+        $userFen = [
+            'orderno' =>  $data['ordeSn'],
+            'remark' =>  $remark,
+            'module' =>  $data['sourceCode'],
+        ];
+
+        foreach ($data['goods'] as $goods) {
+            $jifenUser = $this->getShopXueFenAccountId($data['ordeSn'], $goods['id']);
+            if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
+                Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
+                $resData['fail']++;
+                continue;
+            }
+
+            if ($jifenUser['data']['num'] < 0) {
+                Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '学分已扣']);
+                $resData['fail']++;
+                continue;
+            }
+
+            $userFen['operator'] = $goods['id'];
+            $userFen['account_id'] = $jifenUser['data']['account_id'];
+            $userFen['store_id'] = $jifenUser['data']['store_id'];
+            $userFen['score'] = $jifenUser['data']['num'];
+
+            $res = $this->addXuefen($userFen, 0);
+            if (empty($res['code']) || $res['code'] != 200) {
+                Log::error(['data' => $data, 'res' => $res, 'msg' => '学分添加失败']);
+                $resData['fail']++;
+            } else {
+                Log::info(['data' => $data, 'res' => $res, 'msg' => '学分添加完成']);
+                $resData['success']++;
+            }
+        }
+
+        return [
+            'code' => 200,
+            'data' => $resData,
+            'msg' => '学分添加完成'
+        ];
     }
 
     public function handleOrderXueFen($data, $placeOrder = 1)
@@ -314,6 +364,20 @@ class OrderXueFen extends Base
         $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);
     }
+
+    public function getShopXueFenAccountId($orderno, $operator)
+    {
+        $data = [
+            'orderno'    => $orderno,
+            'operator'   => $operator,
+        ];
+
+        $url = config("app.ylyJiFen.host").config("app.ylyJiFen.getShopXueFenAccountId");
+
+        $resJson = httpPostJson($url, $data);
+        return json_decode($resJson, true);
+    }
+
 
     function xueFenSign($params, $secret)
     {
