@@ -217,7 +217,7 @@ class EventCampaign
      * @param  array  $params
      * @return bool
      */
-    public function pushmsgWeixinGuguyunyu(array $params)
+    public function pushWx(array $params)
     {
          $pushTypes = [
              'weiXinKefu' => 'weiXinKefu',
