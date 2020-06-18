@@ -25,6 +25,7 @@ class EventController extends BaseController
         Log::info($logMessage . file_get_contents("php://input"));
 
         // 2. 解析参数 验证签名
+        $eventArr = $request->post();
         $columns = [
             'eventData',
             'eventType',
