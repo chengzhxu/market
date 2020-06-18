@@ -232,13 +232,19 @@ class EventCampaign
             return false;
         }
 
-        if (!isset($params['fromUserName'])) {
+        if (!isset($params['event'])) {
             return false;
         }
 
-        $data['openid'] = $params['fromUserName'];
+        if (!isset($params['eventKey'])) {
+            return false;
+        }
+
+        $data['FromUserName'] = $params['fromUserName'];
         $data['appId'] = $params['appId'];
         $data['pushType'] = $pushTypes[$params['pushType']];
+        $data['Event'] = $params['event'];
+        $data['EventKey'] = $params['eventKey'];
 
         isset($params['content']) && $data['content'] = $params['content'];
         isset($params['data']) && $data['data'] = $params['data'];
