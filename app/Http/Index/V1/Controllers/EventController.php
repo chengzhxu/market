@@ -26,12 +26,8 @@ class EventController extends BaseController
 
         // 2. 解析参数 验证签名
         $eventArr = $request->post();
-        if (!isset($eventArr['eventData'])) {
-            Log::error('eventData not exist');
-            return $this->response([], 'eventData not exist', 3005401);
-        }
-
         $columns = [
+            'eventData',
             'eventType',
             'eventId',
             'eventVersion',
@@ -44,7 +40,7 @@ class EventController extends BaseController
         foreach ($columns as $column) {
             if (!isset($eventArr[$column]) || empty($eventArr[$column])) {
                 Log::error($column . ' is empty');
-                return $this->response([], $column . ' is empty', 200);
+                return $this->response([], $column . ' is empty', 3005900);
             }
         }
 
