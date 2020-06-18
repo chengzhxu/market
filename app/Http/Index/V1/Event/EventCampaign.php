@@ -198,4 +198,15 @@ class EventCampaign
 
         return $data;
     }
+
+    /**
+     * 关闭订单
+     *
+     * @param  array  $params
+     * @return array|bool
+     */
+    public function closeOrder(array $params)
+    {
+        return $this->closeOrder($params);
+    }
 }
