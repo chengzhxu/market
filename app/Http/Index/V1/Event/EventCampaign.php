@@ -232,11 +232,11 @@ class EventCampaign
             return false;
         }
 
-        if (!isset($params['FromUserName'])) {
+        if (!isset($params['fromUserName'])) {
             return false;
         }
 
-        $data['openid'] = $params['FromUserName'];
+        $data['openid'] = $params['fromUserName'];
         $data['appId'] = $params['appId'];
         $data['pushType'] = $pushTypes[$params['pushType']];
 
