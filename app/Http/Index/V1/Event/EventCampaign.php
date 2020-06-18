@@ -209,4 +209,41 @@ class EventCampaign
     {
         return $this->closeOrder($params);
     }
+
+
+    /**
+     * 推送
+     *
+     * @param  array  $params
+     * @return bool
+     */
+    public function pushmsgWeixinGuguyunyu(array $params)
+    {
+         $pushTypes = [
+             'weiXinKefu' => 'weiXinKefu',
+             'customerEvent' => 'customerEvent'
+         ];
+
+        if (!isset($params['pushType']) || !isset($pushTypes[$params['pushType']])) {
+            return false;
+        }
+
+        if (!isset($params['appId'])) {
+            return false;
+        }
+
+        if (!isset($params['FromUserName'])) {
+            return false;
+        }
+
+        $data['openid'] = $params['FromUserName'];
+        $data['appId'] = $params['appId'];
+        $data['pushType'] = $pushTypes[$params['pushType']];
+
+        isset($params['content']) && $data['content'] = $params['content'];
+        isset($params['data']) && $data['data'] = $params['data'];
+
+
+        return $data;
+    }
 }
