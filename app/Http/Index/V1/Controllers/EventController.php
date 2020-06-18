@@ -31,6 +31,23 @@ class EventController extends BaseController
             return $this->response([], 'eventData not exist', 3005401);
         }
 
+        $columns = [
+            'eventType',
+            'eventId',
+            'eventVersion',
+            'eventCategory',
+            'eventTime',
+            'eventSource',
+            'signature',
+        ];
+
+        foreach ($columns as $column) {
+            if (!isset($eventArr[$column]) || empty($eventArr[$column])) {
+                Log::error($column . ' is empty');
+                return $this->response([], $column . ' is empty', 200);
+            }
+        }
+
 //        $sign = md5(ToolsUtil::jsonEncode($eventArr['event_data']));
 //        if ($sign !== $eventArr['signature']) {
 //            Log::error('signature error, md5sign=' . $sign);
