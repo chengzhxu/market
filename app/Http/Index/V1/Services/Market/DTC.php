@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketWyethUsersModel;
+use App\Http\Index\V1\Models\MarketPendingOrderModel;
 use Illuminate\Support\Facades\Log;
 
 class DTC
@@ -146,6 +147,22 @@ class DTC
         //更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
         $marketWyethUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
+
+        //查询惠氏接口，如果已经是老客，记录日志
+        $result = $this->getWyethIsNewCustomer($data['mobile']);
+        if ($result['data']['isNew'] != 1) {
+            $orderData = [
+                'order_sn' => $data['ordeSn'],
+                'origin' => $data['sourceCode'],
+                'account_id' => $data['accountId'],
+                'mobile' => $data['mobile'],
+                'unionid' => $data['unionid'],
+                'pay_time' => $data['payTime'],
+                'status' => 1,
+            ];
+            (new MarketPendingOrderModel())->addDataGetId($orderData);
+       }
+
         return [
             'code' => 200,
             'data' => []
@@ -220,9 +237,6 @@ class DTC
         Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'msg' => '通知商城失败']);
         return 0;
     }
-
-
-
 
     /**
      * 构建惠氏新客接口的参数
