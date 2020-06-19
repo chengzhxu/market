@@ -33,6 +33,27 @@ class OrderXueFen extends Base
     //下单
     public function placeOrder($data)
     {
+        //DTC
+        if (isset($data['hasNewGoods']) && $data['hasNewGoods'] == 1) {
+            $dtcGoods = [];
+            foreach ($data['goods'] as $k => $goods) {
+                if (isset($goods['isNewcustomerGoods']) && $goods['isNewcustomerGoods'] == 1) {
+                    $dtcGoods = $goods;
+                    unset($data['goods'][$k]);
+                    break;
+                }
+            }
+
+            if (!empty($dtcGoods)) {
+                $res = $this->handleDTC($data, $dtcGoods);
+                Log::info(['data' => $data, 'res' => $res, 'msg' => 'dtc商品学分']);
+            }
+
+            if (empty($data['goods'])) {
+                return $res;
+            }
+        }
+
         //自购
         if (!empty($data['accountId'])) {
             $consumerRole = $this->getAgentRole($data['accountId']);
@@ -43,6 +64,69 @@ class OrderXueFen extends Base
         }
 
         return $this->handleOrderXueFen($data, 1);
+    }
+
+    public function handleDTC($data, $dtcGoods)
+    {
+        $parentUsers = $this->getCommissions($data);
+        $msg = 'DTC未查到分销人';
+        if (empty($parentUsers)) {
+            Log::info(['data' => $data, 'user' => $parentUsers, 'msg' => $msg]);
+            return [
+                'code' => 200,
+                'data' => [],
+                'msg' => $msg
+            ];
+        }
+
+        $dtc = [];
+        foreach ($parentUsers as $user) {
+            if ($user->commission_type == 5) {
+                $dtc = $user;
+            }
+        }
+
+        if (empty($dtc)) {
+            Log::info(['data' => $data, 'user' => $parentUsers, 'msg' => $msg]);
+            return [
+                'code' => 200,
+                'data' => [],
+                'msg' => $msg
+            ];
+        }
+
+        $agentRoleFen = 'fen' . $user->agent_role;
+        $storeId = $this->getXueFenType($user->agent_role, $data['sourceCode']);
+        $remark = $this->sourceCodes[$data['sourceCode']] . '下单:' . $data['payment'] . ' 订单号：' . $data['ordeSn'];
+
+        $userFen = [
+            'orderno' =>  $data['ordeSn'],
+            'remark' =>  $remark,
+            'module' =>  $data['sourceCode'],
+            'store_id' => $storeId,
+            'account_id' => $user->from_account_id
+        ];
+
+        if (!isset($dtcGoods[$agentRoleFen])) {
+            $msg = '订单商品学分类型未设置';
+            Log::error(['goods' => $dtcGoods, 'user' => $user,  'msg' => $msg]);
+            return [
+                'code' => 3000402,
+                'data' => [],
+                'msg' => $msg
+            ];
+        }
+
+        $userFen['operator'] = $dtcGoods['id'];
+        $userFen['score'] = $dtcGoods[$agentRoleFen];
+
+        $res = $this->addXuefen($userFen, 1);
+
+        return [
+            'code' => empty($res['code']) || $res['code'] != 200 ? 3000403 : 200,
+            'data' => [],
+            'msg' => '学分添加结束'
+        ];
     }
 
     public function selfBuyAddFen($data, $consumerRole)
@@ -92,11 +176,6 @@ class OrderXueFen extends Base
 
     //退单
     public function chargeback($data)
-    {
-        return $this->chargebackXueFen($data);
-    }
-
-    public function chargebackXueFen($data)
     {
         $resData = [
             'success' => 0,
@@ -212,8 +291,7 @@ class OrderXueFen extends Base
         ];
     }
 
-
-    public function getFenXiaoUsers($param)
+    public function getCommissions($param)
     {
         //找到分销人24h，计算学分
         $marketCommissionsModel = new MarketCommissionsModel();
@@ -227,6 +305,15 @@ class OrderXueFen extends Base
         $parentUsers = $marketCommissionsModel->getCommissions($paramUser, $commissionTime, $param['sourceCode'], $fields);
         if (empty($parentUsers)) {
             Log::info(['param' => $param, 'time' => $commissionTime, 'msg' => 'no parent']);
+        }
+
+        return $parentUsers;
+    }
+
+    public function getFenXiaoUsers($param)
+    {
+        $parentUsers = $this->getCommissions($param);
+        if (empty($parentUsers)) {
             return ['code' => 200, 'data' => []];
         }
 
