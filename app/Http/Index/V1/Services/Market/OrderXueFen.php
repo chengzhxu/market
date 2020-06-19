@@ -14,25 +14,27 @@ class OrderXueFen extends Base
         'xiongxiaomao' => '熊小猫商城',
     ];
 
-    public function filterParam($param)
-    {
-        if (
-            (empty($param['accountId']) && empty($param['unionid'])) ||
-            empty($param['goods']) ||
-            empty($param['sourceCode']) ||
-            !isset($this->sourceCodes[$param['sourceCode']])
-        ) {
-            $msg = '订单学分用户信息不全';
-            Log::error(['param' => $param, 'msg' => $msg]);
-            return ['code' => 3000401, 'msg' => $msg];
-        }
-
-        return [];
-    }
-
     //下单
     public function placeOrder($data)
     {
+        if (
+            (empty($data['accountId']) && empty($data['unionid'])) ||
+            empty($data['goods']) ||
+            empty($data['sourceCode']) ||
+            !isset($this->sourceCodes[$data['sourceCode']])
+        ) {
+            $msg = '订单学分用户信息不全';
+            Log::error(['param' => $data, 'msg' => $msg]);
+            return ['code' => 3000401, 'msg' => $msg];
+        }
+
+        //app不加分
+        if (isset($data['platform']) && $data['merchant_3rd']) {
+            $msg = 'app订单不加分';
+            Log::error(['data' => $data, 'msg' => $msg]);
+            return ['code' => 200, 'msg' => $msg];
+        }
+
         //DTC
         if (isset($data['hasNewGoods']) && $data['hasNewGoods'] == 1) {
             $dtcGoods = [];
@@ -177,6 +179,24 @@ class OrderXueFen extends Base
     //退单
     public function chargeback($data)
     {
+        if (
+            empty($data['sourceCode']) ||
+            empty($data['payment']) ||
+            empty($data['ordeSn']) ||
+            empty($data['goods'])
+        ) {
+            $msg = '订单学分用户信息不全';
+            Log::error(['param' => $data, 'msg' => $msg]);
+            return ['code' => 3000401, 'msg' => $msg];
+        }
+
+        //app不扣分
+        if (isset($data['platform']) && $data['merchant_3rd']) {
+            $msg = 'app订单不扣分';
+            Log::error(['data' => $data, 'msg' => $msg]);
+            return ['code' => 200, 'msg' => $msg];
+        }
+
         $resData = [
             'success' => 0,
             'fail' => 0
@@ -227,11 +247,7 @@ class OrderXueFen extends Base
 
     public function handleOrderXueFen($data, $placeOrder = 1)
     {
-        if (!empty($resFilter = $this->filterParam($data))) {
-            return $resFilter;
-        }
-
-        //退单分销人
+        //订单分销人
         $fenXiaoUsers =  $this->getFenXiaoUsers($data);
         if (!empty($fenXiaoUsers['code'])) {
             return $fenXiaoUsers;
@@ -446,7 +462,6 @@ class OrderXueFen extends Base
 
         $url = config("app.ylyJiFen.host");
         $url .= $isAdd == 1 ? config("app.ylyJiFen.storeRecord") : config("app.ylyJiFen.refundRecord");
-
         $data['sign'] = $this->xueFenSign($data, config("app.ylyJiFen.keySecret.yly_consumer"));
         $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);
