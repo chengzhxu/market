@@ -130,7 +130,7 @@ class EventCampaign
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
             $goods = [
-                'goodsId'  => $goodsId, //必传
+                'id'       => $goodsId, //必传
                 'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
@@ -191,7 +191,7 @@ class EventCampaign
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
             $goods = [
-                'goodsId'  => $order['itemId'], //必传
+                'id'       => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
