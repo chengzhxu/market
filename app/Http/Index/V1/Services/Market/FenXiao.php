@@ -10,6 +10,12 @@ use Illuminate\Support\Facades\Log;
 
 class FenXiao extends Base
 {
+    /**
+     * 保存分销关系
+     *
+     * @param array $data
+     * @return void
+     */
     public function save($data)
     {
         if (
@@ -96,6 +102,4 @@ class FenXiao extends Base
             'data' => []
         ];
     }
-
-
 }
