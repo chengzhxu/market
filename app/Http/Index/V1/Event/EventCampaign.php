@@ -121,11 +121,15 @@ class EventCampaign
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
+        if (isset($orderData['sourceInfo']['source']['platform'])) {
+            $data['platform'] = $orderData['sourceInfo']['source']['platform'];
+        }
+
         $data['goods'] = [];
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
-            $data['goods'][] = [
+            $goods = [
                 'goodsId'  => $goodsId, //必传
                 'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
@@ -134,8 +138,13 @@ class EventCampaign
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
 
-            if ($hasNewGoods) continue;
+            if (isset($order['isNewCustomerGoods'])) {
+                $goods['isNewcustomerGoods'] = $order['isNewCustomerGoods'];
+            }
 
+            $data['goods'][] = $goods;
+
+            if ($hasNewGoods) continue;
             if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) { //
                 $hasNewGoods = 1;
             }
@@ -175,9 +184,13 @@ class EventCampaign
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
+        if (isset($orderData['sourceInfo']['source']['platform'])) {
+            $data['platform'] = $orderData['sourceInfo']['source']['platform'];
+        }
+
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
-            $data['goods'][] = [
+            $goods = [
                 'goodsId'  => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
@@ -185,6 +198,12 @@ class EventCampaign
                 'fenHCP'   => $order['hcpCredit'], //必传
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
+
+            if (isset($order['isNewCustomerGoods'])) {
+                $goods['isNewcustomerGoods'] = $order['isNewCustomerGoods'];
+            }
+
+            $data['goods'][] = $goods;
 
             if ($hasNewGoods) continue;
             if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
