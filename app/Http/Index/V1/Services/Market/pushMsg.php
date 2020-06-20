@@ -12,6 +12,12 @@ class pushMsg
         'customerEvent' => 'customerEvent'
     ];
 
+    /**
+     * 消息推送
+     *
+     * @param array $param
+     * @return void
+     */
     public function send($param)
     {
         if (empty($param['pushType']) || !isset($this->pushTypes[$param['pushType']])) {
@@ -23,7 +29,12 @@ class pushMsg
         return $this->{$this->pushTypes[$param['pushType']]}($param);
     }
 
-    //微信客服消息
+    /**
+     * 推送微信客服消息
+     *
+     * @param array $param
+     * @return void
+     */
     public function weiXinKefu($param)
     {
         if (empty($param['appId']) || empty($param['openId']) || empty($param['content'])) {
@@ -46,6 +57,12 @@ class pushMsg
         return $res;
     }
 
+    /**
+     * 消费者关注推送
+     *
+     * @param array $param
+     * @return void
+     */
     public function customerEvent($param)
     {
         if (empty($param['FromUserName']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
@@ -113,14 +130,22 @@ class pushMsg
         return $this->weiXinKefu($data);
     }
 
-
+    /**
+     * 获取消息模板
+     *
+     * @param string $openid
+     * @param string $sceneValue
+     * @param string $event
+     * @param integer $wechat_code
+     * @return void
+     */
     public function getSendMsgForTemp($openid, $sceneValue = '', $event, $wechat_code = 2)
     {
         $postdata = [
             'wechat_code' => $wechat_code,  // 推送公众号 (1:101在线， 2：101， 3: 101在线或101)
             'openid'      => $openid,
             'sceneValue'  => $sceneValue,
-            'event'       => $event //1表示subscribe 3表示 scan
+            'event'       => $event         //1表示subscribe 3表示 scan
         ];
         $url      = config('app.third_server.url_prefix') . config('app.third_server.temp_msg_url');
         $curlRes  = json_decode(httpPostJson($url, $postdata), TRUE);
@@ -134,18 +159,11 @@ class pushMsg
         return $contentStr;
     }
 
-    public function getTextTpl()
-    {
-        return "<xml>
-                    <ToUserName><![CDATA[%s]]></ToUserName>
-                    <FromUserName><![CDATA[%s]]></FromUserName>
-                    <CreateTime>%s</CreateTime>
-                    <MsgType><![CDATA[%s]]></MsgType>
-                    <Content><![CDATA[%s]]></Content>
-                    <FuncFlag>0</FuncFlag>
-                </xml>";
-    }
-
+    /**
+     * 用户场景值
+     *
+     * @return void
+     */
     public function qrscenes()
     {
         return ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];

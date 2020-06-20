@@ -22,6 +22,12 @@ class DTC
         return $this->{$param['method']}($param['data']);
     }
 
+    /**
+     * 用户注册
+     *
+     * @param array $data 注册参数
+     * @return void
+     */
     public function register($data)
     {
         if (empty($data['mobile'])) {
@@ -112,7 +118,12 @@ class DTC
         ];
     }
 
-    //下单
+    /**
+     * 新客下单，同步新客标签
+     *
+     * @param [type] $data
+     * @return void
+     */
     public function placeOrder($data)
     {
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
@@ -169,7 +180,12 @@ class DTC
         ];
     }
 
-    //退单
+    /**
+     * 新客退单
+     *
+     * @param array $data
+     * @return void
+     */
     public function chargeback($data)
     {
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
@@ -181,7 +197,7 @@ class DTC
 
         if (empty($data['chargebackTime'])) {
             $msg = '请确认是否为退单';
-            Log::error(['msg' => $e->getMessage(), 'notice' => $msg]);
+            Log::error(['data' => $data, 'notice' => $msg]);
             return [
                 'code' => 3000135,
                 'msg' => $msg
@@ -211,7 +227,14 @@ class DTC
         ];
     }
 
-    //商城接口幂等、重试
+    /**
+     * 通知商城更新新客标签
+     *
+     * @param string $mobile
+     * @param integer $isNewCustomer
+     * @param integer $i
+     * @return void
+     */
     private function notifyShop($mobile, $isNewCustomer, $i = 0)
     {
         $responseYouZanJson = $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
