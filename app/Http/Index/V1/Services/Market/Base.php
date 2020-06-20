@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Redis;
 
 class Base
 {
+    /**
+     * 查询用户角色
+     *
+     * @param bigint $accountId
+     * @return void
+     */
     public function getAgentRole($accountId)
     {
         $cacheKey = 'market:urole:' . $accountId;
@@ -44,7 +50,6 @@ class Base
                 return $role;
             }
         }
-
 
         $role = '';
         Redis::set($cacheKey, $role, 3600);
