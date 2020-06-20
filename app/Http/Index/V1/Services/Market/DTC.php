@@ -197,7 +197,7 @@ class DTC
 
         if (empty($data['chargebackTime'])) {
             $msg = '请确认是否为退单';
-            Log::error(['msg' => $e->getMessage(), 'notice' => $msg]);
+            Log::error(['data' => $data, 'notice' => $msg]);
             return [
                 'code' => 3000135,
                 'msg' => $msg
