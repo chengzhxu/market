@@ -62,13 +62,11 @@ class OrderXueFen extends Base
         }
 
         //自购
-        if (!empty($data['accountId'])) {
-            $consumerRole = $this->getAgentRole($data['accountId']);
-
-            if (!empty($consumerRole)) {
-                return $this->selfBuyAddFen($data, $consumerRole);
-            }
+        $consumerRole = $this->getAgentRole($data['accountId'], $data['unionid']);
+        if (!empty($consumerRole)) {
+            return $this->selfBuyAddFen($data, $consumerRole);
         }
+
 
         return $this->handleOrderXueFen($data, 1);
     }
