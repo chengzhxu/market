@@ -215,7 +215,7 @@ class OrderXueFen extends Base
         }
 
         //app不扣分
-        if (isset($data['platform']) && $data['merchant_3rd']) {
+        if (isset($data['platform']) && $data['platform'] == 'merchant_3rd') {
             $msg = 'app订单不扣分';
             Log::error(['data' => $data, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];

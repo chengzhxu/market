@@ -33,7 +33,7 @@ class FenXiao extends Base
             ];
         }
 
-        if ($data['commissionType'] == 1) {
+        if ($data['commissionType'] == 1 || $data['commissionType'] == 5) {
             $data['commissionShop'] = '';
             $data['commissionId'] = '';
         }
