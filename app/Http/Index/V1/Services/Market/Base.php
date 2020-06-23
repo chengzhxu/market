@@ -6,19 +6,37 @@ use Illuminate\Support\Facades\Redis;
 
 class Base
 {
-    public function getAgentRole($accountId)
+    /**
+     * 查询用户角色
+     *
+     * @param bigint $accountId
+     * @return void
+     */
+    public function getAgentRole($accountId, $unionid = '')
     {
-        $cacheKey = 'market:urole:' . $accountId;
+        if (empty($accountId) && empty($unionid)) {
+            return "";
+        }
+
+        $key = !empty($accountId) ? $accountId : $unionid;
+        $cacheKey = 'market:urole:' . $key;
         if (Redis::exists($cacheKey)) {
             return Redis::get($cacheKey);
         }
 
-        //查询角色
-        $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor([
+        //查询hcp角色
+        $doctorWhere = [
             'verify_status' => 1,
-            'is_delete' => 0,
-            'account_id' => $accountId
-        ]);
+            'is_delete' => 0
+        ];
+
+        if (!empty($accountId)) {
+            $doctorWhere['account_id'] = $accountId;
+        } else {
+            $doctorWhere['unionid'] = $unionid;
+        }
+
+        $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
 
         if (!empty($doctor)) {
             $role = 'HCP';
@@ -26,10 +44,18 @@ class Base
             return $role;
         }
 
-        $hcpbUser = (new \App\Http\Index\V1\Models\UsercenterModel())->findUser([
-            'is_delete' => 0,
-            'account_id' => $accountId
-        ], ['id']);
+        //小B
+        $doctorXiaoB = [
+            'is_delete' => 0
+        ];
+
+        if (!empty($accountId)) {
+            $doctorXiaoB['account_id'] = $accountId;
+        } else {
+            $doctorXiaoB['unionid'] = $unionid;
+        }
+
+        $hcpbUser = (new \App\Http\Index\V1\Models\UsercenterModel())->findUser($doctorXiaoB, ['id']);
 
         if (!empty($hcpbUser)) {
             $hcpb = (new \App\Http\Index\V1\Models\NhcpbModel())->findUser([
@@ -44,7 +70,6 @@ class Base
                 return $role;
             }
         }
-
 
         $role = '';
         Redis::set($cacheKey, $role, 3600);

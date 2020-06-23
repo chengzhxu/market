@@ -14,7 +14,12 @@ class OrderXueFen extends Base
         'xiongxiaomao' => '熊小猫商城',
     ];
 
-    //下单
+    /**
+     * 商城下单，计算学分
+     *
+     * @param array $data
+     * @return void
+     */
     public function placeOrder($data)
     {
         if (
@@ -29,7 +34,7 @@ class OrderXueFen extends Base
         }
 
         //app不加分
-        if (isset($data['platform']) && $data['merchant_3rd']) {
+        if (isset($data['platform']) && $data['platform'] == 'merchant_3rd') {
             $msg = 'app订单不加分';
             Log::error(['data' => $data, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];
@@ -57,17 +62,22 @@ class OrderXueFen extends Base
         }
 
         //自购
-        if (!empty($data['accountId'])) {
-            $consumerRole = $this->getAgentRole($data['accountId']);
-
-            if (!empty($consumerRole)) {
-                return $this->selfBuyAddFen($data, $consumerRole);
-            }
+        $consumerRole = $this->getAgentRole($data['accountId'], $data['unionid']);
+        if (!empty($consumerRole)) {
+            return $this->selfBuyAddFen($data, $consumerRole);
         }
+
 
         return $this->handleOrderXueFen($data, 1);
     }
 
+    /**
+     * 处理DTC商品学分
+     *
+     * @param array $data
+     * @param array $dtcGoods
+     * @return void
+     */
     public function handleDTC($data, $dtcGoods)
     {
         $parentUsers = $this->getCommissions($data);
@@ -131,6 +141,13 @@ class OrderXueFen extends Base
         ];
     }
 
+    /**
+     * 处理自购学分
+     *
+     * @param array $data
+     * @param array $consumerRole
+     * @return void
+     */
     public function selfBuyAddFen($data, $consumerRole)
     {
         $resData = [
@@ -176,7 +193,12 @@ class OrderXueFen extends Base
         ];
     }
 
-    //退单
+    /**
+     * 退单学分
+     *
+     * @param array $data
+     * @return void
+     */
     public function chargeback($data)
     {
         if (
@@ -191,7 +213,7 @@ class OrderXueFen extends Base
         }
 
         //app不扣分
-        if (isset($data['platform']) && $data['merchant_3rd']) {
+        if (isset($data['platform']) && $data['platform'] == 'merchant_3rd') {
             $msg = 'app订单不扣分';
             Log::error(['data' => $data, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];
@@ -245,6 +267,13 @@ class OrderXueFen extends Base
         ];
     }
 
+    /**
+     * 学分处理
+     *
+     * @param array $data
+     * @param integer $placeOrder
+     * @return void
+     */
     public function handleOrderXueFen($data, $placeOrder = 1)
     {
         //订单分销人
@@ -307,6 +336,12 @@ class OrderXueFen extends Base
         ];
     }
 
+    /**
+     * 查询分销人
+     *
+     * @param array $param
+     * @return void
+     */
     public function getCommissions($param)
     {
         //找到分销人24h，计算学分
@@ -326,6 +361,12 @@ class OrderXueFen extends Base
         return $parentUsers;
     }
 
+    /**
+     * 处理分销人学分类型
+     *
+     * @param array $param
+     * @return void
+     */
     public function getFenXiaoUsers($param)
     {
         $parentUsers = $this->getCommissions($param);
@@ -362,7 +403,13 @@ class OrderXueFen extends Base
         return $fenXiaoUsers;
     }
 
-    //计算学分
+    /**
+     * 计算学分
+     *
+     * @param array $param
+     * @param array $fenXiaoUsers
+     * @return void
+     */
     public function calculateXuefen($param, $fenXiaoUsers)
     {
         $commissionTypeHandle = [
@@ -445,7 +492,13 @@ class OrderXueFen extends Base
         return $usersFen;
     }
 
-    //添加学分记录
+    /**
+     * 添加学分记录
+     *
+     * @param array $usersFen
+     * @param integer $isAdd
+     * @return void
+     */
     public function addXuefen($usersFen, $isAdd = 1)
     {
         $data = [
@@ -467,6 +520,13 @@ class OrderXueFen extends Base
         return json_decode($resJson, true);
     }
 
+    /**
+     * 获取学分
+     *
+     * @param string $orderno
+     * @param string $operator
+     * @return void
+     */
     public function getShopXueFenAccountId($orderno, $operator)
     {
         $data = [
@@ -481,7 +541,7 @@ class OrderXueFen extends Base
     }
 
 
-    function xueFenSign($params, $secret)
+    public function xueFenSign($params, $secret)
     {
         $params = array_filter($params, function ($item) {
             return (is_null($item) || $item === '') ? FALSE : TRUE;
