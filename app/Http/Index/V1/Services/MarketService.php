@@ -15,9 +15,7 @@ class MarketService
         }
 
         $where = ['campaign_code' => $campaignCode];
-        $campaign = (new MarketCampaignModel())->findCampaign($where, [
-            'campaign_processor', 'push_type', 'msg_code', 'msg_template'
-        ]);
+        $campaign = (new MarketCampaignModel())->findCampaign($where, ['campaign_processor']);
 
         if (empty($campaign)) {
             $msg = '未配置营销活动或者营销活动已结束';

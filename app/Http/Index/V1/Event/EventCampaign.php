@@ -236,39 +236,24 @@ class EventCampaign
      * @param  array  $params
      * @return bool
      */
-    public function pushWx(array $params)
+    public function pushMsg(array $params)
     {
-         $pushTypes = [
-             'weiXinKefu' => 'weiXinKefu',
-             'customerEvent' => 'customerEvent'
-         ];
-
-        if (!isset($params['pushType']) || !isset($pushTypes[$params['pushType']])) {
+        if (
+            !isset($params['fromUserName']) ||
+            !isset($params['appId']) ||
+            !isset($params['pushType'])
+        ) {
             return false;
         }
 
-        if (!isset($params['appId'])) {
-            return false;
-        }
-
-        if (!isset($params['event'])) {
-            return false;
-        }
-
-        if (!isset($params['eventKey'])) {
-            return false;
-        }
-
-        $data['FromUserName'] = $params['fromUserName'];
-        $data['appId'] = $params['appId'];
-        $data['pushType'] = $pushTypes[$params['pushType']];
-        $data['Event'] = $params['event'];
-        $data['EventKey'] = $params['eventKey'];
+        $data = [
+            'fromUserName' => $params['fromUserName'],
+            'appId' => $params['appId'],
+            'pushType' => $params['pushType']
+        ];
 
         isset($params['content']) && $data['content'] = $params['content'];
         isset($params['data']) && $data['data'] = $params['data'];
-
-
         return $data;
     }
 }

@@ -26,10 +26,8 @@ class EventService extends BaseService
         $eventData = $eventArr['eventData'];
         unset($eventArr['eventData']);
 
-        // snake_case to camelCase
-        transformToCameKeys($eventData);
-
         $eventUser = $this->getAccount($eventData);
+
         // 1.事件日志表
         $eventLog = [
             'event_data'     => ToolsUtil::jsonEncode($eventData),
@@ -43,26 +41,6 @@ class EventService extends BaseService
 
         $eventLog = array_merge($eventLog, $eventUser);
         (new EventLogModel())->addLog($eventLog);
-
-
-        // 2. 事件处理
-        $eventClasses = $this->getEventProcessors();
-        if (!isset($eventClasses[$eventType])) { // 未找到处理器，调用通用处理器
-            $eventClassName = DefaultEvent::class;
-        } else {
-            $eventClassName = $eventClasses[$eventType];
-        }
-
-        try {
-            $eventObj = new \ReflectionClass($eventClassName);
-            $eventInstance = $eventObj->newInstance();
-            $eventMethod = $eventObj->getMethod('start');
-            $eventMethod->invokeArgs($eventInstance, [$eventArr, $eventData]);
-        } catch (\ReflectionException $e) {
-            $message  = 'event reflection=' . $e->getMessage();
-            Log::error($message);
-        }
-
 
         // 3. 营销处理
         // 3.1 构建营销处理器参数\
@@ -119,18 +97,6 @@ class EventService extends BaseService
         return call_user_func_array(array($classObj, $eventType), [$eventData]);
     }
 
-    private function getEventProcessors()
-    {
-        return [
-            'CREATE_ORDER' =>  CreateOrderEvent::class,
-
-            'REFUND_ORDER' =>  RefundOrderEvent::class,
-
-            'REGISTER' => RegisterEvent::class,
-
-            'CREATE_COMMISSION' => CreateCommissionEvent::class
-        ];
-    }
 
     private function getAccount($eventData)
     {
