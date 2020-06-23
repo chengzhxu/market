@@ -346,7 +346,11 @@ class OrderXueFen extends Base
     {
         //找到分销人24h，计算学分
         $marketCommissionsModel = new MarketCommissionsModel();
-        $commissionTime = strtotime("-24 hours");
+        $commissionTime = '';
+        if (!empty($fenXiaoTime = config('app.fenXiaoTime'))) {
+            $commissionTime = date("Y-m-d H:i:s", strtotime($fenXiaoTime));
+        }
+
         $paramUser = [
             'account_id' => isset($param['accountId']) ? $param['accountId'] : '',
             'unionid' => isset($param['unionid']) ? $param['unionid'] : '',
