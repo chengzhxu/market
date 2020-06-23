@@ -19,27 +19,12 @@ class EventController extends BaseController
      */
     public function push(Request $request)
     {
-        // 1. 记录推送事件的参数
-        $logMessage = __METHOD__ . '#' . __LINE__;
-        // raw参数
-        Log::info($logMessage . file_get_contents("php://input"));
-
-        // 2. 解析参数 验证签名
         $eventArr = $request->post();
-        $columns = [
-            'eventData',
-            'eventType',
-            'eventId',
-            'eventVersion',
-            'eventCategory',
-            'eventTime',
-            'eventSource',
-            'signature',
-        ];
+        $columns = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource', 'signature'];
 
         foreach ($columns as $column) {
-            if (!isset($eventArr[$column]) || empty($eventArr[$column])) {
-                Log::error($column . ' is empty');
+            if (empty($eventArr[$column])) {
+                Log::error(['msg' => $column . ' is empty', 'data' => $eventArr]);
                 return $this->response([], $column . ' is empty', 3005900);
             }
         }
@@ -51,7 +36,7 @@ class EventController extends BaseController
 //        }
 
         $result = (new EventService())->push($eventArr);
-        if (is_array($result) && $result['code'] != 200) {
+        if (!empty($result['code']) && $result['code'] != 200) {
             return $this->response([], $result['msg'], $result['code']);
         }
 

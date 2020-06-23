@@ -59,7 +59,6 @@ class FenXiao extends Base
         //更新关联表
         $marketCommissionsModel = new MarketCommissionsModel();
         $where = [
-            ['from_account_id', '=', $data['fromAccountId']],
             ['commission_type', '=', $data['commissionType']],
         ];
 
@@ -81,6 +80,7 @@ class FenXiao extends Base
         }
 
         $commission = $marketCommissionsModel->findCommission($where, $whereUser);
+
         //是否处理分销人角色
         if (empty($commission)) {
             $marketCommissionsModel->addDataGetId($dataFenXiao);
