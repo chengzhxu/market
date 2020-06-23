@@ -2,14 +2,19 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
-use App\Http\Index\V1\Models\MarketCampaignModel;
+use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
 use Illuminate\Support\Facades\Log;
 
 class pushMsg
 {
-    protected $pushTypes = [
-        'weiXinKefu' => 'weiXinKefu',
-        'customerEvent' => 'customerEvent'
+    public $pushTypes = [
+        1 => 'weiXinKefu',
+        2 => 'weiXinTemplate',
+        3 => 'phoneMsg',
+        4 => 'phoneVoiceMsg',
+        5 => 'jiguang',
+        6 => 'qiyeWeixin',
+        7 => 'dingding'
     ];
 
     /**
@@ -20,13 +25,24 @@ class pushMsg
      */
     public function send($param)
     {
-        if (empty($param['pushType']) || !isset($this->pushTypes[$param['pushType']])) {
+        if (empty($param['pushType'])) {
             $msg = '未知推送类型';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
         }
 
-        return $this->{$this->pushTypes[$param['pushType']]}($param);
+        $where = [
+            'campaign_code' => $param['pushType']
+        ];
+
+        $pushObj = (new MarketCampaignPushMsgModel())->findCampaignPushMsg($where);
+        if (!isset($this->pushTypes[$pushObj->push_type])) {
+            $msg = '未设置推送类型';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
+
+        return $this->{$this->pushTypes[$pushObj->push_type]}($param, $pushObj);
     }
 
     /**
@@ -35,20 +51,33 @@ class pushMsg
      * @param array $param
      * @return void
      */
-    public function weiXinKefu($param)
+    public function weiXinKefu($param, $pushObj)
     {
-        if (empty($param['appId']) || empty($param['openId']) || empty($param['content'])) {
+        if (empty($param['appId']) || empty($param['fromUserName'])) {
             $msg = '消息参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
         }
 
+        if (!empty($param['content'])) {
+            $content = $param['content'];
+        } else {
+            $content = $pushObj->msg_template;
+            if (!empty($param['data'])) {
+                $keys = array_keys($param['data']);
+                foreach ($keys as $k => $v) {
+                    $keys[$k] = '{#'.$v.'}';
+                }
+                $content = str_replace($keys, array_values($param['data']), $content);
+            }
+        }
+
         $url = config('app.pushMsg.weixinKefuUrl');
         $data = [
             "appId" => $param['appId'],
-            "openId" => $param['openId'],
+            "openId" => $param['fromUserName'],
             "text" =>  [
-                "content" => $param['content']
+                "content" => $content
             ]
         ];
 
