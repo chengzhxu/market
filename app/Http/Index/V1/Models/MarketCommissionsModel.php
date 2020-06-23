@@ -26,10 +26,9 @@ class MarketCommissionsModel extends BaseModel
 
     public function getCommissions($paramUser, $commissionTime, $sourceCode, $fields = ['*'])
     {
-        return DB::connection('db_conf')
+        $db = DB::connection('db_conf')
             ->table($this->table)
             ->select($fields)
-            ->where('commission_time', '>=', $commissionTime)
             ->where(function ($query) use ($paramUser) {
                 foreach ($paramUser as $field => $user) {
                     if (empty($user)) {
@@ -38,8 +37,12 @@ class MarketCommissionsModel extends BaseModel
                     $query->orWhere($field, $user);
                 }
             })
-            ->whereIn('commission_shop', [$sourceCode, ''])
-            ->get()
-            ->toArray();
+            ->whereIn('commission_shop', [$sourceCode, '']);
+
+        if (!empty($commissionTime)) {
+            $db = $db->where('commission_time', '>=', $commissionTime);
+        }
+
+        return $db->get()->toArray();
     }
 }

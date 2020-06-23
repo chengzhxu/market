@@ -20,7 +20,7 @@ class MarketService
         ]);
 
         if (empty($campaign)) {
-            $msg = '未查到营销活动';
+            $msg = '未配置营销活动或者营销活动已结束';
             Log::error(['campaignCode' => $campaignCode, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];
         }

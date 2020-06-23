@@ -17,6 +17,7 @@ class MarketCampaignModel extends BaseModel
             ->table($this->table)
             ->select($fields)
             ->where($where)
+            ->where('is_delete', 0)
             ->first();
     }
 
