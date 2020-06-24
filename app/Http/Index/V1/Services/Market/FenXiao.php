@@ -23,7 +23,7 @@ class FenXiao extends Base
             (empty($data['accountId']) && empty($data['unionid'])) ||
             empty($data['commissionTime']) ||
             empty($data['commissionType']) ||
-            ($data['commissionType'] != 1 && (empty($data['commissionId']) || empty($data['commissionShop'])))
+            (($data['commissionType'] == 2 || $data['commissionType'] == 3) && (empty($data['commissionId']) || empty($data['commissionShop'])))
         ) {
             $msg = '分销关系参数不全';
             Log::error(['data' => $data, 'msg' => $msg]);
