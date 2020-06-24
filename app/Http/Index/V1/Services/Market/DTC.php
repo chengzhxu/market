@@ -75,6 +75,48 @@ class DTC
     }
 
     /**
+     * 查询新客接口
+     *
+     * @param $mobile
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public function getIsWyethNewCustomer($mobile)
+    {
+        $marketWyethUsersModel = new MarketWyethUsersModel();
+        $user = $marketWyethUsersModel->findUserByMobile($mobile);
+
+        //已购买新客商品返回老客
+        if (!empty($user) && $user->have_bought == 1) {
+            return ['code' => 200, 'data' => ['is_new_customer' => 2]];
+        }
+
+        //未购买新客商品-》查询惠氏新客接口-》本地表新客状态对比-》有状态变动同步两个商城
+        $result = $this->getWyethIsNewCustomer($mobile);
+
+        if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
+            $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
+            $res = $this->notifyShop($mobile, $isNewCustomer);
+
+            $userData = [
+                'mobile' => $mobile,
+                'new_customer' => $result['data']['isNew'],
+                'is_notify' => $res == 1 ? 2 : 3
+            ];
+
+            if (empty($user)) {
+                $marketWyethUsersModel->addDataGetId($userData);
+            } else {
+                $marketWyethUsersModel->updateDataKV(['mobile' => $mobile], $userData);
+            }
+        }
+
+        $result['data']['is_new_customer'] = $result['data']['isNew'];
+        unset($result['data']['isNew']);
+        return $result;
+    }
+
+    /**
      * 获取惠氏新客
      *
      * @param $mobile

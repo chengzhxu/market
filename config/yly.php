@@ -31,10 +31,8 @@ return [
     // 人人商城
     'renren' => [
         // 新客url
-        'api_new_customer_url' => env('RENREN.NEW_CUSTOMER_URL', 'https://888.doctopia.com.cn/app/index.php?i=3&c=entry&m=ewei_shopv2&do=mobile&r=ylywqshopapi.member.syncTags'),
-
+        'api_new_customer_url' => env('RENREN.HOST', 'https://888.doctopia.com.cn/app/index.php?i=3') . '&c=entry&m=ewei_shopv2&do=mobile&r=ylywqshopapi.member.syncTags',
         // 退款订单url
-        'api_order_refund_url' => env('RENREN.ORDER_REFUND_URL', 'https://888.doctopia.com.cn/app/index.php?i=3&c=entry&m=ewei_shopv2&do=mobile&r=ylywqshopapi.member.orderRefund'),
-
+        'api_order_refund_url' => env('RENREN.HOST', 'https://888.doctopia.com.cn/app/index.php?i=3') . '&c=entry&m=ewei_shopv2&do=mobile&r=ylywqshopapi.member.orderRefund',
     ],
 ];

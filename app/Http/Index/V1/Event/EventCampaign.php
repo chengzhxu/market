@@ -229,7 +229,6 @@ class EventCampaign
         return $this->closeOrder($params);
     }
 
-
     /**
      * 推送
      *
@@ -239,15 +238,15 @@ class EventCampaign
     public function pushMsg(array $params)
     {
         if (
-            !isset($params['fromUserName']) ||
+            !isset($params['pushType']) ||
             !isset($params['appId']) ||
-            !isset($params['pushType'])
+            !isset($params['toUser'])
         ) {
             return false;
         }
 
         $data = [
-            'fromUserName' => $params['fromUserName'],
+            'toUser' => $params['toUser'],
             'appId' => $params['appId'],
             'pushType' => $params['pushType']
         ];
