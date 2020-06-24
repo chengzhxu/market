@@ -9,7 +9,7 @@ class pushMsg
 {
     public $pushTypes = [
         1 => 'weiXinKefu',
-        2 => 'weiXinTemplate',
+        2 => 'weixinTemplate',
         3 => 'phoneMsg',
         4 => 'phoneVoiceMsg',
         5 => 'jiguang',
@@ -53,7 +53,7 @@ class pushMsg
      */
     public function weiXinKefu($param, $pushObj)
     {
-        if (empty($param['appId']) || empty($param['fromUserName'])) {
+        if (empty($param['appId']) || empty($param['toUser'])) {
             $msg = '消息参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
@@ -72,16 +72,57 @@ class pushMsg
             }
         }
 
-        $url = config('app.pushMsg.weixinKefuUrl');
+        $url = config('app.pushMsg.host') . config('app.pushMsg.weixinKefu');
         $data = [
             "appId" => $param['appId'],
-            "openId" => $param['fromUserName'],
+            "openId" => $param['toUser'],
             "text" =>  [
                 "content" => $content
             ]
         ];
 
         $resJson = httpPostJson($url, $data, ['Authorization:'.config("app.pushMsg.auth")]);
+        $res = json_decode($resJson, true);
+        return $res;
+    }
+
+    /**
+     * 微信模板消息推送
+     *
+     * @param array $param 请求参数
+     * @param array $pushObj 推送配置
+     * @return void
+     */
+    public function weixinTemplate($param, $pushObj)
+    {
+        if (empty($param['appId']) || empty($param['toUser'])) {
+            $msg = '消息参数不全';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
+
+        if (!empty($param['templateId'])) {
+            $templateId = $param['templateId'];
+        } else {
+            $templateId = $pushObj->msg_template;
+        }
+
+        if (empty($templateId)) {
+            $msg = '未配置消息模板';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000502, 'msg' => $msg];
+        }
+
+        $url = config('app.pushMsg.host') . config('app.pushMsg.weixinTemplate');
+        $data = [
+            "appId" => $param['appId'],
+            "touser" => $param['toUser'],
+            "templateId" => $templateId,
+            "paramJson" => $param['data']
+        ];
+
+        $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+
         $res = json_decode($resJson, true);
         return $res;
     }
@@ -109,7 +150,7 @@ class pushMsg
 
         $data = [
             "appId" => $param['appId'],
-            "openId" => $openid,
+            "fromUserName" => $openid,
             "content" => "success",
         ];
 

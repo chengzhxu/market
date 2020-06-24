@@ -108,8 +108,10 @@ return [
 
     'cipher' => 'AES-256-CBC',
     'pushMsg' => [
-        'weixinKefuUrl' => env('ZHONG_TAI.WEIXIN_KEFU_URL', 'https://d-ylygw.doctopia.com.cn/yly-wx/v1/wxKeFu/sendWxNotifyMessage'),
+        'host' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
         'auth' => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
+        'weixinKefu' => '/yly-wx/v1/wxKeFu/sendWxNotifyMessage',
+        'weixinTemplate' => '/yly-wx/v1/wx/sendTemplate',
     ],
     'third_server'      => [
         'url_prefix'      => env('THIRD_SERVER.URL_PREFIX', 'http://testwechat.doctopia.com.cn:8066'),
