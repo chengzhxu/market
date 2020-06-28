@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
+use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
 
 class pushMsg
@@ -82,6 +83,16 @@ class pushMsg
         ];
 
         $resJson = httpPostJson($url, $data, ['Authorization:'.config("app.pushMsg.auth")]);
+        //记录日志
+        $log = [
+            'campaign_id' => $pushObj->id,
+            'push_type' => 'weiXinKefu',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addDataGetId($log);
         $res = json_decode($resJson, true);
         return $res;
     }
@@ -122,7 +133,16 @@ class pushMsg
         ];
 
         $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
-
+        //记录日志
+        $log = [
+            'campaign_id' => $pushObj->id,
+            'push_type' => 'weixinTemplate',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addDataGetId($log);
         $res = json_decode($resJson, true);
         return $res;
     }
