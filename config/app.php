@@ -107,6 +107,11 @@ return [
     'key' => env('APP_KEY'),
 
     'cipher' => 'AES-256-CBC',
+    'dingNotify' => [
+        'token'       => env('DING_NOTIFY_TOKEN', '782713905cd96ed1b3d501636e1f39256e749ca988fec10eb3925da8c3510dfa'),
+        'errorNotify' => false
+    ],
+
     'pushMsg' => [
         'host' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
         'auth' => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
@@ -126,6 +131,6 @@ return [
             'yly_consumer' => env('YLYJIFEN.KEYSECRET.YLY_CONSUMER', '737207BFFF986B451956DB85A7C8D380'),
         ]
     ],
+    'token' => env('APP.TOKEN', 'a3c207BFFF986B451956DB85A7C8D3e0'),
     //'fenXiaoTime' => '-24 hours'
-
 ];

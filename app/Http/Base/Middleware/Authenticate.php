@@ -35,9 +35,13 @@ class Authenticate
      */
     public function handle($request, Closure $next, $guard = null)
     {
-        // if ($this->auth->guard($guard)->guest()) {
-        //     return response('Unauthorized.', 401);
-        // }
+        $token = $request->header('m-token');
+        if ($token != config('app.token')) {
+            return [
+                'code' => 3000001,
+                'msg' => '签名错误'
+            ];
+        }
 
         return $next($request);
     }
