@@ -9,7 +9,7 @@ use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
 
-class pushMsg
+class PushMsg
 {
     public $pushTypes = [
         1 => 'weiXinKefu',
@@ -76,16 +76,7 @@ class pushMsg
             }
         }
 
-        $url = config('app.pushMsg.host') . config('app.pushMsg.weixinKefu');
-        $data = [
-            "appId" => $param['appId'],
-            "openId" => $param['toUser'],
-            "text" =>  [
-                "content" => $content
-            ]
-        ];
-
-        $resJson = httpPostJson($url, $data, ['Authorization:'.config("app.pushMsg.auth")]);
+        $resJson = $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
         //记录日志
         $log = [
             'campaign_id' => $pushObj->id,
@@ -98,6 +89,20 @@ class pushMsg
         (new MarketCampaignPushLogModel())->addDataGetId($log);
         $res = json_decode($resJson, true);
         return $res;
+    }
+
+    public function middlePushTextMsg($appId, $toUser, $content)
+    {
+        $url = config('app.pushMsg.host') . config('app.pushMsg.weixinKefu');
+        $data = [
+            "appId" => $appId,
+            "openId" => $toUser,
+            "text" =>  [
+                "content" => $content
+            ]
+        ];
+
+        return httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
     }
 
         /**
@@ -209,8 +214,7 @@ class pushMsg
      */
     public function customerEvent($param)
     {
-        print_r($param);exit;
-        if (empty($param['FromUserName']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
+        if (empty($param['toUser']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
             $msg = '消息参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
@@ -221,19 +225,12 @@ class pushMsg
             "SCAN" => 3 //无qrscene_
         ];
 
-        $openid     = $param['FromUserName'];
-
-        $data = [
-            "appId" => $param['appId'],
-            "toUser" => $openid,
-            "content" => "success",
-        ];
-
         $event = $param['Event'];
         if (!isset($events[$event])) {
-            return $this->weiXinKefu($data);
+            return $this->middlePushTextMsg($param['appId'], $param['toUser'], 'success');
         }
 
+        $content = '';
         $sceneValue = $param['EventKey'];
 
         $qrscenes = [
@@ -259,36 +256,34 @@ class pushMsg
                 if (strpos($sceneValue, $qrscene) !== FALSE) {
                     $tempData = [
                         'wechat_code' => 2,
-                        'openid' => $openid,
+                        'openid' => $param['toUser'],
                         'sceneValue' => $sceneValue,
                         'event' => $id
                     ];
-                    $data['content'] = $this->getSendMsgtxtConsumerForTemp($tempData);
+                    $content = $this->getSendMsgtxtConsumerForTemp($tempData);
                     break;
                 };
             }
         }
 
-        if (empty($data['content'])) {
+        if (empty($content)) {
             $tempData = [
                 'wechat_code' => 2,
-                'openid' => $openid,
+                'openid' => $param['toUser'],
                 'sceneValue' => '',
                 'event' => $id
             ];
-            $data['content'] = $this->getSendMsgtxtConsumerForTemp($tempData);
+            $content = $this->getSendMsgtxtConsumerForTemp($tempData);
         }
 
-        if (empty($data['content'])) {
-            $data['content'] = '欢迎关注『壹零医101』公众号';
-            return $this->weiXinKefu($data);
+        if (empty($content)) {
+            $content = '欢迎关注『壹零医101』公众号';
+            return $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
         }
 
-        return $this->weiXinKefu($data);
+        return $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
     }
 
-
-    // 获取所有的文本消息--推101公众号 2019-02-25 zhd
     public function getSendMsgtxtConsumerForTemp($data)
     {
         $wechat_code = '2'; //'推送公众号 (1:101在线， 2：101， 3: 101在线或101)'
@@ -321,6 +316,7 @@ class pushMsg
 
         $consumerModel =  new ConsumerModel();
         $consumerInfo = $consumerModel->findConsumer(['openid' => $data['openid']], 'register_status');
+
         //查询用户的注册状态  注册状态(0:未注册  1:已注册)
         if (!empty($consumerInfo) && $consumerInfo->register_status == 1) {
             $push_type = '2';
@@ -384,8 +380,8 @@ class pushMsg
         $isExist = 0;
         foreach ($scenes as $scene => $v) {
             if (strpos($sceneValue, $scene) === 0) {
-                if ($scene['idPos'] > 0) {
-                    $doctorid = $did = $sceneValueArray[$scene['idPos']];
+                if ($v['idPos'] > 0) {
+                    $doctorid = $did = $sceneValueArray[$v['idPos']];
                 } else {
                     $doctorid = config('app.groupWhiteDoctor.doctorid');
                     $did = '';

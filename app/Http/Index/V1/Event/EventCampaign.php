@@ -255,4 +255,25 @@ class EventCampaign
         isset($params['data']) && $data['data'] = $params['data'];
         return $data;
     }
+
+    public function consumerEvent(array $params)
+    {
+        if (
+            !isset($params['toUser']) ||
+            !isset($params['appId']) ||
+            !isset($params['Event']) ||
+            !isset($params['EventKey'])
+        ) {
+            return false;
+        }
+
+        $data = [
+            'toUser' => $params['toUser'],
+            'appId' => $params['appId'],
+            'Event' => $params['Event'],
+            'EventKey' => $params['EventKey'],
+        ];
+
+        return $data;
+    }
 }

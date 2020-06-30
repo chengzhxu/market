@@ -25,8 +25,8 @@ class ConsumerModel extends BaseModel
         $dateTime = date('Y-m-d H:i:s');
 
         return DB::connection('ylydatabase')
-        ->table('t_wx_push_rule pushRule')
-        ->join('t_wx_tempmsg tempMsg', 'tempMsg.id = pushRule.tempmsg_id')
+        ->table('t_wx_push_rule as pushRule')
+        ->join('t_wx_tempmsg as tempMsg', 'tempMsg.id', '=', 'pushRule.tempmsg_id')
         ->select($fields)
         ->where('pushRule.is_delete', 0)
         ->where('pushRule.is_close', 0)
