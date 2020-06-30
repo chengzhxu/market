@@ -1,0 +1,40 @@
+<?php
+
+namespace App\Http\Index\V1\Models;
+
+
+use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
+
+class ConsumerModel extends BaseModel
+{
+    protected $table = 't_wx_consumer_info';
+
+
+    public function findConsumer($where, $fields = ['*'])
+    {
+        return DB::connection('ylydatabase')
+            ->table($this->table)
+            ->select($fields)
+            ->where($where)
+            ->first();
+    }
+
+    public function getMsgTemp($where = [], $fields = ['pushRule.id','tempMsg.tmsg_content','tempMsg.txtorpic'])
+    {
+        $dateTime = date('Y-m-d H:i:s');
+
+        return DB::connection('ylydatabase')
+        ->table('t_wx_push_rule pushRule')
+        ->join('t_wx_tempmsg tempMsg', 'tempMsg.id = pushRule.tempmsg_id')
+        ->select($fields)
+        ->where('pushRule.is_delete', 0)
+        ->where('pushRule.is_close', 0)
+        ->where('tempMsg.is_delete', 0)
+        ->where('pushRule.push_start_time', '<=', $dateTime)
+        ->where('pushRule.push_end_time', '>=', $dateTime)
+        ->where($where)
+        ->get()
+        ->toArray();
+    }
+}

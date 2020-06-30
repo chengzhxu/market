@@ -14,7 +14,10 @@ $router->get('/', function () use ($router) {
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync', 'NewCustomerController@sync');
+});
 
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //事件调用接口
     $router->post('/event/push', 'EventController@push');
 });
+

@@ -132,5 +132,87 @@ return [
         ]
     ],
     'token' => env('APP.TOKEN', 'a3c207BFFF986B451956DB85A7C8D3e0'),
+    'scenesCustomer' => [
+        '3_'                => [
+            'wechatScene' => 4,
+            'activeType' => '',
+            'idPos' => 1,
+        ],
+        '5_'                => [
+            'wechatScene' => 7, //pc邀请消费者
+            'activeType' => 'activityqrcode',
+            'idPos' => 2,
+        ],
+        'healtest_'         => [
+            'wechatScene' => 4, //医生邀请消费者
+            'activeType' => 'healtest',
+            'idPos' => 1,
+        ],
+        'wyethmm_'          => [
+            'wechatScene' => 4, //医生邀请消费者
+            'activeType' => 'wyethmm',
+            'idPos' => 1,
+        ],
+        'sgroup_'           => [
+            'wechatScene' => 4, //医生邀请消费者
+            'activeType' => 'sgroup',
+            'idPos' => 1,
+        ],
+        'wyethcounty_'      => [
+            'wechatScene' => 4, //医生邀请消费者
+            'activeType' => 'wyethcounty',
+            'idPos' => 1,
+        ],
+        'qa101'             => [
+            'wechatScene' => 8, //壹问答
+            'activeType' => 'qa101',
+            'idPos' => -1,
+        ],
+        'feed101'           => [
+            'wechatScene' => 10, //喂养记录
+            'activeType' => 'feed101',
+            'idPos' => -1,
+        ],
+        'new_mother_school' => [
+            'wechatScene' => 11, //新妈学院
+            'activeType' => 'mother_school',
+            'idPos' => 1,
+        ],
+        'wyethwplus_'       => [
+            'wechatScene' => 4, //医生邀请消费者W+
+            'activeType' => 'wyethwplus',
+            'idPos' => 1,
+        ],
+        'bwyethwplus_'      => [
+            'wechatScene' => 12, //小B邀请消费者W+
+            'activeType' => 'bwyethwplus',
+            'idPos' => 1,
+        ],
+        'bwyethmo_'         => [
+            'wechatScene' => 13, //小B邀请消费者惠氏Mo项目
+            'activeType' => 'bwyethmo',
+            'idPos' => 1,
+        ],
+        'hcpb_'             => [
+            'wechatScene' => 9, //医生邀请消费者
+            'activeType' => 'hcpb_invitation',
+            'idPos' => 1,
+        ]
+    ],
+    'scenesDoctor' => [
+        '1_'                => [
+            'wechatScene' => 1,
+            'activeType' => '',
+            'idPos' => 1,
+        ],
+        '5_'                => [
+            'wechatScene' => 7,
+            'activeType' => 'activityqrcode',
+            'idPos' => 2,
+        ],
+    ],
+    'groupWhiteDoctor' => [
+        'doctorid' => '8708'
+    ],
     //'fenXiaoTime' => '-24 hours'
 ];

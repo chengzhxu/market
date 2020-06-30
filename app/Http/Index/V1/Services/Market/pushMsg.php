@@ -2,6 +2,9 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use Illuminate\Support\Facades\Redis;
+use App\Http\Index\V1\Models\ConsumerModel;
+use App\Http\Base\Models\BaseModel\DoctorModel;
 use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
@@ -53,6 +56,57 @@ class pushMsg
      * @return void
      */
     public function weiXinKefu($param, $pushObj)
+    {
+        if (empty($param['appId']) || empty($param['toUser'])) {
+            $msg = '消息参数不全';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
+
+        if (!empty($param['content'])) {
+            $content = $param['content'];
+        } else {
+            $content = $pushObj->msg_template;
+            if (!empty($param['data'])) {
+                $keys = array_keys($param['data']);
+                foreach ($keys as $k => $v) {
+                    $keys[$k] = '{#'.$v.'}';
+                }
+                $content = str_replace($keys, array_values($param['data']), $content);
+            }
+        }
+
+        $url = config('app.pushMsg.host') . config('app.pushMsg.weixinKefu');
+        $data = [
+            "appId" => $param['appId'],
+            "openId" => $param['toUser'],
+            "text" =>  [
+                "content" => $content
+            ]
+        ];
+
+        $resJson = httpPostJson($url, $data, ['Authorization:'.config("app.pushMsg.auth")]);
+        //记录日志
+        $log = [
+            'campaign_id' => $pushObj->id,
+            'push_type' => 'weiXinKefu',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addDataGetId($log);
+        $res = json_decode($resJson, true);
+        return $res;
+    }
+
+        /**
+     * 推送微信客服消息
+     *
+     * @param array $param
+     * @return void
+     */
+    public function weiXinKefuImg($param, $pushObj)
     {
         if (empty($param['appId']) || empty($param['toUser'])) {
             $msg = '消息参数不全';
@@ -155,6 +209,7 @@ class pushMsg
      */
     public function customerEvent($param)
     {
+        print_r($param);exit;
         if (empty($param['FromUserName']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
             $msg = '消息参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
@@ -162,15 +217,15 @@ class pushMsg
         }
 
         $events = [
-            "subscribe" => 1,
-            "SCAN" => 3
+            "subscribe" => 1, //有qrscene_
+            "SCAN" => 3 //无qrscene_
         ];
 
         $openid     = $param['FromUserName'];
 
         $data = [
             "appId" => $param['appId'],
-            "fromUserName" => $openid,
+            "toUser" => $openid,
             "content" => "success",
         ];
 
@@ -202,14 +257,26 @@ class pushMsg
         if (!empty($sceneValue)) {
             foreach ($qrscenes as $qrscene) {
                 if (strpos($sceneValue, $qrscene) !== FALSE) {
-                    $data['content'] = $this->getSendMsgForTemp($openid, $sceneValue, $id, 2);
+                    $tempData = [
+                        'wechat_code' => 2,
+                        'openid' => $openid,
+                        'sceneValue' => $sceneValue,
+                        'event' => $id
+                    ];
+                    $data['content'] = $this->getSendMsgtxtConsumerForTemp($tempData);
                     break;
                 };
             }
         }
 
         if (empty($data['content'])) {
-            $data['content'] = $this->getSendMsgForTemp($openid, '', $id, 2);
+            $tempData = [
+                'wechat_code' => 2,
+                'openid' => $openid,
+                'sceneValue' => '',
+                'event' => $id
+            ];
+            $data['content'] = $this->getSendMsgtxtConsumerForTemp($tempData);
         }
 
         if (empty($data['content'])) {
@@ -220,35 +287,326 @@ class pushMsg
         return $this->weiXinKefu($data);
     }
 
-    /**
-     * 获取消息模板
-     *
-     * @param string $openid
-     * @param string $sceneValue
-     * @param string $event
-     * @param integer $wechat_code
-     * @return void
-     */
-    public function getSendMsgForTemp($openid, $sceneValue = '', $event, $wechat_code = 2)
-    {
-        $postdata = [
-            'wechat_code' => $wechat_code,  // 推送公众号 (1:101在线， 2：101， 3: 101在线或101)
-            'openid'      => $openid,
-            'sceneValue'  => $sceneValue,
-            'event'       => $event         //1表示subscribe 3表示 scan
-        ];
-        $url      = config('app.third_server.url_prefix') . config('app.third_server.temp_msg_url');
-        $curlRes  = json_decode(httpPostJson($url, $postdata), TRUE);
 
-        if ($curlRes['flag'] == 0) {
-            $contentStr = $curlRes['listData']['dataTxt'];
-        } else {
-            $contentStr = '';
+    // 获取所有的文本消息--推101公众号 2019-02-25 zhd
+    public function getSendMsgtxtConsumerForTemp($data)
+    {
+        $wechat_code = '2'; //'推送公众号 (1:101在线， 2：101， 3: 101在线或101)'
+        $push_type = '1';
+        $sceneValue = $data['sceneValue'];
+        $scenes = config("app.scenesCustomer");
+        $wechatScene = 3;
+        $activeType = '';
+
+        if (!empty($sceneValue)) {
+            $sceneValue = str_replace("qrscene_", "", $sceneValue);
+            $isExist = 0;
+            foreach ($scenes as $scene => $v) {
+                if (strpos($sceneValue, $scene) === 0) {
+                    $wechatScene = $v['wechatScene'];
+                    $activeType = $v['activeType'];
+                    $isExist = 1;
+                    break;
+                }
+            }
+
+            if ($isExist == 0) {
+                $wechatScene = 5; //消费者邀请消费者
+                $activeType = '';
+                if ($sceneValue == 'reg_7') {
+                    $activeType = 'reg_7';
+                }
+            }
         }
 
-        return $contentStr;
+        $consumerModel =  new ConsumerModel();
+        $consumerInfo = $consumerModel->findConsumer(['openid' => $data['openid']], 'register_status');
+        //查询用户的注册状态  注册状态(0:未注册  1:已注册)
+        if (!empty($consumerInfo) && $consumerInfo->register_status == 1) {
+            $push_type = '2';
+        }
+
+        if (strpos($sceneValue, 'hcpb_') === 0) {
+            $wechat_code = 4;
+        }
+
+        if (strpos($sceneValue, '5_') === 0) {
+            $push_type = 13;
+        }
+
+        $where = [
+            'pushRule.active_type' => $activeType,
+            'pushRule.wechat_code' => $wechat_code,
+            'pushRule.wechatScene' => $wechatScene,
+            'pushRule.push_type' => $push_type,
+        ];
+
+        if ($push_type != 13) {
+            $where['pushRule.wechat_event'] = $data['event'];
+        } else {
+            $scene = explode('_', $sceneValue);
+            $where['pushRule.create_by'] = $scene[1];
+        }
+
+        $data = $consumerModel->getMsgTemp($where);
+        $mystring = "";
+
+        if (!empty($data)) {
+            $pushContents = array_column($data, 'tmsg_content');
+            $mystring = implode("\n", $pushContents);
+            $mystring = str_replace('<br />', "\n", $mystring); //推文过滤
+        }
+
+        //如没有场景值 则提供一个固定的白名单医生id
+        if (empty($sceneValue)) {
+            $mystring = str_replace('{sgdocid}', '?doctorid=' . config('app.groupWhiteDoctor.doctorid'), $mystring);
+            if (strpos($mystring, '{docid}') !== false) {
+                $mystring = str_replace('{docid}', '&did=', $mystring);
+            }
+            return $mystring;
+        }
+
+        // 若有场景值 判断是不是消费者邀请消费者
+        if (strpos($sceneValue, '4_') === 0) {
+            $mystring = str_replace('{sgdocid}', '?doctorid=' . config('app.groupWhiteDoctor.doctorid'), $mystring);
+            if (strpos($mystring, '{docid}') !== false) {
+                $sceneValueArray = explode('_', $sceneValue);
+                $relDoctorId = $consumerModel->findConsumer(['id' => $sceneValueArray[1]], ['rel_doctor_id']);
+                $did = !empty($relDoctorId->rel_doctor_id) ? $relDoctorId->rel_doctor_id : '';
+
+                $mystring = str_replace('{docid}', '&did=' . $did, $mystring);
+            }
+            return $mystring;
+        }
+
+
+        $sceneValueArray = explode('_', $sceneValue);
+        $isExist = 0;
+        foreach ($scenes as $scene => $v) {
+            if (strpos($sceneValue, $scene) === 0) {
+                if ($scene['idPos'] > 0) {
+                    $doctorid = $did = $sceneValueArray[$scene['idPos']];
+                } else {
+                    $doctorid = config('app.groupWhiteDoctor.doctorid');
+                    $did = '';
+                }
+
+                $isExist = 1;
+                break;
+            }
+        }
+
+        if ($isExist == 0) {
+            $doctorid = $did = $sceneValueArray[1];
+        }
+
+        $mystring = str_replace('{sgdocid}', '?doctorid=' . $doctorid, $mystring);
+
+        if (strpos($mystring, '{docid}') !== false) {
+            $mystring = str_replace('{docid}', '&did=' . $did, $mystring);
+        }
+
+        return $mystring;
     }
 
+    /**
+     *医生端关注推送
+     *
+     * @param array $param
+     * @return void
+     */
+    public function  doctorEvent($param)
+    {
+        $data = [
+            'wechat_code' => $wechat_code, //推送公众号 (1:101在线， 2：101， 3: 101在线或101)
+            'openid' => $openid,
+            'sceneValue' => $sceneValue, //场景值
+            'event' => $event
+        ];
+
+        $txtRes = $this->getSendMsgtxtDocForTemp($data);
+
+        return $txtRes;
+    }
+
+    // 获取需要推送的消息模板 2019-02-15
+    public function getSendMsgtxtDocForTemp($data)
+    {
+        $wechat_code = '1'; //'推送公众号 (1:101在线， 2：101， 3: 101在线或101)'
+        $openid = $data['openid']; //  OPENID
+        $sceneValue = $data['sceneValue'];
+        $wechat_event = $data['event']; //事件状态，1=subscribe,3=scan qrscene_1_110
+        $push_type = '';
+        $activeType = '';
+        $wechatScene = 3;
+        $scenes = config("app.scenesDoctor");
+
+        if (!empty($sceneValue)) {
+            $sceneValue = str_replace("qrscene_", "", $sceneValue); //场景值
+
+            $isExist = 0;
+            foreach ($scenes as $scene => $v) {
+                if (strpos($sceneValue, $scene) === 0) {
+                    $wechatScene = $v['wechatScene'];
+                    $activeType = $v['activeType'];
+                    $isExist = 1;
+                    break;
+                }
+            }
+
+            if ($isExist == 0) {
+                $wechatScene = 2;
+            }
+        }
+
+        $docObj = (new DoctorModel())->findDoctor(['openid' => $openid], ['verify_status']);
+        if (!empty($docObj)) {
+            switch ($docObj->verify_status) {
+                case 1:
+                    $push_type = '4';
+                    break; //已经认证通过
+                case 5:
+                    $push_type = '1';
+                    break; //未注册
+                case 0:
+                    $push_type = '2';
+                    break; //未认证
+                default:
+                    $push_type = '2';
+                    break; //默认为未认证
+            }
+        }
+
+        if (strpos($sceneValue, '5_') === 0) {
+            $push_type = 13;
+        }
+
+        $where = [
+            'pushRule.wechat_code' => $wechat_code,
+            'pushRule.wechatScene' => $wechatScene,
+            'pushRule.push_type' => $push_type,
+        ];
+
+        if (!empty($activeType)) {
+            $where['pushRule.active_type'] = $activeType;
+        }
+
+        if ($push_type != 13) {
+            $where['pushRule.wechat_event'] = $data['event'];
+        } else {
+            $scene = explode('_', $sceneValue);
+            $where['pushRule.create_by'] = $scene[1];
+        }
+
+        $consumerModel =  new ConsumerModel();
+        $data = $consumerModel->getMsgTemp($where);
+        if (empty($data)) {
+            return "";
+        }
+
+        $pushContents = array_column($data, 'tmsg_content');
+        $mystring = implode("\n", $pushContents);
+
+
+        $mystring = str_replace('{enter}', "\n", $mystring);
+
+        // 如果时间为关注状态 则需推送相关文本和图片
+        if ($wechat_event == 1) {
+            $this->sendKFMsgTxt(1, $openid, $mystring);
+
+            $where = [
+                'pushRule.wechat_code'      => 1,
+                'pushRule.wechat_event'     => 1,
+                'pushRule.active_type'      => 'activitypush',
+            ];
+
+            $consumerModel =  new ConsumerModel();
+            $result = $consumerModel->getMsgTemp($where);
+
+            if (!empty($result)) {
+                foreach ($result as $item => $value) {
+                    if ($value['txtorpic'] == 2) {
+                        $this->sendKFMsgImg(1, $openid, $value['push_content']);
+                    } else {
+                        $this->sendKFMsgTxt($openid, $value['push_content']);
+                    }
+                }
+            }
+        }
+
+        return $mystring;
+    }
+
+    public function sendKFMsgTxt($userOpenid, $content, $appId = '')
+    {
+        $data = [
+            "appId" => $appId,
+            "toUser" => $userOpenid,
+            "content" => $content,
+        ];
+        return $this->weiXinKefu($data);
+    }
+
+    public function sendKFMsgImg($sendType, $userOpenid, $imgUrl, $isLogo = 0)
+    {
+        $redisKey = 'yoy:wx_tmp_material:doctor' . ':' . md5($imgUrl);
+        $mediaID = Redis::get($redisKey);
+        if (empty($mediaID)) {
+            $tempMaterial = $this->uploadTempMaterial($imgUrl);
+            $mediaID = $tempMaterial['media_id'];
+            Redis::set($redisKey, $mediaID, 216000);
+        }
+
+        $data = [
+            "appId" => $appId,
+            "toUser" => $userOpenid,
+            "msgtype" => "image",
+            "image" => [
+                "media_id" => $mediaID
+            ]
+        ];
+        return $this->weiXinKefuImg($data);
+    }
+
+    /**
+     * 上传临时材料（3天内有效）
+     * 文档：https://mp.weixin.qq.com/wiki?action=doc&id=mp1444738726
+     * @parem type $path 素材地址
+     * @param string $type 类型有image,voice,video,thumb
+     * @return array|bool {"type":"TYPE","media_id":"MEDIA_ID","created_at":123456789}
+     */
+    public function uploadTempMaterial($path, $type = 'image')
+    {
+        if (!($access_token = $this->getAccessToken())) {
+            return false;
+        }
+
+        $post_arr = ['media' => '@' . $path];
+        $url = "https://api.weixin.qq.com/cgi-bin/media/upload?access_token={$access_token}&type={$type}";
+        $return = $this->requestAndCheck($url, 'POST', $post_arr);
+        if ($return === false) {
+            return false;
+        }
+
+        return $return;
+    }
+
+    /**
+     * 调用微信接口获取基础access_token
+     * @return mixed
+     * @throws \Exception
+     */
+    private function queryAccessToken()
+    {
+        // /yly-wx/v1/wx/getAccesstoken
+        // 'appId' => $wxConfig['appid'
+        $middle = new WechatMiddle();
+        $result = $middle->getAccessToken(WechatMiddle::TYPE_DOCTOR);
+        if ($middle->getError()) {
+            $this->setError($middle->getError());
+        }
+        return $result;
+    }
     /**
      * 用户场景值
      *
@@ -256,6 +614,6 @@ class pushMsg
      */
     public function qrscenes()
     {
-        return ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
+        return ['1_', '2_', '3_','4_', '5_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
     }
 }
