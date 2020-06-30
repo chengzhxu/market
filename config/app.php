@@ -214,5 +214,8 @@ return [
     'groupWhiteDoctor' => [
         'doctorid' => '8708'
     ],
+    'orderNotAddXuefen' => [
+        'platform' => 'merchant_3rd'
+    ]
     //'fenXiaoTime' => '-24 hours'
 ];

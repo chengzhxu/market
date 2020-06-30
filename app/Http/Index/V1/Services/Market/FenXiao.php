@@ -38,7 +38,10 @@ class FenXiao extends Base
             $data['commissionId'] = '';
         }
 
-        $agentRole = isset($data['agentRole']) ? $data['agentRole'] : $this->getAgentRole($data['fromAccountId']);
+        $consumerRoles = $this->getAgentRole($data['fromAccountId']);
+        $consumerRole = explode(":", $consumerRoles)[0];
+
+        $agentRole = isset($data['agentRole']) ? $data['agentRole'] : $consumerRole;
         $dataFenXiao = [
             'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
             'unionid' => isset($data['unionid']) ? $data['unionid'] : '',
