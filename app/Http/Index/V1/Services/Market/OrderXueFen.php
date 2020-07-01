@@ -58,7 +58,7 @@ class OrderXueFen extends Base
         //DTC
         $dtcGoods = [];
         foreach ($orderGoods as $k => $goods) {
-            if ($goods['tag'] == config('app.wyethDTC.tag')) {
+            if (in_array(config('app.wyethDTC.tag'), $goods['tag'])) {
                 $dtcGoods = $goods;
                 unset($orderGoods[$k]);
                 break;
@@ -305,34 +305,7 @@ class OrderXueFen extends Base
             $user = $resUser['user'];
             $invalid = $resUser['invalid'];
 
-            if (!empty($user)) {
-                //加分
-                $agentRoleFen = 'fen' . $user->agent_role;
-                $storeId = $this->getXueFenType($user->agent_role, $order['sourceCode']);
-                $remark = $this->sourceCodes[$order['sourceCode']] . '下单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
-
-                $userFen = [
-                    'orderno' =>  $order['ordeSn'],
-                    'remark' =>  $remark,
-                    'module' =>  $order['sourceCode'],
-                    'store_id' => $storeId,
-                    'account_id' => $user->from_account_id,
-                    'operator' => $goods['id'],
-                    'score' => $goods[$agentRoleFen],
-                ];
-                $res = $this->addXuefen($userFen, 1);
-                $resData['success']++;
-
-                if (empty($res['code']) || $res['code'] != 200) {
-                    $msg = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
-                    $isEffective = 0;
-                } else {
-                    $msg = '学分添加成功';
-                    $isEffective = 1;
-                }
-
-                $this->addOrderGoodsRecord($order, $goods, (array)$user, $userFen['score'], $isEffective, $msg);
-            } else {
+            if (empty($user)) {
                 $msg = isset($invalid['msg']) ? $invalid['msg'] : '';
                 $commissionUser = [
                     'commission_time' => isset($invalid['commission_time']) ? $invalid['commission_time'] : '1970-01-01 00:00:00',
@@ -341,7 +314,34 @@ class OrderXueFen extends Base
                 ];
                 $this->addOrderGoodsRecord($order, $goods, $commissionUser, 0, 0, $msg);
                 $resData['fail']++;
+                continue;
             }
+
+            $agentRoleFen = 'fen' . $user->agent_role;
+            $storeId = $this->getXueFenType($user->agent_role, $order['sourceCode']);
+            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] .' 商品:' . $goods['id'] . '数量：'. $goods['num'];
+
+            $userFen = [
+                'orderno' =>  $order['ordeSn'],
+                'remark' =>  $remark,
+                'module' =>  $order['sourceCode'],
+                'store_id' => $storeId,
+                'account_id' => $user->from_account_id,
+                'operator' => $goods['id'],
+                'score' => $goods[$agentRoleFen],
+            ];
+            $res = $this->addXuefen($userFen, 1);
+            $resData['success']++;
+
+            if (empty($res['code']) || $res['code'] != 200) {
+                $msg = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
+                $isEffective = 0;
+            } else {
+                $msg = '学分添加成功';
+                $isEffective = 1;
+            }
+
+            $this->addOrderGoodsRecord($order, $goods, (array)$user, $userFen['score'], $isEffective, $msg);
         }
 
         return [
@@ -406,7 +406,14 @@ class OrderXueFen extends Base
 
             if (!empty($commissionTypes[$k])) {
                 foreach ($val as $v) {
-                    if ($sourceCode == $v->commission_shop && $goods[$commissionTypes[$k]] == $v->commission_id) {
+                    if ($sourceCode != $v->commission_shop) {
+                        continue;
+                    }
+
+                    if (
+                        (is_array($goods[$commissionTypes[$k]]) && in_array($v->commission_id, $goods[$commissionTypes[$k]])) ||
+                        $goods[$commissionTypes[$k]] == $v->commission_id
+                    ) {
                         if (!empty($commissionTime) && $commissionTime > $v->commission_time) {
                             $invalid = (array) $v;
                             $invalid['msg'] = '分销关系过期';

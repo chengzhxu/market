@@ -133,8 +133,8 @@ class EventCampaign
                 'id'       => $goodsId, //必传
                 'oid'      => $order['oid'], //必传
                 'num'      => $order['num'], //必传
-                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
-                'group'    => isset($order['group']) ? $order['group'] : '',
+                'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
+                'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
                 'fenHCP'   => $order['hcpCredit'], //必传
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
@@ -195,8 +195,8 @@ class EventCampaign
                 'id'       => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
                 'num'      => $order['num'], //必传
-                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
-                'group'    => isset($order['group']) ? $order['group'] : '',
+                'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
+                'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
                 'fenHCP'   => $order['hcpCredit'], //必传
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
