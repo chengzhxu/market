@@ -9,19 +9,6 @@ use Illuminate\Support\Facades\DB;
 class NewCustomerModel extends BaseModel
 {
     /**
-     * 添加惠氏记录
-     *
-     * @param $data
-     * @return int
-     */
-    public function addWyethIfLog($data)
-    {
-        return DB::connection('db_conf')
-            ->table('ylydatabase.t_wyeth_if_log')
-            ->insertGetId($data);
-    }
-
-    /**
      * 新增是否惠氏新客的查询记录明细
      *
      * @param  string  $mobile 手机号

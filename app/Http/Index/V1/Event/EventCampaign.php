@@ -132,6 +132,7 @@ class EventCampaign
             $goods = [
                 'id'       => $goodsId, //必传
                 'oid'      => $order['oid'], //必传
+                'num'      => $order['num'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
                 'fenHCP'   => $order['hcpCredit'], //必传
@@ -193,6 +194,7 @@ class EventCampaign
             $goods = [
                 'id'       => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
+                'num'      => $order['num'], //必传
                 'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
                 'group'    => isset($order['group']) ? $order['group'] : '',
                 'fenHCP'   => $order['hcpCredit'], //必传
@@ -253,6 +255,27 @@ class EventCampaign
 
         isset($params['content']) && $data['content'] = $params['content'];
         isset($params['data']) && $data['data'] = $params['data'];
+        return $data;
+    }
+
+    public function consumerEvent(array $params)
+    {
+        if (
+            !isset($params['toUser']) ||
+            !isset($params['appId']) ||
+            !isset($params['Event']) ||
+            !isset($params['EventKey'])
+        ) {
+            return false;
+        }
+
+        $data = [
+            'toUser' => $params['toUser'],
+            'appId' => $params['appId'],
+            'Event' => $params['Event'],
+            'EventKey' => $params['EventKey'],
+        ];
+
         return $data;
     }
 }
