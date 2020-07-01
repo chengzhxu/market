@@ -445,23 +445,23 @@ class OrderXueFen extends Base
      * @param array $data
      * @return void
      */
-    public function chargeback($data)
+    public function chargeback($order)
     {
         if (
-            empty($data['sourceCode']) ||
-            empty($data['payment']) ||
-            empty($data['ordeSn']) ||
-            empty($data['goods'])
+            empty($order['sourceCode']) ||
+            empty($order['payment']) ||
+            empty($order['ordeSn']) ||
+            empty($order['goods'])
         ) {
             $msg = '订单学分用户信息不全';
-            Log::error(['param' => $data, 'msg' => $msg]);
+            Log::error(['param' => $order, 'msg' => $msg]);
             return ['code' => 3000401, 'msg' => $msg];
         }
 
         //app不扣分
-        if (isset($data['platform']) && $data['platform'] == 'merchant_3rd') {
+        if (isset($order['platform']) && $order['platform'] == 'merchant_3rd') {
             $msg = 'app订单不扣分';
-            Log::error(['data' => $data, 'msg' => $msg]);
+            Log::error(['data' => $order, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];
         }
 
@@ -470,15 +470,18 @@ class OrderXueFen extends Base
             'fail' => 0
         ];
 
-        $remark = $this->sourceCodes[$data['sourceCode']] . '退单:' . $data['payment'] . ' 订单号：' . $data['ordeSn'];
+        $remark = $this->sourceCodes[$order['sourceCode']] . '退单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
         $userFen = [
-            'orderno' =>  $data['ordeSn'],
+            'orderno' =>  $order['ordeSn'],
             'remark' =>  $remark,
-            'module' =>  $data['sourceCode'],
+            'module' =>  $order['sourceCode'],
         ];
 
-        foreach ($data['goods'] as $goods) {
-            $jifenUser = $this->getShopXueFenAccountId($data['ordeSn'], $goods['id']);
+        $orderGoods = $order['goods'];
+        unset($order['goods']);
+
+        foreach ($orderGoods as $goods) {
+            $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['id']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
                 $resData['fail']++;
@@ -498,10 +501,21 @@ class OrderXueFen extends Base
 
             $res = $this->addXuefen($userFen, 0);
             if (empty($res['code']) || $res['code'] != 200) {
+                $msg = !empty($res['msg']) ? $res['msg'] : '退单失败';
                 $resData['fail']++;
+                $isEffective = 0;
             } else {
                 $resData['success']++;
+                $isEffective = 1;
+                $msg = '退单成功';
             }
+
+            $commissionUser = [
+                'commission_time' => date("Y-m-d H:i:s"),
+                'from_account_id' => $userFen['account_id'],
+                'log_id' => 0,
+            ];
+            $this->addOrderGoodsRecord($order, $goods, $commissionUser, $userFen['score'], $isEffective, $msg);
         }
 
         return [

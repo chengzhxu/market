@@ -218,7 +218,7 @@ return [
         'platform' => 'merchant_3rd'
     ],
     'wyethDTC' => [
-        'tag' => 'dtc'
+        'tag' => '惠氏新客'
     ],
     //'fenXiaoTime' => '-24 hours'
 ];
