@@ -38,7 +38,7 @@ class MarketCommissionsModel extends BaseModel
             }
         })
         ->where('commission_type', 3)
-        ->where('commission_id', 'dtc')
+        ->where('commission_id', config('app.wyethDTC.tag'))
         ->first();
     }
 

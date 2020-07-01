@@ -82,7 +82,7 @@ class PushMsg
             'campaign_id' => $pushObj->id,
             'push_type' => 'weiXinKefu',
             'push_data' => json_encode([
-                'param' => $data,
+                'param' => $param,
                 'result' => $resJson
             ], JSON_UNESCAPED_UNICODE)
         ];

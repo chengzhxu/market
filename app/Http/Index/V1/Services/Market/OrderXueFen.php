@@ -56,24 +56,22 @@ class OrderXueFen extends Base
         }
 
         //DTC
-        if (isset($order['hasNewGoods']) && $order['hasNewGoods'] == 1) {
-            $dtcGoods = [];
-            foreach ($orderGoods as $k => $goods) {
-                if (isset($goods['isNewcustomerGoods']) && $goods['isNewcustomerGoods'] == 1) {
-                    $dtcGoods = $goods;
-                    unset($orderGoods[$k]);
-                    break;
-                }
+        $dtcGoods = [];
+        foreach ($orderGoods as $k => $goods) {
+            if ($goods['tag'] == config('app.wyethDTC.tag')) {
+                $dtcGoods = $goods;
+                unset($orderGoods[$k]);
+                break;
             }
+        }
 
-            if (!empty($dtcGoods)) {
-                $res = $this->handleDTC($order, $dtcGoods);
-                Log::info(['data' => $order, 'res' => $res, 'msg' => 'dtc商品学分']);
-            }
+        if (!empty($dtcGoods)) {
+            $res = $this->handleDTC($order, $dtcGoods);
+            Log::info(['data' => $order, 'res' => $res, 'msg' => 'dtc商品学分']);
+        }
 
-            if (empty($orderGoods)) {
-                return $res;
-            }
+        if (empty($orderGoods)) {
+            return $res;
         }
 
         return $this->handlePlaceOrder($order, $orderGoods);
@@ -151,15 +149,13 @@ class OrderXueFen extends Base
      */
     public function handleDTC($order, $dtcGoods)
     {
-        $marketCommissionsModel = new MarketCommissionsModel();
-
         $paramUser = [
             'account_id' => isset($order['accountId']) ? $order['accountId'] : '',
             'unionid' => isset($order['unionid']) ? $order['unionid'] : '',
         ];
 
         $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $dtc = $marketCommissionsModel->getCommissionDTC($paramUser, $fields);
+        $dtc = (new MarketCommissionsModel())->getCommissionDTC($paramUser, $fields);
 
         if (empty($dtc)) {
             $msg = 'DTC未查到分销人';

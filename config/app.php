@@ -216,6 +216,9 @@ return [
     ],
     'orderNotAddXuefen' => [
         'platform' => 'merchant_3rd'
-    ]
+    ],
+    'wyethDTC' => [
+        'tag' => 'dtc'
+    ],
     //'fenXiaoTime' => '-24 hours'
 ];

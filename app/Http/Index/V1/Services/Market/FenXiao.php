@@ -33,14 +33,27 @@ class FenXiao extends Base
             ];
         }
 
-        if ($data['commissionType'] == 1 || $data['commissionType'] == 5) {
+        if ($data['commissionType'] == 1) {
             $data['commissionShop'] = '';
             $data['commissionId'] = '';
         }
 
-        $consumerRoles = $this->getAgentRole($data['fromAccountId']);
-        $consumerRole = explode(":", $consumerRoles)[0];
+        //dtc 全场通用，设置固定标签
+        if ($data['commissionType'] == 3 && $data['commissionId'] == config('app.wyethDTC.tag')) {
+            $data['commissionShop'] = '';
+        }
 
+        $consumerRoles = $this->getAgentRole($data['fromAccountId']);
+        if (empty($consumerRoles)) {
+            $msg = '分销人未认证';
+            Log::error(['data' => $data, 'msg' => $msg]);
+            return [
+                'code' => 3000303,
+                'msg' => $msg
+            ];
+        }
+
+        $consumerRole = explode(":", $consumerRoles)[0];
         $agentRole = isset($data['agentRole']) ? $data['agentRole'] : $consumerRole;
         $dataFenXiao = [
             'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
@@ -84,9 +97,8 @@ class FenXiao extends Base
 
         $commission = $marketCommissionsModel->findCommission($where, $whereUser);
 
-        //是否处理分销人角色
         if (empty($commission)) {
-            $marketCommissionsModel->addDataGetId($dataFenXiao);
+            $marketCommissionsModel->addData($dataFenXiao);
         } else {
             try {
                 $marketCommissionsModel->updateDataKV(['id' => $commission->id], $dataFenXiao);
