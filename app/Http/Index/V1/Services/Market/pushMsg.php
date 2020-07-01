@@ -233,22 +233,7 @@ class PushMsg
         $content = '';
         $sceneValue = $param['EventKey'];
 
-        $qrscenes = [
-            'qrscene_3_',
-            'qrscene_4_',
-            'qrscene_healtest_',
-            'qrscene_wyethmm_',
-            'qrscene_sgroup_',
-            'qrscene_wyethcounty_',
-            'qrscene_5_',
-            'qrscene_qa101',
-            'qrscene_feed101',
-            'qrscene_wyethwplus_',
-            'qrscene_bwyethwplus_',
-            'qrscene_bwyethmo_',
-            'qrscene_hcpb_',
-            'qrscene_new_mother_school'
-        ];
+        $qrscenes = ['3_', '4_', 'healtest_', 'wyethmm_', 'sgroup_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
 
         $id = $events[$event];
         if (!empty($sceneValue)) {
@@ -278,7 +263,6 @@ class PushMsg
 
         if (empty($content)) {
             $content = '欢迎关注『壹零医101』公众号';
-            return $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
         }
 
         return $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
