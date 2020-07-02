@@ -49,6 +49,10 @@ class EventCampaign
             $data['commissionType'] = $params['commissionType'];
         }
 
+        if (isset($params['commissionShop'])) {
+            $data['commissionShop'] = $params['commissionShop'];
+        }
+
         if ( isset($params['commissionId']) ) {
             $data['commissionId'] = $params['commissionId'];
         }
