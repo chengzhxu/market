@@ -20,7 +20,7 @@ class EventController extends BaseController
     public function push(Request $request)
     {
         $eventArr = $request->post();
-        $columns = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource', 'signature'];
+        $columns = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource'];
 
         foreach ($columns as $column) {
             if (empty($eventArr[$column])) {
