@@ -7,6 +7,7 @@ use App\Http\Index\V1\Models\ConsumerModel;
 use App\Http\Base\Models\BaseModel\DoctorModel;
 use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
+use App\Http\Index\V1\Models\TccQrLimitPoolModel;
 use Illuminate\Support\Facades\Log;
 
 class PushMsg
@@ -206,66 +207,156 @@ class PushMsg
         return $res;
     }
 
-    /**
-     * 消费者关注推送
-     *
-     * @param array $param
-     * @return void
-     */
+    //消费者关注推送
     public function customerEvent($param)
     {
-        if (empty($param['toUser']) || empty($param['Event']) || empty($param['EventKey']) || empty($param['appId'])) {
-            $msg = '消息参数不全';
-            Log::error(['param' => $param, 'msg' => $msg]);
-            return ['code' => 3000501, 'msg' => $msg];
-        }
+        $sceneValueFilter = ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
 
-        $events = [
-            "subscribe" => 1, //有qrscene_
-            "SCAN" => 3 //无qrscene_
-        ];
-
-        $event = $param['Event'];
-        if (!isset($events[$event])) {
-            return $this->middlePushTextMsg($param['appId'], $param['toUser'], 'success');
-        }
-
-        $content = '';
-        $sceneValue = $param['EventKey'];
-
-        $qrscenes = ['3_', '4_', 'healtest_', 'wyethmm_', 'sgroup_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
-
-        $id = $events[$event];
-        if (!empty($sceneValue)) {
-            foreach ($qrscenes as $qrscene) {
-                if (strpos($sceneValue, $qrscene) !== FALSE) {
-                    $tempData = [
-                        'wechat_code' => 2,
-                        'openid' => $param['toUser'],
-                        'sceneValue' => $sceneValue,
-                        'event' => $id
-                    ];
-                    $content = $this->getSendMsgtxtConsumerForTemp($tempData);
+        $boolean = FALSE;
+        if (!empty($param['eventKey'])) {
+            foreach ($sceneValueFilter as $value) {
+                if (strpos((string) $param['eventKey'], $value) !== FALSE) {
+                    $boolean = TRUE;
                     break;
                 };
             }
+
+            if (!$boolean) {
+                $param['eventKey'] = NULL;
+            }
         }
 
-        if (empty($content)) {
-            $tempData = [
-                'wechat_code' => 2,
-                'openid' => $param['toUser'],
-                'sceneValue' => '',
-                'event' => $id
-            ];
-            $content = $this->getSendMsgtxtConsumerForTemp($tempData);
+        $openid     = $param['toUser']; // 事件发送者openid
+        $wechatType = "2"; // 公众号类型：2--消费者端
+
+        $qrscenes = ['3_', '4_', 'healtest_', 'wyethmm_', 'sgroup_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
+        $contentStr = "";
+        $events = [
+            'subscribe' => [
+                'idPos' => 1,
+                'promote' => 1,
+                'event' => 1
+            ],
+            'SCAN' => [
+                'idPos' => 1,
+                'promote' => 2,
+                'event' => 3
+            ],
+        ];
+
+        if (!isset($events[$param['event']])) {
+            return ;
         }
 
-        if (empty($content)) {
-            $content = '欢迎关注『壹零医101』公众号';
+        if (!empty($param['eventKey'])) { // 场景值
+            $sceneValue = $param['eventKey'];
+        } else {
+            $sceneValue = '';
         }
 
-        return $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
+        $originScene = $sceneValue;
+        $eventConfig =  $events[$param['event']];
+        $sceneValue = $this->sceneFilter($originScene, $eventConfig['idPos']);
+
+        // 首先查询场景值是否是推广二维码的场景值
+        if ($sceneValue == '' && $originScene != '') {
+            $contentStr = $this->queryPromoteMsg($eventConfig['promote'], $originScene, $openid);
+        }
+
+        if ($contentStr == '') {
+            if (isset($sceneValue) && $sceneValue != '') {
+                foreach ($qrscenes as $qrscene) {
+                    if (strpos($sceneValue, $qrscene) !== FALSE) {
+                        $tempData = [
+                            'wechat_code' => $wechatType,
+                            'openid' => $openid,
+                            'sceneValue' => $sceneValue,
+                            'event' => $eventConfig['event']
+                        ];
+                        $contentStr = $this->getSendMsgtxtConsumerForTemp($tempData);
+                        if (!empty($contentStr)) {
+                            break;
+                        }
+                    };
+                }
+            } else {
+                $tempData = [
+                    'wechat_code' => $wechatType,
+                    'openid' => $openid,
+                    'sceneValue' => '',
+                    'event' => $eventConfig['event']
+                ];
+                $contentStr = $this->getSendMsgtxtConsumerForTemp($tempData);
+            }
+        }
+
+        $contentStr = ($contentStr != '') ? $contentStr : '欢迎关注『壹零医101』公众号';
+        return $this->middlePushTextMsg($param['appId'], $openid, $contentStr);
+    }
+
+    /**
+     * 公众号场景值过滤
+     */
+    public function sceneFilter($sceneValue, $idPos = 1)
+    {
+        $sceneValue = str_replace("qrscene_", "", $sceneValue);
+        // 过滤新的医生邀请消费者永久二维码场景值 -- 类型4转类型3
+        if (strpos($sceneValue, '4_') === 0) {
+            $sceneValueArray = explode('_', $sceneValue);
+            // 获取类型4场景值中的消费者id
+            $originConID = $sceneValueArray[$idPos];
+            // 查询映射的医生id
+            $realDoc = (new TccQrLimitPoolModel())->findDoctor([
+                'qrscene_id' => $originConID,
+                'is_delete' => 0,
+            ], ['doctor_id']);
+
+            if (empty($realDoc)) {
+                return '';
+            }
+
+            return '3_' . $realDoc->doctor_id;
+        }
+
+        // 过滤新的消费者邀请消费者临时二维码场景值 -- 类型cc转类型4
+        if (strpos($sceneValue, 'cc_') === 0) {
+            $sceneValueArray = explode('_', $sceneValue);
+            return '4_' . $sceneValueArray[$idPos];
+        }
+
+        return $sceneValue;
+    }
+
+    /**
+     * 查询推广消息
+     */
+    private function queryPromoteMsg($event, $scene, $openid)
+    {
+        $scene = str_replace("qrscene_", "", $scene);
+
+        $consumerModel = new ConsumerModel();
+
+        $consumer = $consumerModel->findConsumer([
+            'openid' => $openid
+        ], ['register_status']);
+
+        $userStatus = 1;
+        if (!empty($consumer)) {
+            $userStatus = $consumer->register_status;
+        }
+
+        $promoteRule = $consumerModel->getPromoteRule([
+            'promote_value' => $scene,
+            'is_delete' => 0,
+            'user_status' => $userStatus,
+            'event_value' => $event,
+        ]);
+
+        if (!empty($promoteRule)) {
+            return $promoteRule->promote_name;
+        } else {
+            return '';
+        }
     }
 
     public function getSendMsgtxtConsumerForTemp($data)

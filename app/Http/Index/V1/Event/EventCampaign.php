@@ -263,19 +263,17 @@ class EventCampaign
         if (
             !isset($params['toUser']) ||
             !isset($params['appId']) ||
-            !isset($params['Event']) ||
-            !isset($params['EventKey'])
+            !isset($params['event']) ||
+            !isset($params['eventKey'])
         ) {
             return false;
         }
 
-        $data = [
+        return [
             'toUser' => $params['toUser'],
             'appId' => $params['appId'],
-            'Event' => $params['Event'],
-            'EventKey' => $params['EventKey'],
+            'event' => $params['event'],
+            'eventKey' => $params['eventKey'],
         ];
-
-        return $data;
     }
 }

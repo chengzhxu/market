@@ -20,6 +20,15 @@ class ConsumerModel extends BaseModel
             ->first();
     }
 
+    public function getPromoteRule($where, $fields = ['*'])
+    {
+        return DB::connection('ylydatabase')
+        ->table('t_promote_rule')
+        ->select($fields)
+        ->where($where)
+        ->first();
+    }
+
     public function getMsgTemp($where = [], $fields = ['pushRule.id','tempMsg.tmsg_content','tempMsg.txtorpic'])
     {
         $dateTime = date('Y-m-d H:i:s');
