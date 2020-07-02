@@ -4,6 +4,7 @@ namespace App\Http\Base\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Auth\Factory as Auth;
+use Illuminate\Support\Facades\Log;
 
 class YlygwAuthenticate
 {
