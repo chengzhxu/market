@@ -208,25 +208,25 @@ class PushMsg
     }
 
     //消费者关注推送
-    public function customerEvent($object)
+    public function customerEvent($param)
     {
         $sceneValueFilter = ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
 
         $boolean = FALSE;
-        if (!empty($object->EventKey)) {
+        if (!empty($param['eventKey'])) {
             foreach ($sceneValueFilter as $value) {
-                if (strpos((string) $object->EventKey, $value) !== FALSE) {
+                if (strpos((string) $param['eventKey'], $value) !== FALSE) {
                     $boolean = TRUE;
                     break;
                 };
             }
 
             if (!$boolean) {
-                $object->EventKey = NULL;
+                $param['eventKey'] = NULL;
             }
         }
 
-        $openid     = (string) $object->FromUserName; // 事件发送者openid
+        $openid     = $param['toUser']; // 事件发送者openid
         $wechatType = "2"; // 公众号类型：2--消费者端
 
         $qrscenes = ['3_', '4_', 'healtest_', 'wyethmm_', 'sgroup_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
@@ -244,18 +244,18 @@ class PushMsg
             ],
         ];
 
-        if (!isset($events[$object->Event])) {
+        if (!isset($events[$param['event']])) {
             return ;
         }
 
-        if (!empty($object->EventKey)) { // 场景值
-            $sceneValue = (string) $object->EventKey;
+        if (!empty($param['eventKey'])) { // 场景值
+            $sceneValue = $param['eventKey'];
         } else {
             $sceneValue = '';
         }
 
         $originScene = $sceneValue;
-        $eventConfig =  $events[$object->Event];
+        $eventConfig =  $events[$param['event']];
         $sceneValue = $this->sceneFilter($originScene, $eventConfig['idPos']);
 
         // 首先查询场景值是否是推广二维码的场景值
@@ -291,7 +291,7 @@ class PushMsg
         }
 
         $contentStr = ($contentStr != '') ? $contentStr : '欢迎关注『壹零医101』公众号';
-        return $this->middlePushTextMsg($object->ToUserName, $openid, $contentStr);
+        return $this->middlePushTextMsg($param['appId'], $openid, $contentStr);
     }
 
     /**

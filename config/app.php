@@ -220,5 +220,9 @@ return [
     'wyethDTC' => [
         'tag' => '惠氏新客'
     ],
+    'ylygw' => [
+        'appId' => env('APP_ID', '1100'),
+        'appSecret' => env('APP_SECRET', 'PvPOxGIXFQ'),
+    ],
     //'fenXiaoTime' => '-24 hours'
 ];
