@@ -231,7 +231,7 @@ if (!function_exists('dingNotify')) {
 
         $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
 
-        return curlPostJson($url, $data);
+        return httpPostJson($url, $data);
     }
 }
 
