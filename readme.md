@@ -1,2 +1,31 @@
+# 20200628
+## .env添加APP.TOKEN
+## ALTER TABLE `market`.`market_campaign_push_log` DROP COLUMN `account_id`;
+## PushMsg 改大写
+## 添加数据表
+
+``` sql
+CREATE TABLE `market_order_goods` (
+  `id` int(10) unsigned NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `goods_id` varchar(30) NOT NULL COMMENT '商品编号',
+  `goods_num` int(10) NOT NULL COMMENT '商品数量',
+  `order_sn` varchar(30) NOT NULL COMMENT '订单编号',
+  `order_source` varchar(30) NOT NULL COMMENT '订单来源',
+  `consumer_unionid` varchar(32) DEFAULT '' COMMENT '消费者unionid',
+  `consumer_account_id` bigint(20) DEFAULT '0' COMMENT '消费者account_id',
+  `total_jifen` int(10) DEFAULT '0' COMMENT '商品总学分',
+  `commission_log_id` int(11) DEFAULT '0' COMMENT '互动关系id -1:自购',
+  `commission_time` datetime DEFAULT NULL COMMENT '互动关系创建时间',
+  `doctor_account_id` bigint(20) DEFAULT '0' COMMENT '医生account_id',
+  `is_effective_commission` tinyint(1) DEFAULT '0' COMMENT '是否有效互动关系 0：否，1：是',
+  `add_jifen_response` varchar(255) DEFAULT '' COMMENT '添加积分结果',
+  `remark` varchar(255) DEFAULT '' COMMENT '备注',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '记录创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+```
+
+
+
 # 营销中台
 ## 系统code：300，错误码统一用300****

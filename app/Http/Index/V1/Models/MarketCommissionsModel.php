@@ -24,6 +24,24 @@ class MarketCommissionsModel extends BaseModel
             ->first();
     }
 
+    public function getCommissionDTC($paramUser, $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+        ->table($this->table)
+        ->select($fields)
+        ->where(function ($query) use ($paramUser) {
+            foreach ($paramUser as $field => $user) {
+                if (empty($user)) {
+                    continue;
+                }
+                $query->orWhere($field, $user);
+            }
+        })
+        ->where('commission_type', 3)
+        ->where('commission_id', config('app.wyethDTC.tag'))
+        ->first();
+    }
+
     public function getCommissions($paramUser, $commissionTime, $sourceCode, $fields = ['*'])
     {
         $db = DB::connection('db_conf')

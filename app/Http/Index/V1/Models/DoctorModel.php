@@ -19,4 +19,5 @@ class DoctorModel extends BaseModel
             ->where($where)
             ->first();
     }
+
 }

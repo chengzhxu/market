@@ -67,6 +67,7 @@ $app->singleton(
 
 $app->routeMiddleware([
     'auth' => App\Http\Base\Middleware\Authenticate::class,
+    'ylygw' => App\Http\Base\Middleware\YlygwAuthenticate::class,
 ]);
 
 /*
@@ -100,7 +101,6 @@ $app->router->group([
     'namespace' => 'App\Http\Controllers',
 ], function ($router) {
     require __DIR__.'/../routes/api.php';
-    require __DIR__.'/../routes/index.php';
 });
 
 return $app;

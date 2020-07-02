@@ -37,9 +37,8 @@ class Base
         }
 
         $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
-
-        if (!empty($doctor)) {
-            $role = 'HCP';
+        if (!empty($doctor) && !empty($doctor->account_id)) {
+            $role = 'HCP:'. $doctor->account_id;
             Redis::set($cacheKey, $role, 3600);
             return $role;
         }
@@ -55,9 +54,9 @@ class Base
             $doctorXiaoB['unionid'] = $unionid;
         }
 
-        $hcpbUser = (new \App\Http\Index\V1\Models\UsercenterModel())->findUser($doctorXiaoB, ['id']);
+        $hcpbUser = (new \App\Http\Index\V1\Models\UsercenterModel())->findUser($doctorXiaoB, ['id', 'account_id']);
 
-        if (!empty($hcpbUser)) {
+        if (!empty($hcpbUser) && !empty($hcpbUser->account_id)) {
             $hcpb = (new \App\Http\Index\V1\Models\NhcpbModel())->findUser([
                 'is_delete' => 0,
                 'verify_status' => 3,
@@ -65,7 +64,7 @@ class Base
             ], ['id']);
 
             if (!empty($hcpb)) {
-                $role = 'XiaoB';
+                $role = 'XiaoB:'. $hcpbUser->account_id;
                 Redis::set($cacheKey, $role, 3600);
                 return $role;
             }

@@ -32,33 +32,12 @@ class EventCampaign
             return false;
         }
 
-        $data['fromAccountId'] = $params['fromAccountId'];
-
-        isset($params['accountId']) && $data['accountId'] = $params['accountId'];
-        isset($params['unionid']) && $data['unionid'] = $params['unionid'];
-
-        if ( isset($params['agentRole']) ) {
-            $data['agentRole'] = $params['agentRole'];
-        }
-
-        if ( isset($params['sourceCode']) ) {
-            $data['sourceCode'] = $params['sourceCode'];
-        }
-
-        if ( isset($params['commissionType']) ) {
-            $data['commissionType'] = $params['commissionType'];
-        }
-
-        if ( isset($params['commissionId']) ) {
-            $data['commissionId'] = $params['commissionId'];
-        }
-
-        if ( isset($params['commissionTime']) ) {
-            $data['commissionTime'] = $params['commissionTime'];
-        }
-
-        if ( isset($params['remark']) ) {
-            $data['remark'] = $params['remark'];
+        $fields = ['fromAccountId', 'accountId', 'unionid', 'agentRole', 'sourceCode', 'commissionType', 'commissionShop', 'commissionId', 'commissionTime', 'remark'];
+        $data = [];
+        foreach ($fields as $field) {
+            if (isset($params[$field])) {
+                $data[$field] = $params[$field];
+            }
         }
 
         return $data;
@@ -132,8 +111,9 @@ class EventCampaign
             $goods = [
                 'id'       => $goodsId, //必传
                 'oid'      => $order['oid'], //必传
-                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
-                'group'    => isset($order['group']) ? $order['group'] : '',
+                'num'      => $order['num'], //必传
+                'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
+                'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
                 'fenHCP'   => $order['hcpCredit'], //必传
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
@@ -193,8 +173,9 @@ class EventCampaign
             $goods = [
                 'id'       => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
-                'tag'      => isset($order['tag']) ? $order['tag'] : '',   //标签
-                'group'    => isset($order['group']) ? $order['group'] : '',
+                'num'      => $order['num'], //必传
+                'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
+                'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
                 'fenHCP'   => $order['hcpCredit'], //必传
                 'fenXiaoB' => $order['xiaoBCredit'], //必传
             ];
@@ -254,5 +235,24 @@ class EventCampaign
         isset($params['content']) && $data['content'] = $params['content'];
         isset($params['data']) && $data['data'] = $params['data'];
         return $data;
+    }
+
+    public function consumerEvent(array $params)
+    {
+        if (
+            !isset($params['toUser']) ||
+            !isset($params['appId']) ||
+            !isset($params['event']) ||
+            !isset($params['eventKey'])
+        ) {
+            return false;
+        }
+
+        return [
+            'toUser' => $params['toUser'],
+            'appId' => $params['appId'],
+            'event' => $params['event'],
+            'eventKey' => $params['eventKey'],
+        ];
     }
 }

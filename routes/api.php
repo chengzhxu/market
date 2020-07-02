@@ -1,21 +1,22 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Application Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register all of the routes for an application.
-| It is a breeze. Simply tell Lumen the URIs it should respond to
-| and give it the Closure to call when that URI is requested.
-|
- */
-
-/* @var \Laravel\Lumen\Routing\Router $router */
-
 $router->get('/', function () use ($router) {
-    /* @var \Laravel\Lumen\Routing\Router $router */
-    return $router->app->version();
+    return [
+        'code' => 200,
+        'data' => [
+            'project' => 'market',
+            'php' => PHP_VERSION,
+        ]
+    ];
 });
 
-$router->post('/testMarket', '\App\Http\Index\V1\Controllers\TestController@index');
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+    //查询新客
+    $router->post('/new-customer/sync', 'NewCustomerController@sync');
+});
+
+$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
+    //事件调用接口
+    $router->post('/event/push', 'EventController@push');
+});
