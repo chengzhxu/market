@@ -26,7 +26,6 @@ class MarketService
         list($className, $fun) = explode("_", $campaign->campaign_processor);
         $class = 'App\Http\Index\V1\Services\Market\\'.$className;
         if (!class_exists($class)) {
-            echo 3;
             $msg = '未查到营销活动处理器';
             Log::error(['class' => $class, 'msg' => $msg]);
             return ['code' => 3000101, 'msg' => $msg ];

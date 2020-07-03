@@ -32,37 +32,12 @@ class EventCampaign
             return false;
         }
 
-        $data['fromAccountId'] = $params['fromAccountId'];
-
-        isset($params['accountId']) && $data['accountId'] = $params['accountId'];
-        isset($params['unionid']) && $data['unionid'] = $params['unionid'];
-
-        if ( isset($params['agentRole']) ) {
-            $data['agentRole'] = $params['agentRole'];
-        }
-
-        if ( isset($params['sourceCode']) ) {
-            $data['sourceCode'] = $params['sourceCode'];
-        }
-
-        if ( isset($params['commissionType']) ) {
-            $data['commissionType'] = $params['commissionType'];
-        }
-
-        if (isset($params['commissionShop'])) {
-            $data['commissionShop'] = $params['commissionShop'];
-        }
-
-        if ( isset($params['commissionId']) ) {
-            $data['commissionId'] = $params['commissionId'];
-        }
-
-        if ( isset($params['commissionTime']) ) {
-            $data['commissionTime'] = $params['commissionTime'];
-        }
-
-        if ( isset($params['remark']) ) {
-            $data['remark'] = $params['remark'];
+        $fields = ['fromAccountId', 'accountId', 'unionid', 'agentRole', 'sourceCode', 'commissionType', 'commissionShop', 'commissionId', 'commissionTime', 'remark'];
+        $data = [];
+        foreach ($fields as $field) {
+            if (isset($params[$field])) {
+                $data[$field] = $params[$field];
+            }
         }
 
         return $data;

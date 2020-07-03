@@ -46,4 +46,9 @@ class ConsumerModel extends BaseModel
         ->get()
         ->toArray();
     }
+
+    public function addPromoteAccessLog($data)
+    {
+        return DB::connection('ylydatabase')->table('t_promote_access_log')->insert($data);
+    }
 }
