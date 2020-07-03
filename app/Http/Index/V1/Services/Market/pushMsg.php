@@ -229,6 +229,33 @@ class PushMsg
         $openid     = $param['toUser']; // 事件发送者openid
         $wechatType = "2"; // 公众号类型：2--消费者端
 
+        // 这里进行推广筛查
+        if (($param['event'] == 'subscribe' || $param['event'] == 'SCAN') && !empty($param['eventKey'])) {
+            $qrscene = $param['eventKey'];
+            if (strpos($qrscene, 'qrscene_') !== false) {
+                $qrscene = substr($qrscene, 8);
+            }
+
+            $promoteRule = (new ConsumerModel())->getPromoteRule([
+                'promote_value' => $qrscene,
+                'is_delete' => 0,
+            ],  ['id', 'promote_name', 'promote_message']);
+
+            if (!empty($promoteRule)) {
+                $promoteAccessLog = [
+                    'openid' => $openid,
+                    'user_type' => 2,
+                    'promote_id' => $promoteRule->id,
+                    'promote_name' => $promoteRule->promote_name,
+                    'operation_event' => $param['event'],
+                ];
+
+                // 插入到推广行为表中
+                (new ConsumerModel())->addPromoteAccessLog($promoteAccessLog);
+                return $this->middlePushTextMsg($param['appId'], $openid, $promoteRule->promote_message);
+            }
+        }
+
         $qrscenes = ['3_', '4_', 'healtest_', 'wyethmm_', 'sgroup_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'];
         $contentStr = "";
         $events = [
