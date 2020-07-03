@@ -318,7 +318,18 @@ class PushMsg
         }
 
         $contentStr = ($contentStr != '') ? $contentStr : '欢迎关注『壹零医101』公众号';
-        return $this->middlePushTextMsg($param['appId'], $openid, $contentStr);
+        $res = $this->middlePushTextMsg($param['appId'], $openid, $contentStr);
+        //记录日志
+        $log = [
+            'campaign_id' => 9,
+            'push_type' => 'weiXinKefu',
+            'push_data' => json_encode([
+                'param' => $param,
+                'result' => $res
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addDataGetId($log);
+        return $res;
     }
 
     /**
