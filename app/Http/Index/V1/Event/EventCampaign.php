@@ -255,4 +255,23 @@ class EventCampaign
             'eventKey' => $params['eventKey'],
         ];
     }
+
+    public function doctorEvent(array $params)
+    {
+        if (
+            !isset($params['toUser']) ||
+            !isset($params['appId']) ||
+            !isset($params['event']) ||
+            !isset($params['eventKey'])
+        ) {
+            return false;
+        }
+
+        return [
+            'toUser' => $params['toUser'],
+            'appId' => $params['appId'],
+            'event' => $params['event'],
+            'eventKey' => $params['eventKey'],
+        ];
+    }
 }
