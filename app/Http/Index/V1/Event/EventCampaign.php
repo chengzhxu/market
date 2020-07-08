@@ -114,8 +114,8 @@ class EventCampaign
                 'num'      => $order['num'], //必传
                 'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
                 'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
-                'fenHCP'   => $order['hcpCredit'], //必传
-                'fenXiaoB' => $order['xiaoBCredit'], //必传
+                'fenHCP'   => isset($order['hcpCredit']) ? $order['hcpCredit'] : 0, //必传
+                'fenXiaoB' => isset($order['xiaoBCredit']) ? $order['xiaoBCredit'] : 0, //必传
             ];
 
             if (isset($order['isNewCustomerGoods'])) {
@@ -176,8 +176,8 @@ class EventCampaign
                 'num'      => $order['num'], //必传
                 'tag'      => !empty($order['purchase_right_list']['ump_tags_text']) ? $order['purchase_right_list']['ump_tags_text'] : [],   //标签
                 'group'    => !empty($order['item_groups']['group_name']) ? $order['item_groups']['group_name'] : [],
-                'fenHCP'   => $order['hcpCredit'], //必传
-                'fenXiaoB' => $order['xiaoBCredit'], //必传
+                'fenHCP'   => isset($order['hcpCredit']) ? $order['hcpCredit'] : 0, //必传
+                'fenXiaoB' => isset($order['xiaoBCredit']) ? $order['xiaoBCredit'] : 0, //必传
             ];
 
             if (isset($order['isNewCustomerGoods'])) {
