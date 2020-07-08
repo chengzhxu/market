@@ -38,11 +38,6 @@ class FenXiao extends Base
             $data['commissionId'] = '';
         }
 
-        //dtc 全场通用，设置固定标签
-        if ($data['commissionType'] == 3 && $data['commissionId'] == config('app.wyethDTC.tag')) {
-            $data['commissionShop'] = '';
-        }
-
         $consumerRoles = $this->getAgentRole($data['fromAccountId']);
         if (empty($consumerRoles)) {
             $msg = '分销人未认证';

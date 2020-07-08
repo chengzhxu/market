@@ -46,4 +46,27 @@ class ConsumerModel extends BaseModel
         ->get()
         ->toArray();
     }
+
+    public function addPromoteAccessLog($data)
+    {
+        return DB::connection('ylydatabase')->table('t_promote_access_log')->insert($data);
+    }
+
+    public function getPushRule($where, $fields = ['*'])
+    {
+        $dateTime = date('Y-m-d H:i:s');
+        return DB::connection('ylydatabase')
+        ->table('t_wx_push_rule')
+        ->select($fields)
+        ->where('is_delete', 0)
+        ->where('is_close', 0)
+        ->where('push_start_time', '<=', $dateTime)
+        ->where('push_end_time', '>=', $dateTime)
+        ->where($where)
+        ->get()
+        ->toArray();
+    }
+
+
+
 }
