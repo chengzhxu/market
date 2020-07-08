@@ -224,5 +224,18 @@ return [
         'appId' => env('APP_ID', '1100'),
         'appSecret' => env('APP_SECRET', 'PvPOxGIXFQ'),
     ],
+    'wxEventPushMsg' => [
+        'consumerSceneFilter' => ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'],
+        'doctorSceneFilter' => ['1_', '2_', '3_', '4_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_'],
+        'doctorSceneToValues' => [
+            '1_' => 1,
+            '5_' => 7
+        ],
+        'healthSceneArticle' => [
+            '5adacbe5f14040efa603332d44fb288d',
+            '21e08f97008f4e2eaf9361e2fd882667',
+            'd0e7e1d24aac48499d089884f57529a6'
+        ]
+    ],
     //'fenXiaoTime' => '-24 hours'
 ];

@@ -55,25 +55,6 @@ class OrderXueFen extends Base
             return $this->selfBuyAddFen($order, $orderGoods, $consumerRoles);
         }
 
-        //DTC
-        $dtcGoods = [];
-        foreach ($orderGoods as $k => $goods) {
-            if (in_array(config('app.wyethDTC.tag'), $goods['tag'])) {
-                $dtcGoods = $goods;
-                unset($orderGoods[$k]);
-                break;
-            }
-        }
-
-        if (!empty($dtcGoods)) {
-            $res = $this->handleDTC($order, $dtcGoods);
-            Log::info(['data' => $order, 'res' => $res, 'msg' => 'dtc商品学分']);
-        }
-
-        if (empty($orderGoods)) {
-            return $res;
-        }
-
         return $this->handlePlaceOrder($order, $orderGoods);
     }
 
@@ -110,7 +91,7 @@ class OrderXueFen extends Base
                 continue;
             }
 
-            $userFen['operator'] = $goods['id'];
+            $userFen['operator'] = $goods['oid'];
             $userFen['score'] = $goods[$agentRoleFen];
             $res = $this->addXuefen($userFen, 1);
 
@@ -212,7 +193,7 @@ class OrderXueFen extends Base
             ];
         }
 
-        $userFen['operator'] = $dtcGoods['id'];
+        $userFen['operator'] = $dtcGoods['oid'];
         $userFen['score'] = $dtcGoods[$agentRoleFen];
 
         $res = $this->addXuefen($userFen, 1);
@@ -327,7 +308,7 @@ class OrderXueFen extends Base
                 'module' =>  $order['sourceCode'],
                 'store_id' => $storeId,
                 'account_id' => $user->from_account_id,
-                'operator' => $goods['id'],
+                'operator' => $goods['oid'],
                 'score' => $goods[$agentRoleFen],
             ];
             $res = $this->addXuefen($userFen, 1);
@@ -488,7 +469,7 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
-            $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['id']);
+            $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['oid']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
                 $resData['fail']++;
@@ -501,7 +482,7 @@ class OrderXueFen extends Base
                 continue;
             }
 
-            $userFen['operator'] = $goods['id'];
+            $userFen['operator'] = $goods['oid'];
             $userFen['account_id'] = $jifenUser['data']['account_id'];
             $userFen['store_id'] = $jifenUser['data']['store_id'];
             $userFen['score'] = $jifenUser['data']['num'];
@@ -522,7 +503,7 @@ class OrderXueFen extends Base
                 'from_account_id' => $userFen['account_id'],
                 'log_id' => 0,
             ];
-            $this->addOrderGoodsRecord($order, $goods, $commissionUser, $userFen['score'], $isEffective, $msg);
+            $this->addOrderGoodsRecord($order, $goods, $commissionUser, -$userFen['score'], $isEffective, $msg);
         }
 
         return [
@@ -545,6 +526,11 @@ class OrderXueFen extends Base
         return [
             'code' => 200
         ];
+
+        //学分为0不调用
+        if ($usersFen['score'] == 0) {
+            return ['code' => 200];
+        }
 
         $data = [
             'key'        => 'yly_consumer',
