@@ -11,29 +11,11 @@ use App\Http\Index\V1\Models\UsercenterModel;
 use App\Http\Index\V1\Models\NhcpbModel;
 use App\Http\Index\V1\Services\Wechat\HandleTemplateService;
 use App\Http\Index\V1\Services\Wechat\HandleTemplateParamService;
+use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
 
 class WechatService extends BaseService
 {
-    private $textTpl = "<xml>
-                    <ToUserName><![CDATA[%s]]></ToUserName>
-                    <FromUserName><![CDATA[%s]]></FromUserName>
-                    <CreateTime>%s</CreateTime>
-                    <MsgType><![CDATA[%s]]></MsgType>
-                    <Content><![CDATA[%s]]></Content>
-                    <FuncFlag>0</FuncFlag>
-                    </xml>";
-
-    private $imageTpl = "<xml>
-                    <ToUserName><![CDATA[%s]]></ToUserName>
-                    <FromUserName><![CDATA[%s]]></FromUserName>
-                    <CreateTime>%s</CreateTime>
-                    <MsgType><![CDATA[%s]]></MsgType>
-                    <Image>
-                       <MediaId><![CDATA[%s]]></MediaId>
-                    </Image>
-                    </xml>";
-
     public function handleEvent($param)
     {
         $eventsValue = ['subscribe' => 1, 'SCAN' => 3];
@@ -117,6 +99,10 @@ class WechatService extends BaseService
                 $handleTemplateService = new HandleTemplateService();
                 if (method_exists($handleTemplateService, $handleTemplate)) {
                     $res = $handleTemplateService->{$handleTemplate}($param, $val);
+                    if (empty($val->temp_id)) {
+                        return $res;
+                    }
+
                     if (!$res) {
                         continue;
                     }
@@ -170,9 +156,17 @@ class WechatService extends BaseService
             }
 
             if (isset($msgs[$template->msg_type])) {
-                $msgs[$template->msg_type][] = $msg;
+                $msgs[$template->msg_type][] = [
+                    'appId' => $rule->wechat_app_id,
+                    'msg' => $msg
+                ];
             } else {
-                $msgs[$template->msg_type] = [$msg];
+                $msgs[$template->msg_type] = [
+                    [
+                        'appId' => $rule->wechat_app_id,
+                        'msg' => $msg
+                    ]
+                ];
             }
         }
 
@@ -241,4 +235,5 @@ class WechatService extends BaseService
         $nhcpbStatus = isset($status[$nhcpb->verify_status]) ? $status[$nhcpb->verify_status] : 1;
         return $nhcpbStatus;
     }
+
 }

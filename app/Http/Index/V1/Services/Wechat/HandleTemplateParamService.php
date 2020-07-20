@@ -39,4 +39,14 @@ class HandleTemplateParamService
         return [];
     }
 
+    public function replaceNhcpb($param)
+    {
+        return [];
+    }
+
+
+
+
+
+
 }

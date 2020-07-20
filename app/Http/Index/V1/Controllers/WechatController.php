@@ -7,6 +7,7 @@ use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\WechatService;
+use App\Http\Index\V1\Services\GwPushMsgService;
 
 class WechatController extends BaseController
 {
@@ -66,14 +67,7 @@ class WechatController extends BaseController
             return $msgs;
         }
 
-        if (empty($msgs[2])) {
-            $msgStr = implode("\n", $msgs[1]);
-            //返回模板
-            return str_replace('<br />', "\n", $msgStr);
-        }
-
-        //sendMsgHaveImg();
-        return 'success';
+        return (new GwPushMsgService())->sendWxMsg($xmlObj, $msgs);
     }
 
     public function handleLink($xmlObj)
@@ -98,7 +92,7 @@ class WechatController extends BaseController
             return $msgs;
         }
 
-        print_r($msgs);exit;
+        return (new GwPushMsgService())->sendWxMsg($xmlObj, $msgs);
     }
 
 }

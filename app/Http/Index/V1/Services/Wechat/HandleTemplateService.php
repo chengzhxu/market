@@ -103,11 +103,18 @@ class HandleTemplateService extends BaseService
             if (in_array($param['content'], $keyWords)) { // 命中关键字
                 $mediaID = $this->getWyethMoAuth($param['openid']);
                 if ($mediaID != false) {
-                    $contentStr = [2 => [$mediaID]];
+                    $contentStr = [
+                        2 => [
+                            [
+                                'appId' => $rule->wechat_app_id,
+                                'msg' => $mediaID
+                            ]
+                        ]
+                    ];
                 }
             }
         }
-var_dump($contentStr);exit;
+
         return $contentStr;
     }
 

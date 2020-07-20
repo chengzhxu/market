@@ -5,6 +5,8 @@ UPLOD_BUCKET=ylyoss-dev-app
 CONSUMER_APP_ID=wx3974f739033844bc
 NHCPB_APP_ID=wx3974f739033844bc
 
+3、小b推文不对，待查
+
 # 20200628
 ## .env添加APP.TOKEN
 ## ALTER TABLE `market`.`market_campaign_push_log` DROP COLUMN `account_id`;
