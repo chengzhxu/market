@@ -23,14 +23,14 @@ class WechatController extends BaseController
             $xmlObj = simplexml_load_string($paramObj, 'SimpleXMLElement', LIBXML_NOCDATA);
         } catch (\Exception $e) {
             $msg = '请求数据解析失败';
-            Log::error(['error' => $e->getMessage(), 'msg' =>$msg, 'patram' => $paramObj]);
+            Log::error(['error' => $e->getMessage(), 'msg' =>$msg, 'param' => $paramObj]);
             echo "success";
             exit;
         }
 
         $msgType = ucfirst(trim((string)$xmlObj->MsgType));
         if (empty($msgType) || !method_exists($this, 'handle'. $msgType)) {
-            Log::info(['msg' => 'no handle', 'patram' => $paramObj]);
+            Log::info(['msg' => 'no handle', 'param' => $paramObj]);
             echo "success";
             exit;
         }
@@ -74,6 +74,31 @@ class WechatController extends BaseController
 
         //sendMsgHaveImg();
         return 'success';
+    }
+
+    public function handleLink($xmlObj)
+    {
+        $filterKeys = ['FromUserName', 'ToUserName', 'Content'];
+        foreach ($filterKeys as $k) {
+            if (!isset($xmlObj->{$k})) {
+                Log::error(['msg' => $k . '未设置', 'param' => (array) $xmlObj]);
+                return "success";
+            }
+        }
+
+        $param = [
+            'openid' => (string) $xmlObj->FromUserName,
+            'originId' => (string) $xmlObj->ToUserName,
+            'content' => (string) $xmlObj->Content
+        ];
+
+        $msgs = (new WechatService())->handleLink($param);
+
+        if ($msgs == 'success') {
+            return $msgs;
+        }
+
+        print_r($msgs);exit;
     }
 
 }

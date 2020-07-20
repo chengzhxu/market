@@ -221,6 +221,13 @@ return [
             'password' => env('REDIS_PASSWORD', 'g2kWt$Y$F8'),
         ],
 
+        'nhcpb' => [
+            'host'     => env('REDIS_HOST', '47.101.34.118'),
+            'port'     => env('REDIS_PORT', 6380),
+            'database' => env('REDIS_DATABASE', 2),
+            'password' => env('REDIS_PASSWORD', 'g2kWt$Y$F8'),
+        ],
+
     ],
 
 ];

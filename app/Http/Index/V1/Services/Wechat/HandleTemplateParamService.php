@@ -6,7 +6,7 @@ use App\Http\Index\V1\Models\WechatTemplateModel;
 
 class HandleTemplateParamService
 {
-    public function useConfig()
+    public function useConfig($param)
     {
         return [
             1 => config('app.groupWhiteDoctor.doctorid'),
@@ -28,4 +28,15 @@ class HandleTemplateParamService
             2 => !empty($res) ? $res->rel_doctor_id : ''
         ];
     }
+
+    public function hasKeyword($param)
+    {
+        return [];
+    }
+
+    public function noKeyword($param)
+    {
+        return [];
+    }
+
 }

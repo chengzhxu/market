@@ -11,21 +11,23 @@ class WechatTemplateModel extends BaseModel
     protected $table = 'market_wechat_push_rule';
     protected $templateTable = 'market_wechat_push_template';
 
-    public function getPushRules($where, $scenePres, $fields = ['*'])
+    public function getPushRules($where, $scenePres = '', $fields = ['*'])
     {
         $dataTime = date("Y-m-d H:i:s");
 
-        return DB::connection('db_conf')
+        $db = DB::connection('db_conf')
             ->table($this->table)
             ->select($fields)
             ->where($where)
             ->where('start_time', '<', $dataTime)
             ->where('end_time', '>', $dataTime)
-            ->where('is_delete', 0)
-            ->whereIn('scene_pre', $scenePres)
-            ->orderBy('match_priority', 'desc')
-            ->get()
-            ->toArray();
+            ->where('is_delete', 0);
+
+        if (!empty($scenePres)) {
+            $db = $db->whereIn('scene_pre', $scenePres);
+        }
+
+        return $db->orderBy('match_priority', 'desc')->get()->toArray();
     }
 
     public function getFirstData($table, $where, $fields = ['*'])

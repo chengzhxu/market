@@ -15,10 +15,30 @@ use Illuminate\Support\Facades\Log;
 
 class WechatService extends BaseService
 {
+    private $textTpl = "<xml>
+                    <ToUserName><![CDATA[%s]]></ToUserName>
+                    <FromUserName><![CDATA[%s]]></FromUserName>
+                    <CreateTime>%s</CreateTime>
+                    <MsgType><![CDATA[%s]]></MsgType>
+                    <Content><![CDATA[%s]]></Content>
+                    <FuncFlag>0</FuncFlag>
+                    </xml>";
+
+    private $imageTpl = "<xml>
+                    <ToUserName><![CDATA[%s]]></ToUserName>
+                    <FromUserName><![CDATA[%s]]></FromUserName>
+                    <CreateTime>%s</CreateTime>
+                    <MsgType><![CDATA[%s]]></MsgType>
+                    <Image>
+                       <MediaId><![CDATA[%s]]></MediaId>
+                    </Image>
+                    </xml>";
+
     public function handleEvent($param)
     {
         $eventsValue = ['subscribe' => 1, 'SCAN' => 3];
         if (!isset($eventsValue[$param['event']])) {
+            Log::info(['msg' => '不处理该类型事件', 'param' => $param]);
             return 'success';
         }
 
@@ -29,6 +49,7 @@ class WechatService extends BaseService
 
         $wechatTemplateModel = new WechatTemplateModel();
         $rules = $wechatTemplateModel->getPushRules([
+            'msg_type' => 'event',
             'wechat_origin_id' => $param['originId'],
             'wechat_event' => $eventsValue[$param['event']],
         ], $scenePres);
@@ -48,6 +69,49 @@ class WechatService extends BaseService
                 }
             }
 
+            //过滤模板
+            if (!empty($handleTemplate = $val->get_template_function)) {
+                $handleTemplateService = new HandleTemplateService();
+                if (method_exists($handleTemplateService, $handleTemplate)) {
+                    $res = $handleTemplateService->{$handleTemplate}($param, $val);
+                    if (!is_bool($res)) {
+                        return $res;
+                    }
+
+                    if (!$res) {
+                        continue;
+                    }
+                }
+            }
+
+            $rule = $val;
+            break;
+        }
+
+        if (empty($rule)) {
+            Log::error(['param' => $param, 'rules' => $rule, 'msg' => '未匹配到模板']);
+            return 'success';
+        }
+
+        return $this->handleTemplateParam($rule, $param);
+    }
+
+
+    public function handleLink($param)
+    {
+        if (empty($param['content']) || $param['content'] != 0) {
+            return "success";
+        }
+
+        $wechatTemplateModel = new WechatTemplateModel();
+        $rules = $wechatTemplateModel->getPushRules([
+            'msg_type' => 'link',
+            'wechat_origin_id' => $param['originId'],
+        ]);
+
+        $rule = [];
+        //推送规则只匹配一条，模板可以多条
+        foreach ($rules as $val) {
             //过滤模板
             if (!empty($handleTemplate = $val->get_template_function)) {
                 $handleTemplateService = new HandleTemplateService();
@@ -90,13 +154,15 @@ class WechatService extends BaseService
         $ids = explode(",", $rule->temp_id);
         $templates = $wechatTemplateModel->getTemplatesById($ids, ['msg_content', 'msg_type']);
 
-        $msgs = [];
-        $keys = array_keys($data);
-        $vals = array_values($data);
-        foreach ($keys as $k => $v) {
-            $keys[$k] = '{#' . $v . '}';
+        if (!empty($data)) {
+            $keys = array_keys($data);
+            $vals = array_values($data);
+            foreach ($keys as $k => $v) {
+                $keys[$k] = '{#' . $v . '}';
+            }
         }
 
+        $msgs = [];
         foreach ($templates as $k => $template) {
             $msg = $template->msg_content;
             if (!empty($data)) {

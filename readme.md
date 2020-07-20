@@ -1,3 +1,10 @@
+# 20200720
+1、配置小B redis nhcpb
+2、.env
+UPLOD_BUCKET=ylyoss-dev-app
+CONSUMER_APP_ID=wx3974f739033844bc
+NHCPB_APP_ID=wx3974f739033844bc
+
 # 20200628
 ## .env添加APP.TOKEN
 ## ALTER TABLE `market`.`market_campaign_push_log` DROP COLUMN `account_id`;
