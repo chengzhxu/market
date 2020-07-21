@@ -11,14 +11,14 @@ class NewCustomerController extends BaseController
 {
 
     // 同步新客数据
-    public function sync(Request $request)
+    public function sync(Request $request, string $type)
     {
         $mobile = $request->json()->get('phone');
-        if(empty($mobile) || !preg_match("/^1\d{10}$/", $mobile)){
+        if (empty($mobile) || !preg_match("/^1\d{10}$/", $mobile)) {
             return $this->response([], '手机号格式错误', 3005001);
         }
 
-        return (new DTC())->getIsWyethNewCustomer($mobile);
+        return (new DTC())->getIsNewCustomer($mobile, $type);
     }
 
 }

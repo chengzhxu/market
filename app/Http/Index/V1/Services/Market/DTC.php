@@ -2,13 +2,14 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
-use App\Http\Index\V1\Models\MarketWyethUsersModel;
+use App\Http\Index\V1\Models\MarketUsersModel;
 use App\Http\Index\V1\Models\MarketPendingOrderModel;
 use Illuminate\Support\Facades\Log;
 
 class DTC
 {
-    public function handle($param) {
+    public function handle($param)
+    {
         if (empty($param['method']) || !in_array($param['method'], ['register', 'placeOrder', 'chargeback'])) {
             Log::error(['param' => $param, 'msg' => 'dtc方法不存在']);
             return -1;
@@ -35,11 +36,11 @@ class DTC
             Log::error(['param' => $data, $msg]);
             return ['code' => 3000110, 'msg' => $msg];
         }
-
+        $type   = $data['type'] ?? MarketUsersModel::TYPE_WYETH;
         $mobile = $data['mobile'];
 
-        $marketWyethUsersModel = new MarketWyethUsersModel();
-        $user = $marketWyethUsersModel->findUserByMobile($mobile);
+        $marketUsersModel = new MarketUsersModel();
+        $user             = $marketUsersModel->findUserByMobile($mobile, '', $type);
 
         //已购买新客商品返回老客
         if (!empty($user) && $user->have_bought == 1) {
@@ -53,21 +54,21 @@ class DTC
 
         if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
             $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
-            $res = $this->notifyShop($mobile, $isNewCustomer);
+            $res           = $this->notifyShop($mobile, $isNewCustomer);
 
             $userData = [
-                'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
-                'nickname' => isset($data['nickname']) ? $data['nickname'] : '',
-                'mobile' => $mobile,
-                'origin' => isset($data['origin']) ? $data['origin'] : '',
+                'account_id'   => isset($data['accountId']) ? $data['accountId'] : '',
+                'nickname'     => isset($data['nickname']) ? $data['nickname'] : '',
+                'mobile'       => $mobile,
+                'origin'       => isset($data['origin']) ? $data['origin'] : '',
                 'new_customer' => $result['data']['isNew'],
-                'is_notify' => $res == 1 ? 2 : 3
+                'is_notify'    => $res == 1 ? 2 : 3
             ];
 
             if (empty($user)) {
-                $marketWyethUsersModel->addDataGetId($userData);
+                $marketUsersModel->addDataGetId($userData);
             } else {
-                $marketWyethUsersModel->updateDataKV(['mobile' => $mobile], $userData);
+                $marketUsersModel->updateDataKV(['mobile' => $mobile], $userData);
             }
         }
 
@@ -83,8 +84,8 @@ class DTC
      */
     public function getIsWyethNewCustomer($mobile)
     {
-        $marketWyethUsersModel = new MarketWyethUsersModel();
-        $user = $marketWyethUsersModel->findUserByMobile($mobile);
+        $marketUsersModel = new MarketUsersModel();
+        $user             = $marketUsersModel->findUserByMobile($mobile);
 
         //已购买新客商品返回老客
         if (!empty($user) && $user->have_bought == 1) {
@@ -96,18 +97,18 @@ class DTC
 
         if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
             $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
-            $res = $this->notifyShop($mobile, $isNewCustomer);
+            $res           = $this->notifyShop($mobile, $isNewCustomer);
 
             $userData = [
-                'mobile' => $mobile,
+                'mobile'       => $mobile,
                 'new_customer' => $result['data']['isNew'],
-                'is_notify' => $res == 1 ? 2 : 3
+                'is_notify'    => $res == 1 ? 2 : 3
             ];
 
             if (empty($user)) {
-                $marketWyethUsersModel->addDataGetId($userData);
+                $marketUsersModel->addDataGetId($userData);
             } else {
-                $marketWyethUsersModel->updateDataKV(['mobile' => $mobile], $userData);
+                $marketUsersModel->updateDataKV(['mobile' => $mobile], $userData);
             }
         }
 
@@ -125,7 +126,7 @@ class DTC
      */
     public function getWyethIsNewCustomer($mobile)
     {
-        $newCustomerUrl =  config('yly.wyeth.url_get_member_info_by_mobile_md5');
+        $newCustomerUrl    = config('yly.wyeth.url_get_member_info_by_mobile_md5');
         $newCustomerParams = $this->buildWyethParams($mobile);
 
         $curlResult = httpPostUrlencoded($newCustomerUrl, $newCustomerParams, [], 1);
@@ -136,7 +137,7 @@ class DTC
                 'data' => [
                     'isNew' => 2
                 ],
-                'msg' => '调用惠氏接口错误'
+                'msg'  => '调用惠氏接口错误'
             ];
         }
 
@@ -148,7 +149,7 @@ class DTC
                 'data' => [
                     'isNew' => 2
                 ],
-                'msg' => '惠氏新客接口解析失败'
+                'msg'  => '惠氏新客接口解析失败'
             ];
         }
 
@@ -171,18 +172,19 @@ class DTC
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
             return [
                 'code' => 200,
-                'msg' => '订单不包含新客商品'
+                'msg'  => '订单不包含新客商品'
             ];
         }
+        $type = $data['type'] ?? MarketUsersModel::TYPE_FEIHE;
 
-        $marketWyethUsersModel = new MarketWyethUsersModel();
+        $marketUsersModel = new MarketUsersModel();
         try {
-            $res = $marketWyethUsersModel->updateUserHaveBought($data['mobile']);
+            $res = $marketUsersModel->updateUserHaveBought($data['mobile'], $type);
         } catch (\Exception $e) {
-            Log::error(['msg' => $e->getMessage(), 'notice' => '更新新客是否下单失败,紧急处理:'. $data['mobile']]);
+            Log::error(['msg' => $e->getMessage(), 'notice' => '更新新客是否下单失败,紧急处理:' . $data['mobile']]);
             return [
                 'code' => 3000133,
-                'msg' => '更新新客状态失败'
+                'msg'  => '更新新客状态失败'
             ];
         }
 
@@ -191,7 +193,7 @@ class DTC
             Log::error(['msg' => $msg]);
             return [
                 'code' => 3000134,
-                'msg' => $msg
+                'msg'  => $msg
             ];
         }
 
@@ -199,22 +201,22 @@ class DTC
 
         //更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
-        $marketWyethUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
+        $marketUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
 
         //查询惠氏接口，如果已经是老客，记录日志
         $result = $this->getWyethIsNewCustomer($data['mobile']);
         if ($result['data']['isNew'] != 1) {
             $orderData = [
-                'order_sn' => $data['ordeSn'],
-                'origin' => $data['sourceCode'],
+                'order_sn'   => $data['ordeSn'],
+                'origin'     => $data['sourceCode'],
                 'account_id' => $data['accountId'],
-                'mobile' => $data['mobile'],
-                'unionid' => $data['unionid'],
-                'pay_time' => $data['payTime'],
-                'status' => 1,
+                'mobile'     => $data['mobile'],
+                'unionid'    => $data['unionid'],
+                'pay_time'   => $data['payTime'],
+                'status'     => 1,
             ];
             (new MarketPendingOrderModel())->addDataGetId($orderData);
-       }
+        }
 
         return [
             'code' => 200,
@@ -233,7 +235,7 @@ class DTC
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
             return [
                 'code' => 200,
-                'msg' => '订单不包含新客商品'
+                'msg'  => '订单不包含新客商品'
             ];
         }
 
@@ -242,19 +244,20 @@ class DTC
             Log::error(['data' => $data, 'notice' => $msg]);
             return [
                 'code' => 3000135,
-                'msg' => $msg
+                'msg'  => $msg
             ];
         }
+        $type = $data['type'] ?? MarketUsersModel::TYPE_FEIHE;
 
-        $marketWyethUsersModel = new MarketWyethUsersModel();
+        $marketUsersModel = new MarketUsersModel();
         try {
-            $res = $marketWyethUsersModel->updateUserHaveNotBought($data['mobile']);
+            $res = $marketUsersModel->updateUserHaveNotBought($data['mobile'], $type);
         } catch (\Exception $e) {
             $msg = '更新新客是否退单失败:' . $data['mobile'];
             Log::error(['msg' => $e->getMessage(), 'notice' => $msg]);
             return [
                 'code' => 3000133,
-                'msg' => $msg
+                'msg'  => $msg
             ];
         }
 
@@ -262,7 +265,7 @@ class DTC
 
         //更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
-        $marketWyethUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
+        $marketUsersModel->updateDataKV(['mobile' => $data['mobile']], $userData);
         return [
             'code' => 200,
             'data' => []
@@ -271,7 +274,7 @@ class DTC
 
     /**
      * 通知商城更新新客标签
-     *
+     * TODO 同步有赞和人人是否要增加用户类型
      * @param string $mobile
      * @param integer $isNewCustomer
      * @param integer $i
@@ -281,8 +284,8 @@ class DTC
     {
         $responseYouZanJson = $this->syncNewCustomerToYouZan($mobile, $isNewCustomer);
         $responseRenRenJson = $this->syncNewCustomerToRenRen($mobile, $isNewCustomer);
-        $responseYouZan = json_decode($responseYouZanJson, true);
-        $responseRenRen = json_decode($responseRenRenJson, true);
+        $responseYouZan     = json_decode($responseYouZanJson, true);
+        $responseRenRen     = json_decode($responseRenRenJson, true);
 
         if (
             !empty($responseYouZan['code']) &&
@@ -311,9 +314,9 @@ class DTC
      */
     private function buildWyethParams($mobile)
     {
-        $ts = time();
+        $ts    = time();
         $token = config('yly.wyeth.wyeth_token');
-        $sig = md5($token . $ts);
+        $sig   = md5($token . $ts);
 
         $mobileTelMD5 = wyethMobileMD5($mobile);
 
@@ -341,16 +344,16 @@ class DTC
 
         $url = config('yly.youzan.api_url');
 
-        $apiName =  $isNewCustomer ? 'youzan.scrm.tag.relation.add' : 'youzan.scrm.tag.relation.delete';
+        $apiName = $isNewCustomer ? 'youzan.scrm.tag.relation.add' : 'youzan.scrm.tag.relation.delete';
 
         $yzParams = [
-            'apiName' => $apiName,
+            'apiName'    => $apiName,
             'apiVersion' => '4.0.0',
-            'kdtId' => config('yly.youzan.kdtId'),
-            'params' => [
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
                 'account_type' => 'Mobile',
-                'account_id' => strval($mobile),
-                'tags' => [
+                'account_id'   => strval($mobile),
+                'tags'         => [
                     ['tag_name' => $tagName]
                 ]
             ]
@@ -370,10 +373,35 @@ class DTC
         $url = config('yly.renren.api_new_customer_url');
 
         $rrParams = [
-            'mobile' => $mobile,
+            'mobile'          => $mobile,
             'is_new_customer' => $isNewCustomer
         ];
 
         return httpPostJson($url, $rrParams);
+    }
+
+    /**
+     * 获取是否为新客
+     * @param $mobile
+     * @param string $type
+     * @return array|\Illuminate\Http\JsonResponse
+     * @throws \GuzzleHttp\Exception\GuzzleException
+     */
+    public function getIsNewCustomer($mobile, $type = '')
+    {
+        switch ($type) {
+            case MarketUsersModel::TYPE_WYETH:
+                // 惠氏
+                $result = $this->getIsWyethNewCustomer($mobile);
+                break;
+            case MarketUsersModel::TYPE_FEIHE:
+                // 飞鹤
+                $result = ['code' => 403, 'msg' => '飞鹤接口暂未开通'];
+                break;
+            default:
+                // 默认惠氏
+                $result = $this->getIsWyethNewCustomer($mobile);  // 默认惠氏
+        }
+        return $result;
     }
 }

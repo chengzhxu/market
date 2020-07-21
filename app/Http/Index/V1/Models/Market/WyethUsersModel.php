@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 
 class WyethUsersModel extends BaseModel
 {
-    private $tableWyethUsers = 'market.market_wyeth_users';
+    private $tableWyethUsers = 'market.market_users';
 
     /**
      * 根据手机号获取新客字段
