@@ -134,14 +134,15 @@ class GwPushMsgService extends BaseService
 
         if (empty($msgs[2])) {
             $msgType = "text";
-            $content = implode("\n", $msgs[1]);
+            $contents = array_values($msgs[1], 'msg');
+            $content = implode("\n", $contents);
             return sprintf($this->textTpl, $fromUsername, $toUsername, $time, $msgType, $content);
         }
 
         if (empty($msgs[1])) {
             $msgType = "image";
-            $content = $msgs[2];
-            return sprintf($this->textTpl, $fromUsername, $toUsername, $time, $msgType, $content);
+            $content = $msgs[2][0];
+            return sprintf($this->textTpl, $fromUsername, $toUsername, $time, $msgType, $content['msg']);
         }
 
         foreach ($msgs as $msgType => $val) {
