@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketCommissionLogModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
+use App\Http\Index\V1\Models\DoctorModel;
 use App\Http\Index\V1\Services\Market\Base;
 
 use Illuminate\Support\Facades\Log;
@@ -38,18 +39,33 @@ class FenXiao extends Base
             $data['commissionId'] = '';
         }
 
-        $consumerRoles = $this->getAgentRole($data['fromAccountId']);
-        if (empty($consumerRoles)) {
-            $msg = '分销人未认证';
-            Log::error(['data' => $data, 'msg' => $msg]);
+        if (!empty($data['agentRole'])) {
+            $agentRole = $data['agentRole'];
+        } else {
+            $consumerRoles = $this->getAgentRole($data['fromAccountId']);
+            if (empty($consumerRoles)) {
+                $msg = '分销人未认证';
+                Log::error(['data' => $data, 'msg' => $msg]);
+                return [
+                    'code' => 3000303,
+                    'msg' => $msg
+                ];
+            }
+
+            $agentRole = explode(":", $consumerRoles)[0];
+        }
+
+        //白名单hcp不建立分销关系
+        if ($agentRole == 'HCP' && !empty((new DoctorModel())->checkAttentionWhiteList($data['fromAccountId']))) {
+            $msg = '白名单分销人';
+            Log::info(['data' => $data, 'msg' => $msg]);
             return [
-                'code' => 3000303,
+                'code' => 200,
+                'data' => [],
                 'msg' => $msg
             ];
         }
 
-        $consumerRole = explode(":", $consumerRoles)[0];
-        $agentRole = isset($data['agentRole']) ? $data['agentRole'] : $consumerRole;
         $dataFenXiao = [
             'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
             'unionid' => isset($data['unionid']) ? $data['unionid'] : '',
