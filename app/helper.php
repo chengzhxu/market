@@ -61,9 +61,37 @@ if (!function_exists('httpPost')) {
 }
 
 if (!function_exists('httpPostJson')) {
-    function httpPostJson($url, array $param, $header = [], $timeOut = 20)
+    function httpPostJson($url, $data, $header = [], $timeOut = 20)
+    {
+        if (is_array($data)) {
+            $data = json_encode($data, JSON_UNESCAPED_UNICODE);
+        }
+
+        $header     = array_merge($header, [
+            'Content-Type: application/json',
+            'Content-Length: ' . strlen($data),
+        ]);
+
+        return httpCurl($url, $data, $header, $timeOut, 'post');
+    }
+}
+
+if (!function_exists('httpGetJson')) {
+    function httpGetJson($url, array $param, $header = [], $timeOut = 20)
     {
         $data = json_encode($param, JSON_UNESCAPED_UNICODE);
+        $header     = array_merge($header, [
+            'Content-Type: application/json',
+            'Content-Length: ' . strlen($data),
+        ]);
+
+        return httpCurl($url, $data, $header, $timeOut, 'get');
+    }
+}
+
+if (!function_exists('httpPostJsonStrParam')) {
+    function httpPostJsonStrParam($url, string $data, $header = [], $timeOut = 20)
+    {
         $header     = array_merge($header, [
             'Content-Type: application/json',
             'Content-Length: ' . strlen($data),
@@ -305,5 +333,63 @@ if (!function_exists('isMobile')) {
         }
 
         return false;
+    }
+
+    if (!function_exists('randomKeys')) {
+        function randomKeys($length = 20, $number = false)
+        {
+            $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+            $key = '';
+            for ($i = 0; $i < $length; $i++) {
+                $key .= $pattern{
+                mt_rand(0, strlen($pattern) - 1)};
+            }
+
+            return $key;
+        }
+    }
+
+    function getImg($url, $filename = '')
+    {
+        $hander = curl_init();
+        $fp = fopen($filename, 'wb');
+        curl_setopt($hander, CURLOPT_URL, $url);
+        curl_setopt($hander, CURLOPT_FILE, $fp);
+        curl_setopt($hander, CURLOPT_HEADER, 0);
+        curl_setopt($hander, CURLOPT_FOLLOWLOCATION, 1);
+        curl_setopt($hander, CURLOPT_TIMEOUT, 60);
+        curl_exec($hander);
+        curl_close($hander);
+        fclose($fp);
+
+        return $filename;
+    }
+
+    function curlFile($url, $data, $file, $header = [], $timeOut = 20)
+    {
+        $data = array_merge($data, ['file' => new CURLFILE($file)]);
+        $curl = curl_init();
+        curl_setopt_array($curl, [
+            CURLOPT_URL => $url,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => "",
+            CURLOPT_MAXREDIRS => 10,
+            CURLOPT_TIMEOUT => $timeOut,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST => "POST",
+            CURLOPT_POSTFIELDS => $data,
+            CURLOPT_HTTPHEADER => $header
+        ]);
+
+        $data = curl_exec($curl);
+        $error = curl_errno($curl);
+        if ($error) {
+            \Log::error(['url' => $url, 'header' => $header, 'param' => $data, 'error' => curl_error($curl)]);
+            return "";
+        }
+
+        curl_close($curl);
+        return $data;
     }
 }

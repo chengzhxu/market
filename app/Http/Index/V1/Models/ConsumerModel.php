@@ -67,6 +67,16 @@ class ConsumerModel extends BaseModel
         ->toArray();
     }
 
-
+    public function getDictItem($where, $fields = ['item_values_2 as poster'])
+    {
+        return DB::connection('ylydatabase')
+        ->table("ylydatabase.sys_dict_item as dictItem")
+        ->join('ylydatabase.sys_dict_new as dictNew', 'dictItem.dict_id', '=' ,'dictNew.id')
+        ->select($fields)
+        ->where('dictItem.is_delete', '0')
+        ->where('dictNew.is_delete','0')
+        ->where($where)
+        ->first();
+    }
 
 }
