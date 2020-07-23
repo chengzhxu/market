@@ -5,6 +5,10 @@ UPLOD_BUCKET=ylyoss-dev-app
 CONSUMER_APP_ID=wx3974f739033844bc
 NHCPB_APP_ID=wx3974f739033844bc
 
+3、
+ALTER TABLE `market`.`market_order_goods` ADD COLUMN `is_wyeth_new_customer` TINYINT(1) DEFAULT 0 NULL COMMENT '是否惠氏新客' AFTER `add_jifen_response`;
+
+
 3、小b推文不对，待查
 
 # 20200628
