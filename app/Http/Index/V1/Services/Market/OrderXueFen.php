@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Market\Base;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
+use App\Http\Index\V1\Models\MarketPcCommissionModel;
 
 class OrderXueFen extends Base
 {
@@ -380,6 +381,7 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
+            $this->subtractPcCommission($order, $goods);
             $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['oid']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
@@ -399,7 +401,6 @@ class OrderXueFen extends Base
             $userFen['score'] = $jifenUser['data']['num'];
 
             $res = $this->addXuefen($userFen, 0);
-            $this->subtractPcCommission($order, $goods);
             if (empty($res['code']) || $res['code'] != 200) {
                 $msg = !empty($res['msg']) ? $res['msg'] : '退单失败';
                 $resData['fail']++;
@@ -469,21 +470,89 @@ class OrderXueFen extends Base
         return $res;
     }
 
+    /**
+     * 添加pc佣金
+     *
+     * @param [type] $order
+     * @param [type] $goods
+     * @param [type] $userAccountId
+     * @param [type] $agentRole
+     * @param integer $isAdd
+     * @return void
+     */
     public function addPcCommission($order, $goods, $userAccountId, $agentRole, $isAdd = 1)
     {
+        $commissionMoney = 0;
+
+        if ($agentRole == 'HCP') {
+            if (!empty($goods['pcmoneyAmount'])) {
+                $commissionMoney = $goods['pcmoneyAmount'];
+            } else if (!empty($goods['pcmoneyRatio'])) {
+                $commissionMoney = $goods['pcmoneyAmount'];
+            }
+        } else if ($agentRole == 'XiaoB') {
+            if (!empty($goods['proPcmoneyAmount'])) {
+                $commissionMoney = $goods['proPcmoneyAmount'];
+            } else if (!empty($goods['proPcmoneyRatio'])) {
+                $commissionMoney = $goods['proPcmoneyRatio'];
+            }
+        } else {
+            Log::error(['param' => $order, 'agentRole' => $agentRole, 'msg' => '分销人角色未知']);
+            return true;
+        }
+
+        if ($commissionMoney == 0) {
+            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '分销金额为0']);
+            return true;
+        }
+
         $data = [
             'order_sn' => $order['ordeSn'],
             'goods_id' => $goods['id'],
-            'commission_money' => ,
+            'commission_money' => $commissionMoney,
             'user_account_id' => $userAccountId,
             'agent_role' => $agentRole,
             'source_origin' => $order['sourceCode'],
         ];
+
         return (new MarketPcCommissionModel())->addData($data);
     }
 
+    /**
+     * 减去pc佣金
+     *
+     * @param [type] $order
+     * @param [type] $goods
+     * @return void
+     */
     public function subtractPcCommission($order, $goods)
     {
+        $pcCommission = (new MarketPcCommissionModel())->findData([
+            'order_sn' => $order['ordeSn'],
+            'goods_id' => $goods['id'],
+            'source_origin' => $order['sourceCode']
+        ]);
+
+        if (empty($pcCommission)) {
+            Log::error(['param' => $order, 'goods' => $goods, 'msg' => '未查到pc佣金']);
+            return true;
+        }
+
+        if ($pcCommission->commission_money < 0) {
+            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '已扣除pc佣金']);
+            return true;
+        }
+
+        $data = [
+            'order_sn' => $order['ordeSn'],
+            'goods_id' => $goods['id'],
+            'commission_money' => -$pcCommission->commission_money,
+            'user_account_id' => $pcCommission->user_account_id,
+            'agent_role' => $pcCommission->agent_role,
+            'source_origin' => $order['sourceCode'],
+        ];
+
+        return (new MarketPcCommissionModel())->addData($data);
 
     }
 

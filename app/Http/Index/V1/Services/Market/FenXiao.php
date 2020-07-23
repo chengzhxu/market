@@ -55,7 +55,7 @@ class FenXiao extends Base
 
             $agentRole = explode(":", $consumerRoles)[0];
         }
-var_dump($this->getAttentionWhiteList($data['fromAccountId']));exit;
+
         //白名单hcp不建立分销关系
         if ($agentRole == 'HCP' && !empty($this->getAttentionWhiteList($data['fromAccountId']))) {
             $msg = '白名单分销人';
