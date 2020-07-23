@@ -241,6 +241,7 @@ class OrderXueFen extends Base
             'total_jifen' => !empty($totalJifen) ? $totalJifen : $goods['fenHCP'],
             'is_effective_commission' => $isEffective,
             'add_jifen_response' => $msg,
+            'is_wyeth_new_customer' => !empty($goods['isNewcustomerGoods']) ? 1 : 0,
         ];
 
         if (!empty($commissionUser)) {
