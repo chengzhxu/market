@@ -26,6 +26,7 @@ class EventService extends BaseService
         $eventData = $eventArr['eventData'];
         unset($eventArr['eventData']);
 
+        transformToCameKeys($eventData);
         $eventUser = $this->getAccount($eventData);
 
         // 1.事件日志表
