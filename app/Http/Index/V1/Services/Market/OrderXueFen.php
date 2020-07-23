@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Market\Base;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
+use App\Http\Index\V1\Models\MarketPcCommissionModel;
 
 class OrderXueFen extends Base
 {
@@ -96,6 +97,7 @@ class OrderXueFen extends Base
             $userFen['operator'] = $goods['oid'];
             $userFen['score'] = $goods[$agentRoleFen];
             $res = $this->addXuefen($userFen, 1);
+            $this->addPcCommission($order, $goods, $accountId, $consumerRole);
 
             if (empty($res['code']) || $res['code'] != 200) {
                 $msg = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
@@ -124,100 +126,6 @@ class OrderXueFen extends Base
     }
 
     /**
-     * 处理DTC商品学分
-     *
-     * @param array $data
-     * @param array $dtcGoods
-     * @return void
-     */
-    public function handleDTC($order, $dtcGoods)
-    {
-        $paramUser = [
-            'account_id' => isset($order['accountId']) ? $order['accountId'] : '',
-            'unionid' => isset($order['unionid']) ? $order['unionid'] : '',
-        ];
-
-        $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $dtc = (new MarketCommissionsModel())->getCommissionDTC($paramUser, $fields);
-
-        if (empty($dtc)) {
-            $msg = 'DTC未查到分销人';
-            $commissionUser = [
-                'commission_time' => '1970-01-01 00:00:00',
-                'from_account_id' => '',
-                'log_id' => 0,
-            ];
-            $this->addOrderGoodsRecord($order, $dtcGoods, $commissionUser, 0, 0, $msg);
-            Log::info(['data' => $order, 'user' => $dtc, 'msg' => $msg]);
-            return [
-                'code' => 200,
-                'data' => [],
-                'msg' => $msg
-            ];
-        }
-
-        $commissionTime = '';
-        if (!empty($fenXiaoTime = config('app.fenXiaoTime'))) {
-            $commissionTime = date("Y-m-d H:i:s", strtotime($fenXiaoTime));
-        }
-
-        if (!empty($commissionTime) && $commissionTime > $dtc->commission_time) {
-            $msg = '分销过期';
-            $this->addOrderGoodsRecord($order, $dtcGoods, (array) $dtc, 0, 0, $msg);
-            Log::info(['data' => $order, 'user' => $dtc, 'msg' => $msg]);
-            return [
-                'code' => 200,
-                'data' => [],
-                'msg' => $msg
-            ];
-        }
-
-        $agentRoleFen = 'fen' . $dtc->agent_role;
-        $storeId = $this->getXueFenType($dtc->agent_role, $order['sourceCode']);
-        $remark = $this->sourceCodes[$order['sourceCode']] . '下单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
-
-        $userFen = [
-            'orderno' =>  $order['ordeSn'],
-            'remark' =>  $remark,
-            'module' =>  $order['sourceCode'],
-            'store_id' => $storeId,
-            'account_id' => $dtc->from_account_id
-        ];
-
-        if (!isset($dtcGoods[$agentRoleFen])) {
-            $msg = '订单商品学分类型未设置';
-            $this->addOrderGoodsRecord($order, $dtcGoods, (array) $dtc, 0, 0, $msg);
-            Log::error(['goods' => $dtcGoods, 'user' => $dtc,  'msg' => $msg]);
-            return [
-                'code' => 3000402,
-                'data' => [],
-                'msg' => $msg
-            ];
-        }
-
-        $userFen['operator'] = $dtcGoods['oid'];
-        $userFen['score'] = $dtcGoods[$agentRoleFen];
-
-        $res = $this->addXuefen($userFen, 1);
-
-        if (empty($res['code']) || $res['code'] != 200) {
-            $msg = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
-            $isEffective = 0;
-        } else {
-            $msg = '学分添加成功';
-            $isEffective = 1;
-        }
-
-        $this->addOrderGoodsRecord($order, $dtcGoods, (array) $dtc, $userFen['score'], $isEffective, $msg);
-
-        return [
-            'code' => empty($res['code']) || $res['code'] != 200 ? 3000403 : 200,
-            'data' => [],
-            'msg' => '学分添加结束'
-        ];
-    }
-
-    /**
      * 添加订单日志记录
      *
      * @param array $order
@@ -241,6 +149,7 @@ class OrderXueFen extends Base
             'total_jifen' => !empty($totalJifen) ? $totalJifen : $goods['fenHCP'],
             'is_effective_commission' => $isEffective,
             'add_jifen_response' => $msg,
+            'is_wyeth_new_customer' => !empty($goods['isNewcustomerGoods']) ? 1 : 0,
         ];
 
         if (!empty($commissionUser)) {
@@ -314,6 +223,7 @@ class OrderXueFen extends Base
                 'score' => $goods[$agentRoleFen],
             ];
             $res = $this->addXuefen($userFen, 1);
+            $this->addPcCommission($order, $goods, $user->from_account_id, $user->agent_role);
             $resData['success']++;
 
             if (empty($res['code']) || $res['code'] != 200) {
@@ -471,6 +381,7 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
+            $this->subtractPcCommission($order, $goods);
             $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['oid']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
@@ -557,6 +468,92 @@ class OrderXueFen extends Base
         }
 
         return $res;
+    }
+
+    /**
+     * 添加pc佣金
+     *
+     * @param [type] $order
+     * @param [type] $goods
+     * @param [type] $userAccountId
+     * @param [type] $agentRole
+     * @param integer $isAdd
+     * @return void
+     */
+    public function addPcCommission($order, $goods, $userAccountId, $agentRole, $isAdd = 1)
+    {
+        $commissionMoney = 0;
+
+        if ($agentRole == 'HCP') {
+            if (!empty($goods['pcmoneyAmount'])) {
+                $commissionMoney = $goods['pcmoneyAmount'];
+            } else if (!empty($goods['pcmoneyRatio'])) {
+                $commissionMoney = $goods['pcmoneyAmount'];
+            }
+        } else if ($agentRole == 'XiaoB') {
+            if (!empty($goods['proPcmoneyAmount'])) {
+                $commissionMoney = $goods['proPcmoneyAmount'];
+            } else if (!empty($goods['proPcmoneyRatio'])) {
+                $commissionMoney = $goods['proPcmoneyRatio'];
+            }
+        } else {
+            Log::error(['param' => $order, 'agentRole' => $agentRole, 'msg' => '分销人角色未知']);
+            return true;
+        }
+
+        if ($commissionMoney == 0) {
+            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '分销金额为0']);
+            return true;
+        }
+
+        $data = [
+            'order_sn' => $order['ordeSn'],
+            'goods_id' => $goods['id'],
+            'commission_money' => $commissionMoney,
+            'user_account_id' => $userAccountId,
+            'agent_role' => $agentRole,
+            'source_origin' => $order['sourceCode'],
+        ];
+
+        return (new MarketPcCommissionModel())->addData($data);
+    }
+
+    /**
+     * 减去pc佣金
+     *
+     * @param [type] $order
+     * @param [type] $goods
+     * @return void
+     */
+    public function subtractPcCommission($order, $goods)
+    {
+        $pcCommission = (new MarketPcCommissionModel())->findData([
+            'order_sn' => $order['ordeSn'],
+            'goods_id' => $goods['id'],
+            'source_origin' => $order['sourceCode']
+        ]);
+
+        if (empty($pcCommission)) {
+            Log::error(['param' => $order, 'goods' => $goods, 'msg' => '未查到pc佣金']);
+            return true;
+        }
+
+        if ($pcCommission->commission_money < 0) {
+            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '已扣除pc佣金']);
+            return true;
+        }
+
+        $data = [
+            'order_sn' => $order['ordeSn'],
+            'goods_id' => $goods['id'],
+            'commission_money' => -$pcCommission->commission_money,
+            'user_account_id' => $pcCommission->user_account_id,
+            'agent_role' => $pcCommission->agent_role,
+            'source_origin' => $order['sourceCode'],
+        ];
+
+        return (new MarketPcCommissionModel())->addData($data);
+
     }
 
     /**
