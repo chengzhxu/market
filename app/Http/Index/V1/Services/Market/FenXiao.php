@@ -2,6 +2,7 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\MarketCommissionLogModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
 use App\Http\Index\V1\Models\DoctorModel;
@@ -54,9 +55,9 @@ class FenXiao extends Base
 
             $agentRole = explode(":", $consumerRoles)[0];
         }
-
+var_dump($this->getAttentionWhiteList($data['fromAccountId']));exit;
         //白名单hcp不建立分销关系
-        if ($agentRole == 'HCP' && !empty((new DoctorModel())->checkAttentionWhiteList($data['fromAccountId']))) {
+        if ($agentRole == 'HCP' && !empty($this->getAttentionWhiteList($data['fromAccountId']))) {
             $msg = '白名单分销人';
             Log::info(['data' => $data, 'msg' => $msg]);
             return [
@@ -127,5 +128,20 @@ class FenXiao extends Base
             'code' => 200,
             'data' => []
         ];
+    }
+
+    public function getAttentionWhiteList($accountId)
+    {
+        $val = 0;
+        $redisKey = 'market:fenxiaowhite:id:' . $accountId;
+        if (Redis::exists($redisKey)) {
+            return Redis::get($redisKey);
+        }
+
+        $res = (new DoctorModel())->checkAttentionWhiteList($accountId);
+        $val = !empty($res) ? 1 : 0;
+
+        Redis::set($redisKey, $val, 3600);
+        return $val;
     }
 }
