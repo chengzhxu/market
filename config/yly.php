@@ -26,4 +26,16 @@ return [
         // 退款订单url
         'api_order_refund_url' => env('RENREN.HOST', 'https://888.doctopia.com.cn/app/index.php?i=3') . '&c=entry&m=ewei_shopv2&do=mobile&r=ylywqshopapi.member.orderRefund',
     ],
+
+    // 客户服务
+    'customer' => [
+        'class_path'   => 'App\\Http\\Index\\V1\\Services\\Customer\\',
+        'class_suffix' => 'Service',
+        'default_type' => 'wyeth', // 默认惠氏
+        // 服务类定义规则以type命名
+        'type'         => [
+            'wyeth', // 惠氏
+            'feihe', // 飞鹤
+        ],
+    ],
 ];
