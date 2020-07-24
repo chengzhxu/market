@@ -16,7 +16,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => [/*'ylygw'*/], 'prefix' => '/v1'], function ($router) {
     //事件调用接口
     $router->post('/event/push', 'EventController@push');
 });

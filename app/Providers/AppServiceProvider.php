@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
@@ -22,7 +23,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
-        //$this->listenDb();
+        if (env('SQL_LOG_QUERY')) {
+            $this->listenDb();
+        }
         $this->listenQueue();
     }
 
@@ -30,10 +33,12 @@ class AppServiceProvider extends ServiceProvider
     {
         event(new DB);
         DB::listen(function ($db) {
+
             $sql = str_replace(['%', '?'], ['#', '"%s"'], $db->sql);
             $sql = vsprintf($sql, $db->bindings);
             $sql = strpos($sql, '#') === false ? $sql : str_replace('#', '%', $sql);
-            echo $sql;
+            Log::debug('[DB:' . $db->connectionName . ' , Time:' . $db->time . '] ' . $sql);
+            // echo $sql;
         });
     }
 
