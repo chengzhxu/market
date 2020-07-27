@@ -15,17 +15,22 @@ use Illuminate\Support\Facades\Log;
 class CustomerBase
 {
     /**
-     * 同步商城
+     * 通知商城
      * @param $mobile
      * @param $isNewCustomer
      * @param int $i
+     * @param string $source
      * @return int
      */
-    public function notifyShop($mobile, $isNewCustomer, $i = 0)
+    public function notifyShop($mobile, $isNewCustomer, $i = 0, $source = '')
     {
         $youZanService = new YouZanService();
         if ($isNewCustomer == 1) {
-            // 新客添加
+            if ($source == 'chargeback') {
+                // 来自退单则先删除老客标签
+                $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
+            }
+            // 新客添加标签
             $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
             $responseYouZan     = json_decode($responseYouZanJson, true);
         } else {
