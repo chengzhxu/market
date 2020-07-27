@@ -9,8 +9,68 @@
 namespace App\Http\Index\V1\Services;
 
 
+use Illuminate\Support\Facades\Log;
+
 class YouZanService
 {
+    /**
+     * 请求有赞接口
+     * @param $apiName
+     * @param $params
+     * @param string $apiVersion
+     * @return array|bool|string
+     */
+    private function request($apiName, $params, $apiVersion = '4.0.0')
+    {
+        $url      = config('yly.youzan.api_url');
+        $yzParams = [
+            'apiName'    => $apiName,
+            'apiVersion' => $apiVersion,
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => $params
+        ];
+        $result   = httpPostJson($url, $yzParams);
+        if (empty($result)) {
+            return ['code' => 500, 'msg' => '请求有赞接口错误'];
+        }
+        Log::debug('YouZanService', ['url' => $url, 'params' => $yzParams, 'result' => $result]);
+        return httpPostJson($url, $yzParams);
+    }
+
+    /**
+     * 同步添加标签
+     * @param $mobile
+     * @param $tagName
+     * @return array|bool|string
+     */
+    public function syncAddTag($mobile, $tagName)
+    {
+        return $this->request('youzan.scrm.tag.relation.add', [
+            'account_type' => 'Mobile',
+            'account_id'   => $mobile,
+            'tags'         => [
+                ['tag_name' => $tagName]
+            ]
+        ]);
+    }
+
+    /**
+     * 同步删除标签
+     * @param $mobile
+     * @param $tagName
+     * @return array|bool|string
+     */
+    public function syncDeleteTag($mobile, $tagName)
+    {
+        return $this->request('youzan.scrm.tag.relation.delete', [
+            'account_type' => 'Mobile',
+            'account_id'   => $mobile,
+            'tags'         => [
+                ['tag_name' => $tagName]
+            ]
+        ]);
+    }
+
     /**
      * 同步新客到有赞商城
      * @param $mobile
@@ -28,7 +88,7 @@ class YouZanService
             'kdtId'      => config('yly.youzan.kdtId'),
             'params'     => [
                 'account_type' => 'Mobile',
-                'account_id'   => strval($mobile),
+                'account_id'   => $mobile,
                 'tags'         => [
                     ['tag_name' => $tagName]
                 ]

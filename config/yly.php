@@ -10,11 +10,12 @@ return [
     // 有赞
     'youzan' => [
         // 有赞请求地址
-        'api_url' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn') . '/yly-youzan/v1/youzan/apiJson',
+        'api_url' => env('ZHONG_TAI.HOST', 'http://ylygw.internal.101mama.cn') . '/yly-youzan/v1/youzan/apiJson',
         // 店铺id
         'kdtId' => 43184604,
         // 新客标签
         'new_customer_tag' => '惠氏新客',
+        'old_customer_tag' => '惠氏老客',
         // 新客商品分组别名
         'new_customer_goods' => 'gpjjcx9b1',
     ],
