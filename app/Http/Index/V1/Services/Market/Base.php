@@ -39,7 +39,7 @@ class Base
         $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
         if (!empty($doctor) && !empty($doctor->account_id)) {
             $role = 'HCP:'. $doctor->account_id;
-            Redis::set($cacheKey, $role, 3600);
+            Redis::set($cacheKey, $role, 86400);
             return $role;
         }
 
@@ -65,13 +65,13 @@ class Base
 
             if (!empty($hcpb)) {
                 $role = 'XiaoB:'. $hcpbUser->account_id;
-                Redis::set($cacheKey, $role, 3600);
+                Redis::set($cacheKey, $role, 86400);
                 return $role;
             }
         }
 
         $role = '';
-        Redis::set($cacheKey, $role, 3600);
+        Redis::set($cacheKey, $role, 300);
         return $role;
     }
 }
