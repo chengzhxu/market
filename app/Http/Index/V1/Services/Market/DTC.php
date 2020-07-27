@@ -164,7 +164,7 @@ class DTC
         }
 
         // 通知商城
-        $res = $service->notifyShop($data['mobile'], 1);
+        $res = $service->notifyShop($data['mobile'], 0);
 
         // 更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
