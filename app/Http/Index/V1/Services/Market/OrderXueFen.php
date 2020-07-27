@@ -358,9 +358,9 @@ class OrderXueFen extends Base
             return ['code' => 3000401, 'msg' => $msg];
         }
 
-        //app不扣分
+        //app不加学分、pc佣金
         if (isset($order['platform']) && $order['platform'] == 'merchant_3rd') {
-            $msg = 'app订单不扣分';
+            $msg = 'app不加学分、pc佣金';
             Log::error(['data' => $order, 'msg' => $msg]);
             return ['code' => 200, 'msg' => $msg];
         }

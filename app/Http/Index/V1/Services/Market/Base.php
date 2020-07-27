@@ -19,7 +19,7 @@ class Base
         }
 
         $key = !empty($accountId) ? $accountId : $unionid;
-        $cacheKey = 'market:urole:' . $key;
+        $cacheKey = 'market:usrole:' . $key;
         if (Redis::exists($cacheKey)) {
             return Redis::get($cacheKey);
         }
@@ -39,7 +39,7 @@ class Base
         $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
         if (!empty($doctor) && !empty($doctor->account_id)) {
             $role = 'HCP:'. $doctor->account_id;
-            Redis::set($cacheKey, $role, 3600);
+            Redis::setex($cacheKey, 86400, $role);
             return $role;
         }
 
@@ -65,13 +65,12 @@ class Base
 
             if (!empty($hcpb)) {
                 $role = 'XiaoB:'. $hcpbUser->account_id;
-                Redis::set($cacheKey, $role, 3600);
+                Redis::setex($cacheKey, 86400, $role);
                 return $role;
             }
         }
 
-        $role = '';
-        Redis::set($cacheKey, $role, 3600);
-        return $role;
+        Redis::setex($cacheKey, 300, '');
+        return '';
     }
 }
