@@ -230,7 +230,7 @@ class DTC
             ];
         }
 
-        $res = $service->notifyShop($data['mobile'], 0);
+        $res = $service->notifyShop($data['mobile'], 1);
 
         // 更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
