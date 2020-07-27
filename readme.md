@@ -21,6 +21,8 @@ CREATE TABLE `market_pc_commission` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 
+5、删除redis market:urole:
+
 
 
 3、小b推文不对，待查
