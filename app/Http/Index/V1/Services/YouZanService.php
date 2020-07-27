@@ -47,7 +47,7 @@ class YouZanService
     {
         return $this->request('youzan.scrm.tag.relation.add', [
             'account_type' => 'Mobile',
-            'account_id'   => $mobile,
+            'account_id'   => strval($mobile),
             'tags'         => [
                 ['tag_name' => $tagName]
             ]
@@ -64,7 +64,7 @@ class YouZanService
     {
         return $this->request('youzan.scrm.tag.relation.delete', [
             'account_type' => 'Mobile',
-            'account_id'   => $mobile,
+            'account_id'   => strval($mobile),
             'tags'         => [
                 ['tag_name' => $tagName]
             ]
@@ -88,7 +88,7 @@ class YouZanService
             'kdtId'      => config('yly.youzan.kdtId'),
             'params'     => [
                 'account_type' => 'Mobile',
-                'account_id'   => $mobile,
+                'account_id'   => strval($mobile),
                 'tags'         => [
                     ['tag_name' => $tagName]
                 ]
