@@ -14,9 +14,9 @@ return [
         // 店铺id
         'kdtId' => 43184604,
         // 新客标签
-        'new_customer_tag' => '新客',
+        'new_customer_tag' => '惠氏新客',
         // 新客商品分组别名
-        'new_customer_goods' => 'x2z3zvyo',
+        'new_customer_goods' => 'gpjjcx9b1',
     ],
 
     // 人人商城
