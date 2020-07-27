@@ -51,7 +51,7 @@ class WyethService
      * @param int $timeOut
      * @return array
      */
-    private function request($url, $params, $header = [], $timeOut = 1)
+    private function request($url, $params, $header = [], $timeOut = 5)
     {
         $curlResult = httpPostUrlencoded($url, $params, $header, $timeOut);
         if (isset($curlResult['error']) || empty($curlResult)) {

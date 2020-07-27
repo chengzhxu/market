@@ -230,7 +230,7 @@ class DTC
             ];
         }
 
-        $res = $service->notifyShop($data['mobile'], 1);
+        $res = $service->notifyShop($data['mobile'], 1, 0, 'chargeback');
 
         // 更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];
