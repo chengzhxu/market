@@ -23,9 +23,24 @@ class CustomerBase
      */
     public function notifyShop($mobile, $isNewCustomer, $i = 0)
     {
-        $responseYouZanJson = (new YouZanService())->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+        $youZanService = new YouZanService();
+        if ($isNewCustomer == 1) {
+            // 新客添加
+            $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
+            $responseYouZan     = json_decode($responseYouZanJson, true);
+        } else {
+            // 老客先删除新客标签，再添加老客标签
+            $responseYouZanJson = $youZanService->syncDeleteTag($mobile, config('yly.youzan.new_customer_tag'));
+            $responseYouZan     = json_decode($responseYouZanJson, true);
+            if (!empty($responseYouZan['code']) && $responseYouZan['code'] == 200) {
+                $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.old_customer_tag'));
+                $responseYouZan     = json_decode($responseYouZanJson, true);
+            }
+        }
+        // $responseYouZanJson = $youZanService->syncNewCustomerToYouZan($mobile, $isNewCustomer);
+        // $responseYouZan     = json_decode($responseYouZanJson, true);
+
         $responseRenRenJson = (new RenRenService())->syncNewCustomerToRenRen($mobile, $isNewCustomer);
-        $responseYouZan     = json_decode($responseYouZanJson, true);
         $responseRenRen     = json_decode($responseRenRenJson, true);
 
         if (

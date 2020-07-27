@@ -54,7 +54,7 @@ class WyethService
     private function request($url, $params, $header = [], $timeOut = 1)
     {
         $curlResult = httpPostUrlencoded($url, $params, $header, $timeOut);
-        if (isset($curlResult['error'])) {
+        if (isset($curlResult['error']) || empty($curlResult)) {
             Log::error('调用惠氏接口错误', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
             return [
                 'code' => 3000131,
