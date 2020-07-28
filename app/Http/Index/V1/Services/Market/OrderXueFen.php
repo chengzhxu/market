@@ -14,6 +14,7 @@ class OrderXueFen extends Base
         'ewei_shopv2' => '101优选商城',
         'ehealth' => '跨境商城',
         'xiongxiaomao' => '熊小猫商城',
+        'APP' => 'app有赞',
     ];
 
     /**
@@ -43,8 +44,11 @@ class OrderXueFen extends Base
         if (!empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
                 if (isset($order[$field]) && $order[$field] == $fiedlValue) {
-                    $msg = '配置订单不加分';
+                    $msg = '白名单订单不加分';
                     Log::info(['data' => $order, 'msg' => $msg]);
+                    foreach ($orderGoods as $goods) {
+                        $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -2], 0, 0, $msg);
+                    }
                     return ['code' => 200, 'msg' => $msg];
                 }
             }
@@ -211,7 +215,7 @@ class OrderXueFen extends Base
 
             $agentRoleFen = 'fen' . $user->agent_role;
             $storeId = $this->getXueFenType($user->agent_role, $order['sourceCode']);
-            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] .' 商品:' . $goods['id'] . '数量：'. $goods['num'];
+            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] . ' 商品:' . $goods['id'] . '数量：' . $goods['num'];
 
             $userFen = [
                 'orderno' =>  $order['ordeSn'],
@@ -358,11 +362,19 @@ class OrderXueFen extends Base
             return ['code' => 3000401, 'msg' => $msg];
         }
 
-        //app不加学分、pc佣金
-        if (isset($order['platform']) && $order['platform'] == 'merchant_3rd') {
-            $msg = 'app不加学分、pc佣金';
-            Log::error(['data' => $order, 'msg' => $msg]);
-            return ['code' => 200, 'msg' => $msg];
+        //订单不加分
+        $orderNotAddXuefen = config("app.orderNotAddXuefen");
+        if (!empty($orderNotAddXuefen)) {
+            foreach ($orderNotAddXuefen as $field => $fiedlValue) {
+                if (isset($order[$field]) && $order[$field] == $fiedlValue) {
+                    $msg = '白名单订单不扣分';
+                    Log::info(['data' => $order, 'msg' => $msg]);
+                    foreach ($order['goods'] as $goods) {
+                        $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -3], 0, 0, $msg);
+                    }
+                    return ['code' => 200, 'msg' => $msg];
+                }
+            }
         }
 
         $resData = [
@@ -381,7 +393,6 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
-            $this->subtractPcCommission($order, $goods);
             $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['oid']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
@@ -395,6 +406,7 @@ class OrderXueFen extends Base
                 continue;
             }
 
+            $this->subtractPcCommission($order, $goods);
             $userFen['operator'] = $goods['oid'];
             $userFen['account_id'] = $jifenUser['data']['account_id'];
             $userFen['store_id'] = $jifenUser['data']['store_id'];
@@ -435,11 +447,6 @@ class OrderXueFen extends Base
      */
     public function addXuefen($usersFen, $isAdd = 1)
     {
-        //第一期不加学分
-        return [
-            'code' => 200
-        ];
-
         //学分为0不调用
         if ($usersFen['score'] == 0) {
             return ['code' => 200];
@@ -553,7 +560,6 @@ class OrderXueFen extends Base
         ];
 
         return (new MarketPcCommissionModel())->addData($data);
-
     }
 
     /**
@@ -570,7 +576,7 @@ class OrderXueFen extends Base
             'operator'   => $operator,
         ];
 
-        $url = config("app.ylyJiFen.host").config("app.ylyJiFen.getShopXueFenAccountId");
+        $url = config("app.ylyJiFen.host") . config("app.ylyJiFen.getShopXueFenAccountId");
 
         $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);

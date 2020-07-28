@@ -49,7 +49,7 @@ class EventCampaign
      * @param $params
      * @return array|bool
      */
-    public function register($params)
+    public function addUser($params)
     {
         $data = [];
 
@@ -93,10 +93,9 @@ class EventCampaign
         $orderData = $params['fullOrderInfo'];
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
-        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
-        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
@@ -135,7 +134,7 @@ class EventCampaign
         }
 
         $data['hasNewGoods'] =  $hasNewGoods;
-        $data['payTime'] =  $orderData['orderInfo']['payTime'];
+        $data['payTime'] =  strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime']/1000));
 
         return $data;
     }
@@ -161,10 +160,9 @@ class EventCampaign
         $orderData = $params['fullOrderInfo'];
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
-        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
-        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
@@ -200,10 +198,9 @@ class EventCampaign
             }
         }
 
-        $data['hasNewGoods'] =  $hasNewGoods;
-        $data['payTime'] =  $orderData['orderInfo']['payTime'];
-        $data['chargebackTime'] =  $orderData['refundOrder']['refundTime'];
-
+        $data['hasNewGoods'] = $hasNewGoods;
+        $data['payTime'] = strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
+        $data['chargebackTime'] = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
         return $data;
     }
 
