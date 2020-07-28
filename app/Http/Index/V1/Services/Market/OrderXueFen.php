@@ -211,7 +211,7 @@ class OrderXueFen extends Base
 
             $agentRoleFen = 'fen' . $user->agent_role;
             $storeId = $this->getXueFenType($user->agent_role, $order['sourceCode']);
-            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] .' 商品:' . $goods['id'] . '数量：'. $goods['num'];
+            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] . ' 商品:' . $goods['id'] . '数量：' . $goods['num'];
 
             $userFen = [
                 'orderno' =>  $order['ordeSn'],
@@ -553,7 +553,6 @@ class OrderXueFen extends Base
         ];
 
         return (new MarketPcCommissionModel())->addData($data);
-
     }
 
     /**
@@ -570,7 +569,7 @@ class OrderXueFen extends Base
             'operator'   => $operator,
         ];
 
-        $url = config("app.ylyJiFen.host").config("app.ylyJiFen.getShopXueFenAccountId");
+        $url = config("app.ylyJiFen.host") . config("app.ylyJiFen.getShopXueFenAccountId");
 
         $resJson = httpPostJson($url, $data);
         return json_decode($resJson, true);

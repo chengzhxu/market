@@ -93,10 +93,9 @@ class EventCampaign
         $orderData = $params['fullOrderInfo'];
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
-        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
-        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
@@ -161,10 +160,9 @@ class EventCampaign
         $orderData = $params['fullOrderInfo'];
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
-        if ( !isset($orderData['buyerInfo']['buyerPhone']) ) return false;
 
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
-        $data['mobile'] = $orderData['buyerInfo']['buyerPhone'];
+        $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 
