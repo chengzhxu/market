@@ -103,7 +103,7 @@ class EventService extends BaseService
     {
         $data = [];
 
-        isset($eventData['account_id']) && $data['account_id'] = $eventData['account_id'];
+        isset($eventData['accountId']) && $data['account_id'] = $eventData['accountId'];
         isset($eventData['unionid']) && $data['unionid'] = $eventData['unionid'];
         isset($eventData['openid']) && $data['openid'] = $eventData['openid'];
 
