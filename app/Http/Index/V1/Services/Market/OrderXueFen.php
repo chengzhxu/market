@@ -358,11 +358,16 @@ class OrderXueFen extends Base
             return ['code' => 3000401, 'msg' => $msg];
         }
 
-        //app不加学分、pc佣金
-        if (isset($order['platform']) && $order['platform'] == 'merchant_3rd') {
-            $msg = 'app不加学分、pc佣金';
-            Log::error(['data' => $order, 'msg' => $msg]);
-            return ['code' => 200, 'msg' => $msg];
+        //订单不加分
+        $orderNotAddXuefen = config("app.orderNotAddXuefen");
+        if (!empty($orderNotAddXuefen)) {
+            foreach ($orderNotAddXuefen as $field => $fiedlValue) {
+                if (isset($order[$field]) && $order[$field] == $fiedlValue) {
+                    $msg = '配置订单不加分';
+                    Log::info(['data' => $order, 'msg' => $msg]);
+                    return ['code' => 200, 'msg' => $msg];
+                }
+            }
         }
 
         $resData = [
@@ -381,7 +386,6 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
-            $this->subtractPcCommission($order, $goods);
             $jifenUser = $this->getShopXueFenAccountId($order['ordeSn'], $goods['oid']);
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
@@ -395,6 +399,7 @@ class OrderXueFen extends Base
                 continue;
             }
 
+            $this->subtractPcCommission($order, $goods);
             $userFen['operator'] = $goods['oid'];
             $userFen['account_id'] = $jifenUser['data']['account_id'];
             $userFen['store_id'] = $jifenUser['data']['store_id'];
