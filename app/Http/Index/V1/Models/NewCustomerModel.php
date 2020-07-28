@@ -17,7 +17,7 @@ class NewCustomerModel extends BaseModel
      */
     public function addYlyHaMobileList($mobile, $isNewCustomer)
     {
-        $newCustomer = $isNewCustomer ? 1 : 2;
+        $newCustomer = $isNewCustomer == 1 ? 1 : 2;
         $data = [
             'mobile'       => $mobile,
             'new_customer' => $newCustomer

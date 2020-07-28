@@ -31,7 +31,7 @@ class YouZanService
         ];
         $result   = httpPostJson($url, $yzParams);
         if (empty($result)) {
-            return ['code' => 500, 'msg' => '请求有赞接口错误'];
+            return json_encode(['code' => 500, 'msg' => '请求有赞接口错误']);
         }
         Log::debug('YouZanService', ['url' => $url, 'params' => $yzParams, 'result' => $result]);
         return httpPostJson($url, $yzParams);
