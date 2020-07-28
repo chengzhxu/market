@@ -613,11 +613,13 @@ class OrderXueFen extends Base
                 'ewei_shopv2' => 0,
                 'ehealth' => 19,
                 'xiongxiaomao' => 33,
+                'APP' => 33,
             ],
             'XiaoB' => [
                 'ewei_shopv2' => 45,
                 'ehealth' => 47,
                 'xiongxiaomao' => 48,
+                'APP' => 48,
             ]
         ];
 
