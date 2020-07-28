@@ -134,7 +134,7 @@ class EventCampaign
         }
 
         $data['hasNewGoods'] =  $hasNewGoods;
-        $data['payTime'] =  $orderData['orderInfo']['payTime'];
+        $data['payTime'] =  strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime']/1000));
 
         return $data;
     }
@@ -198,10 +198,9 @@ class EventCampaign
             }
         }
 
-        $data['hasNewGoods'] =  $hasNewGoods;
-        $data['payTime'] =  $orderData['orderInfo']['payTime'];
-        $data['chargebackTime'] =  $orderData['refundOrder']['refundTime'];
-
+        $data['hasNewGoods'] = $hasNewGoods;
+        $data['payTime'] = strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
+        $data['chargebackTime'] = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
         return $data;
     }
 

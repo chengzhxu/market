@@ -43,8 +43,11 @@ class OrderXueFen extends Base
         if (!empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
                 if (isset($order[$field]) && $order[$field] == $fiedlValue) {
-                    $msg = '配置订单不加分';
+                    $msg = '白名单订单不加分';
                     Log::info(['data' => $order, 'msg' => $msg]);
+                    foreach ($orderGoods as $goods) {
+                        $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -2], 0, 0, $msg);
+                    }
                     return ['code' => 200, 'msg' => $msg];
                 }
             }
@@ -363,8 +366,11 @@ class OrderXueFen extends Base
         if (!empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
                 if (isset($order[$field]) && $order[$field] == $fiedlValue) {
-                    $msg = '配置订单不加分';
+                    $msg = '白名单订单不扣分';
                     Log::info(['data' => $order, 'msg' => $msg]);
+                    foreach ($order['goods'] as $goods) {
+                        $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -3], 0, 0, $msg);
+                    }
                     return ['code' => 200, 'msg' => $msg];
                 }
             }
