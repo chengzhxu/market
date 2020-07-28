@@ -435,11 +435,6 @@ class OrderXueFen extends Base
      */
     public function addXuefen($usersFen, $isAdd = 1)
     {
-        //第一期不加学分
-        return [
-            'code' => 200
-        ];
-
         //学分为0不调用
         if ($usersFen['score'] == 0) {
             return ['code' => 200];
