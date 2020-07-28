@@ -49,7 +49,7 @@ class EventCampaign
      * @param $params
      * @return array|bool
      */
-    public function register($params)
+    public function addUser($params)
     {
         $data = [];
 
