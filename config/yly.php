@@ -36,7 +36,7 @@ return [
         // 服务类定义规则以type命名
         'type'         => [
             'wyeth', // 惠氏
-            'feihe', // 飞鹤
+            // 'feihe', // 飞鹤
         ],
     ],
 ];
