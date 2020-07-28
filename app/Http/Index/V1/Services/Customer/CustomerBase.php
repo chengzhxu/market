@@ -26,10 +26,8 @@ class CustomerBase
     {
         $youZanService = new YouZanService();
         if ($isNewCustomer == 1) {
-            if ($source == 'chargeback') {
-                // 来自退单则先删除老客标签
-                $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
-            }
+            // 先删除老客标签
+            $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
             // 新客添加标签
             $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
             $responseYouZan     = json_decode($responseYouZanJson, true);

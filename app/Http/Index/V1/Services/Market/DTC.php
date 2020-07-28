@@ -230,11 +230,16 @@ class DTC
             ];
         }
 
-        $res = $service->notifyShop($data['mobile'], 1, 0, 'chargeback');
+        // 查询是否为新客
+        $result        = $service->class->getIsNewCustomer($data['mobile'], $type);
+        $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
+        if ($isNewCustomer == 1) { // 仅为新客时通知商城
+            $res = $service->notifyShop($data['mobile'], $isNewCustomer);
+            // 更新通知状态
+            $userData = ['is_notify' => $res == 1 ? 2 : 3];
+            $marketUsersModel->updateDataKV(['mobile' => $data['mobile'], 'type' => $type], $userData);
+        }
 
-        // 更新通知状态
-        $userData = ['is_notify' => $res == 1 ? 2 : 3];
-        $marketUsersModel->updateDataKV(['mobile' => $data['mobile'], 'type' => $type], $userData);
         return [
             'code' => 200,
             'data' => []
