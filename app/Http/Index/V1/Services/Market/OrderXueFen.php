@@ -14,6 +14,7 @@ class OrderXueFen extends Base
         'ewei_shopv2' => '101优选商城',
         'ehealth' => '跨境商城',
         'xiongxiaomao' => '熊小猫商城',
+        'APP' => 'app有赞',
     ];
 
     /**
