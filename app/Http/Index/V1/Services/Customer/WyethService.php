@@ -9,8 +9,7 @@
 namespace App\Http\Index\V1\Services\Customer;
 
 
-use App\Http\Index\V1\Models\MarketPendingOrderModel;
-use App\Http\Index\V1\Models\MarketNewCustomerModel;
+use App\Http\Index\V1\Models\NewCustomerModel;
 use Illuminate\Support\Facades\Log;
 
 class WyethService
@@ -96,6 +95,8 @@ class WyethService
         } else {
             $result['data'] = ['isNew' => isset($result['data']['isgaoman']) && $result['data']['isgaoman'] == 0 ? 1 : 2];
         }
+        // 插入日志
+        (new NewCustomerModel())->addYlyHaMobileList($mobile, $result['data']['isNew']);
         return $result;
     }
 }
