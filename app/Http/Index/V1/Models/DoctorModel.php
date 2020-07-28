@@ -20,4 +20,14 @@ class DoctorModel extends BaseModel
             ->first();
     }
 
+    public function checkAttentionWhiteList($accountId, $fields = ['nw.id'])
+    {
+        return DB::connection('ylydatabase')
+        ->table('t_na_whiltelist as nw')
+        ->join('t_wx_doctor_info as di', 'di.unionid', '=', 'nw.unionid')
+        ->select($fields)
+        ->where('di.account_id', $accountId)
+        ->first();
+    }
+
 }

@@ -19,4 +19,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
     //事件调用接口
     $router->post('/event/push', 'EventController@push');
+    //微信回调事件
+    $router->post('/wechat/callback', 'WechatController@callback');
 });

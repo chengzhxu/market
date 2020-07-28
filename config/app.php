@@ -115,8 +115,12 @@ return [
     'pushMsg' => [
         'host' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
         'auth' => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
+        'uploadBucket' => env('ZHONG_TAI.UPLOD_BUCKET', 'ylyoss-dev-app'),
+        'uploadType' => "1",
+        'uploadAppType' => "1",
         'weixinKefu' => '/yly-wx/v1/wxKeFu/sendWxNotifyMessage',
         'weixinTemplate' => '/yly-wx/v1/wx/sendTemplate',
+        'getToken' => '/yly-wx/v1/wx/getAccesstoken',
     ],
     'third_server'      => [
         'url_prefix'      => env('THIRD_SERVER.URL_PREFIX', 'http://testwechat.doctopia.com.cn:8066'),
@@ -237,5 +241,20 @@ return [
             'd0e7e1d24aac48499d089884f57529a6'
         ]
     ],
+    'wxAppId' => [
+        'consumer' => env('CONSUMER_APP_ID', 'wx3974f739033844bc'),
+        'nhcpb' => env('NHCPB_APP_ID', 'wx93cfd83c3030652d'),
+    ],
+    'mp_hcpb' => [
+        'subscribe_quick_start_url'       => env('MP_HCPB_SUBSCRIBE_QUICK_START_URL'),
+        // 快速认证
+        'subscribe_quick_auth_url'        => env('MP_HCPB_SUBSCRIBE_QUICK_AUTH_URL'),
+        // 邀请宝妈
+        'subscribe_invite_consumer_url'   => env('MP_HCPB_SUBSCRIBE_INVITE_CONSUMER_URL'),
+        // 101优选
+        'subscribe_shop101_url'           => env('MP_HCPB_SUBSCRIBE_SHOP101_URL'),
+        // 熊小猫
+        'subscribe_shop_xiongxiaomao_url' => env('MP_HCPB_SUBSCRIBE_SHOP_XIONGXIAOMAO_URL'),
+    ]
     //'fenXiaoTime' => '-24 hours'
 ];

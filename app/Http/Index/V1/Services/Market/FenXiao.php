@@ -2,8 +2,10 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\MarketCommissionLogModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
+use App\Http\Index\V1\Models\DoctorModel;
 use App\Http\Index\V1\Services\Market\Base;
 
 use Illuminate\Support\Facades\Log;
@@ -38,18 +40,33 @@ class FenXiao extends Base
             $data['commissionId'] = '';
         }
 
-        $consumerRoles = $this->getAgentRole($data['fromAccountId']);
-        if (empty($consumerRoles)) {
-            $msg = '分销人未认证';
-            Log::error(['data' => $data, 'msg' => $msg]);
+        if (!empty($data['agentRole'])) {
+            $agentRole = $data['agentRole'];
+        } else {
+            $consumerRoles = $this->getAgentRole($data['fromAccountId']);
+            if (empty($consumerRoles)) {
+                $msg = '分销人未认证';
+                Log::error(['data' => $data, 'msg' => $msg]);
+                return [
+                    'code' => 3000303,
+                    'msg' => $msg
+                ];
+            }
+
+            $agentRole = explode(":", $consumerRoles)[0];
+        }
+
+        //白名单hcp不建立分销关系
+        if ($agentRole == 'HCP' && !empty($this->getAttentionWhiteList($data['fromAccountId']))) {
+            $msg = '白名单分销人';
+            Log::info(['data' => $data, 'msg' => $msg]);
             return [
-                'code' => 3000303,
+                'code' => 200,
+                'data' => [],
                 'msg' => $msg
             ];
         }
 
-        $consumerRole = explode(":", $consumerRoles)[0];
-        $agentRole = isset($data['agentRole']) ? $data['agentRole'] : $consumerRole;
         $dataFenXiao = [
             'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
             'unionid' => isset($data['unionid']) ? $data['unionid'] : '',
@@ -111,5 +128,20 @@ class FenXiao extends Base
             'code' => 200,
             'data' => []
         ];
+    }
+
+    public function getAttentionWhiteList($accountId)
+    {
+        $val = 0;
+        $redisKey = 'market:fenxiaowhite:id:' . $accountId;
+        if (Redis::exists($redisKey)) {
+            return Redis::get($redisKey);
+        }
+
+        $res = (new DoctorModel())->checkAttentionWhiteList($accountId);
+        $val = !empty($res) ? 1 : 0;
+
+        Redis::set($redisKey, $val, 3600);
+        return $val;
     }
 }
