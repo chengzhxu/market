@@ -134,6 +134,12 @@ class DTC
      */
     public function placeOrder($data)
     {
+        if (empty($data['mobile'])) {
+            $msg = 'mobile空';
+            Log::info($msg, ['param' => $data, $msg]);
+            return ['code' => 200, 'msg' => $msg];
+        }
+
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
             return [
                 'code' => 200,
@@ -200,6 +206,12 @@ class DTC
      */
     public function chargeback($data)
     {
+        if (empty($data['mobile'])) {
+            $msg = 'mobile空';
+            Log::info($msg, ['param' => $data, $msg]);
+            return ['code' => 200, 'msg' => $msg];
+        }
+
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
             return [
                 'code' => 200,
