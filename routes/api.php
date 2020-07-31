@@ -14,6 +14,7 @@ $router->get('/', function () use ($router) {
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
+    $router->get('/new-customer/query/member/{mobile}', 'NewCustomerController@queryMember');
 });
 
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {

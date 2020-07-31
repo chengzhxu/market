@@ -248,7 +248,11 @@ class DTC
         if ($isNewCustomer == 1) { // 仅为新客时通知商城
             $res = $service->notifyShop($data['mobile'], $isNewCustomer);
             // 更新通知状态
-            $userData = ['is_notify' => $res == 1 ? 2 : 3];
+            $userData = [
+                'is_notify'    => $res == 1 ? 2 : 3,
+                'new_customer' => 1,
+                'have_bought'  => 0,
+            ];
             $marketUsersModel->updateDataKV(['mobile' => $data['mobile'], 'type' => $type], $userData);
         }
 
