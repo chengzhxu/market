@@ -37,7 +37,10 @@ class NewCustomerController extends BaseController
      */
     public function queryMember(string $mobile)
     {
-        return (new WyethService())->getIsNewCustomer($mobile);
+        $result = (new WyethService())->getIsNewCustomer($mobile);
+        $result['data']['is_new_customer'] = $result['data']['isNew'];
+        unset($result['data']['isNew']);
+        return $result;
     }
 
 }
