@@ -11,7 +11,7 @@ class OrderFailController extends BaseController
     public function retryOrder($id)
     {
         $nextId = (new OrderFailService())->retryOrder((int)$id);
-        return $this->response([]);
+        return $this->response(['id' => $nextId]);
     }
 
 }
