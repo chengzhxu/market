@@ -14,6 +14,8 @@ $router->get('/', function () use ($router) {
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
+    //重新推送订单
+    $router->post('/fail/orders/{id}', 'OrderFailController@retryOrder');
 });
 
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
