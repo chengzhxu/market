@@ -36,9 +36,15 @@ class DTC
     {
         if (empty($data['mobile'])) {
             $msg = 'mobile空';
-            Log::error($msg, ['param' => $data, $msg]);
+            Log::error($msg, ['param' => $data]);
             return ['code' => 3000110, 'msg' => $msg];
         }
+
+        if (empty($data['mobile']) || !preg_match("/^1\d{10}$/", $data['mobile'])) {
+            Log::error('register:手机号格式错误', ['mobile' => $data['mobile'], 'param' => $data]);
+            return ['code' => 3005001, 'msg' => '手机号格式错误'];
+        }
+
         $customerType     = config('yly.customer.type');
         $mobile           = $data['mobile'];
         $marketUsersModel = new MarketNewCustomerModel();
