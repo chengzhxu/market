@@ -172,7 +172,7 @@ class EventCampaign
 
         $oids = [];
         if (!empty($orderData['refundOrder']['oids'])) {
-            $oids = $orderData['refundOrder']['oids'];
+            $oids[] = $orderData['refundOrder']['oids'];
         }
 
         $hasNewGoods = 0;
