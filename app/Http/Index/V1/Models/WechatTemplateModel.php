@@ -43,9 +43,9 @@ class WechatTemplateModel extends BaseModel
     {
         return DB::connection('db_conf')
         ->table($this->templateTable)
-            ->select($fields)
-            ->whereIn('id', $ids)
-            ->get()
-            ->toArray();
+        ->select($fields)
+        ->whereIn('id', $ids)
+        ->get()
+        ->toArray();
     }
 }

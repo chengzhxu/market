@@ -57,17 +57,7 @@ class PushMsgBase
             }
         }
 
-        $resJson = $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
-        //记录日志
-        $log = [
-            'campaign_id' => $pushObj->id,
-            'push_type' => 'weiXinKefu',
-            'push_data' => json_encode([
-                'param' => $param,
-                'result' => $resJson
-            ], JSON_UNESCAPED_UNICODE)
-        ];
-        (new MarketCampaignPushLogModel())->addDataGetId($log);
+        $resJson = $this->middlePushTextMsg($param['appId'], $param['toUser'], $content, $pushObj->id);
         $res = json_decode($resJson, true);
         return $res;
     }
@@ -148,33 +138,35 @@ class PushMsgBase
             return ['code' => 3000502, 'msg' => $msg];
         }
 
-        $resJson = $this->middlePushTemplateMsg($param['appId'], $param['toUser'], $templateId, $param['data']);
-        //记录日志
-        $log = [
-            'campaign_id' => $pushObj->id,
-            'push_type' => 'weixinTemplate',
-            'push_data' => json_encode([
-                'param' => $param['data'],
-                'result' => $resJson
-            ], JSON_UNESCAPED_UNICODE)
-        ];
-        (new MarketCampaignPushLogModel())->addDataGetId($log);
+        $resJson = $this->middlePushTemplateMsg($param['appId'], $param['toUser'], $templateId, $param['data'], '', $pushObj->id);
         $res = json_decode($resJson, true);
         return $res;
     }
 
-    public function middlePushTemplateMsg($appId, $toUser, $templateId, $data)
+    public function middlePushTemplateMsg($appId, $toUser, $templateId, $data, $url = '', $campaignId = 0)
     {
         $url = config('app.pushMsg.host') . config('app.pushMsg.weixinTemplate');
-
         $data = [
             "appId" => $appId,
             "touser" => $toUser,
             "templateId" => $templateId,
-            "paramJson" => $data
+            "paramJson" => $data,
+            "url" => $url
         ];
 
-        return httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+        $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+        //记录日志
+        $log = [
+            'campaign_id' => $campaignId,
+            'push_type' => 'weixinTemplate',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addData($log);
+
+        return $resJson;
     }
 
     /**

@@ -1,3 +1,15 @@
+#20200805
+配置添加
+wxAppId buguyunyu
+
+sql
+ALTER TABLE `market`.`market_campaign_push_msg` ADD COLUMN `msg_template_id` INT(10) NULL COMMENT '推送模板id' AFTER `msg_template`;
+2、创建表
+`market_wechat_push_rule`
+`market_wechat_push_template`
+
+
+
 # 20200720
 1、配置小B redis nhcpb
 2、.env
