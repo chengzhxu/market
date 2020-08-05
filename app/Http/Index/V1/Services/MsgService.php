@@ -58,7 +58,18 @@ class MsgService extends PushMsgBase
         return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
     }
 
-    public function sendWechatTemplateMsg($wxAppId, $toUser, $tempId, $param)
+    /**
+     * 发送模板消息
+     *
+     * @param string $wxAppId
+     * @param string $toUser
+     * @param string $tempId
+     * @param string $param
+     * @param string $toUrl
+     *
+     * @return void
+     */
+    public function sendWechatTemplateMsg($wxAppId, $toUser, $tempId, $param, $toUrl)
     {
         $wechatTemplateModel = new WechatTemplateModel();
         $template = $wechatTemplateModel->getTemplatesById([$tempId]);
@@ -76,7 +87,7 @@ class MsgService extends PushMsgBase
         $content = str_replace($keys, array_values($param), $content);
         $content = json_decode($content, true);
 
-        $res = $this->middlePushTemplateMsg($wxAppId, $toUser, $res->temp_id, $content);
+        $res = $this->middlePushTemplateMsg($wxAppId, $toUser, $res->temp_id, $content, $toUrl);
         if (empty($res)) {
             return ['code' => 3007102, 'msg' => '发送失败'];
         }

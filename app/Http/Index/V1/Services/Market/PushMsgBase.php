@@ -143,7 +143,7 @@ class PushMsgBase
         return $res;
     }
 
-    public function middlePushTemplateMsg($appId, $toUser, $templateId, $data, $url = '', $campaignId = 0)
+    public function middlePushTemplateMsg($appId, $toUser, $templateId, $data, $toUrl = '', $campaignId = 0)
     {
         $url = config('app.pushMsg.host') . config('app.pushMsg.weixinTemplate');
         $data = [
@@ -151,7 +151,7 @@ class PushMsgBase
             "touser" => $toUser,
             "templateId" => $templateId,
             "paramJson" => $data,
-            "url" => $url
+            "url" => $toUrl
         ];
 
         $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
