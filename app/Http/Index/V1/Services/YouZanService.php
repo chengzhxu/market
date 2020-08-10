@@ -96,4 +96,25 @@ class YouZanService
         ];
         return httpPostJson($url, $yzParams);
     }
+
+
+    /**
+     * 调用有赞接口为用户发放优惠券
+     * @param $mobile
+     * @param $isNewCustomer
+     * @return bool|string
+     */
+    public function youzanCouponTake($mobile, $couponGroupId)
+    {
+
+        $url      = config('yly.youzan.api_url');
+        $yzParams = [
+            'mobile'          => $mobile,
+            'coupon_group_id' => $couponGroupId
+        ];
+
+        return httpPostJson($url, $yzParams);
+    }
+
+
 }
