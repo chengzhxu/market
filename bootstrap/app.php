@@ -68,6 +68,8 @@ $app->singleton(
 $app->routeMiddleware([
     'auth' => App\Http\Base\Middleware\Authenticate::class,
     'ylygw' => App\Http\Base\Middleware\YlygwAuthenticate::class,
+    'Ylyweixin' => App\Http\Base\Middleware\YlyweixinAuthenticate::class,
+    'Ylymanager' => App\Http\Base\Middleware\YlymanagerAuthenticate::class,
 ]);
 
 /*

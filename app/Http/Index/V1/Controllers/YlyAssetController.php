@@ -26,7 +26,7 @@ class YlyAssetController extends BaseController
     public function storeBuguhua(Request $Request)
     {
         $params = $Request->json()->all();
-        $valida = $this->validateCheck($params, 'mobile,origin,scenario,num,uniqueId');
+        $valida = $this->validateCheck($params, 'mobile,origin,scenario,num,uniqueId,user_role');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
@@ -48,7 +48,7 @@ class YlyAssetController extends BaseController
     {
         $params = $Request->json()->all();
 
-        $valida = $this->validateCheck($params, 'mobile,origin,scenario,num');
+        $valida = $this->validateCheck($params, 'mobile,origin,scenario,num,uniqueId,user_role');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61002);
@@ -70,7 +70,7 @@ class YlyAssetController extends BaseController
     {
         $params = $Request->input();
 
-        $valida = $this->validateCheck($params, 'mobile');
+        $valida = $this->validateCheck($params, 'mobile,user_role');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61003);
@@ -102,7 +102,17 @@ class YlyAssetController extends BaseController
 
         $data = (new YouZanService())->youzanCouponTake($params['mobile'],$params['couponGroupId']);
 
-        return $this->response($data['data'], $data['msg'], $data['code']);
+        if(empty($data)){
+            return $this->response([], '发放失败', 61004);
+        }
+
+        $res = json_decode($data, true);
+
+        if($res['success'] != 'true' || $res['code'] != '200'){
+            return $this->response([], $res['message'], $res['code']);
+        }
+
+        return $this->response($res['data'], $res['message'], $res['code']);
     }
 
 }

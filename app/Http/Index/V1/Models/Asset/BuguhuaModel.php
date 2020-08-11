@@ -28,7 +28,7 @@ class BuguhuaModel extends BaseModel
         try {
             $db->beginTransaction();
 
-            $consumerBuguhua = $this->getUserBuguhua(['mobile' => $data['mobile']]);
+            $consumerBuguhua = $this->getUserBuguhua(['mobile' => $data['mobile'],'user_role'=>$data['user_role']]);
 
             $insertLogRes = $db->table($this->assetBuguhuaLogTable)->insert($data);
             if ($consumerBuguhua) {
@@ -45,6 +45,7 @@ class BuguhuaModel extends BaseModel
                 $buguhua = [
                     'mobile'    => $data['mobile'],
                     'total_num' => $data['num'],
+                    'user_role' => $data['user_role'],
                 ];
 
                 if($data['scenario'] == 4 ){

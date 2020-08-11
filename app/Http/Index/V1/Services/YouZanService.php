@@ -108,9 +108,15 @@ class YouZanService
     {
 
         $url      = config('yly.youzan.api_url');
+
         $yzParams = [
-            'mobile'          => $mobile,
-            'coupon_group_id' => $couponGroupId
+            'apiName'    => 'youzan.ump.coupon.take',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
+                'mobile'          => $mobile,
+                'coupon_group_id' => $couponGroupId
+            ]
         ];
 
         return httpPostJson($url, $yzParams);
