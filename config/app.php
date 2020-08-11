@@ -244,6 +244,7 @@ return [
     'wxAppId' => [
         'consumer' => env('CONSUMER_APP_ID', 'wx3974f739033844bc'),
         'nhcpb' => env('NHCPB_APP_ID', 'wx93cfd83c3030652d'),
+        'buguyunyu' => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
     ],
     'mp_hcpb' => [
         'subscribe_quick_start_url'       => env('MP_HCPB_SUBSCRIBE_QUICK_START_URL'),

@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Services;
 
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Market\PushMsgBase;
+use App\Http\Index\V1\Models\WechatTemplateModel;
 
 class MsgService extends PushMsgBase
 {
@@ -16,19 +17,10 @@ class MsgService extends PushMsgBase
     {
         $res = $this->middlePushTemplateMsg($param['appId'], $param['toUser'], $param['templateId'],$param['data']);
         if (empty($res)) {
-            return [];
+            return ['code' => 3007102, 'msg' => '发送失败'];
         }
 
         return json_decode($res, true);
-    }
-
-    /**
-     * app推送
-     *
-     * @return void
-     */
-    public function app()
-    {
     }
 
     /**
@@ -36,8 +28,22 @@ class MsgService extends PushMsgBase
      *
      * @return void
      */
-    public function wechatTemplateAppRegister()
+    public function wechatTemplateAppRegister($param)
     {
+        if ($param['register'] == 1) {
+            $tempId = 134;
+            if (empty($param['data']['inviter'])) {
+                $param['data']['inviter'] = '布谷医生';
+            }
+        }
+
+        if ($param['register'] == 0) {
+            $tempId = 135;
+        }
+
+        $url = 'https://apps.doctopia.com.cn/pc-brand-home/pages/3.html?channel=mbxx0723';
+
+        return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
     }
 
     /**
@@ -45,8 +51,48 @@ class MsgService extends PushMsgBase
      *
      * @return void
      */
-    public function wechatTemplateDapai()
+    public function wechatTemplateDapai($param)
     {
+        $tempId = 138;
+        $url = 'https://h5.youzan.com/wsctrade/order/detail?order_no='.$param['orderNo'].'&kdt_id=43184604';
+        return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
+    }
+
+    /**
+     * 发送模板消息
+     *
+     * @param string $wxAppId
+     * @param string $toUser
+     * @param string $tempId
+     * @param string $param
+     * @param string $toUrl
+     *
+     * @return void
+     */
+    public function sendWechatTemplateMsg($wxAppId, $toUser, $tempId, $param, $toUrl)
+    {
+        $wechatTemplateModel = new WechatTemplateModel();
+        $template = $wechatTemplateModel->getTemplatesById([$tempId]);
+
+        if (empty($template)) {
+            return ['code' => 3007101, 'msg' => '查询模板空'];
+        }
+
+        $res = $template[0];
+        $content = $res->msg_content;
+        $keys = array_keys($param);
+        foreach ($keys as $k => $v) {
+            $keys[$k] = '{#' . $v . '}';
+        }
+        $content = str_replace($keys, array_values($param), $content);
+        $content = json_decode($content, true);
+
+        $res = $this->middlePushTemplateMsg($wxAppId, $toUser, $res->temp_id, $content, $toUrl);
+        if (empty($res)) {
+            return ['code' => 3007102, 'msg' => '发送失败'];
+        }
+
+        return json_decode($res, true);
     }
 
     /**
@@ -56,5 +102,6 @@ class MsgService extends PushMsgBase
      */
     public function appDapai()
     {
+
     }
 }

@@ -45,7 +45,7 @@ class MsgController extends BaseController
      */
     public function app()
     {
-
+        return $this->response([]);
     }
 
     /**
@@ -53,9 +53,29 @@ class MsgController extends BaseController
      *
      * @return void
      */
-    public function wechatTemplateAppRegister()
+    public function wechatTemplateAppRegister(Request $request)
     {
+        $param = $request->input();
+        if (empty($param['toUser']) || !isset($param['register']) || !in_array($param['register'], [0, 1])) {
+            return $this->response([], 'register必填', 3007001);
+        }
 
+        if ($param['register'] == 1 && empty($param['data']['registerTime'])) {
+            return $this->response([], 'registerTime必填', 3007001);
+        }
+
+        if ($param['register'] == 0 && (empty($param['data']['appVersion']) || empty($param['data']['appUpdateTime']))) {
+            return $this->response([], 'registerTime必填', 3007001);
+        }
+
+        $res = (new MsgService())->wechatTemplateAppRegister($param);
+
+        if (empty($res['code']) || $res['code'] != 200) {
+            $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
+            return $this->response([], $msg, 3007002);
+        }
+
+        return $this->response([]);
     }
 
     /**
@@ -63,9 +83,21 @@ class MsgController extends BaseController
      *
      * @return void
      */
-    public function wechatTemplateDapai()
+    public function wechatTemplateDapai(Request $request)
     {
+        $param = $request->input();
+        if (empty($param['toUser']) || empty($param['data']['nickname']) || empty($param['data']['joinPlayDateTime']) || empty($param['orderNo'])) {
+            return $this->response([], '参数不全', 3007001);
+        }
 
+        $res = (new MsgService())->wechatTemplateDapai($param);
+
+        if (empty($res['code']) || $res['code'] != 200) {
+            $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
+            return $this->response([], $msg, 3007002);
+        }
+
+        return $this->response([]);
     }
 
     /**
