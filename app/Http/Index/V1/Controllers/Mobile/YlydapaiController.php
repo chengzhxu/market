@@ -13,79 +13,134 @@ namespace App\Http\Index\V1\Controllers\Mobile;
 
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
+use App\Http\Index\V1\Services\Activity\ActivityService;
+use App\Http\Index\V1\Services\Activity\ActivityUserService;
 
 class YlydapaiController extends BaseController
 {
-    public function index(Request $Request)
-    {
+    private $request;
+    private $activityService;
 
-        var_dump($Request->ylyAuthUser);
+    public function __construct(Request $Request, ActivityService $activityService)
+    {
+        $this->request         = $Request;
+        $this->activityService = $activityService;
     }
 
     /**
      * 获取当前活动抽奖商品列表
      *
-     * @param Request $Request
+     * @params Request $Request
      * @return \App\Http\Base\Controllers\json
      */
-    public function getThisActivity(Request $Request)
+    public function getThisActivity()
     {
-        $params = $Request->input();
+        $params = $this->request->input();
         $valida = $this->validateCheck($params, 'periodsId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
         }
 
-        
+        $res = $this->activityService->getMyactivityItems($params);
 
-        return $this->response([], '');
+        $data = [
+            'items' => $res['data']
+        ];
+
+        return $this->response($data, $res['msg'], $res['code']);
     }
 
     /**
      * 参加抽奖活动进行一次抽奖
      *
-     * @param Request $Request
+     * @params Request $Request
      * @return \App\Http\Base\Controllers\json
      */
-    public function attendLottery(Request $Request)
+    public function attendLottery()
     {
-        return $this->response([], '');
+        $params = $this->request->json()->all();
+        $valida = $this->validateCheck($params, 'userId,periodsId,prizesId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $res = $this->activityService->attendActivity($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
     /**
      * 获取用户的抽奖记录
      *
-     * @param Request $Request
+     * @params Request $Request
      * @return \App\Http\Base\Controllers\json
      */
-    public function getAttendLog(Request $Request)
+    public function getAttendLog()
     {
-        return $this->response([], '');
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'userId,periodsId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $res = $this->activityService->getAttendHistory($params);
+
+        return $this->response($res['data']);
     }
 
     /**
      * 获取用户的中奖记录
      *
-     * @param Request $Request
+     * @params Request $Request
      * @return \App\Http\Base\Controllers\json
      */
-    public function getWinningLog(Request $Request)
+    public function getWinningLog()
     {
-        return $this->response([], '');
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'userId,periodsId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $res = $this->activityService->getWinningHistory($params);
+
+        return $this->response($res['data']);
     }
 
 
     /**
-     * 查询中奖状态
+     * 查询抽奖详情(返回参与状态，中奖状态)
      *
-     * @param Request $Request
+     * @params Request $Request
      * @return \App\Http\Base\Controllers\json
      */
-    public function checkWinStatus(Request $Request)
+    public function getAttendInfo()
     {
-        return $this->response([], '');
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'userId,periodsId,prizesId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $res = $this->activityService->getAttendItem($params);
+
+        return $this->response($res['data']);
     }
 
+    public function getUserId()
+    {
+        $user = (new ActivityUserService())->checkUserInfo($this->request->ylyAuthUser);
 
+        //@TODO 跳转到填写手机号界面
+        if ( !$user || !$user->mobile) {
+            return $this->response(['userId' => 0], '用户未授权手机号', 63001);
+        }
+
+        return $this->response(['userId' => $user->id]);
+    }
 }
