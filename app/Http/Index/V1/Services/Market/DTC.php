@@ -5,6 +5,7 @@ namespace App\Http\Index\V1\Services\Market;
 use App\Http\Index\V1\Models\MarketNewCustomerModel;
 use App\Http\Index\V1\Models\MarketPendingOrderModel;
 use App\Http\Index\V1\Services\Customer\CustomerService;
+use App\Http\Index\V1\Models\ConsumerModel;
 use Illuminate\Support\Facades\Log;
 
 class DTC
@@ -36,9 +37,15 @@ class DTC
     {
         if (empty($data['mobile'])) {
             $msg = 'mobile空';
-            Log::error($msg, ['param' => $data, $msg]);
+            Log::error($msg, ['param' => $data]);
             return ['code' => 3000110, 'msg' => $msg];
         }
+
+        if (empty($data['mobile']) || !preg_match("/^1\d{10}$/", $data['mobile'])) {
+            Log::error('register:手机号格式错误', ['mobile' => $data['mobile'], 'param' => $data]);
+            return ['code' => 3005001, 'msg' => '手机号格式错误'];
+        }
+
         $customerType     = config('yly.customer.type');
         $mobile           = $data['mobile'];
         $marketUsersModel = new MarketNewCustomerModel();
@@ -248,8 +255,93 @@ class DTC
         if ($isNewCustomer == 1) { // 仅为新客时通知商城
             $res = $service->notifyShop($data['mobile'], $isNewCustomer);
             // 更新通知状态
-            $userData = ['is_notify' => $res == 1 ? 2 : 3];
+            $userData = [
+                'is_notify'    => $res == 1 ? 2 : 3,
+                'new_customer' => 1,
+                'have_bought'  => 0,
+            ];
             $marketUsersModel->updateDataKV(['mobile' => $data['mobile'], 'type' => $type], $userData);
+        }
+
+        return [
+            'code' => 200,
+            'data' => []
+        ];
+    }
+
+    public function youzanRegister($param)
+    {
+        if (empty($param['unionId']) || empty($param['fansId'])) {
+            $msg = "unionId、fansId不能为空";
+            Log::error(['msg' => $msg]);
+            return [
+                'code' => 3000143,
+                'msg'  => $msg
+            ];
+        }
+
+        $consumer = (new ConsumerModel())->findConsumer(['unionid' => $param['unionId']], ['mobile', 'nickname', 'account_id']);
+        if (empty($consumer) || empty($consumer->mobile)) {
+            return [
+                'code' => 200,
+                'data' => []
+            ];
+        }
+
+        $marketUsersModel = new MarketNewCustomerModel();
+        $user  = $marketUsersModel->findUserByMobile($consumer->mobile, ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought', 'type', 'unionid', 'youzan_fansid'], 'wyeth');
+
+
+        $marketUsersModel = new MarketNewCustomerModel();
+        if (empty($user)) {
+            $userData = [
+                'account_id'   => $consumer->account_id,
+                'nickname'     => $consumer->nickname,
+                'mobile'       => $consumer->mobile,
+                'origin'       => isset($data['origin']) ? $data['origin'] : '',
+                'new_customer' => 2,
+                'is_notify'    => 1,
+                'unionid' => $param['unionId'],
+                'youzan_fansid' => $param['fansId'],
+                'type'         => 'wyeth',
+            ];
+
+            $marketUsersModel->addDataGetId($userData);
+        } else if (empty($user->unionid) || empty($user->fansid)) {
+            $marketUsersModel->updateDataKV(
+                ['mobile' => $consumer->mobile, 'type' => 'wyeth'],
+                ['unionid' => $param['unionId'], 'youzan_fansid' => $param['fansId']]
+            );
+        }
+
+        if (!empty($user) && $user->have_bought == 1) {
+            return [
+                'code' => 200,
+                'data' => []
+            ];
+        }
+
+
+        $service = new CustomerService('wyeth');
+        $result  = $service->class->getIsNewCustomer($consumer->mobile);
+        if (empty($result['data']['isNew'])) {
+            return [
+                'code' => 200,
+                'data' => []
+            ];
+        }
+
+        if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
+            $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
+
+            $res           = $service->notifyShop($consumer->mobile, $isNewCustomer, 0, $param['fansId']);
+            $userData      = [
+                'new_customer' => $result['data']['isNew'],
+                'is_notify'    => $res == 1 ? 2 : 3,
+                'type'         => 'wyeth',
+            ];
+
+            $marketUsersModel->updateDataKV(['mobile' => $consumer->mobile, 'type' => 'wyeth'], $userData);
         }
 
         return [

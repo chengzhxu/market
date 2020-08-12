@@ -14,12 +14,13 @@ class PushMsg extends PushMsgBase
 {
     public $pushTypes = [
         1 => 'weiXinKefu',
-        2 => 'weixinTemplate',
-        3 => 'phoneMsg',
-        4 => 'phoneVoiceMsg',
-        5 => 'jiguang',
-        6 => 'qiyeWeixin',
-        7 => 'dingding'
+        2 => 'weiXinKefuImg',
+        3 => 'weixinTemplate',
+        4 => 'phoneMsg',
+        5 => 'phoneVoiceMsg',
+        6 => 'jiguang',
+        7 => 'qiyeWeixin',
+        8 => 'dingding'
     ];
 
     /**

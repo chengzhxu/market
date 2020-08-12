@@ -14,6 +14,19 @@ $router->get('/', function () use ($router) {
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
+    $router->get('/new-customer/query/member/{mobile}', 'NewCustomerController@queryMember');
+    //重新推送订单
+    $router->post('/fail/orders/{id}', 'OrderFailController@retryOrder');
+    //微信模板推送
+    $router->post('/msg/wechat-template', 'MsgController@wechatTemplate');
+    //app推送
+    $router->post('/msg/app', 'MsgController@app');
+    //微信模板推送app召回
+    $router->post('/msg/wechat-template/app-register', 'MsgController@wechatTemplateAppRegister');
+    //微信模板推送大牌天天抽
+    $router->post('/msg/wechat-template/dapai', 'MsgController@wechatTemplateDapai');
+    //app推送大牌天天抽
+    $router->post('/msg/app/dapai', 'MsgController@appDapai');
 });
 
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {

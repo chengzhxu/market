@@ -7,6 +7,7 @@ use App\Http\Index\V1\Services\Market\Base;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
 use App\Http\Index\V1\Models\MarketPcCommissionModel;
+use App\Http\Index\V1\Models\MarketOrderXuefenFailModel;
 
 class OrderXueFen extends Base
 {
@@ -471,7 +472,11 @@ class OrderXueFen extends Base
         $res = json_decode($resJson, true);
 
         if (empty($res['code']) || $res['code'] != 200) {
-            Log::error(['param' => $data, 'res' => $res]);
+            (new MarketOrderXuefenFailModel())->addData([
+                'content' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'is_add' => $isAdd
+            ]);
+            Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
         }
 
         return $res;
@@ -613,11 +618,13 @@ class OrderXueFen extends Base
                 'ewei_shopv2' => 0,
                 'ehealth' => 19,
                 'xiongxiaomao' => 33,
+                'APP' => 33,
             ],
             'XiaoB' => [
                 'ewei_shopv2' => 45,
                 'ehealth' => 47,
                 'xiongxiaomao' => 48,
+                'APP' => 48,
             ]
         ];
 

@@ -170,8 +170,17 @@ class EventCampaign
             $data['platform'] = $orderData['sourceInfo']['source']['platform'];
         }
 
+        $oids = [];
+        if (!empty($orderData['refundOrder']['oids'])) {
+            $oids[] = $orderData['refundOrder']['oids'];
+        }
+
         $hasNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
+            if (!empty($oids) && !in_array($order['oid'], $oids)) {
+                continue;
+            }
+
             $goods = [
                 'id'       => $order['itemId'], //必传
                 'oid'      => $order['oid'], //必传
