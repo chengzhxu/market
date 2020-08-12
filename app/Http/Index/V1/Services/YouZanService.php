@@ -72,6 +72,28 @@ class YouZanService
     }
 
     /**
+     * 同步添加标签
+     * @param $mobile
+     * @param $tagName
+     * @return array|bool|string
+     */
+    public function updateTagByFansId($fansId, $isNew)
+    {
+        $tagName  = $isNew == 1 ? config('yly.youzan.new_customer_tag') : config('yly.youzan.old_customer_tag');
+        $url      = config('yly.youzan.api_url');
+        $yzParams = [
+            'apiName'    => 'youzan.users.weixin.follower.tags.add',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
+                'fans_id'   => $fansId,
+                'tags' => $tagName
+            ]
+        ];
+        return httpPostJson($url, $yzParams);
+    }
+
+    /**
      * 同步新客到有赞商城
      * @param $mobile
      * @param $isNewCustomer
