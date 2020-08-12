@@ -4,6 +4,7 @@ namespace App\Http\Base\Controllers;
 
 use App\Http\Base\Traits\BaseResponseTrait;
 use Laravel\Lumen\Routing\Controller;
+use Illuminate\Support\Facades\Validator;
 
 class BaseController extends Controller
 {
@@ -27,9 +28,26 @@ class BaseController extends Controller
     public function response($data, $msg = 'success', $code = '200')
     {
         return response()->json([
-            'code' => $code,
-            'data' => $data,
-            'msg'  => $msg,
+            'code'      => $code,
+            'data'      => $data,
+            'msg'       => $msg,
+            'timestamp' => time()
         ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    protected function validateCheck(array $params, $rule)
+    {
+
+        if (is_string($rule)) {
+            $rule = array_map(function () {
+                return 'required';
+            }, array_flip(explode(',', $rule)));
+        }
+        $validate = Validator::make($params, $rule);
+        if ($validate->fails()) {
+            return $validate->errors()->first();
+        }
+
+        return TRUE;
     }
 }
