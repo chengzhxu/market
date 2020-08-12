@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 
 class BaseModel
 {
+    protected $tableName = '';
+
     public function __construct()
     {
 
@@ -44,6 +46,10 @@ class BaseModel
      */
     public function table($table = '')
     {
+        if (!empty($this->tableName)) {
+            return $this->tableName;
+        }
+
         if (!empty($table)) {
             return $table;
         }
@@ -245,5 +251,22 @@ class BaseModel
             return false;
         }
 
+    }
+
+    /**
+     * 根据条件查询一行数据
+     * @param array $where
+     * @param array $columns
+     * @param string $table
+     * @param string $databaseWrite
+     * @return mixed
+     * @throws \Exception
+     */
+    public function first($where = [], $columns = ['*'], $table = '', $databaseWrite = '')
+    {
+        return $this->DBConnWrite($databaseWrite)
+            ->table($this->table($table))
+            ->where($where)
+            ->first($columns);
     }
 }
