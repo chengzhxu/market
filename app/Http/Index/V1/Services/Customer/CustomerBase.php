@@ -22,24 +22,31 @@ class CustomerBase
      * @param string $source
      * @return int
      */
-    public function notifyShop($mobile, $isNewCustomer, $i = 0, $source = '')
+    public function notifyShop($mobile, $isNewCustomer, $i = 0, $youzanFansId = '')
     {
         $youZanService = new YouZanService();
-        if ($isNewCustomer == 1) {
-            // 先删除老客标签
-            $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
-            // 新客添加标签
-            $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
+
+        if (!empty($youzanFansId)) {
+            $responseYouZanJson = $youZanService->updateTagByFansId($youzanFansId, $isNewCustomer);
             $responseYouZan     = json_decode($responseYouZanJson, true);
         } else {
-            // 老客先删除新客标签，再添加老客标签
-            $responseYouZanJson = $youZanService->syncDeleteTag($mobile, config('yly.youzan.new_customer_tag'));
-            $responseYouZan     = json_decode($responseYouZanJson, true);
-            if (!empty($responseYouZan['code']) && $responseYouZan['code'] == 200) {
-                $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.old_customer_tag'));
+            if ($isNewCustomer == 1) {
+                // 先删除老客标签
+                $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
+                // 新客添加标签
+                $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
                 $responseYouZan     = json_decode($responseYouZanJson, true);
+            } else {
+                // 老客先删除新客标签，再添加老客标签
+                $responseYouZanJson = $youZanService->syncDeleteTag($mobile, config('yly.youzan.new_customer_tag'));
+                $responseYouZan     = json_decode($responseYouZanJson, true);
+                if (!empty($responseYouZan['code']) && $responseYouZan['code'] == 200) {
+                    $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.old_customer_tag'));
+                    $responseYouZan     = json_decode($responseYouZanJson, true);
+                }
             }
         }
+
         // $responseYouZanJson = $youZanService->syncNewCustomerToYouZan($mobile, $isNewCustomer);
         // $responseYouZan     = json_decode($responseYouZanJson, true);
 

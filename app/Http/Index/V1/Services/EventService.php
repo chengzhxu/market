@@ -92,7 +92,7 @@ class EventService extends BaseService
         $eventType = Str::camel(Str::lower($eventType));
 
         if ( !method_exists($classObj, $eventType) ) {
-            return false;
+            return $eventData;
         }
 
         return call_user_func_array(array($classObj, $eventType), [$eventData]);
