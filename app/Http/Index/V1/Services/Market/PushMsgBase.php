@@ -169,6 +169,30 @@ class PushMsgBase
         return $resJson;
     }
 
+    public function middlePushAppMsg($msgCode, $toUserAccountId, $templateParam)
+    {
+        $url = config('app.pushMsg.host') . '/yly-user/v1/msg/imSend';
+        $data = [
+            "msgCode" => $msgCode,
+            "toUserAccountId" => $toUserAccountId,
+            "templateParam" => $templateParam
+        ];
+
+        $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+        //记录日志
+        $log = [
+            'campaign_id' => '',
+            'push_type' => 'imSend',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addData($log);
+
+        return $resJson;
+    }
+
     /**
      * 用户场景值
      *
