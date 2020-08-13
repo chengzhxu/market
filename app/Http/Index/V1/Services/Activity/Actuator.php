@@ -30,7 +30,7 @@ class Actuator
             'name'   => $params['source'],
         ]);
         if (!$sourceData) {
-            throw new \Exception('来源数据不存在 ', 404);
+            throw new \Exception('请求来源不存在 ', 404);
         }
 
         $actuator   = $sourceData->actuator;
@@ -41,7 +41,6 @@ class Actuator
             throw new \Exception('处理器初始参数错误', 500);
         }
         Log::info('签到活动入口日志', $params);
-
 
         if (!class_exists($actuator)) {
             throw new \Exception('campaign processor class [' . $actuator . '] not exist', 404);

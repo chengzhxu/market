@@ -11,6 +11,7 @@ namespace App\Http\Index\V1\Services\Activity;
 use App\Http\Index\V1\Models\Activity\MarketPrizeInventoryRecordModel;
 use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
+use App\Http\Index\V1\Models\Activity\MarketSignInRuleModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInUserModel;
 use App\Utils\ToolsUtil;
 use Ylyphp\Middle\Log;
@@ -41,6 +42,11 @@ class SignInService extends ActivityBase
      */
     public function signIn($params)
     {
+        $params['signInTime'] = isset($params['signInTime']) ? date('Y-m-d', strtotime($params['signInTime'])) : date('Y-m-d');
+        if (strtotime($params['signInTime']) < strtotime(date('Y-m-d'))) {
+            return $this->result(500, '非法签到时间');
+        }
+
         $data = $this->getSignInInfo($params);
 
         // 查询奖品池中的奖品库存是否充足
@@ -68,10 +74,11 @@ class SignInService extends ActivityBase
             $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
             $rule        = json_decode($ruleData->rule, true);
             $periodCount = $data['running_day']; // 连续签到天数
+            $buguhua     = $rule[$periodCount]['prize'];
             $prizeRecord = [
                 'unique_id' => ToolsUtil::getUniqueId(),
                 'prize_id'  => $data['market_sign_in_activities']->prize_id,
-                'num'       => $rule[$periodCount]['prize'] * -1, // 出库为负数
+                'num'       => $buguhua * -1, // 出库为负数
                 'type'      => MarketPrizeInventoryRecordModel::TYPE_OUT,
                 'source'    => $params['actuatorSource'],
             ];
@@ -82,8 +89,8 @@ class SignInService extends ActivityBase
             ];
 
             $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
-            $recordData['buguhua']                                = $prizeRecord['num'];
-            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo);
+            $recordData['buguhua']                                = $buguhua;
+            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua);
         }
 
         return $this->result(200);
@@ -91,20 +98,59 @@ class SignInService extends ActivityBase
 
     /**
      * 补签
+     * @param $params
+     * @return array
+     * @throws \Exception
      */
     public function fillSignIn($params)
     {
+        $params['fillSignInTime'] = isset($params['fillSignInTime']) ? date('Y-m-d', strtotime($params['fillSignInTime'])) : date('Y-m-d');
+
+        $authUser     = $params['actuatorAuthUser'];
         $activityData = $this->getActivityInfo($params['actuatorSourceCode']);
+        $ruleData     = $activityData->market_sign_in_rules;
+        if ($ruleData->is_repair_sign == MarketSignInRuleModel::REPAIR_SIGN_NOT) {
+            return $this->result(403, '不允许补签');
+        }
+
+        // $userId          = $this->getUserId($authUser);
+        // $signInUserModel = new MarketSignInUserModel();
+        // $userSignInInfo  = $signInUserModel->getUserSignInInfoByActivityId($userId, $activityData->id, $activityData);
+
+        // TODO 补签如果在本轮签到，补签奖品如何发放
+
 
         return $this->result(200);
     }
 
     /**
      * 签到列表
+     * @param $params
+     * @return array
+     * @throws \Exception
      */
     public function signInList($params)
     {
-        return $this->result(200);
+        $beginAt = isset($params['beginAt']) ? date('Y-m-d', strtotime($params['beginAt'])) : null;
+        $endAt   = isset($params['endAt']) ? date('Y-m-d 23:59:59', strtotime($params['endAt'])) : null;
+        $status  = $params['status'] ?? null;
+
+        $userId       = $this->getUserId($params['actuatorAuthUser']);
+        $activityData = $this->getActivityInfo($params['actuatorSourceCode']);
+
+        $where   = [];
+        $whereIn = [];
+        $where[] = ['user_id', '=', $userId];
+        $where[] = ['sign_in_activity_id', '=', $activityData->id];
+        $beginAt && $where[] = ['sign_in_date', '>=', $beginAt];
+        $endAt && $where[] = ['sign_in_date', '<=', $endAt];
+        if ($status) {
+            $whereIn['column'] = 'status';
+            $whereIn['value']  = explode(',', $status);
+        }
+        $data = (new MarketSignInRecordModel())->getList($where, $whereIn, 'sign_in_date');
+
+        return $this->result(200, '', $data);
     }
 
     /**
@@ -119,18 +165,18 @@ class SignInService extends ActivityBase
         if (empty($authUser)) {
             throw new \Exception('未授权的用户信息', 403);
         }
-        $signInDate      = $params['signInTime'] ?? date('Y-m-d');
-        $signInYesterday = date('Y-m-d', strtotime("-1 day", strtotime($signInDate)));
 
+        $userId          = $this->getUserId($authUser);
         $activityData    = $this->getActivityInfo($params['actuatorSourceCode']);
         $ruleData        = $activityData->market_sign_in_rules;
-        $userId          = $this->getUserId($authUser);
         $signInUserModel = new MarketSignInUserModel();
         $userSignInInfo  = $signInUserModel->getUserSignInInfoByActivityId($userId, $activityData->id, $activityData);
         $periodCount     = $userSignInInfo['period_count']; // 本次周期签到次数
         $checkSignIn     = $signInUserModel::SIGN_IN_NOT;
         $extend          = json_decode($userSignInInfo['extend'], true);
         if ($periodCount > 0) {
+            $signInDate      = $params['signInTime'] ?? date('Y-m-d');
+            $signInYesterday = date('Y-m-d', strtotime("-1 day", strtotime($signInDate)));
             // 检查今日是否签到
             $dateArr = array_column($extend, 'date');
             $dayKey  = array_search($signInDate, $dateArr);
@@ -139,7 +185,7 @@ class SignInService extends ActivityBase
             if ($dayKey !== false && $extend[$dayKey]['status'] == 1) {
                 $checkSignIn = $signInUserModel::SIGN_IN_YES;
             } elseif ($yesterdayKey === false || $extend[$yesterdayKey]['status'] != 1 || $periodCount == $ruleData->period_time) {
-                // 昨日未签到（断签），连续签到清0
+                // 昨日未签到（断签）或已签满一个签到周期，连续签到清0
                 $periodCount = 0;
             }
             if ($periodCount === 0) {

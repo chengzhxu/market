@@ -69,9 +69,10 @@ class MarketSignInUserModel extends BaseModel
      * @param $recordDataParams
      * @param $prizeRecord
      * @param $userInfo
+     * @param $buguhua
      * @return array
      */
-    public function signIn($userSignInInfo, $recordDataParams, $prizeRecord, $userInfo)
+    public function signIn($userSignInInfo, $recordDataParams, $prizeRecord, $userInfo, $buguhua)
     {
         $db = $this->DBConnWrite();
         try {
@@ -111,7 +112,7 @@ class MarketSignInUserModel extends BaseModel
             $recordModel->addData($recordDataParams);
 
             // 更新奖品池
-            (new MarketPrizesModel())->decrement(['id' => $prizeRecord['prize_id']], 'num', $prizeRecord['num']);
+            (new MarketPrizesModel())->decrement(['id' => $prizeRecord['prize_id']], 'num', $buguhua);
             (new MarketPrizeInventoryRecordModel())->addData($prizeRecord);
 
             $db->commit();
@@ -125,7 +126,7 @@ class MarketSignInUserModel extends BaseModel
             'mobile'    => $userInfo['mobile'],
             'origin'    => $userInfo['source'] == 'APP_SIGN' ? 2 : 1,
             'scenario'  => 1,
-            'num'       => $prizeRecord['num'],
+            'num'       => $buguhua,
             'uniqueId'  => ToolsUtil::getUniqueId(),
             'user_role' => 3,// 消费者
         ];
@@ -134,5 +135,10 @@ class MarketSignInUserModel extends BaseModel
             Log::error(__FUNCTION__ . ':添加布谷花失败', $buguhuaParams);
         }
         return $result;
+    }
+
+    public function fillSignIn()
+    {
+
     }
 }

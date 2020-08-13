@@ -69,7 +69,7 @@ $router->group(['namespace' =>'\App\Http\Index\V1\Controllers\Manager', 'middlew
     $router->post('/activity/returned/prize', 'ManagerPrizeController@returned');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
     // 活动入口
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });

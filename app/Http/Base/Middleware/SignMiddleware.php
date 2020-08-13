@@ -42,7 +42,8 @@ class SignMiddleware
      */
     public function handle($request, Closure $next, $guard = null)
     {
-        $jwt = $request->header('token');
+        $jwt = $request->header('yly_auth');
+        empty($jwt) && $jwt = $request->header('ylyAuth');
         empty($jwt) && $jwt = $request->cookie('yly_auth');
 
         if (!empty($jwt)) {
