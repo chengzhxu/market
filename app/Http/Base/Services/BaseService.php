@@ -86,6 +86,33 @@ class BaseService
         return $urlResult['data']['url'];
     }
 
+    public function getWeixinMediaId($appId, $url)
+    {
+        $redisKey = 'market:wxid:'.$appId.':'.md5($url);
+        if (Redis::exists($redisKey)) {
+            return Redis::get($redisKey);
+        }
+
+        $accessToken = $this->getWxAccessToken($appId);
+        $filename = storage_path($redisKey . '.jpg');
+        $path = getImg($url, $filename);
+        $param = ['name' => 'media'];
+        $url = 'https://api.weixin.qq.com/cgi-bin/media/upload?access_token=' . $accessToken . '&type=image';
+        $materialRes = curlFile($url, $param, $path, ['Content-Type:multipart/form-data']);
+
+        if (empty($materialRes)) {
+            return false;
+        }
+
+        $materialRes = json_decode($materialRes, true);
+        if (empty($materialRes['media_id'])) {
+            return false;
+        }
+
+        Redis::setex($redisKey, 2.5 * 86400, $materialRes['media_id']);
+        return $materialRes['media_id'];
+    }
+
     public function getWxMediaID($openid, $url, $filename, $redisKey = '')
     {
         if (!empty($redisKey)) {

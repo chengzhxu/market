@@ -28,22 +28,25 @@ class CustomerBase
 
         if (!empty($youzanFansId)) {
             $responseYouZanJson = $youZanService->updateTagByFansId($youzanFansId, $isNewCustomer);
+            $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+            if (empty($responseYouZanFansId['code']) || $responseYouZanFansId['code'] != 200) {
+                Log::error(['youzanFansId' => $youzanFansId, 'YouZan' => $responseYouZanFansId, 'msg' => '通知有赞商城失败']);
+            }
+        }
+
+        if ($isNewCustomer == 1) {
+            // 先删除老客标签
+            $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
+            // 新客添加标签
+            $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
             $responseYouZan     = json_decode($responseYouZanJson, true);
         } else {
-            if ($isNewCustomer == 1) {
-                // 先删除老客标签
-                $youZanService->syncDeleteTag($mobile, config('yly.youzan.old_customer_tag'));
-                // 新客添加标签
-                $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.new_customer_tag'));
+            // 老客先删除新客标签，再添加老客标签
+            $responseYouZanJson = $youZanService->syncDeleteTag($mobile, config('yly.youzan.new_customer_tag'));
+            $responseYouZan     = json_decode($responseYouZanJson, true);
+            if (!empty($responseYouZan['code']) && $responseYouZan['code'] == 200) {
+                $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.old_customer_tag'));
                 $responseYouZan     = json_decode($responseYouZanJson, true);
-            } else {
-                // 老客先删除新客标签，再添加老客标签
-                $responseYouZanJson = $youZanService->syncDeleteTag($mobile, config('yly.youzan.new_customer_tag'));
-                $responseYouZan     = json_decode($responseYouZanJson, true);
-                if (!empty($responseYouZan['code']) && $responseYouZan['code'] == 200) {
-                    $responseYouZanJson = $youZanService->syncAddTag($mobile, config('yly.youzan.old_customer_tag'));
-                    $responseYouZan     = json_decode($responseYouZanJson, true);
-                }
             }
         }
 
@@ -54,8 +57,10 @@ class CustomerBase
         $responseRenRen     = json_decode($responseRenRenJson, true);
 
         if (
+            !empty($responseYouZanFansId['code']) &&
             !empty($responseYouZan['code']) &&
             !empty($responseRenRen['code']) &&
+            $responseYouZanFansId['code'] == 200 &&
             $responseYouZan['code'] == 200 &&
             $responseRenRen['code'] == 200
         ) {
@@ -65,7 +70,7 @@ class CustomerBase
         if ($i < 1) {
             sleep(1);
             $i++;
-            return $this->notifyShop($mobile, $isNewCustomer, $i);
+            return $this->notifyShop($mobile, $isNewCustomer, $i, $youzanFansId);
         }
 
         Log::error('通知商城失败', ['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'msg' => '通知商城失败']);

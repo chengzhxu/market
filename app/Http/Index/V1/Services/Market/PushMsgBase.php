@@ -4,8 +4,9 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
+use App\Http\Base\Services\BaseService;
 
-class PushMsgBase
+class PushMsgBase extends BaseService
 {
     public function parseParam($param, $sceneValueFilter)
     {
@@ -93,8 +94,8 @@ class PushMsgBase
         $data = [
             "appId" => $appId,
             "openId" => $toUser,
-            "img" =>  [
-                "content" => $content
+            "image" =>  [
+                "mediaId" => $content
             ]
         ];
 
