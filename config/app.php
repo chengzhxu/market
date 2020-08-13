@@ -121,6 +121,7 @@ return [
         'weixinKefu' => '/yly-wx/v1/wxKeFu/sendWxNotifyMessage',
         'weixinTemplate' => '/yly-wx/v1/wx/sendTemplate',
         'getToken' => '/yly-wx/v1/wx/getAccesstoken',
+        'imMsgCode' => env('ZHONG_TAI.IM_MSG_CODE', 'SMS_32891121'),
     ],
     'third_server'      => [
         'url_prefix'      => env('THIRD_SERVER.URL_PREFIX', 'http://testwechat.doctopia.com.cn:8066'),

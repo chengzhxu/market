@@ -55,7 +55,7 @@ class MsgService extends PushMsgBase
     {
         $tempId = 138;
         $url = 'https://h5.youzan.com/wsctrade/order/detail?order_no='.$param['orderNo'].'&kdt_id=43184604';
-        return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
+        return $this->sendWechatTemplateMsg(config("app.wxAppId.consumer"), $param['toUser'], $tempId, $param['data'], $url);
     }
 
     /**
@@ -100,8 +100,16 @@ class MsgService extends PushMsgBase
      *
      * @return void
      */
-    public function appDapai()
+    public function appDapai($toUserAccountId, $templateParam, $orderNo)
     {
+        $msgCode = config("app.pushMsg.imMsgCode");
+        $templateParam['url'] = 'https://h5.youzan.com/wsctrade/order/detail?order_no=' . $orderNo . '&kdt_id=43184604';
+        $res = $this->middlePushAppMsg($msgCode, $toUserAccountId, $templateParam);
 
+        if (empty($res)) {
+            return ['code' => 3007102, 'msg' => '发送失败'];
+        }
+
+        return json_decode($res, true);
     }
 }
