@@ -141,22 +141,37 @@ class DTC
      */
     public function placeOrder($data)
     {
-        if (empty($data['mobile'])) {
-            $msg = 'mobile空';
-            Log::info($msg, ['param' => $data, $msg]);
-            return ['code' => 200, 'msg' => $msg];
-        }
-
         if (!isset($data['hasNewGoods']) || $data['hasNewGoods'] != 1) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'
             ];
         }
+
+        $marketUsersModel = new MarketNewCustomerModel();
+        $fansId = '';
+        //无手机号有赞新客
+        if (empty($data['mobile']) && (!empty($data['unionid']) && !empty($data['fansId']))) {
+            $user = $marketUsersModel->findUser(['unionid' => $data['unionid'], 'youzan_fansid' => $data['fansId']]);
+            if (empty($user) || empty($user->mobile)) {
+                $msg = '新客订单为未记录用户，请及时处理';
+                Log::error($msg, ['param' => $data, $msg]);
+                return ['code' => 3000140, 'msg' => $msg];
+            }
+            $fansId = $data['fansId'];
+            $data['mobile'] = $user->mobile;
+        }
+
+        if (empty($data['mobile'])) {
+            $msg = '新客订单为mobile空，请及时处理';
+            Log::error($msg, ['param' => $data, $msg]);
+            return ['code' => 3000132, 'msg' => $msg];
+        }
+
         $service = new CustomerService($data['type'] ?? '');
         $type    = $service->type;
 
-        $marketUsersModel = new MarketNewCustomerModel();
+
         try {
             $res = $marketUsersModel->updateUserHaveBought($data['mobile'], $type);
         } catch (\Exception $e) {
@@ -177,7 +192,7 @@ class DTC
         }
 
         // 通知商城
-        $res = $service->notifyShop($data['mobile'], 0);
+        $res = $service->notifyShop($data['mobile'], 0, 0, $fansId);
 
         // 更新通知状态
         $userData = ['is_notify' => $res == 1 ? 2 : 3];

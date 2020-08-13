@@ -96,6 +96,7 @@ class EventCampaign
 
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
         $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
+        $data['fansId'] = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
 

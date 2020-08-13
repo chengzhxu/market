@@ -24,6 +24,15 @@ class MarketNewCustomerModel extends BaseModel
             ->first();
     }
 
+    public function findUser($where, $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+        ->table($this->table)
+        ->select($fields)
+        ->where($where)
+        ->first();
+    }
+
     public function updateUserHaveBought($mobile, $type = '')
     {
         return DB::connection('db_conf')
