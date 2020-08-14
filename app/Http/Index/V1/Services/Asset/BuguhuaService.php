@@ -99,8 +99,11 @@ class BuguhuaService
         $item = $this->buguhuaModel->getUserBuguhua(['mobile' => $params['mobile'],'user_role'=>$params['user_role']]);
 
         if ( !$item) {
-            return ['code' => 200, 'msg' => '用户暂未获得布谷花', 'data' => ['total_num'=>0]];
+            return ['code' => 200, 'msg' => '用户暂未获得布谷花', 'data' => ['totalNum'=>0]];
         }
+
+        $item= object2array($item);
+        transformToCameKeys($item);
 
         return ['code' => 200, 'msg' => 'success', 'data' => $item];
     }

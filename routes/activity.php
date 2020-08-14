@@ -17,6 +17,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middlew
     $router->get('/mobile/attendlog', 'YlydapaiController@getAttendLog');
     $router->get('/mobile/winning', 'YlydapaiController@getWinningLog');
     $router->get('/mobile/attendinfo', 'YlydapaiController@getAttendInfo');
+    $router->get('/mobile/user', 'YlydapaiController@getUserItem');
+    $router->get('/mobile/attendusers', 'YlydapaiController@getAttendUsers');
+    $router->get('/mobile/winusers', 'YlydapaiController@getWinningUsers');
+    $router->get('/mobile/expressinfo', 'YlydapaiController@getExpressInfo');
+    $router->get('/mobile/receiveaward', 'YlydapaiController@getCreateOrderUrl');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {

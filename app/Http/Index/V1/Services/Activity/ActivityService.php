@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\Activity\DapaiModel;
 use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 
@@ -38,9 +39,19 @@ class ActivityService
             return ['code' => 62015, 'msg' => '活动不存在', 'data' => []];
         }
 
-        $activityGoods = $this->dapaiModel->getGoodsList(['id' => explode(',', $subActivityItem->goods_ids)]);
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
 
-        return ['code' => 200, 'msg' => 'success', 'data' => $activityGoods];
+        $data = $this->dapaiModel->getGoodsList(['goods.periods_id' => $subActivityItem->id], $page, $pageSize);
+
+        if ( !empty($data['items'])) {
+            $data['items'] = object2array($data['items']);
+            foreach ($data['items'] as &$v) {
+                transformToCameKeys($v);
+            }
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $data];
     }
 
     public function attendActivity($params)
@@ -64,7 +75,7 @@ class ActivityService
             'prizes_id'  => $params['prizesId']
         ];
 
-        $attendLog = $this->dapaiModel->getAttendItem($filter);
+        $attendLog = $this->dapaiModel->attendItem($filter);
 
         if ($attendLog) {
             return ['code' => 62018, 'msg' => '用户已参加此活动', 'data' => []];
@@ -90,7 +101,16 @@ class ActivityService
             'log.periods_id' => $params['periodsId'],
         ];
 
-        $data = $this->dapaiModel->attendLog($filter, $forpage = ['page' => 1, 'page_size' => 10]);
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $data     = $this->dapaiModel->attendLog($filter, $page, $pageSize);
+
+        if ( !empty($data['items'])) {
+            $data['items'] = object2array($data['items']);
+            foreach ($data['items'] as &$v) {
+                transformToCameKeys($v);
+            }
+        }
 
         return ['code' => 200, 'msg' => 'success', 'data' => $data];
     }
@@ -102,21 +122,162 @@ class ActivityService
             'log.periods_id' => $params['periodsId'],
         ];
 
-        $data = $this->dapaiModel->winningLog($filter, $forpage = ['page' => 1, 'page_size' => 10]);
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $data     = $this->dapaiModel->winningLog($filter, $page, $pageSize);
+
+        if ( !empty($data['items'])) {
+            $data['items'] = object2array($data['items']);
+            foreach ($data['items'] as &$v) {
+                transformToCameKeys($v);
+            }
+        }
 
         return ['code' => 200, 'msg' => 'success', 'data' => $data];
     }
 
+    /**
+     * 抽奖详情
+     *
+     * @params $params
+     * @return array $attendStatus 1.未抽奖，2.已抽奖未中奖，3.已中奖，4已领取
+     */
     public function getAttendItem($params)
     {
         $filter = [
-            'log.user_id'    => $params['userId'],
-            'log.periods_id' => $params['periodsId'],
-            'log.prizes_id' => $params['prizesId'],
+            'goods.goods_id'   => $params['prizesId'],
+            'goods.periods_id' => $params['periodsId'],
         ];
 
-        $data = $this->dapaiModel->attendItem($filter);
+        $lotteryItem = $this->dapaiModel->lotteryItem($filter);
 
-        return ['code' => 200, 'msg' => 'success', 'data' => $data??[]];
+        if (empty($lotteryItem)) {
+            return ['code' => 200, 'msg' => 'success', 'data' => []];
+        }
+
+        $data = object2array($lotteryItem);
+        transformToCameKeys($data);
+        $data['attendStatus'] = 1;
+
+        if ($data['attendTime'] > 0) {
+            $data['attendStatus'] = 2;
+        }
+
+        if ($data['attendTime'] > 0 && !empty($data['winId'])) {
+            $data['attendStatus'] = 3;
+        }
+
+        if ($data['giveTime'] > 0 && !empty($data['promocardId']) && empty($data['orderSn'])) {
+
+            $userCoupon = (new YouZanService())->youzanUserumpPromocardGet($data['promocardId']);
+            $userCoupon = json_decode($userCoupon, TRUE);
+            if ( !empty($userCoupon['data']) && $userCoupon['data']['is_used'] == 1) {
+                $updateData = [
+                    'order_sn'       => $userCoupon['data']['used_in_order_no'],
+                    'receive_status' => 2
+                ];
+                $this->dapaiModel->updateData(['id' => $data['winId']], $updateData, 'market.market_activity_winning_log');
+                $data['attendStatus'] = 4;
+                $data['orderSn']      = $userCoupon['data']['used_in_order_no'];
+            }
+        }
+
+        if ($data['receiveStatus'] == 2) {
+            $data['attendStatus'] = 4;
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $data];
+    }
+
+
+    public function getAttendUserList($params)
+    {
+        $filter = [
+            'attUser.periods_id' => $params['periodsId']
+        ];
+
+        !empty($params['prizesId']) && $filter['attUser.prizes_id'] = $params['prizesId'];
+
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $data     = $this->dapaiModel->attendUsers($filter, $page, $pageSize);
+
+        if ( !empty($data['items'])) {
+            $data['items'] = object2array($data['items']);
+            foreach ($data['items'] as &$v) {
+                transformToCameKeys($v);
+            }
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $data];
+    }
+
+    public function getWinningUserList($params)
+    {
+        $filter = [
+            'winUser.periods_id' => $params['periodsId']
+        ];
+
+        !empty($params['prizesId']) && $filter['winUser.prizes_id'] = $params['prizesId'];
+
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $data     = $this->dapaiModel->winningUsers($filter, $page, $pageSize);
+
+        if ( !empty($data['items'])) {
+            $data['items'] = object2array($data['items']);
+            foreach ($data['items'] as &$v) {
+                transformToCameKeys($v);
+            }
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $data];
+    }
+
+
+    public function getUserExpressInfo($params)
+    {
+        if (empty($params['mobile']) || empty($params['winId'])) {
+            return ['code' => 62019, 'msg' => '订单不存在', 'data' => []];
+        }
+
+        $filter = ['id' => $params['winId']];
+
+        $item = $this->dapaiModel->winItem($filter);
+
+        if (empty($item->order_sn)) {
+            return ['code' => 62020, 'msg' => '暂无物流信息', 'data' => []];
+        }
+
+        $data = [
+            'orderDetail' => "https://h5.youzan.com/wsctrade/order/detail?order_no={$item->order_sn}&kdt_id=43184604"
+        ];
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $data];
+
+    }
+
+
+    public function receiveAward($params)
+    {
+        if (empty($params['mobile']) || empty($params['winId'])) {
+            return ['code' => 62021, 'msg' => 'params error', 'data' => []];
+        }
+
+        $filter = ['id' => $params['winId']];
+        $item   = $this->dapaiModel->winItem($filter);
+
+        if (empty($item)) {
+            return ['code' => 62022, 'msg' => '中奖记录不存在', 'data' => []];
+        }
+
+        $goods = $this->dapaiModel->prizesItem(['id' => $item->prizes_id]);
+
+        $billgoodurl = (new YouZanService())->youzanTradeBillGoodUrlGet($goods->goods_id);
+        $billgoodurl = json_decode($billgoodurl, TRUE);
+        $url         = !empty($billgoodurl['data']['url']) ? $billgoodurl['data']['url'] : '';
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['saveOrderUrl' => $url]];
+
     }
 }

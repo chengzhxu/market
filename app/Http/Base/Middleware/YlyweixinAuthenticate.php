@@ -19,7 +19,7 @@ class YlyweixinAuthenticate
     /**
      * Create a new middleware instance.
      *
-     * @param  \Illuminate\Contracts\Auth\Factory  $auth
+     * @param  \Illuminate\Contracts\Auth\Factory $auth
      * @return void
      */
     public function __construct(Auth $auth)
@@ -30,18 +30,31 @@ class YlyweixinAuthenticate
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @param  string|null  $guard
+     * @param  \Illuminate\Http\Request $request
+     * @param  \Closure $next
+     * @param  string|null $guard
      * @return mixed
      */
-    public function handle($request, Closure $next, $guard = null)
+    public function handle($request, Closure $next, $guard = NULL)
     {
         $yly_wxauth = $request->cookie('yly_auth');
-        if (empty($yly_wxauth)) {
-            return (new MiddleMpAuthService())->auth($request->fullUrl());
-        }else{
-            $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
+        $requestUrl = urlencode($request->root() . $request->getRequestUri());
+
+        if (strpos($_SERVER['HTTP_USER_AGENT'], 'MicroMessenger') !== FALSE) {
+            if (empty($yly_wxauth)) {
+                return (new MiddleMpAuthService())->auth(urlencode($requestUrl));
+            } else {
+                $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
+            }
+        }else
+        {
+            $yly_token = $request->cookie('yly_token');
+
+            if ( !empty($yly_token)) {
+                $request->ylyAuthUser = (new JWT())->getPayload($yly_token);
+            } else {
+                return ['code' => 403, 'msg' => '用户未登陆'];
+            }
         }
 
         return $next($request);

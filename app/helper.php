@@ -392,4 +392,13 @@ if (!function_exists('isMobile')) {
         curl_close($curl);
         return $data;
     }
+
+    if ( !function_exists('object2array')) {
+        function object2array(&$object)
+        {
+            $object = json_decode(json_encode($object), TRUE);
+
+            return $object;
+        }
+    }
 }
