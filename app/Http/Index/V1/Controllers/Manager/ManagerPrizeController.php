@@ -9,6 +9,9 @@ namespace App\Http\Index\V1\Controllers\Manager;
 
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
+use App\Http\Index\V1\Services\Activity\PrizeService;
+use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 
 class ManagerPrizeController extends BaseController
@@ -16,103 +19,124 @@ class ManagerPrizeController extends BaseController
     /**
      * 添加奖品
      * @param Request $request
+     * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
      */
     public function create(Request $request)
     {
         $params = $this->validate($request, [
-            'title'      => 'required|string|max:255',
-            'describe'   => 'string|max:255',
-            'brand'      => 'string|max:100',
-            'pic_url'    => 'string|max:255',
-            'detail_url' => 'string|max:255',
-            'goods_id'   => 'int',
-            'num'        => 'int',
-            'sort'       => 'int',
-            'type'       => 'int|in:1,2,3,4'
+            'title'     => 'required|string|max:255',
+            'describe'  => 'string|max:255',
+            'brand'     => 'string|max:100',
+            'brandLogo' => 'string|max:255',
+            'picUrl'    => 'string|max:255',
+            'detailUrl' => 'string|max:255',
+            'content'   => 'string',
+            'goodsId'   => 'int',
+            'num'       => 'required|int|min:1',
+            'sort'      => 'int',
+            'type'      => 'int|in:1,2,3,4'
         ]);
+
+        $result = (new PrizeService())->createPrize(ToolsUtil::unCamelize($params));
+        return $this->response($result['data'], $result['msg'], $result['code']);
     }
 
     /**
      * 编辑奖品
      * @param Request $request
+     * @param int $id
+     * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
+     * @throws \Exception
      */
-    public function save(Request $request)
+    public function save(Request $request, int $id)
     {
         $params = $this->validate($request, [
-            'title'      => 'required|string|max:255',
-            'describe'   => 'string|max:255',
-            'brand'      => 'string|max:100',
-            'pic_url'    => 'string|max:255',
-            'detail_url' => 'string|max:255',
-            'goods_id'   => 'int',
-            'num'        => 'int',
-            'sort'       => 'int',
-            'type'       => 'int|in:1,2,3,4',
-            'status'     => 'int|in:1,2'
+            'title'     => 'required|string|max:255',
+            'describe'  => 'string|max:255',
+            'brand'     => 'string|max:100',
+            'brandLogo' => 'string|max:255',
+            'picUrl'    => 'string|max:255',
+            'detailUrl' => 'string|max:255',
+            'content'   => 'string',
+            'goodsId'   => 'int',
+            'num'       => 'required|int|min:1',
+            'sort'      => 'int',
+            'type'      => 'int|in:1,2,3,4',
+            'status'    => 'int|in:1,2'
         ]);
+
+        $result = (new PrizeService())->editPrize($id, ToolsUtil::unCamelize($params));
+        return $this->response($result['data'], $result['msg'], $result['code']);
     }
 
     /**
      * 奖品列表
      * @param Request $request
+     * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
      */
     public function search(Request $request)
     {
-        $params = $this->validate($request, [
-            'title'     => 'required|string|max:255',
+        $params   = $this->validate($request, [
+            'title'     => 'string|max:255',
             'type'      => 'int|in:1,2,3,4',
             'status'    => 'int|in:1,2',
             'page'      => 'int',
             'page_size' => 'int',
-            'total'     => 'int',
         ]);
+        $where    = [];
+        $page     = $request->get('page', 1);
+        $pageSize = $request->get('page_size', 10);
+
+        $request->get('title') && $where['title'] = $params['title'];
+        $request->get('type') && $where['type'] = $params['type'];
+        $request->get('status') && $where['status'] = $params['status'];
+        $result = (new MarketPrizesModel())->search($where, $page, $pageSize, 'sort');
+        return $this->response($result);
     }
 
     /**
      * 奖品详情
      * @param Request $request
      * @param int $id
+     * @return \App\Http\Base\Controllers\json
+     * @throws \Exception
      */
     public function detail(Request $request, int $id)
     {
-
+        return $this->response((new MarketPrizesModel())->first(['id' => $id]));
     }
 
     /**
-     * 分发奖品
+     * 库存变更
      * @param Request $request
+     * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
+     * @throws \Exception
      */
-    public function distribute(Request $request)
+    public function inventoryChange(Request $request)
     {
-        $params = $this->validate($request, [
+        $params     = $this->validate($request, [
             'id'        => 'required|int',
-            'source'    => 'required|string|in:sign_in',
-            'unique_id' => 'required|string',
+            'source'    => 'required|string',
+            'unique_id' => 'required|string|max:32',
             'num'       => 'required|int|min:1',
+            'type'      => 'required|int|in:1,2',
             'remark'    => 'string',
             'operator'  => 'string',
         ]);
-    }
+        $id         = $params['id'];
+        $num        = $params['num'];
+        $recordData = [
+            'unique_id' => $params['unique_id'],
+            'source'    => $params['source'],
+            'remark'    => $params['remark'] ?? null,
+            'operator'  => $params['operator'] ?? null,
+        ];
 
-    /**
-     * 归还奖品
-     * @param Request $request
-     * @throws \Illuminate\Validation\ValidationException
-     */
-    public function returned(Request $request)
-    {
-        $params = $this->validate($request, [
-            'id'        => 'required|int',
-            'source'    => 'required|string|in:sign_in',
-            'unique_id' => 'required|string',
-            'num'       => 'required|int|min:1',
-            'remark'    => 'string',
-            'operator'  => 'string',
-        ]);
-
+        $result = (new MarketPrizesModel())->inventoryChange($id, $num, $recordData, $params['type']);
+        return $this->response($result['data'], $result['msg'], $result['code']);
     }
 }

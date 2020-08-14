@@ -63,10 +63,8 @@ $router->group(['namespace' =>'\App\Http\Index\V1\Controllers\Manager', 'middlew
     $router->get('/activity/prize', 'ManagerPrizeController@search');
     // 奖品详情
     $router->get('/activity/prize/{id}', 'ManagerPrizeController@detail');
-    // 分发奖品
-    $router->post('/activity/distribute/prize', 'ManagerPrizeController@distribute');
-    // 归还奖品
-    $router->post('/activity/returned/prize', 'ManagerPrizeController@returned');
+    // 奖品库存变更
+    $router->post('/activity/distribute/prize', 'ManagerPrizeController@inventoryChange');
 });
 
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {

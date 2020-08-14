@@ -60,9 +60,6 @@ class MarketPrizesModel extends BaseModel
      */
     public function inventoryChange($id, $num, $recordData, $type = 1)
     {
-        if (!$id) {
-            return ToolsUtil::result(400, '奖品id不能为空');
-        }
         if (!is_numeric($num) || $num <= 0) {
             return ToolsUtil::result(400, '库存数量非法');
         }
@@ -74,10 +71,10 @@ class MarketPrizesModel extends BaseModel
         $recordModel = new MarketPrizeInventoryRecordModel();
         $prizeData   = $this->first(['id' => $id, 'status' => self::STATUS_NORMAL]);
         if (!$prizeData) {
-            return ToolsUtil::result(400, '奖品信息不存在或奖品已下架');
+            return ToolsUtil::result(500, '奖品信息不存在或奖品已下架');
         }
         if ($type == $recordModel::TYPE_OUT && $prizeData->num <= self::PRIZE_MIN_NUM) {
-            return ToolsUtil::result(400, '奖品池库存不足');
+            return ToolsUtil::result(500, '奖品池库存不足');
         }
 
         // 更新奖品池
@@ -106,8 +103,23 @@ class MarketPrizesModel extends BaseModel
         return ToolsUtil::result();
     }
 
-    public function addPrize($data)
+    /**
+     * 查询列表数据
+     * @param $where
+     * @param int $offset
+     * @param int $limit
+     * @param string|array $orderBy
+     * @param array $columns
+     * @return mixed
+     */
+    public function search($where, int $offset = 0, int $limit = 10, $orderBy = '', $columns = ['*'])
     {
+        $db = DB::connection()->table($this->tableName)->where($where);
 
+        if ($orderBy) {
+            $db = $db->orderBy($orderBy['column'] ?? $orderBy, $orderBy['direction'] ?? 'desc');
+        }
+
+        return $db->offset($offset)->limit($limit)->get($columns);
     }
 }

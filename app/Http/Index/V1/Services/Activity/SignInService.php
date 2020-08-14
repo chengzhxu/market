@@ -193,7 +193,7 @@ class SignInService extends ActivityBase
             if ($periodCount === 0) {
                 // 更新签到信息
                 $extend = $signInUserModel->initialExtendByRule($activityData->market_sign_in_rules);
-                $row    = $signInUserModel->updateData([['id', '=', $userSignInInfo['id']]], [
+                $row    = $signInUserModel->updateData([['id', $userSignInInfo['id']]], [
                     'period_count' => $periodCount,
                     'extend'       => $extend
                 ]);

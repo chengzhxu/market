@@ -199,6 +199,22 @@ class ToolsUtil
         }
         return true;
     }
+
+    /**
+     * 驼峰命名转下划线命名
+     * @param $params
+     * @param string $separator
+     * @return mixed
+     */
+    static function unCamelize($params, $separator = '_')
+    {
+        $result = [];
+        foreach ($params as $key => $val) {
+            $newKey                  = strtolower(preg_replace('/([a-z])([A-Z])/', "$1" . $separator . "$2", $key));
+            $result[$newKey] = $val;
+        }
+        return $result;
+    }
 }
 
 
