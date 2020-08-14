@@ -10,8 +10,6 @@ namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Models\Activity\MarketPrizeInventoryRecordModel;
 use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
-use App\Utils\ToolsUtil;
-use mysql_xdevapi\Exception;
 
 class PrizeService
 {
