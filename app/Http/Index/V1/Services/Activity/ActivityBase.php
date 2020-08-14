@@ -10,6 +10,7 @@ namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Models\Activity\MarketActivityUserModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInActivityModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 
 class ActivityBase
@@ -32,11 +33,7 @@ class ActivityBase
             $data = json_decode(json_encode($data), true);
             transformToCameKeys($data);
         }
-        return [
-            'code' => $code,
-            'msg'  => $msg ?: 'success',
-            'data' => $data,
-        ];
+        return ToolsUtil::result($code, $msg, $data);
     }
 
     /**
@@ -79,6 +76,7 @@ class ActivityBase
             'unionid'    => $authUser['unionid'] ?? '',
             'nickname'   => $authUser['nickname'] ?? '',
             'openid'     => $authUser['openid'] ?? '',
+            'headimgurl' => $authUser['headimgurl'] ?? '',
         ]);
     }
 }

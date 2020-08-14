@@ -70,7 +70,12 @@ class Actuator
         $result = [];
         foreach ($checkFields as $key) {
             $result[$key] = $params[$key];
-            if ($key == 'data') continue;
+            if ($key == 'data') {
+                if (empty($params[$key])) {
+                    $result[$key] = [];
+                }
+                continue;
+            }
             if (empty($params[$key])) {
                 throw new \Exception('参数 [' . $key . '] 不能为空', 400);
             }

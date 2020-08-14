@@ -112,8 +112,12 @@ class MarketSignInUserModel extends BaseModel
             $recordModel->addData($recordDataParams);
 
             // 更新奖品池
-            (new MarketPrizesModel())->decrement(['id' => $prizeRecord['prize_id']], 'num', $buguhua);
-            (new MarketPrizeInventoryRecordModel())->addData($prizeRecord);
+            $prizeRecord['remark'] = '签到赠送布谷花';
+            $resultPrize           = (new MarketPrizesModel())->inventoryChange($prizeRecord['prize_id'], $buguhua, $prizeRecord, MarketPrizeInventoryRecordModel::TYPE_OUT);
+            if ($resultPrize['code'] != 200) {
+                Log::error('更新奖品池错误', ['prize_id' => $prizeRecord['prize_id'], 'num' => $buguhua, 'record' => $prizeRecord, 'msg' => $resultPrize['msg']]);
+                throw new \Exception($resultPrize['msg']);
+            }
 
             $db->commit();
         } catch (\Exception $e) {

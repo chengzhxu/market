@@ -8,12 +8,10 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 
-use App\Http\Index\V1\Models\Activity\MarketPrizeInventoryRecordModel;
 use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInRuleModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInUserModel;
-use App\Utils\ToolsUtil;
 use Ylyphp\Middle\Log;
 
 class SignInService extends ActivityBase
@@ -51,10 +49,10 @@ class SignInService extends ActivityBase
 
         // 查询奖品池中的奖品库存是否充足
         $prizeData = (new MarketPrizesModel())->getDataById($data['market_sign_in_activities']->prize_id);
-        if ($prizeData->status != MarketPrizesModel::STATUS_NORMAL) {
+        if (!$prizeData || $prizeData->status != MarketPrizesModel::STATUS_NORMAL) {
             return $this->result(500, '签到的布谷花奖品已下架');
         }
-        if ($prizeData->num <= 10) {
+        if ($prizeData->num <= MarketPrizesModel::PRIZE_MIN_NUM) {
             return $this->result(500, '布谷花库存余额不足，请联系管理员');
         }
 
@@ -76,11 +74,8 @@ class SignInService extends ActivityBase
             $periodCount = $data['running_day']; // 连续签到天数
             $buguhua     = $rule[$periodCount]['prize'];
             $prizeRecord = [
-                'unique_id' => ToolsUtil::getUniqueId(),
-                'prize_id'  => $data['market_sign_in_activities']->prize_id,
-                'num'       => $buguhua * -1, // 出库为负数
-                'type'      => MarketPrizeInventoryRecordModel::TYPE_OUT,
-                'source'    => $params['actuatorSource'],
+                'prize_id' => $data['market_sign_in_activities']->prize_id,
+                'source'   => $params['actuatorSource'],
             ];
             $userInfo    = [
                 'user_id' => $data['user_id'],

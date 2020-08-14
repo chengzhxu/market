@@ -168,6 +168,21 @@ class ToolsUtil
     {
         return md5(uniqid(mt_rand(), true));
     }
+
+    /**
+     * @param int $code
+     * @param string $msg
+     * @param array $data
+     * @return array
+     */
+    static function result($code = 200, $msg = '', $data = null)
+    {
+        return [
+            'code' => $code,
+            'msg'  => $msg ?: 'success',
+            'data' => $data,
+        ];
+    }
 }
 
 

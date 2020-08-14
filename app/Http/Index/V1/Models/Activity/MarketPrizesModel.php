@@ -9,6 +9,7 @@ namespace App\Http\Index\V1\Models\Activity;
 
 
 use App\Http\Base\Models\BaseModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\DB;
 
 class MarketPrizesModel extends BaseModel
@@ -16,6 +17,7 @@ class MarketPrizesModel extends BaseModel
     protected $tableName = 'market_prizes';
 
     const STATUS_NORMAL = 1;
+    const PRIZE_MIN_NUM = 5; // 设置奖品库最小库存
 
     /**
      * 奖品池减少操作
@@ -45,5 +47,62 @@ class MarketPrizesModel extends BaseModel
             ->table($this->tableName)
             ->where($where)
             ->decrement($field, $value);
+    }
+
+    /**
+     * 库存变更
+     * @param $id
+     * @param $num
+     * @param $recordData
+     * @param int $type
+     * @return array
+     * @throws \Exception
+     */
+    public function inventoryChange($id, $num, $recordData, $type = 1)
+    {
+        if (!$id) {
+            return ToolsUtil::result(400, '奖品id不能为空');
+        }
+        if (!is_numeric($num) || $num <= 0) {
+            return ToolsUtil::result(400, '库存数量非法');
+        }
+        if (!$recordData) {
+            return ToolsUtil::result(400, '出入库记录不能为空');
+        }
+
+        // 查询奖品信息
+        $recordModel = new MarketPrizeInventoryRecordModel();
+        $prizeData   = $this->first(['id' => $id, 'status' => self::STATUS_NORMAL]);
+        if (!$prizeData) {
+            return ToolsUtil::result(400, '奖品信息不存在或奖品已下架');
+        }
+        if ($type == $recordModel::TYPE_OUT && $prizeData->num <= self::PRIZE_MIN_NUM) {
+            return ToolsUtil::result(400, '奖品池库存不足');
+        }
+
+        // 更新奖品池
+        if ($type == $recordModel::TYPE_OUT) {
+            // 出库
+            $resultPrize = $this->increment(['id' => $id], 'num', $num);
+        } else {
+            // 入库
+            $resultPrize = $this->decrement(['id' => $id], 'num', $num);
+        }
+
+        if (!$resultPrize) {
+            return ToolsUtil::result(400, '更新奖品池错误');
+        }
+
+        // 添加出入库记录
+        $recordData['prize_id'] = $id;
+        $recordData['type']     = ($type == $recordModel::TYPE_IN ?: $recordModel::TYPE_OUT);
+        $recordData['num']      = ($type == $recordModel::TYPE_IN ? $num : $num * -1);
+        !isset($recordData['unique_id']) && $recordData['unique_id'] = ToolsUtil::getUniqueId();
+        $resultRecord = $recordModel->addData($recordData);
+        if (!$resultRecord) {
+            return ToolsUtil::result(400, '添加出入库记录失败');
+        }
+
+        return ToolsUtil::result();
     }
 }
