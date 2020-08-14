@@ -105,4 +105,9 @@ class MarketPrizesModel extends BaseModel
 
         return ToolsUtil::result();
     }
+
+    public function addPrize($data)
+    {
+
+    }
 }

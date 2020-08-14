@@ -12,6 +12,7 @@ use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInRuleModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInUserModel;
+use App\Utils\ToolsUtil;
 use Ylyphp\Middle\Log;
 
 class SignInService extends ActivityBase
@@ -126,6 +127,12 @@ class SignInService extends ActivityBase
      */
     public function signInList($params)
     {
+        ToolsUtil::validateParams($params, [
+            'beginAt' => 'date',
+            'endAt'   => 'date',
+            'status'  => 'array',
+        ]);
+
         $beginAt = isset($params['beginAt']) ? date('Y-m-d', strtotime($params['beginAt'])) : null;
         $endAt   = isset($params['endAt']) ? date('Y-m-d 23:59:59', strtotime($params['endAt'])) : null;
         $status  = $params['status'] ?? null;
@@ -141,7 +148,7 @@ class SignInService extends ActivityBase
         $endAt && $where[] = ['sign_in_date', '<=', $endAt];
         if ($status) {
             $whereIn['column'] = 'status';
-            $whereIn['value']  = explode(',', $status);
+            $whereIn['value']  = $status;
         }
         $data = (new MarketSignInRecordModel())->getList($where, $whereIn, 'sign_in_date');
 

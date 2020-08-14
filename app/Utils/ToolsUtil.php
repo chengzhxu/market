@@ -4,6 +4,7 @@ namespace App\Utils;
 
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class ToolsUtil
 {
@@ -175,13 +176,28 @@ class ToolsUtil
      * @param array $data
      * @return array
      */
-    static function result($code = 200, $msg = '', $data = null)
+    static function result($code = 200, $msg = '', $data = [])
     {
         return [
             'code' => $code,
             'msg'  => $msg ?: 'success',
             'data' => $data,
         ];
+    }
+
+    /**
+     * @param array $params
+     * @param $rule
+     * @return bool
+     * @throws \Exception
+     */
+    static function validateParams(array $params, array $rule)
+    {
+        $validate = Validator::make($params, $rule);
+        if ($validate->fails()) {
+            throw new \Exception($validate->errors()->first(), 400);
+        }
+        return true;
     }
 }
 

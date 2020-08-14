@@ -26,7 +26,7 @@ class ActivityController extends BaseController
             $result = (new Actuator())->handle($postParams, $request->ylyAuthUser ?? []);
             return $this->response((isset($result['data']) && !empty($result['data'])) ? $result['data'] : (object)[], $result['msg'] ?? 'success', $result['code'] ?? 200);
         } catch (\Exception $e) {
-            return $this->response([], $e->getMessage(), $e->getCode() ?: 500);
+            return $this->response((object)[], $e->getMessage(), $e->getCode() ?: 500);
         }
     }
 }
