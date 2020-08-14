@@ -24,6 +24,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middlew
     $router->get('/mobile/receiveaward', 'YlydapaiController@getCreateOrderUrl');
 });
 
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/market/v1'], function ($router) {
+    $router->get('/mobile/app/buguhua', 'YlyappAssetController@getBuguhua');
+    $router->post('/mobile/app/buguhua', 'YlyappAssetController@presentBuguhua');
+});
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
     $router->get('/manager/activity', 'ActivityController@index');
 });

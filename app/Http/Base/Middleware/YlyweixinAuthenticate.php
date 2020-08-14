@@ -41,14 +41,16 @@ class YlyweixinAuthenticate
         $requestUrl = urlencode($request->root() . $request->getRequestUri());
 
         if (strpos($_SERVER['HTTP_USER_AGENT'], 'MicroMessenger') !== FALSE) {
+
             if (empty($yly_wxauth)) {
                 return (new MiddleMpAuthService())->auth(urlencode($requestUrl));
-            } else {
-                $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
             }
-        }else
-        {
-            $yly_token = $request->cookie('yly_token');
+
+            $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
+        } else {
+            $yly_token = $request->header('ylyAuth');
+            empty($yly_token) && $yly_token = $request->header('yly_auth');
+            empty($yly_token) && $yly_token = $request->cookie('yly_auth');
 
             if ( !empty($yly_token)) {
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_token);

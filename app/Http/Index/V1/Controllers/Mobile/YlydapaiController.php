@@ -33,7 +33,7 @@ class YlydapaiController extends BaseController
             //@TODO 跳转到注册页面填写手机号
             $url =  'http://testconsumer.doctopia.com.cn/Mobile/Register/register_step1?type=9&callapi=sign&callback=';
             $url .= $requestUrl;
-            
+
             return redirect($url);
         }
 
@@ -210,6 +210,8 @@ class YlydapaiController extends BaseController
         if (empty($user['nickname'])) {
             $user['nickname'] = $user['name'];
         }
+
+        $user['buguhua'] = 100;
 
         return $this->response($user);
     }

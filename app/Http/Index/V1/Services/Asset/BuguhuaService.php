@@ -58,11 +58,11 @@ class BuguhuaService
     public function minusBuguhua($params)
     {
         if (
-        (empty($params['mobile']) ||
-            empty($params['origin']) ||
-            empty($params['scenario']) ||
-            empty($params['num']) ||
-            empty($params['uniqueId'])) || ($params['scenario'] == 4 && empty($params['received_mobile']))
+            (empty($params['mobile']) ||
+                empty($params['origin']) ||
+                empty($params['scenario']) ||
+                empty($params['num']) ||
+                empty($params['uniqueId'])) || ($params['scenario'] == 4 && empty($params['received_mobile']))
         ) {
             $msg = '消费布谷花参数不全';
 
@@ -75,7 +75,7 @@ class BuguhuaService
             'scenario'  => $params['scenario'],
             'num'       => abs($params['num']) * -1,
             'unique_id' => $params['uniqueId'],
-            'user_role' =>$params['user_role']
+            'user_role' => $params['user_role']
         ];
 
         !empty($params['remark']) && $data['remark'] = $params['remark'];
@@ -90,19 +90,19 @@ class BuguhuaService
 
     public function getBuguhua($params)
     {
-        if (empty($params['mobile'])) {
+        if ( !isset($params['mobile'])) {
             $msg = '布谷花参数不全';
 
-            return ['code' => 62004, 'msg' => $msg];
+            return ['code' => 62004, 'msg' => $msg, 'data' => ['totalNum' => 0, 'receiveNum' => 0]];
         }
 
-        $item = $this->buguhuaModel->getUserBuguhua(['mobile' => $params['mobile'],'user_role'=>$params['user_role']]);
+        $item = $this->buguhuaModel->getUserBuguhua(['mobile' => $params['mobile'], 'user_role' => $params['user_role']]);
 
         if ( !$item) {
-            return ['code' => 200, 'msg' => '用户暂未获得布谷花', 'data' => ['totalNum'=>0]];
+            return ['code' => 200, 'msg' => '用户暂未获得布谷花', 'data' => ['totalNum' => 0, 'receiveNum' => 0]];
         }
 
-        $item= object2array($item);
+        $item = object2array($item);
         transformToCameKeys($item);
 
         return ['code' => 200, 'msg' => 'success', 'data' => $item];
