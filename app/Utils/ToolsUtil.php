@@ -159,6 +159,15 @@ class ToolsUtil
     {
         return \GuzzleHttp\json_decode($json, $assoc , $depth, $options);
     }
+
+    /**
+     * 生成32位的唯一字符串
+     * @return string
+     */
+    static function getUniqueId()
+    {
+        return md5(uniqid(mt_rand(), true));
+    }
 }
 
 

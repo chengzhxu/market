@@ -1,0 +1,169 @@
+<?php
+/**
+ * User: Sean
+ * Date: 2020/8/5
+ * Time: 16:36
+ */
+
+namespace App\Http\Index\V1\Services\Activity;
+
+
+use App\Http\Index\V1\Models\Activity\MarketPrizeInventoryRecordModel;
+use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
+use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
+use App\Http\Index\V1\Models\Activity\MarketSignInUserModel;
+use App\Utils\ToolsUtil;
+use Ylyphp\Middle\Log;
+
+class SignInService extends ActivityBase
+{
+    /**
+     * 签到查询
+     * @param $params
+     * @return array
+     * @throws \Exception
+     */
+    public function signInQuery($params)
+    {
+        $data = $this->getSignInInfo($params);
+        return $this->result(200, '', [
+            'check_sign_in' => $data['check_sign_in'],
+            'running_day'   => $data['running_day'],
+            'total_count'   => $data['market_sign_in_users']['total_count']
+        ]);
+    }
+
+    /**
+     * 签到
+     * @param $params
+     * @return array
+     * @throws \Exception
+     */
+    public function signIn($params)
+    {
+        $data = $this->getSignInInfo($params);
+
+        // 查询奖品池中的奖品库存是否充足
+        $prizeData = (new MarketPrizesModel())->getDataById($data['market_sign_in_activities']->prize_id);
+        if ($prizeData->status != MarketPrizesModel::STATUS_NORMAL) {
+            return $this->result(500, '签到的布谷花奖品已下架');
+        }
+        if ($prizeData->num <= 10) {
+            return $this->result(500, '布谷花库存余额不足，请联系管理员');
+        }
+
+        $recordData  = [
+            'user_id'             => $data['user_id'],
+            'sign_in_activity_id' => $data['market_sign_in_activities']->id,
+            'sign_in_date'        => $params['signInTime'] ?? date('Y-m-d'),
+            'sign_in_time'        => date('Y-m-d H:i:s'),
+            'source'              => $params['actuatorSource'],
+        ];
+        $signInModel = new MarketSignInUserModel();
+        if ($data['check_sign_in'] == $signInModel::SIGN_IN_YES) {
+            $recordModel          = new MarketSignInRecordModel();
+            $recordData['status'] = $recordModel::STATUS_OTHER;
+            $recordModel->addData($recordData);
+        } else {
+            $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
+            $rule        = json_decode($ruleData->rule, true);
+            $periodCount = $data['running_day']; // 连续签到天数
+            $prizeRecord = [
+                'unique_id' => ToolsUtil::getUniqueId(),
+                'prize_id'  => $data['market_sign_in_activities']->prize_id,
+                'num'       => $rule[$periodCount]['prize'] * -1, // 出库为负数
+                'type'      => MarketPrizeInventoryRecordModel::TYPE_OUT,
+                'source'    => $params['actuatorSource'],
+            ];
+            $userInfo    = [
+                'user_id' => $data['user_id'],
+                'mobile'  => $data['mobile'],
+                'source'  => $params['actuatorSource'],
+            ];
+
+            $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
+            $recordData['buguhua']                                = $prizeRecord['num'];
+            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo);
+        }
+
+        return $this->result(200);
+    }
+
+    /**
+     * 补签
+     */
+    public function fillSignIn($params)
+    {
+        $activityData = $this->getActivityInfo($params['actuatorSourceCode']);
+
+        return $this->result(200);
+    }
+
+    /**
+     * 签到列表
+     */
+    public function signInList($params)
+    {
+        return $this->result(200);
+    }
+
+    /**
+     * 查询签到信息
+     * @param $params
+     * @return array
+     * @throws \Exception
+     */
+    public function getSignInInfo($params)
+    {
+        $authUser = $params['actuatorAuthUser'];
+        if (empty($authUser)) {
+            throw new \Exception('未授权的用户信息', 403);
+        }
+        $signInDate      = $params['signInTime'] ?? date('Y-m-d');
+        $signInYesterday = date('Y-m-d', strtotime("-1 day", strtotime($signInDate)));
+
+        $activityData    = $this->getActivityInfo($params['actuatorSourceCode']);
+        $ruleData        = $activityData->market_sign_in_rules;
+        $userId          = $this->getUserId($authUser);
+        $signInUserModel = new MarketSignInUserModel();
+        $userSignInInfo  = $signInUserModel->getUserSignInInfoByActivityId($userId, $activityData->id, $activityData);
+        $periodCount     = $userSignInInfo['period_count']; // 本次周期签到次数
+        $checkSignIn     = $signInUserModel::SIGN_IN_NOT;
+        $extend          = json_decode($userSignInInfo['extend'], true);
+        if ($periodCount > 0) {
+            // 检查今日是否签到
+            $dateArr = array_column($extend, 'date');
+            $dayKey  = array_search($signInDate, $dateArr);
+            // 检查昨日是否签到
+            $yesterdayKey = array_search($signInYesterday, $dateArr);
+            if ($dayKey !== false && $extend[$dayKey]['status'] == 1) {
+                $checkSignIn = $signInUserModel::SIGN_IN_YES;
+            } elseif ($yesterdayKey === false || $extend[$yesterdayKey]['status'] != 1 || $periodCount == $ruleData->period_time) {
+                // 昨日未签到（断签），连续签到清0
+                $periodCount = 0;
+            }
+            if ($periodCount === 0) {
+                // 更新签到信息
+                $extend = $signInUserModel->initialExtendByRule($activityData->market_sign_in_rules);
+                $row    = $signInUserModel->updateData([['id', '=', $userSignInInfo['id']]], [
+                    'period_count' => $periodCount,
+                    'extend'       => $extend
+                ]);
+                if (!$row) {
+                    Log::error('更新断签信息失败', ['id' => $userSignInInfo['id'], 'period_count' => $periodCount, 'extend' => $extend]);
+                } else {
+                    $userSignInInfo['period_count'] = $periodCount;
+                    $userSignInInfo['extend']       = $extend;
+                }
+            }
+        }
+        return [
+            'check_sign_in'             => $checkSignIn,
+            'running_day'               => $periodCount,
+            'user_id'                   => $userId,
+            'market_sign_in_activities' => $activityData,
+            'market_sign_in_users'      => $userSignInInfo,
+            'mobile'                    => $authUser['phone'],
+        ];
+    }
+}

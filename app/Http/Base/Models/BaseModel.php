@@ -147,12 +147,12 @@ class BaseModel
 
     /**
      * 主键查询
-     *
-     * @param array $data 数据
-     * @param string $table 表名
-     * @param string $databaseWrite 数据库
-     *
-     * @return  array
+     * @param $id
+     * @param array $fields
+     * @param string $table
+     * @param string $databaseWrite
+     * @return mixed
+     * @throws \Exception
      */
     public function getDataById($id, $fields = ['*'], $table = '', $databaseWrite = '')
     {
