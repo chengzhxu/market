@@ -106,9 +106,9 @@ class BaseModel
     /**
      * 更新数据
      *
-     * @param    string    $table  表名
-     * @param    array     $wheres 查询条件
-     * @param    array     $data   更新数据
+     * @param string $table 表名
+     * @param array $wheres 查询条件
+     * @param array $data 更新数据
      *
      * @return   int
      */
@@ -129,9 +129,9 @@ class BaseModel
     /**
      * 更新数据
      *
-     * @param    string    $table  表名
-     * @param    array     $wheres 查询条件
-     * @param    array     $data   更新数据
+     * @param string $table 表名
+     * @param array $wheres 查询条件
+     * @param array $data 更新数据
      *
      * @return   int
      */
@@ -165,8 +165,8 @@ class BaseModel
     /**
      * 解析查询条件
      *
-     * @param    object     $db    DB
-     * @param    array      $param 查询条件
+     * @param object $db DB
+     * @param array $param 查询条件
      *
      * @return   object
      */
@@ -207,8 +207,8 @@ class BaseModel
     /**
      * 解析分页
      *
-     * @param    object   $db    DB
-     * @param    array    $param 分页参数
+     * @param object $db DB
+     * @param array $param 分页参数
      *
      * @return   object
      */
@@ -268,5 +268,51 @@ class BaseModel
             ->table($this->table($table))
             ->where($where)
             ->first($columns);
+    }
+
+    /**
+     * 查询条数
+     * @param array $where
+     * @param string $columns
+     * @param string $table
+     * @param string $databaseWrite
+     * @return mixed
+     * @throws \Exception
+     */
+    public function count($where = [], $columns = '*', $table = '', $databaseWrite = '')
+    {
+        return $this->DBConnWrite($databaseWrite)
+            ->table($this->table($table))
+            ->where($where)
+            ->count($columns);
+    }
+
+    /**
+     * @param $where
+     * @param array $page
+     * @param string|array $orderBy
+     * @param array $columns
+     * @param string $table
+     * @param string $databaseWrite
+     * @return mixed
+     * @throws \Exception
+     */
+    public function search($where, $page = [], $orderBy = '', $columns = ['*'], $table = '', $databaseWrite = '')
+    {
+        $db = $this->DBConnWrite($databaseWrite)
+            ->table($this->table($table))
+            ->where($where);
+
+        if ($orderBy) {
+            $db = $db->orderBy($orderBy['column'] ?? $orderBy, $orderBy['direction'] ?? 'desc');
+        }
+        $offset = $page['offset'] ?? 0;   // 页码，从1开始，为0则不分页
+        $limit  = $page['limit'] ?? 10;
+
+        if ($offset > 0) {
+            $db = $db->offset($offset - 1)->limit($limit);
+        }
+
+        return $db->get($columns);
     }
 }

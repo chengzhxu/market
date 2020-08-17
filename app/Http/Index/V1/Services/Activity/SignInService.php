@@ -17,6 +17,11 @@ use Ylyphp\Middle\Log;
 
 class SignInService extends ActivityBase
 {
+    public function test($params)
+    {
+        return $this->result(200, '返回请求参数', $params);
+    }
+
     /**
      * 签到查询
      * @param $params

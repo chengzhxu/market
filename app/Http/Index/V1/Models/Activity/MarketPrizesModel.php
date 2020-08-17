@@ -11,6 +11,7 @@ namespace App\Http\Index\V1\Models\Activity;
 use App\Http\Base\Models\BaseModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class MarketPrizesModel extends BaseModel
 {
@@ -20,7 +21,7 @@ class MarketPrizesModel extends BaseModel
     const PRIZE_MIN_NUM = 5; // 设置奖品库最小库存
 
     /**
-     * 奖品池减少操作
+     * 奖品池增加操作
      * @param $where
      * @param $field
      * @param int $value
@@ -35,7 +36,7 @@ class MarketPrizesModel extends BaseModel
     }
 
     /**
-     * 奖品池增加操作
+     * 奖品池减少操作
      * @param $where
      * @param $field
      * @param int $value
@@ -58,7 +59,7 @@ class MarketPrizesModel extends BaseModel
      * @return array
      * @throws \Exception
      */
-    public function inventoryChange($id, $num, $recordData, $type = 1)
+    public function stockChange($id, $num, $recordData, $type = 1)
     {
         if (!is_numeric($num) || $num <= 0) {
             return ToolsUtil::result(400, '库存数量非法');
@@ -73,20 +74,21 @@ class MarketPrizesModel extends BaseModel
         if (!$prizeData) {
             return ToolsUtil::result(500, '奖品信息不存在或奖品已下架');
         }
-        if ($type == $recordModel::TYPE_OUT && $prizeData->num <= self::PRIZE_MIN_NUM) {
+        if ($type == $recordModel::TYPE_OUT && ($prizeData->num <= self::PRIZE_MIN_NUM || $prizeData->num - self::PRIZE_MIN_NUM < $num)) {
             return ToolsUtil::result(500, '奖品池库存不足');
         }
 
         // 更新奖品池
         if ($type == $recordModel::TYPE_OUT) {
             // 出库
-            $resultPrize = $this->increment(['id' => $id], 'num', $num);
+            $resultPrize = $this->decrement(['id' => $id], 'num', $num);
         } else {
             // 入库
-            $resultPrize = $this->decrement(['id' => $id], 'num', $num);
+            $resultPrize = $this->increment(['id' => $id], 'num', $num);
         }
 
         if (!$resultPrize) {
+            Log::error('库存变更：更新奖品池错误', ['id' => $id, 'num' => $num, 'type' => $type]);
             return ToolsUtil::result(400, '更新奖品池错误');
         }
 
@@ -97,29 +99,10 @@ class MarketPrizesModel extends BaseModel
         !isset($recordData['unique_id']) && $recordData['unique_id'] = ToolsUtil::getUniqueId();
         $resultRecord = $recordModel->addData($recordData);
         if (!$resultRecord) {
+            Log::error('库存变更：添加出入库记录失败', $recordData);
             return ToolsUtil::result(400, '添加出入库记录失败');
         }
 
         return ToolsUtil::result();
-    }
-
-    /**
-     * 查询列表数据
-     * @param $where
-     * @param int $offset
-     * @param int $limit
-     * @param string|array $orderBy
-     * @param array $columns
-     * @return mixed
-     */
-    public function search($where, int $offset = 0, int $limit = 10, $orderBy = '', $columns = ['*'])
-    {
-        $db = DB::connection()->table($this->tableName)->where($where);
-
-        if ($orderBy) {
-            $db = $db->orderBy($orderBy['column'] ?? $orderBy, $orderBy['direction'] ?? 'desc');
-        }
-
-        return $db->offset($offset)->limit($limit)->get($columns);
     }
 }

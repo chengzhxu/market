@@ -18,6 +18,25 @@ use Illuminate\Support\Facades\Log;
 class ActivityUserModel extends BaseModel
 {
     private $activityUserTable = 'market.market_activity_user';
+    protected $tableName = 'market_activity_user';
+
+    /**
+     * 获取用户id
+     * @param $where
+     * @param $dataParams
+     * @return int
+     * @throws \Exception
+     */
+    public function getUserId($where, $dataParams)
+    {
+        $data = $this->first($where);
+        if (!$data) {
+            return $this->addDataGetId($dataParams);
+        } elseif ((empty($data['nickname']) || empty($data['headimgurl']) && !empty($dataParams['nickname']) && !empty($dataParams['headimgurl']))) {
+            $this->updateData([['id', $data->id]], $dataParams);
+        }
+        return $data->id;
+    }
 
     public function storeUser(array $data)
     {

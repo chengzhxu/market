@@ -8,18 +8,17 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 
-use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Models\Activity\MarketPrizesModel;
 use App\Http\Index\V1\Services\Activity\PrizeService;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 
-class ManagerPrizeController extends BaseController
+class ManagerPrizeController extends ManagerBaseController
 {
     /**
      * 添加奖品
      * @param Request $request
-     * @return \App\Http\Base\Controllers\json
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
      * @throws \Illuminate\Validation\ValidationException
      */
     public function create(Request $request)
@@ -76,6 +75,7 @@ class ManagerPrizeController extends BaseController
      * @param Request $request
      * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
+     * @throws \Exception
      */
     public function search(Request $request)
     {
@@ -93,18 +93,25 @@ class ManagerPrizeController extends BaseController
         $request->get('title') && $where['title'] = $params['title'];
         $request->get('type') && $where['type'] = $params['type'];
         $request->get('status') && $where['status'] = $params['status'];
-        $result = (new MarketPrizesModel())->search($where, $page, $pageSize, 'sort');
-        return $this->response($result);
+        $marketModel = new MarketPrizesModel();
+        $result      = $marketModel->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
+        $total       = $marketModel->count($where);
+        return $this->response([
+            'list' => $result,
+            'page' => [
+                'page'  => $page,
+                'total' => $total,
+            ],
+        ]);
     }
 
     /**
      * 奖品详情
-     * @param Request $request
      * @param int $id
      * @return \App\Http\Base\Controllers\json
      * @throws \Exception
      */
-    public function detail(Request $request, int $id)
+    public function detail(int $id)
     {
         return $this->response((new MarketPrizesModel())->first(['id' => $id]));
     }
@@ -116,7 +123,7 @@ class ManagerPrizeController extends BaseController
      * @throws \Illuminate\Validation\ValidationException
      * @throws \Exception
      */
-    public function inventoryChange(Request $request)
+    public function stockChange(Request $request)
     {
         $params     = $this->validate($request, [
             'id'        => 'required|int',
@@ -136,7 +143,7 @@ class ManagerPrizeController extends BaseController
             'operator'  => $params['operator'] ?? null,
         ];
 
-        $result = (new MarketPrizesModel())->inventoryChange($id, $num, $recordData, $params['type']);
+        $result = (new PrizeService())->stockChange($id, $num, $recordData, $params['type']);
         return $this->response($result['data'], $result['msg'], $result['code']);
     }
 }

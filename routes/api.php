@@ -5,7 +5,7 @@ $router->get('/', function () use ($router) {
         'code' => 200,
         'data' => [
             'project' => 'market',
-            'php' => PHP_VERSION,
+            'php'     => PHP_VERSION,
         ]
     ];
 });
@@ -29,14 +29,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/msg/app/dapai', 'MsgController@appDapai');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
     //事件调用接口
     $router->post('/event/push', 'EventController@push');
     //微信回调事件
     $router->post('/wechat/callback', 'WechatController@callback');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers\Manager', 'middleware' => [], 'prefix' => '/v1/manager'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => [], 'prefix' => '/v1/manager'], function ($router) {
     // 添加签到活动
     $router->post('/activity/sign_in', 'ManagerSignInController@create');
     // 编辑签到活动
@@ -64,10 +64,10 @@ $router->group(['namespace' =>'\App\Http\Index\V1\Controllers\Manager', 'middlew
     // 奖品详情
     $router->get('/activity/prize/{id}', 'ManagerPrizeController@detail');
     // 奖品库存变更
-    $router->post('/activity/distribute/prize', 'ManagerPrizeController@inventoryChange');
+    $router->post('/activity/prize/stock/change', 'ManagerPrizeController@stockChange');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
     // 活动入口
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });

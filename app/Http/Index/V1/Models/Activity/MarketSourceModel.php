@@ -9,7 +9,6 @@ namespace App\Http\Index\V1\Models\Activity;
 
 
 use App\Http\Base\Models\BaseModel;
-use Illuminate\Support\Facades\DB;
 
 class MarketSourceModel extends BaseModel
 {

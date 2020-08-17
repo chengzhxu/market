@@ -87,7 +87,7 @@ class MarketSignInUserModel extends BaseModel
             ]);
             if ($recordData) {
                 Log::error('签到记录已存在', ['result' => $recordData]);
-                throw new \Exception('请勿重复签到');
+                throw new \Exception('请勿重复签到', 400);
             }
 
             // 更新签到用户信息
@@ -113,17 +113,17 @@ class MarketSignInUserModel extends BaseModel
 
             // 更新奖品池
             $prizeRecord['remark'] = '签到赠送布谷花';
-            $resultPrize           = (new MarketPrizesModel())->inventoryChange($prizeRecord['prize_id'], $buguhua, $prizeRecord, MarketPrizeInventoryRecordModel::TYPE_OUT);
+            $resultPrize           = (new MarketPrizesModel())->stockChange($prizeRecord['prize_id'], $buguhua, $prizeRecord, MarketPrizeInventoryRecordModel::TYPE_OUT);
             if ($resultPrize['code'] != 200) {
                 Log::error('更新奖品池错误', ['prize_id' => $prizeRecord['prize_id'], 'num' => $buguhua, 'record' => $prizeRecord, 'msg' => $resultPrize['msg']]);
-                throw new \Exception($resultPrize['msg']);
+                throw new \Exception($resultPrize['msg'], $resultPrize['code']);
             }
 
             $db->commit();
         } catch (\Exception $e) {
             Log::error(__FUNCTION__ . ':签到失败', ['msg' => $e->getMessage()]);
             $db->rollBack();
-            return ['code' => '500', 'msg' => '签到失败：' . $e->getMessage()];
+            return ToolsUtil::result(500, '签到失败：' . $e->getMessage());
         }
         // 添加布谷花
         $buguhuaParams = [
