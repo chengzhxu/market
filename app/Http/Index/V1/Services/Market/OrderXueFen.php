@@ -489,10 +489,9 @@ class OrderXueFen extends Base
      * @param [type] $goods
      * @param [type] $userAccountId
      * @param [type] $agentRole
-     * @param integer $isAdd
      * @return void
      */
-    public function addPcCommission($order, $goods, $userAccountId, $agentRole, $isAdd = 1)
+    public function addPcCommission($order, $goods, $userAccountId, $agentRole)
     {
         $commissionMoney = 0;
 

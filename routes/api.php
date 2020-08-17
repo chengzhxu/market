@@ -27,6 +27,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/msg/wechat-template/dapai', 'MsgController@wechatTemplateDapai');
     //app推送大牌天天抽
     $router->post('/msg/app/dapai', 'MsgController@appDapai');
+
+    //修改pc佣金
+    $router->post('/pc-commission/update', 'PcCommissionController@updateCommission');
 });
 
 $router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
