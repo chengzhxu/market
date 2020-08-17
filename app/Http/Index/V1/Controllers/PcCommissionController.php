@@ -31,9 +31,11 @@ class PcCommissionController extends BaseController
         $orderXueFen = new OrderXueFen();
         foreach ($goods as $val) {
             $res = $orderXueFen->subtractPcCommission($order, $val);
-            if ((int)$res > 0) {
-                $orderXueFen->addPcCommission($order, $val, $userAccountId, $agentRole);
+            if ((int)$res != 1) {
+                Log::error(['order' => $order, 'goods' => $val, 'msg' => '扣除pc佣金失败']);
             }
+            $orderXueFen->addPcCommission($order, $val, $userAccountId, $agentRole);
+
         }
 
         return $this->response([]);
