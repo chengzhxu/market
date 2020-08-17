@@ -128,4 +128,40 @@ class MsgController extends BaseController
         return $this->response([]);
     }
 
+    public function dapaiNotince(Request $request)
+    {
+        $param = $request->input();
+        if (empty($param['toUser']) || empty($param['data']['nickname']) || empty($param['data']['joinPlayDateTime']) || empty($param['orderNo']) || empty($param['data']['goodsName'])) {
+            return $this->response([], '微信模板参数不全', 3007001);
+        }
+
+        $res = (new MsgService())->wechatTemplateDapai($param);
+
+        $msg = '';
+        if (empty($res['code']) || $res['code'] != 200) {
+            $msg = !empty($res['msg']) ? $res['msg'] : '发送模板消息失败。';
+        }
+
+        if (empty($param['toUserAccountId'])) {
+            return $this->response([], 'app参数不全', 3007001);
+        }
+
+        $templateParam = [
+            'nickName' => $param['data']['nickname'],
+            'goodName' => $param['data']['goodsName'],
+            'timeInHand' => $param['data']['joinPlayDateTime']
+        ];
+
+        $res = (new MsgService())->appDapai($param['toUserAccountId'], $templateParam, $param['orderNo']);
+        if (empty($res['code']) || $res['code'] != 200) {
+            $msg .= !empty($res['msg']) ? $res['msg'] : '发送app消息失败。';
+        }
+
+        if (!empty($msg)) {
+            return $this->response([], $msg, 3007003);
+        }
+
+        return $this->response([]);
+    }
+
 }
