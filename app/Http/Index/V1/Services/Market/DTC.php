@@ -160,6 +160,11 @@ class DTC
             }
             $fansId = $data['fansId'];
             $data['mobile'] = $user->mobile;
+        } else if (!empty($data['mobile'])) {
+            $user = $marketUsersModel->findUser(['mobile' => $data['mobile']]);
+            if (!empty($user) && !empty($user->youzan_fansid)) {
+                $fansId = $user->youzan_fansid;
+            }
         }
 
         if (empty($data['mobile'])) {
@@ -247,6 +252,12 @@ class DTC
             }
             $fansId = $data['fansId'];
             $data['mobile'] = $user->mobile;
+        } else if (!empty($data['mobile'])) {
+            $user = $marketUsersModel->findUser(['mobile' => $data['mobile']]);
+            if (!empty($user) && !empty($user->youzan_fansid)
+            ) {
+                $fansId = $user->youzan_fansid;
+            }
         }
 
         if (empty($data['mobile'])) {
