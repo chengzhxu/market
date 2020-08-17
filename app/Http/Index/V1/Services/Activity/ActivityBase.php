@@ -8,6 +8,7 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 
+use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 use App\Http\Index\V1\Models\Activity\MarketActivityUserModel;
 use App\Http\Index\V1\Models\Activity\MarketSignInActivityModel;
 use App\Utils\ToolsUtil;
@@ -70,7 +71,7 @@ class ActivityBase
         }
         $where['mobile'] = $authUser['phone'];
 
-        return (new MarketActivityUserModel())->getUserId($where, [
+        return (new ActivityUserModel())->getUserId($where, [
             'account_id' => $authUser['accountId'] ?? '',
             'mobile'     => $authUser['phone'] ?? '',
             'unionid'    => $authUser['unionid'] ?? '',
