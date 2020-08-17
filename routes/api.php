@@ -5,7 +5,7 @@ $router->get('/', function () use ($router) {
         'code' => 200,
         'data' => [
             'project' => 'market',
-            'php' => PHP_VERSION,
+            'php'     => PHP_VERSION,
         ]
     ];
 });
@@ -30,9 +30,45 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/pc-commission/update', 'PcCommissionController@updateCommission');
 });
 
-$router->group(['namespace' =>'\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
     //事件调用接口
     $router->post('/event/push', 'EventController@push');
     //微信回调事件
     $router->post('/wechat/callback', 'WechatController@callback');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => [], 'prefix' => '/v1/manager'], function ($router) {
+    // 添加签到活动
+    $router->post('/activity/sign_in', 'ManagerSignInController@create');
+    // 编辑签到活动
+    $router->put('/activity/sign_in/{id}', 'ManagerSignInController@save');
+    // 签到活动列表
+    $router->get('/activity/sign_in', 'ManagerSignInController@search');
+    // 签到活动详情
+    $router->get('/activity/sign_in/{id}', 'ManagerSignInController@detail');
+
+    // 添加来源
+    $router->post('/activity/source', 'ManagerSourceController@create');
+    // 编辑来源
+    $router->put('/activity/source/{id}', 'ManagerSourceController@save');
+    // 来源列表
+    $router->get('/activity/source', 'ManagerSourceController@search');
+    // 来源详情
+    $router->get('/activity/source/{id}', 'ManagerSourceController@detail');
+
+    // 添加奖品
+    $router->post('/activity/prize', 'ManagerPrizeController@create');
+    // 编辑奖品
+    $router->put('/activity/prize/{id}', 'ManagerPrizeController@save');
+    // 奖品列表
+    $router->get('/activity/prize', 'ManagerPrizeController@search');
+    // 奖品详情
+    $router->get('/activity/prize/{id}', 'ManagerPrizeController@detail');
+    // 奖品库存变更
+    $router->post('/activity/prize/stock/change', 'ManagerPrizeController@stockChange');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
+    // 活动入口
+    $router->post('/activity/sign_in', 'ActivityController@signIn');
 });
