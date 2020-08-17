@@ -23,10 +23,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/msg/app', 'MsgController@app');
     //微信模板推送app召回
     $router->post('/msg/wechat-template/app-register', 'MsgController@wechatTemplateAppRegister');
-    //微信模板推送大牌天天抽
-    $router->post('/msg/wechat-template/dapai', 'MsgController@wechatTemplateDapai');
-    //app推送大牌天天抽
-    $router->post('/msg/app/dapai', 'MsgController@appDapai');
+    //推送大牌天天抽
+    $router->post('/msg/dapai', 'MsgController@dapaiNotince');
 
     //修改pc佣金
     $router->post('/pc-commission/update', 'PcCommissionController@updateCommission');
