@@ -32,7 +32,7 @@ class ActivityUserModel extends BaseModel
         $data = $this->first($where);
         if (!$data) {
             return $this->addDataGetId($dataParams);
-        } elseif ((empty($data['nickname']) || empty($data['headimgurl']) && !empty($dataParams['unionid']))) {
+        } elseif ((empty($data->nickname) || empty($data->headimgurl) && !empty($dataParams['unionid']))) {
             $this->updateData([['id', $data->id]], $dataParams);
         }
         return $data->id;
