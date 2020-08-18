@@ -8,7 +8,6 @@
 
 namespace App\Http\Index\V1\Services;
 
-
 use Illuminate\Support\Facades\Log;
 
 class YouZanService
@@ -34,6 +33,7 @@ class YouZanService
             return json_encode(['code' => 500, 'msg' => '请求有赞接口错误']);
         }
         Log::debug('YouZanService', ['url' => $url, 'params' => $yzParams, 'result' => $result]);
+
         return httpPostJson($url, $yzParams);
     }
 
@@ -116,6 +116,7 @@ class YouZanService
                 ]
             ]
         ];
+
         return httpPostJson($url, $yzParams);
     }
 
@@ -129,7 +130,7 @@ class YouZanService
     public function youzanCouponTake($mobile, $couponGroupId)
     {
 
-        $url      = config('yly.youzan.api_url');
+        $url = config('yly.youzan.api_url');
 
         $yzParams = [
             'apiName'    => 'youzan.ump.coupon.take',
@@ -138,6 +139,46 @@ class YouZanService
             'params'     => [
                 'mobile'          => $mobile,
                 'coupon_group_id' => $couponGroupId
+            ]
+        ];
+
+        return httpPostJson($url, $yzParams);
+    }
+
+    //获取买家优惠券详情
+    public function youzanUserumpPromocardGet($promocardId)
+    {
+        $url = config('yly.youzan.api_url');
+
+        $yzParams = [
+            'apiName'    => 'youzan.ump.promocard.detail.get',
+            'apiVersion' => '3.0.1',
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
+                'id' => $promocardId,
+            ]
+        ];
+
+        return httpPostJson($url, $yzParams);
+    }
+
+
+    //获取买家下单url,暂只支持APP打开
+    public function youzanTradeBillGoodUrlGet($goodsId, $num = 1, $orderType = 1)
+    {
+        $url    = config('yly.youzan.api_url');
+        $kdt_id = config('yly.youzan.kdtId');
+
+        $yzParams = [
+            'apiName'    => 'youzan.trade.bill.good.url.get',
+            'apiVersion' => '3.0.1',
+            'kdtId'      => $kdt_id,
+            'params'     => [
+                'kdt_id'     => $kdt_id,
+                'item_id'    => $goodsId,
+                'num'        => $num,
+                'use_wxpay'  => 1,
+                'order_type' => $orderType,
             ]
         ];
 

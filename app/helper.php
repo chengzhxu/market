@@ -335,20 +335,23 @@ if (!function_exists('isMobile')) {
         return false;
     }
 
-    if (!function_exists('randomKeys')) {
-        function randomKeys($length = 20, $number = false)
-        {
-            $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-            $key = '';
-            for ($i = 0; $i < $length; $i++) {
-                $key .= $pattern{
+}
+
+if (!function_exists('randomKeys')) {
+    function randomKeys($length = 20, $number = false)
+    {
+        $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+        $key = '';
+        for ($i = 0; $i < $length; $i++) {
+            $key .= $pattern{
                 mt_rand(0, strlen($pattern) - 1)};
-            }
-
-            return $key;
         }
-    }
 
+        return $key;
+    }
+}
+
+if (!function_exists('getImg')) {
     function getImg($url, $filename = '')
     {
         $hander = curl_init();
@@ -364,7 +367,9 @@ if (!function_exists('isMobile')) {
 
         return $filename;
     }
+}
 
+if (!function_exists('curlFile')) {
     function curlFile($url, $data, $file, $header = [], $timeOut = 20)
     {
         $data = array_merge($data, ['file' => new CURLFILE($file)]);
@@ -391,5 +396,14 @@ if (!function_exists('isMobile')) {
 
         curl_close($curl);
         return $data;
+    }
+
+    if ( !function_exists('object2array')) {
+        function object2array(&$object)
+        {
+            $object = json_decode(json_encode($object), TRUE);
+
+            return $object;
+        }
     }
 }
