@@ -31,4 +31,19 @@ class MarketSignInActivityModel extends BaseModel
         }
         return $data;
     }
+
+    public function createActivity($data)
+    {
+        $ruleParams = [
+            'period_time'=>$data['period_time'],
+            'period_type'=>$data['period_type'],
+            'prize_type'=>$data['prize_type'],
+        ];
+
+        $activityData = [
+            'prize_id'=>$data['prize_id'],
+            'sign_in_rule_id'=>$data['prize_id'],
+        ];
+        $id = $this->addDataGetId($data);
+    }
 }
