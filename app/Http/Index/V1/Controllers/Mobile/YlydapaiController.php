@@ -167,7 +167,7 @@ class YlydapaiController extends BaseController
     public function getAttendInfo()
     {
         $params = $this->request->input();
-        $valida = $this->validateCheck($params, 'periodsId,prizesId');
+        $valida = $this->validateCheck($params, 'subGoodsId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
