@@ -177,11 +177,13 @@ class ActivityService
      */
     public function getAttendItem($params)
     {
-        $filter = [
-            'goods.goods_id'   => $params['prizesId'],
-            'goods.periods_id' => $params['periodsId'],
-        ];
+        $goods = $this->dapaiModel->subActivityItem( ['goods.id' => $params['subGoodsId']]);
 
+        $filter = [
+            'goods.goods_id'   => $goods->goods_id,
+            'goods.periods_id' => $goods->periods_id,
+        ];
+        
         $lotteryItem = $this->dapaiModel->lotteryItem($filter);
 
         if (empty($lotteryItem)) {

@@ -101,7 +101,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function attendLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time'])
+    public function attendLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time','goods.id'])
     {
         $count = DB::connection('db_conf')
             ->table($this->attendUserTable . ' as log')
@@ -132,7 +132,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time'])
+    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time','goods.id'])
     {
         $count = DB::connection('db_conf')
             ->table($this->activityWinningTable . ' as log')
