@@ -78,56 +78,6 @@ class MsgController extends BaseController
         return $this->response([]);
     }
 
-    /**
-     * 微信模板推送大牌天天抽
-     *
-     * @return void
-     */
-    public function wechatTemplateDapai(Request $request)
-    {
-        $param = $request->input();
-        if (empty($param['toUser']) || empty($param['data']['nickname']) || empty($param['data']['joinPlayDateTime']) || empty($param['orderNo'])) {
-            return $this->response([], '参数不全', 3007001);
-        }
-
-        $res = (new MsgService())->wechatTemplateDapai($param);
-
-        if (empty($res['code']) || $res['code'] != 200) {
-            $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
-            return $this->response([], $msg, 3007002);
-        }
-
-        return $this->response([]);
-    }
-
-    /**
-     * app推送大牌天天抽
-     *
-     * @return void
-     */
-    public function appDapai(Request $request)
-    {
-        $param = $request->input();
-
-        if (empty($param['toUserAccountId']) || empty($param['nickName']) || empty($param['goodName']) || empty($param['timeInHand']) || empty($param['orderNo'])) {
-            return $this->response([], '参数不全', 3007001);
-        }
-
-        $templateParam = [
-            'nickName' => $param['nickName'],
-            'goodName' => $param['goodName'],
-            'timeInHand' => $param['timeInHand']
-        ];
-
-        $res = (new MsgService())->appDapai($param['toUserAccountId'], $templateParam, $param['orderNo']);
-        if (empty($res['code']) || $res['code'] != 200) {
-            $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
-            return $this->response([], $msg, 3007003);
-        }
-
-        return $this->response([]);
-    }
-
     public function dapaiNotince(Request $request)
     {
         $param = $request->input();
@@ -146,13 +96,7 @@ class MsgController extends BaseController
             return $this->response([], 'app参数不全', 3007001);
         }
 
-        $templateParam = [
-            'nickName' => $param['data']['nickname'],
-            'goodName' => $param['data']['goodsName'],
-            'timeInHand' => $param['data']['joinPlayDateTime']
-        ];
-
-        $res = (new MsgService())->appDapai($param['toUserAccountId'], $templateParam, $param['orderNo']);
+        $res = (new MsgService())->appDapai($param);
         if (empty($res['code']) || $res['code'] != 200) {
             $msg .= !empty($res['msg']) ? $res['msg'] : '发送app消息失败。';
         }

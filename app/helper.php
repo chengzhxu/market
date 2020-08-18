@@ -335,20 +335,23 @@ if (!function_exists('isMobile')) {
         return false;
     }
 
-    if (!function_exists('randomKeys')) {
-        function randomKeys($length = 20, $number = false)
-        {
-            $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-            $key = '';
-            for ($i = 0; $i < $length; $i++) {
-                $key .= $pattern{
+}
+
+if (!function_exists('randomKeys')) {
+    function randomKeys($length = 20, $number = false)
+    {
+        $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
+        $key = '';
+        for ($i = 0; $i < $length; $i++) {
+            $key .= $pattern{
                 mt_rand(0, strlen($pattern) - 1)};
-            }
-
-            return $key;
         }
-    }
 
+        return $key;
+    }
+}
+
+if (!function_exists('getImg')) {
     function getImg($url, $filename = '')
     {
         $hander = curl_init();
@@ -364,7 +367,9 @@ if (!function_exists('isMobile')) {
 
         return $filename;
     }
+}
 
+if (!function_exists('curlFile')) {
     function curlFile($url, $data, $file, $header = [], $timeOut = 20)
     {
         $data = array_merge($data, ['file' => new CURLFILE($file)]);
@@ -391,5 +396,26 @@ if (!function_exists('isMobile')) {
 
         curl_close($curl);
         return $data;
+    }
+}
+
+if (!function_exists('getHost')) {
+    function getHost()
+    {
+            if (!empty($_SERVER['REQUEST_SCHEME'])) {
+                $http = $_SERVER['REQUEST_SCHEME'];
+            } else if ($_SERVER['SERVER_PORT']) {
+                $http = isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == '443' ? 'https://' : 'http://';
+            } else {
+                $http = 'https';
+            }
+
+            if (!empty($_SERVER['HTTP_HOST'])) {
+                $host = $http . '://' . $_SERVER['HTTP_HOST'];
+            } else {
+                $host = $http . '://' . $_SERVER['SERVER_NAME'];
+            }
+
+            return $host;
     }
 }
