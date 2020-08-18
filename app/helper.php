@@ -407,3 +407,24 @@ if (!function_exists('curlFile')) {
         }
     }
 }
+
+if (!function_exists('getHost')) {
+    function getHost()
+    {
+            if (!empty($_SERVER['REQUEST_SCHEME'])) {
+                $http = $_SERVER['REQUEST_SCHEME'];
+            } else if ($_SERVER['SERVER_PORT']) {
+                $http = isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == '443' ? 'https://' : 'http://';
+            } else {
+                $http = 'https';
+            }
+
+            if (!empty($_SERVER['HTTP_HOST'])) {
+                $host = $http . '://' . $_SERVER['HTTP_HOST'];
+            } else {
+                $host = $http . '://' . $_SERVER['SERVER_NAME'];
+            }
+
+            return $host;
+    }
+}

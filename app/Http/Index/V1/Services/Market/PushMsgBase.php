@@ -4,8 +4,9 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
+use App\Http\Base\Services\BaseService;
 
-class PushMsgBase
+class PushMsgBase extends BaseService
 {
     public function parseParam($param, $sceneValueFilter)
     {
@@ -93,8 +94,8 @@ class PushMsgBase
         $data = [
             "appId" => $appId,
             "openId" => $toUser,
-            "img" =>  [
-                "content" => $content
+            "image" =>  [
+                "mediaId" => $content
             ]
         ];
 
@@ -159,6 +160,30 @@ class PushMsgBase
         $log = [
             'campaign_id' => $campaignId,
             'push_type' => 'weixinTemplate',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $resJson
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+        (new MarketCampaignPushLogModel())->addData($log);
+
+        return $resJson;
+    }
+
+    public function middlePushAppMsg($msgCode, $toUserAccountId, $templateParam)
+    {
+        $url = config('app.pushMsg.host') . '/yly-user/v1/msg/imSend';
+        $data = [
+            "msgCode" => $msgCode,
+            "toUserAccountId" => $toUserAccountId,
+            "templateParam" => $templateParam
+        ];
+
+        $resJson = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+        //记录日志
+        $log = [
+            'campaign_id' => '',
+            'push_type' => 'imSend',
             'push_data' => json_encode([
                 'param' => $data,
                 'result' => $resJson

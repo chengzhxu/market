@@ -70,6 +70,7 @@ $app->routeMiddleware([
     'ylygw' => App\Http\Base\Middleware\YlygwAuthenticate::class,
     'Ylyweixin' => App\Http\Base\Middleware\YlyweixinAuthenticate::class,
     'Ylymanager' => App\Http\Base\Middleware\YlymanagerAuthenticate::class,
+    'signAuth' => App\Http\Base\Middleware\SignMiddleware::class,
 ]);
 
 /*

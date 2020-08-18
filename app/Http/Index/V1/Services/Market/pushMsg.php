@@ -50,4 +50,21 @@ class PushMsg extends PushMsgBase
 
         return $this->{$this->pushTypes[$pushObj->push_type]}($param, $pushObj);
     }
+
+    public function xibao($param)
+    {
+        if (empty($param['appId']) || empty($param['toUser'])) {
+            $msg = '喜宝推送参数不全';
+            Log::error(['param' => $param, 'msg' => $msg]);
+            return ['code' => 3000501, 'msg' => $msg];
+        }
+
+        $content = '暂时晓不得';
+        $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
+        $url = 'http://d-appimg.doctopia.com.cn/qrcode/202008/33aa20adf2c1c8372bbee35d8fac8993.png';
+        $content = $this->getWeixinMediaId($param['appId'], $url);
+        if ($content) {
+            $this->middlePushImgMsg($param['appId'], $param['toUser'], $content);
+        }
+    }
 }

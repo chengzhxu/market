@@ -16,12 +16,21 @@ class MarketNewCustomerModel extends BaseModel
 
     public function findUserByMobile($mobile, $fields = '', $type = '')
     {
-        $fields = $fields ?: ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought', 'type'];
+        $fields = $fields ?: ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought', 'type', 'youzan_fansid'];
         return DB::connection('db_conf')
             ->table($this->table)
             ->select($fields)
             ->where(['mobile' => $mobile, 'type' => $type ?: self::TYPE_WYETH])
             ->first();
+    }
+
+    public function findUser($where, $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+        ->table($this->table)
+        ->select($fields)
+        ->where($where)
+        ->first();
     }
 
     public function updateUserHaveBought($mobile, $type = '')

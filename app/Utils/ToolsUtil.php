@@ -4,6 +4,7 @@ namespace App\Utils;
 
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 class ToolsUtil
 {
@@ -158,6 +159,61 @@ class ToolsUtil
     static function jsonDecode($json, $assoc = true, $depth = 512, $options = 0)
     {
         return \GuzzleHttp\json_decode($json, $assoc , $depth, $options);
+    }
+
+    /**
+     * 生成32位的唯一字符串
+     * @return string
+     */
+    static function getUniqueId()
+    {
+        return md5(uniqid(mt_rand(), true));
+    }
+
+    /**
+     * @param int $code
+     * @param string $msg
+     * @param array $data
+     * @return array
+     */
+    static function result($code = 200, $msg = '', $data = [])
+    {
+        return [
+            'code' => $code,
+            'msg'  => $msg ?: 'success',
+            'data' => $data,
+        ];
+    }
+
+    /**
+     * @param array $params
+     * @param $rule
+     * @return bool
+     * @throws \Exception
+     */
+    static function validateParams(array $params, array $rule)
+    {
+        $validate = Validator::make($params, $rule);
+        if ($validate->fails()) {
+            throw new \Exception($validate->errors()->first(), 400);
+        }
+        return true;
+    }
+
+    /**
+     * 驼峰命名转下划线命名
+     * @param $params
+     * @param string $separator
+     * @return mixed
+     */
+    static function unCamelize($params, $separator = '_')
+    {
+        $result = [];
+        foreach ($params as $key => $val) {
+            $newKey                  = strtolower(preg_replace('/([a-z])([A-Z])/', "$1" . $separator . "$2", $key));
+            $result[$newKey] = $val;
+        }
+        return $result;
     }
 }
 
