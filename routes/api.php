@@ -60,7 +60,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     // 编辑奖品
     $router->put('/activity/prize/{id}', 'ManagerPrizeController@save');
     // 奖品列表
-    $router->get('/activity/prize', 'ManagerPrizeController@search');
+    $router->post('/activity/prize/search', 'ManagerPrizeController@search');
     // 奖品详情
     $router->get('/activity/prize/{id}', 'ManagerPrizeController@detail');
     // 奖品库存变更

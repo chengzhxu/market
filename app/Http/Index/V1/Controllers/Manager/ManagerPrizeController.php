@@ -80,19 +80,20 @@ class ManagerPrizeController extends ManagerBaseController
     public function search(Request $request)
     {
         $params   = $this->validate($request, [
-            'title'     => 'string|max:255',
-            'type'      => 'int|in:1,2,3,4',
-            'status'    => 'int|in:1,2',
-            'page'      => 'int',
-            'page_size' => 'int',
+            'title'    => 'string|max:255',
+            'type'     => 'int|in:1,2,3,4',
+            'status'   => 'int|in:1,2',
+            'page'     => 'int',
+            'pageSize' => 'int',
         ]);
         $where    = [];
-        $page     = $request->get('page', 1);
-        $pageSize = $request->get('page_size', 10);
+        $page     = $request->post('page', 1);
+        $pageSize = $request->post('pageSize', 10);
 
-        $request->get('title') && $where['title'] = $params['title'];
-        $request->get('type') && $where['type'] = $params['type'];
-        $request->get('status') && $where['status'] = $params['status'];
+        $request->post('title') && $where[] = ['title', 'like', '%' . $params['title'] . '%'];
+        $request->post('type') && $where[] = ['type', '=', $params['type']];
+        $request->post('status') && $where[] = ['status', '=', $params['status']];
+
         $marketModel = new MarketPrizesModel();
         $result      = $marketModel->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total       = $marketModel->count($where);

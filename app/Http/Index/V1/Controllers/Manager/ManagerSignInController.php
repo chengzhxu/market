@@ -8,6 +8,7 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 
+use App\Http\Index\V1\Models\Activity\MarketSignInActivityModel;
 use App\Http\Index\V1\Models\Activity\MarketSourceModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
@@ -27,15 +28,16 @@ class ManagerSignInController extends ManagerBaseController
             'startTime'    => 'date',
             'endTime'      => 'date',
             'sourceCode'   => 'string',
+            'prizeId'      => 'int',
             // 规则参数
             'periodTime'   => 'required|int',
             'periodType'   => 'int|in:1,2',
-            'prizeType'    => 'int|in:1,2,3,4',
+            'prizeType'    => 'required|int|in:1,2,3,4',
             'isRepairSign' => 'int|in:1,2',
             'rule'         => 'required|string',
         ]);
 
-        $result = (new MarketSourceModel())->addData(ToolsUtil::unCamelize($params));
+        $result = (new MarketSignInActivityModel())->createActivity(ToolsUtil::unCamelize($params));
         if ($result) {
             return $this->response();
         }
