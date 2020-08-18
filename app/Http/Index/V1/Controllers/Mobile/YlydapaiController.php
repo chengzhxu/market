@@ -15,6 +15,8 @@ use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\ActivityService;
 use App\Http\Index\V1\Services\Activity\ActivityUserService;
+use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use Illuminate\Support\Facades\Log;
 
 class YlydapaiController extends BaseController
 {
@@ -29,15 +31,48 @@ class YlydapaiController extends BaseController
 
         $requestUrl = urlencode($this->request->root() . $this->request->getRequestUri());
 
-        if (empty($this->request->ylyAuthUser['phone'])) {
-            //@TODO 跳转到注册页面填写手机号
-            $url =  'http://testconsumer.doctopia.com.cn/Mobile/Register/register_step1?type=9&callapi=sign&callback=';
+        if (empty($this->request->ylyAuthUser['phone']) && strpos($this->request->userAgent(), 'MicroMessenger') !== FALSE) {
+            $url = config('yly.consumer.register_url');
             $url .= $requestUrl;
 
-            return redirect($url);
+            header("Location: $url");
         }
 
-        $this->userId = 3;
+        if (empty($this->request->ylyAuthUser['phone'])) {
+            $this->userId = -1;
+        } else {
+            $this->userId = (new ActivityUserService())->getUserId($this->request->ylyAuthUser);
+        }
+
+    }
+
+    /**
+     * 活动入口
+     * @return \Illuminate\Http\RedirectResponse|\Laravel\Lumen\Http\Redirector
+     */
+    public function index()
+    {
+        $params    = $this->request->input();
+        $periodsId = $params['periodsId'] ?? 1;
+        $url       = config('yly.officetmpapp.host') . '/user-activity/#/?periodsId=' . $periodsId;
+
+        return redirect($url);
+    }
+
+
+    /**
+     * 中奖页面
+     * @return \Illuminate\Http\RedirectResponse|\Laravel\Lumen\Http\Redirector
+     */
+    public function myActivityRes()
+    {
+        $params    = $this->request->input();
+        $periodsId = $params['periodsId'] ?? 1;
+        $prizesId  = $params['prizesId'] ?? 1;
+        $url       = config('yly.officetmpapp.host');
+        $url       .= "/user-activity/#/win-result?periodsId=$periodsId&prizesId=$prizesId";
+
+        return redirect($url);
     }
 
     /**
@@ -70,7 +105,7 @@ class YlydapaiController extends BaseController
     public function attendLottery()
     {
         $params = $this->request->json()->all();
-        $valida = $this->validateCheck($params, 'periodsId,prizesId');
+        $valida = $this->validateCheck($params, 'subGoodsId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
@@ -211,7 +246,9 @@ class YlydapaiController extends BaseController
             $user['nickname'] = $user['name'];
         }
 
-        $user['buguhua'] = 100;
+        $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
+
+        $user['buguhua'] = $buguhua['data']['totalNum'];
 
         return $this->response($user);
     }

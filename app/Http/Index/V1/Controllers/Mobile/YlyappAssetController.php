@@ -51,10 +51,12 @@ class YlyappAssetController extends BaseController
 
         $params['mobile']    = $Request->ylyAuthUser['phone'];
         $params['user_role'] = $this->role[$Request->ylyAuthUser['identity']];
+        $params['account_id'] = $Request->ylyAuthUser['accountId'];
 
         Log::info($Request->url(), $params);
+        $res = (new BuguhuaService())->present($params);
 
-        return $this->response((object)[]);
+        return $this->response((object)[],$res['msg'],$res['code']);
     }
 
 }

@@ -82,4 +82,55 @@ class BuguhuaModel extends BaseModel
             ->first($filed);
 
     }
+
+
+    public function presentBuguhua($presenter,$recipient)
+    {
+        $db = DB::connection('db_conf');
+
+        try {
+            $db->beginTransaction();
+            $presenterLogRes = $db->table($this->assetBuguhuaLogTable)->insert($presenter);
+
+            $updateConsumer = "UPDATE {$this->assetBuguhuaTable} SET total_num = total_num + {$presenter['num']}";
+            $updateConsumer .= " WHERE mobile = {$presenter['mobile']} and user_role = {$presenter['user_role']}";
+
+            $presenterUpdateRes = $db->update($updateConsumer);
+
+            $recipientBuguhua = $this->getUserBuguhua(['mobile' => $recipient['mobile'],'user_role'=>$recipient['user_role']]);
+
+            if ($recipientBuguhua) {
+                $sql = "UPDATE {$this->assetBuguhuaTable} SET total_num = total_num + {$recipient['num']}";
+                $sql .= ",receive_num = receive_num + {$recipient['num']}";
+                $sql .= "  WHERE id = {$recipientBuguhua->id}";
+
+                $recipientAssetRes = $db->update($sql);
+            } else {
+                $buguhua = [
+                    'mobile'    => $recipient['mobile'],
+                    'total_num' => $recipient['num'],
+                    'user_role' => $recipient['user_role'],
+                    'receive_num'=>$recipient['num']
+                ];
+
+                $recipientAssetRes = $db->table($this->assetBuguhuaTable)->insert($buguhua);
+            }
+
+            if ($presenterLogRes && $presenterUpdateRes && $recipientAssetRes) {
+                $db->commit();
+
+                return TRUE;
+            } else {
+                $db->rollback();
+
+                return FALSE;
+            }
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+            $db->rollBack();
+            return FALSE;
+        }
+
+    }
 }

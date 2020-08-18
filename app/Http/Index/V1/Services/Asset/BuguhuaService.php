@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\Asset;
 
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Asset\BuguhuaModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class BuguhuaService
 {
@@ -107,4 +108,64 @@ class BuguhuaService
 
         return ['code' => 200, 'msg' => 'success', 'data' => $item];
     }
+
+    //赠送他人布谷花
+    public function present($params)
+    {
+        if (empty($params['mobile'] || empty($params['user_role']) || empty($params['recipientsId']) ||
+            empty($params['num']) || empty($params['recipientsRole'])
+        )) {
+            $msg = '赠送布谷花参数不全';
+
+            return ['code' => 62001, 'msg' => $msg];
+        }
+
+        $middleService = new MiddleService();
+        $middleUser    = $middleService->getMiddleUser($params['recipientsId']);
+        $middleUser    = json_decode($middleUser, TRUE);
+        if (empty($middleUser) || $middleUser['code'] != 200) {
+            return ['code' => 62001, 'msg' => '被赠送人不存在'];
+        }
+
+        $item = $this->buguhuaModel->getUserBuguhua(['mobile' => $params['mobile'], 'user_role' => $params['user_role']]);
+
+        if(!$item || $item->total_num < $params['num']){
+            return ['code' => 62001, 'msg' => '用户布谷花不足'];
+        }
+
+        $presenter = [
+            'mobile'    => $params['mobile'],
+            'origin'    => 2,
+            'scenario'  => 5,
+            'num'       => abs($params['num']) * -1,
+            'unique_id' => randomKeys() . time(),
+            'user_role' => $params['user_role']
+        ];
+
+        $recipient = [
+            'mobile'    => $params['mobile'],
+            'origin'    => 2,
+            'scenario'  => 4,
+            'num'       => abs($params['num']),
+            'unique_id' => randomKeys() . time(),
+            'user_role' => $params['recipientsRole']
+        ];
+
+        $result = $this->buguhuaModel->presentBuguhua($presenter, $recipient);
+
+        if ( !$result) {
+            return ['code' => 62005, 'msg' => '赠送布谷花失败'];
+        }
+
+        $sendFlower = [
+            'flowerAccount' => $params['num'],
+            'fromAccount'   => $params['account_id'].'_consumer',
+            'toAccount'     => $params['recipientsId'].'_doctor'
+        ];
+
+        $middleService->sendFlower($sendFlower);
+
+        return ['code' => 200, 'msg' => 'success'];
+    }
+
 }

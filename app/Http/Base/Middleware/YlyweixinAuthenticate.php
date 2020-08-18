@@ -40,10 +40,10 @@ class YlyweixinAuthenticate
         $yly_wxauth = $request->cookie('yly_auth');
         $requestUrl = urlencode($request->root() . $request->getRequestUri());
 
-        if (strpos($_SERVER['HTTP_USER_AGENT'], 'MicroMessenger') !== FALSE) {
+        if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
 
             if (empty($yly_wxauth)) {
-                return (new MiddleMpAuthService())->auth(urlencode($requestUrl));
+                return (new MiddleMpAuthService())->auth($requestUrl);
             }
 
             $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
