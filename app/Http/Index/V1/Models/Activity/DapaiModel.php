@@ -46,7 +46,7 @@ class DapaiModel extends BaseModel
      * @params array $fields
      * @return \Illuminate\Database\Eloquent\Model|null|object|static
      */
-    public function getGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*','prizes.title','prizes.content','prizes.pic_url','prizes.brand_logo','prizes.brand'])
+    public function getGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url', 'prizes.brand_logo', 'prizes.brand'])
     {
         $count = DB::connection('db_conf')
             ->table($this->subActivityGoodsTable . ' as goods')
@@ -101,7 +101,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function attendLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time','goods.id'])
+    public function attendLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id'])
     {
         $count = DB::connection('db_conf')
             ->table($this->attendUserTable . ' as log')
@@ -132,7 +132,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*','goods.lottery_time','goods.id'])
+    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id'])
     {
         $count = DB::connection('db_conf')
             ->table($this->activityWinningTable . ' as log')
@@ -169,7 +169,7 @@ class DapaiModel extends BaseModel
             'goods.*', 'prizes.*',
             'attend.create_time as attendTime',
             'win.id as winId', 'win.receive_status', 'win.order_sn',
-            'win.give_time','win.promocard_id'
+            'win.give_time', 'win.promocard_id'
         ];
 
         $item = DB::connection('db_conf')
@@ -282,10 +282,10 @@ class DapaiModel extends BaseModel
         return $item;
     }
 
-    public function subActivityItem(array $filter, $fields = ['goods.*','prizes.title','prizes.content','prizes.pic_url'])
+    public function subActivityItem(array $filter, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url'])
     {
         $item = DB::connection('db_conf')
-            ->table($this->subActivityGoodsTable.' as goods')
+            ->table($this->subActivityGoodsTable . ' as goods')
             ->join($this->activityPrizesTable . ' as prizes', 'goods.goods_id', '=', 'prizes.id')
             ->where($filter)
             ->select($fields)
