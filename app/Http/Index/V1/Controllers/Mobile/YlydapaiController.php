@@ -243,7 +243,7 @@ class YlydapaiController extends BaseController
         }
 
         if (empty($user['nickname'])) {
-            $user['nickname'] = $user['name'];
+            $user['nickname'] = '布谷妈妈';
         }
 
         $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);

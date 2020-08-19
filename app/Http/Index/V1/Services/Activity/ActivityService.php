@@ -42,8 +42,13 @@ class ActivityService
 
         $page     = !empty($params['page']) ? intval($params['page']) : 1;
         $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $filter=[
+            'goods.periods_id' => $subActivityItem->id,
+            'goods.status' => 1,
+            'goods.is_delete' => 0,
+        ];
 
-        $data = $this->dapaiModel->getGoodsList(['goods.periods_id' => $subActivityItem->id], $page, $pageSize);
+        $data = $this->dapaiModel->getGoodsList($filter, $page, $pageSize);
 
         if ( !empty($data['items'])) {
             $data['items'] = object2array($data['items']);

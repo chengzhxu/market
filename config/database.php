@@ -228,6 +228,17 @@ return [
             'password' => env('REDIS_PASSWORD', 'g2kWt$Y$F8'),
         ],
 
+        'yly_redis'          => [
+            'hostname' => '120.79.29.193', // 测试
+            'port'     => '6380',
+            'password' => 'NnsGPH^t%lV1',
+        ],
+
+        'ylyadmin' => [
+            'host'     => env('REDIS_HOST', '120.79.29.193'),
+            'port'     => env('REDIS_PORT', 6380),
+            'password' => env('REDIS_PASSWORD', 'NnsGPH^t%lV1'),
+        ],
     ],
 
 ];
