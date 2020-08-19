@@ -139,11 +139,12 @@ class BuguhuaService
             'scenario'  => 5,
             'num'       => abs($params['num']) * -1,
             'unique_id' => randomKeys() . time(),
-            'user_role' => $params['user_role']
+            'user_role' => $params['user_role'],
+            'received_mobile' => $middleUser['data']['phone']
         ];
 
         $recipient = [
-            'mobile'    => $params['mobile'],
+            'mobile'    => $middleUser['data']['phone'],
             'origin'    => 2,
             'scenario'  => 4,
             'num'       => abs($params['num']),
