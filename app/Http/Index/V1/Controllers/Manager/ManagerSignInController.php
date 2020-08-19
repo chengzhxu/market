@@ -27,7 +27,7 @@ class ManagerSignInController extends ManagerBaseController
             'describe'     => 'string|max:500',
             'startTime'    => 'date',
             'endTime'      => 'date',
-            'sourceCode'   => 'string',
+            'sourceCode'   => 'required|string',
             'prizeId'      => 'int',
             // 规则参数
             'periodTime'   => 'required|int',
@@ -38,14 +38,14 @@ class ManagerSignInController extends ManagerBaseController
         ]);
 
         $result = (new MarketSignInActivityModel())->createActivity(ToolsUtil::unCamelize($params));
-        if ($result) {
-            return $this->response();
+        if ($result['code'] != 200) {
+            return $this->response([], $result['msg'], $result['code']);
         }
-        return $this->response([], '添加签到活动失败', 500);
+        return $this->response($result['data']);
     }
 
     /**
-     * 编辑来源
+     * 编辑签到活动
      * @param Request $request
      * @param int $id
      * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
@@ -54,17 +54,24 @@ class ManagerSignInController extends ManagerBaseController
     public function save(Request $request, int $id)
     {
         $params = $this->validate($request, [
-            'name'     => 'required|string|max:50',
-            'code'     => 'required|string|max:50',
-            'actuator' => 'required|string|max:100',
-            'describe' => 'string|max:255',
-            'status'   => 'int|in:1,2'
+            'title'        => 'string|max:255',
+            'describe'     => 'string|max:500',
+            'startTime'    => 'date',
+            'endTime'      => 'date',
+            'sourceCode'   => 'string',
+            'prizeId'      => 'int',
+            // 规则参数
+            'periodTime'   => 'int',
+            'periodType'   => 'int|in:1,2',
+            'prizeType'    => 'int|in:1,2,3,4',
+            'isRepairSign' => 'int|in:1,2',
+            'rule'         => 'string',
         ]);
-        $result = (new MarketSourceModel())->updateData([['id', $id]], $params);
-        if ($result) {
-            return $this->response();
+        $result = (new MarketSignInActivityModel())->updateActivity($id, ToolsUtil::unCamelize($params));
+        if ($result['code'] != 200) {
+            return $this->response([], $result['msg'], $result['code']);
         }
-        return $this->response([], '添加活动来源失败', 500);
+        return $this->response();
     }
 
     /**
@@ -76,19 +83,21 @@ class ManagerSignInController extends ManagerBaseController
     public function search(Request $request)
     {
         $params   = $this->validate($request, [
-            'name'   => 'string|max:255',
-            'code'   => 'int|in:1,2,3,4',
-            'status' => 'int|in:1,2'
+            'title'      => 'string|max:255',
+            'sourceCode' => 'int|in:1,2,3,4',
+            'status'     => 'int|in:1,2',
+            'page'       => 'int',
+            'pageSize'   => 'int',
         ]);
         $where    = [];
         $page     = $request->get('page', 1);
-        $pageSize = $request->get('page_size', 10);
+        $pageSize = $request->get('pageSize', 10);
 
-        $request->get('name') && $where['name'] = $params['name'];
-        $request->get('code') && $where['code'] = $params['code'];
-        $request->get('status') && $where['status'] = $params['status'];
+        $request->get('title') && $where[] = ['title', 'like', '%' . $params['title'] . '%'];
+        $request->get('sourceCode') && $where[] = ['source_code', '=', $params['sourceCode']];
+        $request->get('status') && $where[] = ['status', '=', $params['status']];
 
-        $model  = new MarketSourceModel();
+        $model  = new MarketSignInActivityModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'id');
         $total  = $model->count($where);
         return $this->response([
@@ -107,6 +116,6 @@ class ManagerSignInController extends ManagerBaseController
      */
     public function detail(int $id)
     {
-        return $this->response((new MarketSourceModel())->first(['id' => $id]));
+        return $this->response((new MarketSignInActivityModel())->first(['id' => $id]));
     }
 }
