@@ -69,9 +69,9 @@ class ActivityService
             return ['code' => 62016, 'msg' => '用户不存在', 'data' => []];
         }
 
-        $goods = $this->dapaiModel->subActivityItem( ['goods.id' => $params['subGoodsId']]);
+        $goods = $this->dapaiModel->subActivityItem(['goods.id' => $params['subGoodsId']]);
 
-        if(!$goods){
+        if ( !$goods) {
             return ['code' => 62019, 'msg' => '商品不存在', 'data' => []];
         }
 
@@ -83,9 +83,9 @@ class ActivityService
         }
 
         $buguhuaService = new BuguhuaService();
-        $userbuguhua = $buguhuaService->getBuguhua(['mobile'=>$user->mobile,'user_role'=>3]);
+        $userbuguhua    = $buguhuaService->getBuguhua(['mobile' => $user->mobile, 'user_role' => 3]);
 
-        if($userbuguhua['data']['totalNum'] < $goods->asset_number){
+        if ($userbuguhua['data']['totalNum'] < $goods->asset_number) {
             return ['code' => 62020, 'msg' => '布谷花数量不足', 'data' => []];
         }
 
@@ -110,14 +110,14 @@ class ActivityService
 
         $id = $this->dapaiModel->attendActivity($data);
 
-        if($id){
+        if ($id) {
             $minus = [
-                'mobile'=> $user->mobile,
-                'origin'=> 1,
-                'scenario'=>6,
-                'num'=> $goods->asset_number,
-                'uniqueId'=> randomKeys().time(),
-                'user_role'=> 3
+                'mobile'    => $user->mobile,
+                'origin'    => 1,
+                'scenario'  => 6,
+                'num'       => $goods->asset_number,
+                'uniqueId'  => randomKeys() . time(),
+                'user_role' => 3
             ];
 
             $buguhuaService->minusBuguhua($minus);
@@ -177,13 +177,13 @@ class ActivityService
      */
     public function getAttendItem($params)
     {
-        $goods = $this->dapaiModel->subActivityItem( ['goods.id' => $params['subGoodsId']]);
+        $goods = $this->dapaiModel->subActivityItem(['goods.id' => $params['subGoodsId']]);
 
         $filter = [
             'goods.goods_id'   => $goods->goods_id,
             'goods.periods_id' => $goods->periods_id,
         ];
-        
+
         $lotteryItem = $this->dapaiModel->lotteryItem($filter);
 
         if (empty($lotteryItem)) {
@@ -343,6 +343,18 @@ class ActivityService
             return ['code' => 62024, 'msg' => '添加失败请检查数据'];
         }
 
+        if ($params['title'] && $params['content'] && $params['picUrl']) {
+            $filter = ['id'=> $params['goodsId']];
+
+            $data = [
+                'title'   => $params['title'],
+                'content' => $params['content'],
+                'pic_url' => $params['picUrl'],
+            ];
+
+            $this->dapaiModel->updateDataKV($filter, $data, 'market.market_prizes');
+        }
+
         return ['code' => 200, 'msg' => 'success'];
 
     }
@@ -410,10 +422,24 @@ class ActivityService
             'status'          => $params['status']
         ];
 
+        $data['update_time'] = date("Y-m-d H:i:s");
+
         $id = $this->dapaiModel->updateDataKV($filter, $data, 'market.market_activity_goods');
 
         if ( !$id) {
-            return ['code' => 62024, 'msg' => '添加失败请检查数据'];
+            return ['code' => 62024, 'msg' => '修改失败请检查数据'];
+        }
+
+        if ($params['title'] && $params['content'] && $params['picUrl']) {
+            $filter = ['id'=> $params['goodsId']];
+
+            $data = [
+                'title'   => $params['title'],
+                'content' => $params['content'],
+                'pic_url' => $params['picUrl'],
+            ];
+
+            $this->dapaiModel->updateDataKV($filter, $data, 'market.market_prizes');
         }
 
         return ['code' => 200, 'msg' => 'success'];
