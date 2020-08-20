@@ -25,14 +25,14 @@ class WechatController extends BaseController
         } catch (\Exception $e) {
             $msg = '请求数据解析失败';
             Log::error(['error' => $e->getMessage(), 'msg' =>$msg, 'param' => $paramObj]);
-            echo "success";
+            echo "myself";
             exit;
         }
 
         $msgType = ucfirst(trim((string)$xmlObj->MsgType));
         if (empty($msgType) || !method_exists($this, 'handle'. $msgType)) {
             Log::info(['msg' => 'no handle', 'param' => $paramObj]);
-            echo "success";
+            echo "myself";
             exit;
         }
 
@@ -47,7 +47,7 @@ class WechatController extends BaseController
         foreach ($filterKeys as $k) {
             if (!isset($xmlObj->{$k})) {
                 Log::error(['msg' => $k.'未设置', 'param' => (array)$xmlObj]);
-                return "success";
+                return "myself";
             }
         }
 
@@ -63,7 +63,7 @@ class WechatController extends BaseController
         }
 
         $msgs = (new WechatService())->handleEvent($param);
-        if ($msgs == 'success') {
+        if ($msgs == 'myself') {
             return $msgs;
         }
 
@@ -76,7 +76,7 @@ class WechatController extends BaseController
         foreach ($filterKeys as $k) {
             if (!isset($xmlObj->{$k})) {
                 Log::error(['msg' => $k . '未设置', 'param' => (array) $xmlObj]);
-                return "success";
+                return "myself";
             }
         }
 
@@ -88,7 +88,7 @@ class WechatController extends BaseController
 
         $msgs = (new WechatService())->handleLink($param);
 
-        if ($msgs == 'success') {
+        if ($msgs == 'myself') {
             return $msgs;
         }
 

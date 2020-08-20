@@ -21,7 +21,7 @@ class WechatService extends BaseService
         $eventsValue = ['subscribe' => 1, 'SCAN' => 3];
         if (!isset($eventsValue[$param['event']])) {
             Log::info(['msg' => '不处理该类型事件', 'param' => $param]);
-            return 'success';
+            return 'myself';
         }
 
         $scenePres = [''];
@@ -72,7 +72,7 @@ class WechatService extends BaseService
 
         if (empty($rule)) {
             Log::error(['param' => $param, 'rules' => $rule, 'msg' => '未匹配到模板']);
-            return 'success';
+            return 'myself';
         }
 
         return $this->handleTemplateParam($rule, $param);
@@ -82,7 +82,7 @@ class WechatService extends BaseService
     public function handleLink($param)
     {
         if (empty($param['content']) || $param['content'] != 0) {
-            return "success";
+            return "myself";
         }
 
         $wechatTemplateModel = new WechatTemplateModel();
@@ -115,7 +115,7 @@ class WechatService extends BaseService
 
         if (empty($rule)) {
             Log::error(['param' => $param, 'rules' => $rule, 'msg' => '未匹配到模板']);
-            return 'success';
+            return 'myself';
         }
 
         return $this->handleTemplateParam($rule, $param);
