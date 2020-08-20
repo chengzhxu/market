@@ -46,7 +46,47 @@ class DapaiModel extends BaseModel
      * @params array $fields
      * @return \Illuminate\Database\Eloquent\Model|null|object|static
      */
-    public function getGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url', 'prizes.brand_logo', 'prizes.brand','prizes.describe'])
+    public function getGoodsList(array $filter,$userId, $page = 1, $pageSize = 10, $fields=[])
+    {
+        $fields = [
+            'goods.*', 'prizes.title', 'prizes.content',
+            'prizes.pic_url', 'prizes.brand_logo',
+            'prizes.brand','prizes.describe','attend.create_time as attendTime'
+        ];
+
+        $count = DB::connection('db_conf')
+            ->table($this->subActivityGoodsTable . ' as goods')
+            ->join($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'goods.goods_id')
+            ->where($filter)->count();
+
+        $items = DB::connection('db_conf')
+            ->table($this->subActivityGoodsTable . ' as goods')
+            ->join($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'goods.goods_id')
+            ->leftJoin($this->attendUserTable . ' as attend', function ($join) use ($userId){
+                $join->on('attend.periods_id', '=', 'goods.periods_id')
+                    ->on('attend.prizes_id', '=', 'goods.goods_id')
+                    ->where('attend.user_id', '=', $userId);
+            })
+            ->where($filter)
+            ->select($fields)
+            ->orderBy('goods.sort')
+            ->forPage($page, $pageSize)
+            ->get()
+            ->toArray();
+
+        return ['items' => $items, 'count' => $count, 'page' => $page, 'pageSize' => $pageSize];
+    }
+
+
+
+    /**
+     * 管理后台获取活动商品列表
+     *
+     * @params array $filter
+     * @params array $fields
+     * @return \Illuminate\Database\Eloquent\Model|null|object|static
+     */
+    public function getManagerGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url'])
     {
         $count = DB::connection('db_conf')
             ->table($this->subActivityGoodsTable . ' as goods')
