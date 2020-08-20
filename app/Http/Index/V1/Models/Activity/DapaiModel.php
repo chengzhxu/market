@@ -163,7 +163,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return \Illuminate\Database\Eloquent\Model|null|object|static
      */
-    public function lotteryItem(array $filter, $fields = [])
+    public function lotteryItem(array $filter, $userId, $fields = [])
     {
         $fields = [
             'goods.*', 'prizes.*',
@@ -175,13 +175,15 @@ class DapaiModel extends BaseModel
         $item = DB::connection('db_conf')
             ->table($this->subActivityGoodsTable . ' as goods')
             ->join($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'goods.goods_id')
-            ->leftJoin($this->attendUserTable . ' as attend', function ($join) {
+            ->leftJoin($this->attendUserTable . ' as attend', function ($join) use ($userId){
                 $join->on('attend.periods_id', '=', 'goods.periods_id')
-                    ->on('attend.prizes_id', '=', 'goods.goods_id');
+                    ->on('attend.prizes_id', '=', 'goods.goods_id')
+                    ->where('attend.user_id', '=', $userId);
             })
-            ->leftJoin($this->activityWinningTable . ' as win', function ($join) {
+            ->leftJoin($this->activityWinningTable . ' as win', function ($join) use ($userId){
                 $join->on('win.periods_id', '=', 'goods.periods_id')
-                    ->on('win.prizes_id', '=', 'goods.goods_id');
+                    ->on('win.prizes_id', '=', 'goods.goods_id')
+                    ->where('win.user_id', '=', $userId);
             })
             ->where($filter)
             ->select($fields)

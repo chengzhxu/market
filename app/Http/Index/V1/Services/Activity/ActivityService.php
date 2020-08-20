@@ -190,7 +190,7 @@ class ActivityService
             'goods.periods_id' => $goods->periods_id,
         ];
 
-        $lotteryItem = $this->dapaiModel->lotteryItem($filter);
+        $lotteryItem = $this->dapaiModel->lotteryItem($filter,$params['userId']);
 
         if (empty($lotteryItem)) {
             return ['code' => 200, 'msg' => 'success', 'data' => []];
