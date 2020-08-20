@@ -79,8 +79,26 @@ class YouZanService
      */
     public function updateTagByFansId($fansId, $isNew)
     {
-        $tagName  = $isNew == 1 ? config('yly.youzan.new_customer_tag') : config('yly.youzan.old_customer_tag');
         $url      = config('yly.youzan.api_url');
+
+        //删除旧标签
+        $tagName  = $isNew == 1 ? config('yly.youzan.old_customer_tag') : config('yly.youzan.new_customer_tag');
+        $yzParams = [
+            'apiName'    => 'youzan.users.weixin.follower.tags.delete',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
+                'fans_id'   => $fansId,
+                'tags' => $tagName
+            ]
+        ];
+        $delRes = httpPostJson($url, $yzParams);
+        if (empty($delRes['code']) || $delRes['code'] != 200) {
+            Log::error(['msg' => '删除学分失败', 'params' => $yzParams, 'result' => $delRes]);
+        }
+
+        //添加新标签
+        $tagName  = $isNew == 1 ? config('yly.youzan.new_customer_tag') : config('yly.youzan.old_customer_tag');
         $yzParams = [
             'apiName'    => 'youzan.users.weixin.follower.tags.add',
             'apiVersion' => '3.0.0',
