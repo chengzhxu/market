@@ -74,6 +74,7 @@ class SignInService extends ActivityBase
             $recordModel          = new MarketSignInRecordModel();
             $recordData['status'] = $recordModel::STATUS_OTHER;
             $recordModel->addData($recordData);
+            return $this->result(403,'请勿重复签到');
         } else {
             $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
             $rule        = json_decode($ruleData->rule, true);
