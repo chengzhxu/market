@@ -37,6 +37,7 @@ class YlydapaiController extends BaseController
             $url .= $requestUrl;
 
             header("Location: $url");
+            exit();
         }
 
         if (empty($this->request->ylyAuthUser['phone'])) {
