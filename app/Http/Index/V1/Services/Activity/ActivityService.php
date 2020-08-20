@@ -42,10 +42,10 @@ class ActivityService
 
         $page     = !empty($params['page']) ? intval($params['page']) : 1;
         $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
-        $filter=[
+        $filter   = [
             'goods.periods_id' => $subActivityItem->id,
-            'goods.status' => 1,
-            'goods.is_delete' => 0,
+            'goods.status'     => 1,
+            'goods.is_delete'  => 0,
         ];
 
         $data = $this->dapaiModel->getGoodsList($filter, $page, $pageSize);
@@ -126,9 +126,10 @@ class ActivityService
             ];
 
             $buguhuaService->minusBuguhua($minus);
+            $this->dapaiModel->increment(['id' => $goods->id], 'attend_users');
         }
 
-        return ['code' => 200, 'msg' => "参与成功\n 8月18日 23:00自动开奖", 'data' => []];
+        return ['code' => 200, 'msg' => "参与成功\n {$goods->lottery_time}自动开奖", 'data' => []];
     }
 
 
@@ -349,7 +350,7 @@ class ActivityService
         }
 
         if ($params['title'] && $params['content'] && $params['picUrl']) {
-            $filter = ['id'=> $params['goodsId']];
+            $filter = ['id' => $params['goodsId']];
 
             $data = [
                 'title'   => $params['title'],
@@ -377,7 +378,7 @@ class ActivityService
 
         $filter = [
             ['goods.periods_id', $subActivityItem->id],
-            ['goods.is_delete','0']
+            ['goods.is_delete', '0']
         ];
 
         if ( !empty($params['keywords'])) {
@@ -436,7 +437,7 @@ class ActivityService
         }
 
         if ($params['title'] && $params['content'] && $params['picUrl']) {
-            $filter = ['id'=> $params['goodsId']];
+            $filter = ['id' => $params['goodsId']];
 
             $data = [
                 'title'   => $params['title'],

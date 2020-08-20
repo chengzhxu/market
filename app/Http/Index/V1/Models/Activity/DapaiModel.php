@@ -46,7 +46,7 @@ class DapaiModel extends BaseModel
      * @params array $fields
      * @return \Illuminate\Database\Eloquent\Model|null|object|static
      */
-    public function getGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url', 'prizes.brand_logo', 'prizes.brand'])
+    public function getGoodsList(array $filter, $page = 1, $pageSize = 10, $fields = ['goods.*', 'prizes.title', 'prizes.content', 'prizes.pic_url', 'prizes.brand_logo', 'prizes.brand','prizes.describe'])
     {
         $count = DB::connection('db_conf')
             ->table($this->subActivityGoodsTable . ' as goods')
@@ -292,5 +292,22 @@ class DapaiModel extends BaseModel
             ->first();
 
         return $item;
+    }
+
+    public function increment($where, $field, $value = 1)
+    {
+        return DB::connection()
+            ->table($this->subActivityGoodsTable)
+            ->where($where)
+            ->increment($field, $value);
+    }
+
+
+    public function decrement($where, $field, $value = 1)
+    {
+        return DB::connection()
+            ->table($this->subActivityGoodsTable)
+            ->where($where)
+            ->decrement($field, $value);
     }
 }
