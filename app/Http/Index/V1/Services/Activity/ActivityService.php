@@ -54,6 +54,7 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
+                $v['lotteryStatus'] = strtotime($v['lotteryTime']) > time() ? 1 : 2;
             }
         }
 
@@ -251,9 +252,6 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
-            }
-
-            foreach ($data['items'] as &$v) {
                 empty($v['headimgurl']) && $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
             }
         }
@@ -377,8 +375,7 @@ class ActivityService
             'lottery_amount'  => $params['lotteryAmount']
         ];
 
-        $data['statis'] = !empty($params['status']) ?? 2;
-
+        $data['status'] = !empty($params['status']) ? $params['status'] : 2;
         $id = $this->dapaiModel->addDataGetId($data, 'market.market_activity_goods');
 
         if ( !$id) {
