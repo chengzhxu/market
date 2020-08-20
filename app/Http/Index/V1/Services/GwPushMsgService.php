@@ -39,7 +39,7 @@ class GwPushMsgService extends PushMsgBase
 
         if (empty($msgs[2])) {
             $msgType = "text";
-            $contents = array_values($msgs[1], 'msg');
+            $contents = array_column($msgs[1], 'msg');
             $content = implode("\n", $contents);
             return sprintf($this->textTpl, $fromUsername, $toUsername, $time, $msgType, $content);
         }
