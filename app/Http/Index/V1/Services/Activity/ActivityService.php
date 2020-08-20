@@ -45,8 +45,7 @@ class ActivityService
         $filter   = [
             ['goods.periods_id', '=', $subActivityItem->id],
             ['goods.status', '=', 1],
-            ['goods.is_delete', '=', 0],
-            ['goods.lottery_time', '>', date("Y-m-d H:i:s")],
+            ['goods.is_delete', '=', 0]
         ];
 
         $data = $this->dapaiModel->getGoodsList($filter, $params['userId'], $page, $pageSize);
@@ -186,6 +185,10 @@ class ActivityService
     {
         $goods = $this->dapaiModel->subActivityItem(['goods.id' => $params['subGoodsId']]);
 
+        if ( !$goods) {
+            return ['code' => 62021, 'msg' => '活动商品不存在', 'data' => []];
+        }
+
         $filter = [
             'goods.goods_id'   => $goods->goods_id,
             'goods.periods_id' => $goods->periods_id,
@@ -194,7 +197,7 @@ class ActivityService
         $lotteryItem = $this->dapaiModel->lotteryItem($filter, $params['userId']);
 
         if (empty($lotteryItem)) {
-            return ['code' => 200, 'msg' => 'success', 'data' => []];
+            return ['code' => 60022, 'msg' => '抽奖详情不存在', 'data' => []];
         }
 
         $data = object2array($lotteryItem);
@@ -248,6 +251,10 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
+            }
+
+            foreach ($data['items'] as &$v) {
+                empty($v['headimgurl']) && $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
             }
         }
 
@@ -369,6 +376,8 @@ class ActivityService
             'receive_endtime' => $params['receiveEndtime'],
             'lottery_amount'  => $params['lotteryAmount']
         ];
+
+        $data['statis'] = !empty($params['status']) ?? 2;
 
         $id = $this->dapaiModel->addDataGetId($data, 'market.market_activity_goods');
 
