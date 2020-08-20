@@ -17,6 +17,7 @@ use App\Http\Index\V1\Services\Activity\ActivityService;
 use App\Http\Index\V1\Services\Activity\ActivityUserService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class YlydapaiController extends BaseController
 {
@@ -235,18 +236,35 @@ class YlydapaiController extends BaseController
      */
     public function getUserItem()
     {
-        $user = $this->request->ylyAuthUser;
-        transformToCameKeys($user);
 
-        if (empty($user['headimgurl'])) {
-            $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+        if (strpos($this->request->userAgent(), 'MicroMessenger') !== FALSE) {
+            $user = (new ActivityUserService())->getUserInfo(['mobile' => $this->request->ylyAuthUser['phone']]);
+            object2array($user);
+            transformToCameKeys($user);
+        } else {
+            $user      = [];
+            $accountId = $this->request->ylyAuthUser['accountId'] ?? 1000;
+
+            $middleUser = (new MiddleService())->getMiddleUser($accountId);
+
+            $middleUser = json_decode($middleUser, TRUE);
+            if ( !empty($middleUser) && $middleUser['code'] == 200) {
+                $user = $middleUser['data'];
+                $user['nickname']   = $user['nickName'];
+                $user['headimgurl'] = $user['avatar'];
+                $user['mobile']     = $user['phone'];
+            }
+
+            if (empty($user['headimgurl'])) {
+                $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+            }
+
+            if (empty($user['nickname'])) {
+                $user['nickname'] = '布谷妈妈';
+            }
         }
 
-        if (empty($user['nickname'])) {
-            $user['nickname'] = '布谷妈妈';
-        }
-
-        $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
+        $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['mobile'], 'user_role' => 3]);
 
         $user['buguhua'] = $buguhua['data']['totalNum'];
 
