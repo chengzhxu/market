@@ -149,8 +149,8 @@ class DapaiModel extends BaseModel
 
         $items = DB::connection('db_conf')
             ->table($this->attendUserTable . ' as log')
-            ->join($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'log.prizes_id')
-            ->join($this->subActivityGoodsTable . ' as goods', function ($join) {
+            ->leftJoin($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'log.prizes_id')
+            ->leftJoin($this->subActivityGoodsTable . ' as goods', function ($join) {
                 $join->on('log.periods_id', '=', 'goods.periods_id')
                     ->on('prizes.id', '=', 'goods.goods_id');
             })
@@ -180,7 +180,7 @@ class DapaiModel extends BaseModel
 
         $items = DB::connection('db_conf')
             ->table($this->activityWinningTable . ' as log')
-            ->join($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'log.prizes_id')
+            ->leftJoin($this->activityPrizesTable . ' as prizes', 'prizes.id', '=', 'log.prizes_id')
             ->leftJoin($this->subActivityGoodsTable . ' as goods', function ($join) {
                 $join->on('log.periods_id', '=', 'goods.periods_id')
                     ->on('prizes.id', '=', 'goods.goods_id');
