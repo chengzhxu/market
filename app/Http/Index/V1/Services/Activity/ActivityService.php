@@ -48,7 +48,7 @@ class ActivityService
             'goods.is_delete'  => 0,
         ];
 
-        $data = $this->dapaiModel->getGoodsList($filter, $page, $pageSize);
+        $data = $this->dapaiModel->getGoodsList($filter,$params['userId'], $page, $pageSize);
 
         if ( !empty($data['items'])) {
             $data['items'] = object2array($data['items']);
@@ -190,7 +190,7 @@ class ActivityService
             'goods.periods_id' => $goods->periods_id,
         ];
 
-        $lotteryItem = $this->dapaiModel->lotteryItem($filter,$params['userId']);
+        $lotteryItem = $this->dapaiModel->lotteryItem($filter, $params['userId']);
 
         if (empty($lotteryItem)) {
             return ['code' => 200, 'msg' => 'success', 'data' => []];
@@ -313,6 +313,21 @@ class ActivityService
         }
 
         $goods = $this->dapaiModel->prizesItem(['id' => $item->prizes_id]);
+        if(empty($item->promocard_id)){
+            $data = (new YouZanService())->youzanCouponTake($params['mobile'],$goods->couponid);
+
+            if(empty($data)){
+                return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
+            }
+
+            $res = json_decode($data, true);
+            if($res['success'] != 'true' || $res['code'] != '200'){
+                return ['code' => 62031, 'msg' => '奖品优惠券发放失败', 'data' => []];
+            }
+
+            $this->dapaiModel->updateDataKV(['id' => $item->id],['promocard_id'=>$res['data']['promocard']['promocard_id']],
+                'market.market_activity_winning_log');
+        }
 
         $billgoodurl = (new YouZanService())->youzanTradeBillGoodUrlGet($goods->goods_id);
         $billgoodurl = json_decode($billgoodurl, TRUE);
@@ -329,6 +344,17 @@ class ActivityService
 
         if ( !$goods) {
             return ['code' => 62023, 'msg' => '奖品不存在'];
+        }
+
+        $filter = [
+            'goods.periods_id' => $params['periodsId'],
+            'goods.goods_id' => $params['goodsId'],
+        ];
+
+        $subGoods = $this->dapaiModel->subActivityItem($filter);
+
+        if ($subGoods) {
+            return ['code' => 62025, 'msg' => '活动商品已存在'];
         }
 
         $data = [
@@ -387,7 +413,7 @@ class ActivityService
             $filter[] = ['prizes.title', 'like', "%$keywords%"];
         }
 
-        $data = $this->dapaiModel->getGoodsList($filter, $page, $pageSize);
+        $data = $this->dapaiModel->getManagerGoodsList($filter, $page, $pageSize);
 
         if ( !empty($data['items'])) {
             $data['items'] = object2array($data['items']);
