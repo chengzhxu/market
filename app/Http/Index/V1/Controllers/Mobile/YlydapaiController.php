@@ -177,7 +177,7 @@ class YlydapaiController extends BaseController
         $params['userId'] = $this->userId;
         $res              = $this->activityService->getAttendItem($params);
 
-        return $this->response($res['data']);
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
     public function getUserId()
@@ -249,7 +249,7 @@ class YlydapaiController extends BaseController
 
             $middleUser = json_decode($middleUser, TRUE);
             if ( !empty($middleUser) && $middleUser['code'] == 200) {
-                $user = $middleUser['data'];
+                $user               = $middleUser['data'];
                 $user['nickname']   = $user['nickName'];
                 $user['headimgurl'] = $user['avatar'];
                 $user['mobile']     = $user['phone'];
