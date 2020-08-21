@@ -111,7 +111,8 @@ class ActivityService
             'user_id'     => $params['userId'],
             'periods_id'  => $goods->periods_id,
             'prizes_id'   => $goods->goods_id,
-            'activity_id' => $subActivityItem->activity_id
+            'activity_id' => $subActivityItem->activity_id,
+            'activity_goods'=>$params['subGoodsId']
         ];
 
         $id = $this->dapaiModel->attendActivity($data);
