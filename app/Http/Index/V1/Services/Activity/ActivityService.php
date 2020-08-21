@@ -108,11 +108,11 @@ class ActivityService
         }
 
         $data = [
-            'user_id'     => $params['userId'],
-            'periods_id'  => $goods->periods_id,
-            'prizes_id'   => $goods->goods_id,
-            'activity_id' => $subActivityItem->activity_id,
-            'activity_goods'=>$params['subGoodsId']
+            'user_id'        => $params['userId'],
+            'periods_id'     => $goods->periods_id,
+            'prizes_id'      => $goods->goods_id,
+            'activity_id'    => $subActivityItem->activity_id,
+            'activity_goods' => $params['subGoodsId']
         ];
 
         $id = $this->dapaiModel->attendActivity($data);
@@ -336,9 +336,10 @@ class ActivityService
                 'market.market_activity_winning_log');
         }
 
+        $kdt_id      = config('yly.youzan.kdtId');
         $billgoodurl = (new YouZanService())->youzanTradeBillGoodUrlGet($goods->goods_id);
         $billgoodurl = json_decode($billgoodurl, TRUE);
-        $url         = !empty($billgoodurl['data']['url']) ? $billgoodurl['data']['url'] : '';
+        $url         = !empty($billgoodurl['data']['url']) ? $billgoodurl['data']['url'] . "&kdt_id={$kdt_id}" : '';
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['saveOrderUrl' => $url]];
 
@@ -377,7 +378,7 @@ class ActivityService
         ];
 
         $data['status'] = !empty($params['status']) ? $params['status'] : 2;
-        $id = $this->dapaiModel->addDataGetId($data, 'market.market_activity_goods');
+        $id             = $this->dapaiModel->addDataGetId($data, 'market.market_activity_goods');
 
         if ( !$id) {
             return ['code' => 62024, 'msg' => '添加失败请检查数据'];
