@@ -243,7 +243,7 @@ class ActivityService
             'attUser.periods_id' => $params['periodsId']
         ];
 
-        !empty($params['prizesId']) && $filter['attUser.prizes_id'] = $params['prizesId'];
+        !empty($params['prizesId']) && $filter['attUser.activity_goods'] = $params['prizesId'];
 
         $page     = !empty($params['page']) ? intval($params['page']) : 1;
         $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
