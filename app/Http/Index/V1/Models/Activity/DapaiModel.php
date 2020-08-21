@@ -70,6 +70,7 @@ class DapaiModel extends BaseModel
             ->where($filter)
             ->select($fields)
             ->orderBy('goods.sort')
+            ->orderBy('goods.lottery_status')
             ->forPage($page, $pageSize)
             ->get()
             ->toArray();
@@ -141,7 +142,8 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function attendLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id'])
+    public function attendLog(array $filter, $page, $pageSize,
+      $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id','goods.lottery_status'])
     {
         $count = DB::connection('db_conf')
             ->table($this->attendUserTable . ' as log')
@@ -172,7 +174,7 @@ class DapaiModel extends BaseModel
      * @param array $fields
      * @return array
      */
-    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id'])
+    public function winningLog(array $filter, $page, $pageSize, $fields = ['prizes.*', 'log.*', 'goods.lottery_time', 'goods.id','goods.lottery_status'])
     {
         $count = DB::connection('db_conf')
             ->table($this->activityWinningTable . ' as log')

@@ -131,7 +131,7 @@ class ActivityService
             $this->dapaiModel->increment(['id' => $goods->id], 'attend_users');
         }
 
-        return ['code' => 200, 'msg' => "参与成功\n {$goods->lottery_time}自动开奖", 'data' => []];
+        return ['code' => 200, 'msg' => "参与成功\n {$goods->lottery_time}开奖", 'data' => []];
     }
 
 
@@ -276,6 +276,7 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
+                empty($v['headimgurl']) && $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
             }
         }
 

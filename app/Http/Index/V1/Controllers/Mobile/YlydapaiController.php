@@ -238,34 +238,40 @@ class YlydapaiController extends BaseController
     public function getUserItem()
     {
 
+        $userService = new ActivityUserService();
+
         if (strpos($this->request->userAgent(), 'MicroMessenger') !== FALSE) {
-            $user = (new ActivityUserService())->getUserInfo(['mobile' => $this->request->ylyAuthUser['phone']]);
-            object2array($user);
-            transformToCameKeys($user);
+            $user = $userService->getUserInfo(['mobile' => $this->request->ylyAuthUser['phone']]);
         } else {
-            $user      = [];
-            $accountId = $this->request->ylyAuthUser['accountId'] ?? 1000;
-
+            $user       = [];
+            $accountId  = $this->request->ylyAuthUser['accountId'] ?? 1000;
             $middleUser = (new MiddleService())->getMiddleUser($accountId);
-
             $middleUser = json_decode($middleUser, TRUE);
+
             if ( !empty($middleUser) && $middleUser['code'] == 200) {
-                $user               = $middleUser['data'];
-                $user['nickname']   = $user['nickName'];
-                $user['headimgurl'] = $user['avatar'];
-                $user['mobile']     = $user['phone'];
-            }else{
+                $user       = $middleUser['data'];
+                $updateUser = [
+                    'app_nickmame'   => $user['nickName'],
+                    'app_headimgurl' => $user['avatar'],
+                ];
+
+                $userService->updateUserInfo($updateUser, ['mobile' => $user['phone']]);
+                $user = $userService->getUserInfo(['mobile' => $this->request->ylyAuthUser['phone']]);
+
+            } else {
                 $user['mobile'] = '0000';
-                log::error('getMiddleUser',['accountId'=>$accountId,'res'=>$middleUser]);
+                log::error('getMiddleUser', ['accountId' => $accountId, 'res' => $middleUser]);
             }
+        }
+        object2array($user);
+        transformToCameKeys($user);
 
-            if (empty($user['headimgurl'])) {
-                $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
-            }
+        if (empty($user['appHeadimgurl'])) {
+            $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+        }
 
-            if (empty($user['nickname'])) {
-                $user['nickname'] = '布谷妈妈';
-            }
+        if (empty($user['appNickmame'])) {
+            $user['nickname'] = '布谷妈妈';
         }
 
         $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['mobile'], 'user_role' => 3]);
