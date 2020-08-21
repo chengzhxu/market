@@ -254,6 +254,9 @@ class YlydapaiController extends BaseController
                 $user['nickname']   = $user['nickName'];
                 $user['headimgurl'] = $user['avatar'];
                 $user['mobile']     = $user['phone'];
+            }else{
+                $user['mobile'] = '0000';
+                log::error('getMiddleUser',['accountId'=>$accountId,'res'=>$middleUser]);
             }
 
             if (empty($user['headimgurl'])) {
