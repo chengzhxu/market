@@ -223,7 +223,7 @@ class ActivityService
                     'order_sn'       => $userCoupon['data']['used_in_order_no'],
                     'receive_status' => 2
                 ];
-                $this->dapaiModel->updateData(['id' => $data['winId']], $updateData, 'market.market_activity_winning_log');
+                $this->dapaiModel->updateDataKV(['id' => $data['winId']], $updateData, 'market.market_activity_winning_log');
                 $data['attendStatus'] = 4;
                 $data['orderSn']      = $userCoupon['data']['used_in_order_no'];
             }
