@@ -10,9 +10,7 @@ class GwPushMsgService extends PushMsgBase
     public function sendWxMsg($xmlObj, $msgs)
     {
         $fromUsername = (string)$xmlObj->FromUserName;
-        $toUsername = (string)$xmlObj->ToUserName;
-        $time = time();
-        if (empty($msgs[1]) && empty($msgs[2])) {
+        if (empty($msgs) || empty($msgs[1]) && empty($msgs[2])) {
             return "myself";
         }
 
@@ -25,10 +23,20 @@ class GwPushMsgService extends PushMsgBase
                 if ($msgType == 1) {
                     $res = $this->middlePushTextMsg($msg['appId'], $fromUsername, $msg['msg']);
                 } else if ($msgType == 2) {
-                    $mediaId = $this->getWeixinMediaId($msg['appId'], $msg['msg']);
+                    if (empty($msg['mediaId'])) {
+                        $mediaId = $this->getWeixinMediaId($msg['appId'], $msg['msg']);
+                    } else {
+                        $mediaId = $msg['mediaId'];
+                    }
+
                     $res = $this->middlePushImgMsg($msg['appId'], $fromUsername, $mediaId);
                 } else {
+                    $res = ['code' => 200];
                     Log::error(['param' => $msgType, 'msg' => '未知消息类型']);
+                }
+
+                if (empty($res['code']) || $res['code'] != 200) {
+                    Log::error(['res' => $res, 'msg' => '中台微信通知失败']);
                 }
             }
         }

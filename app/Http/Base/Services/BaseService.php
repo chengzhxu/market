@@ -94,11 +94,15 @@ class BaseService
         }
 
         $accessToken = $this->getWxAccessToken($appId);
-        $filename = storage_path($redisKey . '.jpg');
-        $path = getImg($url, $filename);
+        $filename = storage_path(md5($redisKey) . '.jpg');
+        $file = getImg($url, $filename);
         $param = ['name' => 'media'];
         $url = 'https://api.weixin.qq.com/cgi-bin/media/upload?access_token=' . $accessToken . '&type=image';
-        $materialRes = curlFile($url, $param, $path, ['Content-Type:multipart/form-data']);
+        $materialRes = curlFile($url, $param, $file, ['Content-Type:multipart/form-data']);
+
+        if (is_file($file)) {
+            unlink($file);
+        }
 
         if (empty($materialRes)) {
             return false;
@@ -110,39 +114,6 @@ class BaseService
         }
 
         Redis::setex($redisKey, 2.5 * 86400, $materialRes['media_id']);
-        return $materialRes['media_id'];
-    }
-
-    public function getWxMediaID($openid, $url, $filename, $redisKey = '')
-    {
-        if (!empty($redisKey)) {
-            $redis = Redis::connection('nhcpb');
-            if ($redis->exists($redisKey)) {
-                return $redis->get($redisKey);
-            }
-        }
-
-        $appId = config("app.wxAppId.nhcpb");
-        $accessToken = $this->getWxAccessToken($appId);
-
-        $path = getImg($url, $filename);
-        $param = ['name' => 'media'];
-        $url = 'https://api.weixin.qq.com/cgi-bin/media/upload?access_token=' . $accessToken . '&type=image';
-        $materialRes = curlFile($url, $param, $path, ['Content-Type:multipart/form-data']);
-
-        if (empty($materialRes)) {
-            return false;
-        }
-
-        $materialRes = json_decode($materialRes, true);
-        if (empty($materialRes['media_id'])) {
-            return false;
-        }
-
-        if (!empty($redisKey)) {
-            $redis->set($redisKey, $materialRes['media_id'], 2.5 * 86400);  //微信素材，3天有效
-        }
-
         return $materialRes['media_id'];
     }
 

@@ -12,52 +12,6 @@ use App\Http\Base\Services\BaseService;
 
 class HandleTemplateService extends BaseService
 {
-    // 场景值数组
-    protected $sceneStrArr = [
-        1 => [
-            'scene' => 'hcpb_', // 小B邀请消费者场景值 hcpb_{小Bid}
-            'rk'    => 'hcpb_consumer_mp', // redis的key前缀
-        ],
-        2 => [
-            'scene' => 'hcpb_', // 小B邀请消费者场景值 hcpb_{小Bid}
-            'rk'    => 'hcpb_consumer_mp', // redis的key前缀
-        ],
-        3 => [
-            'scene' => 'bwyethwplus_', // 小B-惠氏W+链路邀请消费者 bwyethwplus_{小Bid}
-            'rk'    => 'hcpb_consumer_mp_bwyethwplus', // redis的key前缀
-        ],
-        4 => [
-            'scene' => 'bwyethmo_', // 小B-惠氏Mo链路邀请消费者 bwyethmo_{小Bid}
-            'rk'    => 'hcpb_consumer_mp_bwyethmo', // redis的key前缀
-        ],
-    ];
-
-    protected $nhcpbRedisKey = [
-        // 消费者公众号access_token
-        'consumer_mp_access_token'   => 'yoy:101customer',
-        // hcpb公众号access_token
-        'hcpb_mp_access_token'       => 'yoy:101hcpb',
-        // pc邀请hcpb二维码
-        'pc_hcpb_mp_invite'          => 'pc:hcpb:mq:i:%s',
-        // pc邀请hcpb二维码
-        'pc_hcpb_mp_temp_invite'     => 'pc:hcpb:mq:ti:%s',
-        // hcpb邀请消费者二维码
-        'hcpb_consumer_mp_hcpb'      => 'hcpb:c:mq:h:%s',
-        // hcpb邀请消费者二维码
-        'hcpb_consumer_mp_temp_hcpb' => 'hcpb:c:mq:th:%s',
-        // hcpb邀请消费者永久二维码 -- 惠氏W+链路
-        'hcpb_consumer_mp_bwyethwplus'      => 'hcpb:c:mq:bwp:%s',
-        // hcpb邀请消费者临时二维码 -- 惠氏W+链路
-        'hcpb_consumer_mp_bwyethwplus_temp' => 'hcpb:c:mq:tbwp:%s',
-        // hcpb邀请消费者永久二维码 -- 惠氏Mo链路
-        'hcpb_consumer_mp_bwyethmo'      => 'hcpb:c:mq:bwmo:%s',
-        // hcpb邀请消费者临时二维码 -- 惠氏Mo链路
-        'hcpb_consumer_mp_bwyethmo_temp' => 'hcpb:c:mq:tbwmo:%s',
-        // hcpb公众号不同用户的临时素材
-        'hcpb_media_id_msg_poster'   => 'hcpb:mediaid:msgposter:%s',
-    ];
-
-
     public function getQrsceneDoctor($param, $rule)
     {
         if (empty($param['eventKey']) || strpos($param['eventKey'], '_') === false) {
@@ -96,18 +50,16 @@ class HandleTemplateService extends BaseService
 
     public function isWyethMoAuth($param, $rule)
     {
-        $contentStr = "success";
-
+        $contentStr = "myself";
         if (!empty($param['content'])) {
-            $keyWords = ['mo', 'MO', 'Mo', 'mO'];
-            if (in_array($param['content'], $keyWords)) { // 命中关键字
-                $mediaID = $this->getWyethMoAuth($param['openid']);
+            if (strtolower($param['content']) == 'mo') { // 命中关键字
+                $mediaID = $this->getWyethMoAuth($param['openid'], $rule->wechat_app_id);
                 if ($mediaID != false) {
                     $contentStr = [
                         2 => [
                             [
                                 'appId' => $rule->wechat_app_id,
-                                'msg' => $mediaID
+                                'mediaId' => $mediaID
                             ]
                         ]
                     ];
@@ -121,7 +73,7 @@ class HandleTemplateService extends BaseService
     /*
      * 判断用户是否有惠氏Mo招募权限，成功返回用户Mo海报media_a
      * */
-    public function getWyethMoAuth($openid)
+    public function getWyethMoAuth($openid, $appId)
     {
         $wxUser = (new UsercenterModel())->findWxUser([
             'openid' => $openid,
@@ -164,38 +116,28 @@ class HandleTemplateService extends BaseService
         }
 
         // 获取二维码url
-        $qrCodeUrl = $this->hcpbQrcodeEtc($userInfo->id, 4);
-        if (empty($qrCodeUrl)) {
+        $consumerQRcodeUrl = $this->getCusumerQRcode($userInfo->id);
+        if (empty($consumerQRcodeUrl)) {
             return false;
         }
 
         // 带二维码海报
-        $encodedImageURL = str_replace(array('+', '/'), array('-', '_'), base64_encode($qrCodeUrl . '?imageView2/0/w/205/h/205'));
+        $encodedImageURL = str_replace(array('+', '/'), array('-', '_'), base64_encode($consumerQRcodeUrl . '?imageView2/0/w/205/h/205'));
         $shareThumb = preg_replace('# #', '', $posterInfo->poster);
         $url = $shareThumb . '?watermark/1/image/' . $encodedImageURL . '/gravity/SouthEast/dx/40/dy/100';
-        $redisKey = sprintf($this->nhcpbRedisKey['hcpb_media_id_msg_poster'], $openid);
-        $filename = storage_path($this->sceneStrArr[4]['scene'] . $openid . '.jpg');
-        $mediaID = $this->getWxMediaID($openid, $url, $filename, $redisKey);
-
-        if (is_file($filename)) {
-            unlink($filename);
-        }
-
-        return $mediaID;
+        return $this->getWeixinMediaId($appId, $url);
     }
 
-    public function hcpbQrcodeEtc($nhcpbUserId, $sceneType)
+    public function getCusumerQRcode($nhcpbUserId)
     {
-        $redis = Redis::connection('nhcpb');
-        $redisKeyStr = $this->sceneStrArr[$sceneType]['rk'] . '_temp';
-        $redisKey = sprintf($this->nhcpbRedisKey[$redisKeyStr], $nhcpbUserId);
+        $redisKey = 'hcpb:c:mq:tbwmo:' . $nhcpbUserId;
 
-        if ($redis->exists($redisKey)) {
-           return $redis->get($redisKey);
+        if (Redis::exists($redisKey)) {
+           return Redis::get($redisKey);
         }
 
         // 获得微信带参临时二维码
-        $sceneVal = $this->sceneStrArr[$sceneType]['scene'] . $nhcpbUserId;
+        $sceneVal = 'bwyethmo_' . $nhcpbUserId;
         $appId = config('app.wxAppId.consumer');
         $accessToken = $this->getWxAccessToken($appId);
         $expSec = 30 * 86400;
@@ -219,7 +161,7 @@ class HandleTemplateService extends BaseService
             return false;
         }
 
-        $redis->set($redisKey, $url, 25 * 86400);
+        Redis::set($redisKey, $url, 25 * 86400);
         return $url;
     }
 }
