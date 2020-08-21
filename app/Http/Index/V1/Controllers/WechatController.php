@@ -75,8 +75,14 @@ class WechatController extends BaseController
         return (new GwPushMsgService())->sendWxMsg($xmlObj, $msgs);
     }
 
-    public function handleLink($xmlObj)
+    public function handleText($xmlObj)
     {
+        $content = (string) $xmlObj->Content;
+        $passContent = ['mo'];
+        if (empty($content) || !in_array(strtolower($content), $passContent)) {
+            return "myself";
+        }
+
         $filterKeys = ['FromUserName', 'ToUserName', 'Content'];
         foreach ($filterKeys as $k) {
             if (!isset($xmlObj->{$k})) {
@@ -88,7 +94,7 @@ class WechatController extends BaseController
         $param = [
             'openid' => (string) $xmlObj->FromUserName,
             'originId' => (string) $xmlObj->ToUserName,
-            'content' => (string) $xmlObj->Content
+            'content' => $content
         ];
 
         $msgs = (new WechatService())->handleLink($param);

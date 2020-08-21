@@ -69,6 +69,15 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/activity/prize/{id}', 'ManagerPrizeController@detail');
     // 奖品库存变更
     $router->post('/activity/prize/stock/change', 'ManagerPrizeController@stockChange');
+
+    // 创建福利限时领
+    $router->post('/activity/welfare', 'ManagerWelfareController@create');
+    // 编辑福利限时领
+    $router->put('/activity/welfare/{id}', 'ManagerWelfareController@save');
+    // 福利限时领列表
+    $router->get('/activity/welfare', 'ManagerWelfareController@search');
+    // 福利限时领详情
+    $router->get('/activity/welfare/{id}', 'ManagerWelfareController@detail');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
