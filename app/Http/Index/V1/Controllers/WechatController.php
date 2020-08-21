@@ -92,7 +92,6 @@ class WechatController extends BaseController
         ];
 
         $msgs = (new WechatService())->handleLink($param);
-
         if ($msgs == 'myself') {
             return $msgs;
         }
