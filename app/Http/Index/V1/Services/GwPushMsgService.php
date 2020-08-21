@@ -13,7 +13,7 @@ class GwPushMsgService extends PushMsgBase
         $toUsername = (string)$xmlObj->ToUserName;
         $time = time();
         if (empty($msgs[1]) && empty($msgs[2])) {
-            return "success";
+            return "myself";
         }
 
         foreach ($msgs as $msgType => $val) {
@@ -33,7 +33,7 @@ class GwPushMsgService extends PushMsgBase
             }
         }
 
-        return "success";
+        return "myself";
     }
 
 
