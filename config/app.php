@@ -257,6 +257,7 @@ return [
         'subscribe_shop101_url'           => env('MP_HCPB_SUBSCRIBE_SHOP101_URL'),
         // 熊小猫
         'subscribe_shop_xiongxiaomao_url' => env('MP_HCPB_SUBSCRIBE_SHOP_XIONGXIAOMAO_URL'),
-    ]
+    ],
     //'fenXiaoTime' => '-24 hours'
+    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', false)
 ];
