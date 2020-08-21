@@ -54,7 +54,7 @@ class PushMsg extends PushMsgBase
 
     public function xibao($param)
     {
-        if (empty($param['appId']) || empty($param['toUser']) || empty($param['data']['scene'])) {
+        if (empty($param['appId']) || empty($param['toUser']) || empty($param['data']['scene']) || empty($param['data']['id'])) {
             $msg = '喜宝推送参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
@@ -70,7 +70,7 @@ class PushMsg extends PushMsgBase
 
         $content = ($data[0])->msg_content;
         $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
-        $xibao = (new MarketCampaignPushMsgModel())->getXibaoPoster(['xibao_scene' => $param['data']['scene']]);
+        $xibao = (new MarketCampaignPushMsgModel())->getXibaoPoster(['xibao_scene' => $param['data']['scene'].'_'. $param['data']['id']]);
         if (empty($xibao)) {
             $msg = '未配置模板内容';
             Log::error(['toUser' => $param['toUser'], 'msg' => $msg]);
