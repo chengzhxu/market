@@ -236,4 +236,8 @@ class WechatService extends BaseService
         return $nhcpbStatus;
     }
 
+    public function addCallbackLog($data)
+    {
+        return (new MarketCampaignPushLogModel())->addCallbackLog($data);
+    }
 }
