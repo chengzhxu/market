@@ -36,6 +36,11 @@ class WechatController extends BaseController
             exit;
         }
 
+        //log
+        if (config('app.wechatCallbackLog')) {
+            (new WechatService())->addCallbackLog(['content' => $paramObj]);
+        }
+
         $msg = $this->{'handle' . $msgType}($xmlObj);
         echo $msg;
         exit;
