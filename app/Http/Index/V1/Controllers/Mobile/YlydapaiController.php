@@ -68,11 +68,12 @@ class YlydapaiController extends BaseController
      */
     public function myActivityRes()
     {
-        $params    = $this->request->input();
-        $periodsId = $params['periodsId'] ?? 1;
-        $prizesId  = $params['prizesId'] ?? 1;
-        $url       = config('yly.officetmpapp.host');
-        $url       .= "/user-activity/#/win-result?periodsId=$periodsId&prizesId=$prizesId";
+        $params     = $this->request->input();
+        $periodsId  = $params['periodsId'] ?? 1;
+        $prizesId   = $params['prizesId'] ?? 1;
+        $subGoodsId = $this->activityService->getSubGoodsId(['periodsId' => $periodsId, 'prizesId' => $prizesId]);
+        $url        = config('yly.officetmpapp.host');
+        $url        .= "/user-activity/#/win-result?periodsId=$periodsId&prizesId=$prizesId&subGoodsId=$subGoodsId";
 
         return redirect($url);
     }

@@ -354,4 +354,15 @@ class DapaiModel extends BaseModel
             ->where($where)
             ->decrement($field, $value);
     }
+
+    public function getSubGoodsInfo($filter,$fields = ['*'])
+    {
+        $item = DB::connection('db_conf')
+            ->table($this->subActivityGoodsTable)
+            ->where($filter)
+            ->select($fields)
+            ->first();
+
+        return $item;
+    }
 }
