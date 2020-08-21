@@ -243,7 +243,7 @@ return [
         ]
     ],
     'wxAppId' => [
-        'consumer' => env('CONSUMER_APP_ID', 'wx3974f739033844bc'),
+        'consumer' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc'),
         'nhcpb' => env('NHCPB_APP_ID', 'wx93cfd83c3030652d'),
         'buguyunyu' => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
     ],

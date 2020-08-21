@@ -81,8 +81,12 @@ class MsgController extends BaseController
     public function dapaiNotince(Request $request)
     {
         $param = $request->input();
-        if (empty($param['toUser']) || empty($param['data']['nickname']) || empty($param['data']['joinPlayDateTime']) || empty($param['data']['goodsName'])) {
+        if (empty($param['toUser']) || empty($param['data']['joinPlayDateTime']) || empty($param['data']['goodsName'])) {
             return $this->response([], '微信模板参数不全', 3007001);
+        }
+
+        if (empty($param['data']['nickname'])) {
+            $param['data']['nickname'] = '';
         }
 
         $res = (new MsgService())->wechatTemplateDapai($param);

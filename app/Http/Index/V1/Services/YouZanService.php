@@ -94,7 +94,7 @@ class YouZanService
         ];
         $delRes = httpPostJson($url, $yzParams);
         if (empty($delRes['code']) || $delRes['code'] != 200) {
-            Log::error(['msg' => '删除学分失败', 'params' => $yzParams, 'result' => $delRes]);
+            Log::error(['msg' => '删除有赞标签失败', 'params' => $yzParams, 'result' => $delRes]);
         }
 
         //添加新标签
