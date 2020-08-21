@@ -63,4 +63,10 @@ class ActivityUserService extends ActivityBase
     {
         return $this->userModel->userInfo($filter);
     }
+
+    public function updateUserInfo($data,$filter)
+    {
+        return $this->userModel->updateUser($data,$filter);
+    }
+
 }
