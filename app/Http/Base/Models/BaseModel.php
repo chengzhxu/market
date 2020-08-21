@@ -310,7 +310,7 @@ class BaseModel
         $limit  = $page['limit'] ?? 10;
 
         if ($offset > 0) {
-            $db = $db->offset($offset - 1)->limit($limit);
+            $db = $db->offset(($offset - 1) * $limit)->limit($limit);
         }
 
         return $db->get($columns);
