@@ -9,6 +9,7 @@ use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use App\Http\Index\V1\Models\TccQrLimitPoolModel;
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\WechatTemplateModel;
 
 class PushMsg extends PushMsgBase
 {
@@ -59,7 +60,14 @@ class PushMsg extends PushMsgBase
             return ['code' => 3000501, 'msg' => $msg];
         }
 
-        $content = '暂时晓不得';
+        $data = (new WechatTemplateModel())->getTemplatesById([139], ['msg_content']);
+
+        if (empty(($data[0])->msg_content)) {
+            $msg = '未配置模板内容';
+            Log::error(['id' => 139, 'msg' => $msg]);
+            return ['code' => 3000502, 'msg' => $msg];
+        }
+        $content = ($data[0])->msg_content;
         $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
         $url = 'http://d-appimg.doctopia.com.cn/qrcode/202008/33aa20adf2c1c8372bbee35d8fac8993.png';
         $content = $this->getWeixinMediaId($param['appId'], $url);
