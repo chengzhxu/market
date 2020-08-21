@@ -508,4 +508,17 @@ class ActivityService
         return ['code' => 200, 'msg' => 'success'];
 
     }
+
+
+    public function getSubGoodsId($params)
+    {
+        $filter = [
+            'periods_id' => $params['periodsId'],
+            'goods_id' =>$params['prizesId']
+        ];
+
+        $item = $this->dapaiModel->getSubGoodsInfo($filter);
+
+        return $item ? $item->id:0;
+    }
 }
