@@ -253,7 +253,21 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
-                empty($v['headimgurl']) && $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+                if(!empty($v['headimgurl'])){
+                    $v['headimgurl'] = $v['headimgurl'];
+                }elseif(!empty($v['appHeadimgurl'])){
+                    $v['headimgurl'] = $v['appHeadimgurl'];
+                }else{
+                    $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+                }
+
+                if(!empty($v['nickname'])){
+                    $v['nickname'] = $v['nickname'];
+                }elseif(!empty($v['appNickname'])){
+                    $v['nickname'] = $v['appNickname'];
+                }else{
+                    $v['nickname'] = '布谷妈妈';
+                }
             }
         }
 
@@ -276,7 +290,21 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
-                empty($v['headimgurl']) && $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+                if(!empty($v['headimgurl'])){
+                    $v['headimgurl'] = $v['headimgurl'];
+                }elseif(!empty($v['appHeadimgurl'])){
+                    $v['headimgurl'] = $v['appHeadimgurl'];
+                }else{
+                    $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+                }
+
+                if(!empty($v['nickname'])){
+                    $v['nickname'] = $v['nickname'];
+                }elseif(!empty($v['appNickname'])){
+                    $v['nickname'] = $v['appNickname'];
+                }else{
+                    $v['nickname'] = '布谷妈妈';
+                }
             }
         }
 
