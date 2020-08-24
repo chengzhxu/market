@@ -51,6 +51,7 @@ class YlyweixinAuthenticate
             $yly_token = $request->header('ylyAuth');
             empty($yly_token) && $yly_token = $request->header('yly_auth');
             empty($yly_token) && $yly_token = $request->cookie('yly_auth');
+            empty($yly_token) && $yly_token = $request->cookie('yly_token');
 
             if ( !empty($yly_token)) {
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_token);

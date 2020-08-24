@@ -57,4 +57,11 @@ return [
     'officetmpapp' => [
         'host' => env('OFFICETMPAPP_HOST', 'https://officetmpapp.doctopia.com.cn'),
     ],
+
+    'jwt' => [
+        'publickey' => env('jwt_publickey', '-----BEGIN PUBLIC KEY-----
+MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBANjY8v0ZMRUx8smA0lO/yU6+N+dVprLY
+q4RPO3je2y9Q6SOB+oV8HP6tfb00nc5RZpLBay/E4laH5vvavJGG3scCAwEAAQ==
+-----END PUBLIC KEY-----'),
+    ],
 ];
