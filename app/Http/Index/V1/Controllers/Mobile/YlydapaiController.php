@@ -252,7 +252,7 @@ class YlydapaiController extends BaseController
             if ( !empty($middleUser) && $middleUser['code'] == 200) {
                 $user       = $middleUser['data'];
                 $updateUser = [
-                    'app_nickmame'   => $user['nickName'],
+                    'app_nickname'   => $user['nickName'],
                     'app_headimgurl' => $user['avatar'],
                 ];
 
@@ -271,7 +271,7 @@ class YlydapaiController extends BaseController
             $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
         }
 
-        if (empty($user['appNickmame'])) {
+        if (empty($user['appNickname'])) {
             $user['nickname'] = '布谷妈妈';
         }
 
