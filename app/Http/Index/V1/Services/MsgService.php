@@ -55,7 +55,7 @@ class MsgService extends PushMsgBase
     {
         $tempId = 138;
         $host = getHost();
-        $url = $host.'/v1/mobile/dapai/mywinres?periodsId='.$param['periodsId']. '&prizesId='. $param['periodsId'];
+        $url = $host.'/v1/mobile/dapai/mywinres?periodsId='.$param['periodsId']. '&prizesId='. $param['prizesId'];
         return $this->sendWechatTemplateMsg(config("app.wxAppId.consumer"), $param['toUser'], $tempId, $param['data'], $url);
     }
 
@@ -105,7 +105,7 @@ class MsgService extends PushMsgBase
     {
         $msgCode = config("app.pushMsg.imMsgCode");
         $host = getHost();
-        $param['data']['url'] = $host.'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['periodsId'];
+        $param['data']['url'] = $host.'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['prizesId'];
         $param['data']['timeInHand'] = !empty($param['data']['joinPlayDateTime']) ? $param['data']['joinPlayDateTime'] : '';
         $param['data']['goodName'] = !empty($param['data']['goodsName']) ? $param['data']['goodsName'] : '';
         $param['data']['nickName'] = !empty($param['data']['nickname']) ? $param['data']['nickname'] : '';
