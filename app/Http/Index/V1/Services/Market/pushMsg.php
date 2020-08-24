@@ -54,7 +54,7 @@ class PushMsg extends PushMsgBase
 
     public function xibao($param)
     {
-        if (empty($param['appId']) || empty($param['toUser'])) {
+        if (empty($param['appId']) || empty($param['toUser']) || empty($param['data']['scene']) || empty($param['data']['id'])) {
             $msg = '喜宝推送参数不全';
             Log::error(['param' => $param, 'msg' => $msg]);
             return ['code' => 3000501, 'msg' => $msg];
@@ -67,9 +67,16 @@ class PushMsg extends PushMsgBase
             Log::error(['id' => 139, 'msg' => $msg]);
             return ['code' => 3000502, 'msg' => $msg];
         }
+
         $content = ($data[0])->msg_content;
         $this->middlePushTextMsg($param['appId'], $param['toUser'], $content);
-        $url = 'http://d-appimg.doctopia.com.cn/qrcode/202008/33aa20adf2c1c8372bbee35d8fac8993.png';
+        $xibao = (new MarketCampaignPushMsgModel())->getXibaoPoster(['xibao_scene' => $param['data']['scene'].'_'. $param['data']['id']]);
+        if (empty($xibao)) {
+            $msg = '未配置模板内容';
+            Log::error(['toUser' => $param['toUser'], 'msg' => $msg]);
+            return ['code' => 3000502, 'msg' => $msg];
+        }
+        $url = $xibao->xibao_qrcode_poster;
         $content = $this->getWeixinMediaId($param['appId'], $url);
         if ($content) {
             $this->middlePushImgMsg($param['appId'], $param['toUser'], $content);

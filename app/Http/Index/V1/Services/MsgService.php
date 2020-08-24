@@ -106,6 +106,9 @@ class MsgService extends PushMsgBase
         $msgCode = config("app.pushMsg.imMsgCode");
         $host = getHost();
         $param['data']['url'] = $host.'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['periodsId'];
+        $param['data']['timeInHand'] = !empty($param['data']['joinPlayDateTime']) ? $param['data']['joinPlayDateTime'] : '';
+        $param['data']['goodName'] = !empty($param['data']['goodsName']) ? $param['data']['goodsName'] : '';
+
         $res = $this->middlePushAppMsg($msgCode, $param['toUserAccountId'], $param['data']);
 
         if (empty($res)) {
