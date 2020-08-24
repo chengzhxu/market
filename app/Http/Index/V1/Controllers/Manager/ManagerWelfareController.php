@@ -102,7 +102,7 @@ class ManagerWelfareController extends ManagerBaseController
      */
     public function detail(int $id)
     {
-        return $this->response((new MarketActivityWelfare())->first(['id' => $id]));
+        return $this->response((new MarketActivityWelfare())->first(['id' => $id]), '', 200);
     }
 
     /**
@@ -113,6 +113,6 @@ class ManagerWelfareController extends ManagerBaseController
     public function delete(int $id)
     {
         $model = new MarketActivityWelfare();
-        return $this->response($model->updateData([['id', $id]], ['status' => $model::DELETE_YES]));
+        return $this->response($model->updateData([['id', $id]], ['is_delete' => $model::DELETE_YES]));
     }
 }
