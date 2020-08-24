@@ -20,4 +20,13 @@ class MarketCampaignPushMsgModel extends BaseModel
             ->where('is_delete', 0)
             ->first();
     }
+
+    public function getXibaoPoster($where, $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+            ->table('market_pushmsg_xibao')
+            ->select($fields)
+            ->where($where)
+            ->first();
+    }
 }
