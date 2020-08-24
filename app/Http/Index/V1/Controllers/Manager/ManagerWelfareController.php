@@ -46,12 +46,15 @@ class ManagerWelfareController extends ManagerBaseController
     public function save(Request $request, int $id)
     {
         $params = $this->validate($request, [
-            'name'    => 'required|string',
+            'name'    => 'string',
             'picUrl'  => 'string',
             'content' => 'string',
             'type'    => 'int|in:1,2',
             'status'  => 'int|in:1,2'
         ]);
+        if (empty($params)) {
+            return $this->response([], '未发现更新数据', 200);
+        }
         $result = (new MarketActivityWelfare())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
         if ($result) {
             return $this->response();
@@ -75,10 +78,12 @@ class ManagerWelfareController extends ManagerBaseController
         $page     = $request->get('page', 1);
         $pageSize = $request->get('page_size', 10);
 
+        $model              = new MarketActivityWelfare();
+        $where['is_delete'] = $model::DELETE_NOT;
         $request->get('name') && $where['name'] = $params['name'];
         $request->get('status') && $where['status'] = $params['status'];
 
-        $model  = new MarketActivityWelfare();
+
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'id');
         $total  = $model->count($where);
         return $this->response([
@@ -98,5 +103,16 @@ class ManagerWelfareController extends ManagerBaseController
     public function detail(int $id)
     {
         return $this->response((new MarketActivityWelfare())->first(['id' => $id]));
+    }
+
+    /**
+     * @param int $id
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     * @throws \Exception
+     */
+    public function delete(int $id)
+    {
+        $model = new MarketActivityWelfare();
+        return $this->response($model->updateData([['id', $id]], ['status' => $model::DELETE_YES]));
     }
 }

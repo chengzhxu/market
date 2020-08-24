@@ -74,6 +74,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/activity/welfare', 'ManagerWelfareController@search');
     // 福利限时领详情
     $router->get('/activity/welfare/{id}', 'ManagerWelfareController@detail');
+    // 删除福利限时领详情
+    $router->delete('/activity/welfare/{id}', 'ManagerWelfareController@delete');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
