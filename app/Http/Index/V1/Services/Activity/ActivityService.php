@@ -243,7 +243,7 @@ class ActivityService
             'attUser.periods_id' => $params['periodsId']
         ];
 
-        !empty($params['prizesId']) && $filter['attUser.prizes_id'] = $params['prizesId'];
+        !empty($params['prizesId']) && $filter['attUser.activity_goods'] = $params['prizesId'];
 
         $page     = !empty($params['page']) ? intval($params['page']) : 1;
         $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -253,19 +253,19 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
-                if(!empty($v['headimgurl'])){
+                if ( !empty($v['headimgurl'])) {
                     $v['headimgurl'] = $v['headimgurl'];
-                }elseif(!empty($v['appHeadimgurl'])){
+                } else if ( !empty($v['appHeadimgurl'])) {
                     $v['headimgurl'] = $v['appHeadimgurl'];
-                }else{
+                } else {
                     $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
                 }
 
-                if(!empty($v['nickname'])){
+                if ( !empty($v['nickname'])) {
                     $v['nickname'] = $v['nickname'];
-                }elseif(!empty($v['appNickname'])){
+                } else if ( !empty($v['appNickname'])) {
                     $v['nickname'] = $v['appNickname'];
-                }else{
+                } else {
                     $v['nickname'] = '布谷妈妈';
                 }
             }
@@ -280,7 +280,10 @@ class ActivityService
             'winUser.periods_id' => $params['periodsId']
         ];
 
-        !empty($params['prizesId']) && $filter['winUser.prizes_id'] = $params['prizesId'];
+        if ( !empty($params['prizesId'])) {
+            $item                        = $this->dapaiModel->getSubGoodsInfo(['id' => $params['prizesId']]);
+            $filter['winUser.prizes_id'] = $item->goods_id;
+        }
 
         $page     = !empty($params['page']) ? intval($params['page']) : 1;
         $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -290,19 +293,19 @@ class ActivityService
             $data['items'] = object2array($data['items']);
             foreach ($data['items'] as &$v) {
                 transformToCameKeys($v);
-                if(!empty($v['headimgurl'])){
+                if ( !empty($v['headimgurl'])) {
                     $v['headimgurl'] = $v['headimgurl'];
-                }elseif(!empty($v['appHeadimgurl'])){
+                } else if ( !empty($v['appHeadimgurl'])) {
                     $v['headimgurl'] = $v['appHeadimgurl'];
-                }else{
+                } else {
                     $v['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
                 }
 
-                if(!empty($v['nickname'])){
+                if ( !empty($v['nickname'])) {
                     $v['nickname'] = $v['nickname'];
-                }elseif(!empty($v['appNickname'])){
+                } else if ( !empty($v['appNickname'])) {
                     $v['nickname'] = $v['appNickname'];
-                }else{
+                } else {
                     $v['nickname'] = '布谷妈妈';
                 }
             }
@@ -542,11 +545,11 @@ class ActivityService
     {
         $filter = [
             'periods_id' => $params['periodsId'],
-            'goods_id' =>$params['prizesId']
+            'goods_id'   => $params['prizesId']
         ];
 
         $item = $this->dapaiModel->getSubGoodsInfo($filter);
 
-        return $item ? $item->id:0;
+        return $item ? $item->id : 0;
     }
 }
