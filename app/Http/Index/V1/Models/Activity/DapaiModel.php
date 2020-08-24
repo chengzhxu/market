@@ -208,7 +208,7 @@ class DapaiModel extends BaseModel
     public function lotteryItem(array $filter, $userId, $fields = [])
     {
         $fields = [
-            'goods.*', 'prizes.*',
+            'prizes.*','goods.*',
             'attend.create_time as attendTime',
             'win.id as winId', 'win.receive_status', 'win.order_sn',
             'win.give_time', 'win.promocard_id'
