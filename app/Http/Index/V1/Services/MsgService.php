@@ -108,6 +108,10 @@ class MsgService extends PushMsgBase
         $param['data']['url'] = $host.'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['periodsId'];
         $param['data']['timeInHand'] = !empty($param['data']['joinPlayDateTime']) ? $param['data']['joinPlayDateTime'] : '';
         $param['data']['goodName'] = !empty($param['data']['goodsName']) ? $param['data']['goodsName'] : '';
+        $param['data']['nickName'] = !empty($param['data']['nickname']) ? $param['data']['nickname'] : '';
+        unset($param['data']['goodsName']);
+        unset($param['data']['joinPlayDateTime']);
+        unset($param['data']['nickname']);
 
         $res = $this->middlePushAppMsg($msgCode, $param['toUserAccountId'], $param['data']);
 
