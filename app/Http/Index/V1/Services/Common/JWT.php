@@ -56,7 +56,7 @@ class JWT
      */
     private static function getPublicKey()
     {
-        return trim(config('yly.jwt.publickey'));
+        return trim(file_get_contents(base_path() . '/config/key/middle_platform_public_key.pem'));
     }
 
 }
