@@ -39,4 +39,12 @@ return [
             // 'feihe', // 飞鹤
         ],
     ],
+
+
+    //微信配置
+    'wxconfig'=>[
+        'consumer'=>[
+            'appId'=>'wx47a4a08249ca74da'
+        ],
+    ],
 ];

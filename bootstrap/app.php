@@ -68,6 +68,9 @@ $app->singleton(
 $app->routeMiddleware([
     'auth' => App\Http\Base\Middleware\Authenticate::class,
     'ylygw' => App\Http\Base\Middleware\YlygwAuthenticate::class,
+    'Ylyweixin' => App\Http\Base\Middleware\YlyweixinAuthenticate::class,
+    'Ylymanager' => App\Http\Base\Middleware\YlymanagerAuthenticate::class,
+    'signAuth' => App\Http\Base\Middleware\SignMiddleware::class,
 ]);
 
 /*
@@ -101,6 +104,7 @@ $app->router->group([
     'namespace' => 'App\Http\Controllers',
 ], function ($router) {
     require __DIR__.'/../routes/api.php';
+    require __DIR__.'/../routes/activity.php';
 });
 
 return $app;
