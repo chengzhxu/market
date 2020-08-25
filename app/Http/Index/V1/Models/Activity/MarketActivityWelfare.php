@@ -13,4 +13,7 @@ use App\Http\Base\Models\BaseModel;
 class MarketActivityWelfare extends BaseModel
 {
     protected $tableName = 'market_activity_welfares';
+
+    const DELETE_NOT = 1;
+    const DELETE_YES = 2;
 }
