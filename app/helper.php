@@ -397,6 +397,15 @@ if (!function_exists('curlFile')) {
         curl_close($curl);
         return $data;
     }
+
+    if ( !function_exists('object2array')) {
+        function object2array(&$object)
+        {
+            $object = json_decode(json_encode($object), TRUE);
+
+            return $object;
+        }
+    }
 }
 
 if (!function_exists('getHost')) {

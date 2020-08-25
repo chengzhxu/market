@@ -56,10 +56,7 @@ class JWT
      */
     private static function getPublicKey()
     {
-        return trim("-----BEGIN PUBLIC KEY-----
-MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBANjY8v0ZMRUx8smA0lO/yU6+N+dVprLY
-q4RPO3je2y9Q6SOB+oV8HP6tfb00nc5RZpLBay/E4laH5vvavJGG3scCAwEAAQ==
------END PUBLIC KEY-----");
+        return trim(file_get_contents(base_path() . '/config/key/middle_platform_public_key.pem'));
     }
 
 }

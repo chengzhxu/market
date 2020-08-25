@@ -4,6 +4,7 @@ namespace App\Http\Base\Middleware;
 
 use Closure;
 use Illuminate\Contracts\Auth\Factory as Auth;
+use Illuminate\Support\Facades\Redis;
 
 class YlymanagerAuthenticate
 {
@@ -35,6 +36,18 @@ class YlymanagerAuthenticate
      */
     public function handle($request, Closure $next, $guard = null)
     {
+        $token = $request->header('token');
+//        if ($token) {
+//            $redis = Redis::connection('ylyadmin');
+//            $resData = $redis->get($token);
+//
+//            if ($resData == false) {
+//                return ['code' => '403', 'msg' => '登陆已经过期，请重新登陆'];
+//            }
+//        } else {
+//            return ['code' => '403', 'msg' => 'token不存在'];
+//        }
+
         return $next($request);
     }
 }

@@ -44,7 +44,18 @@ return [
     //微信配置
     'wxconfig'=>[
         'consumer'=>[
-            'appId'=>'wx47a4a08249ca74da'
+            'appId'=> env('CONSUMER_WXAPPID', 'wx3974f739033844bc')
         ],
     ],
+
+    // 消费者断配置
+    'consumer' => [
+        // 引导注册连接
+        'register_url' => env('CONSUMER_REGISTER_URL', 'https://testconsumer.doctopia.com.cn/Mobile/Register/register_step1?type=9&callback='),
+    ],
+
+    'officetmpapp' => [
+        'host' => env('OFFICETMPAPP_HOST', 'https://officetmpapp.doctopia.com.cn'),
+    ]
+
 ];

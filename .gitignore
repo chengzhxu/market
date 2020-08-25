@@ -6,3 +6,4 @@ composer.lock
 
 /storage/*
 !storage/.gitkeep
+/config/key/*

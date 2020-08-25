@@ -14,7 +14,7 @@ namespace App\Http\Index\V1\Services\Activity;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 
-class ActivityUserService
+class ActivityUserService extends ActivityBase
 {
     private $userModel;
 
@@ -63,4 +63,10 @@ class ActivityUserService
     {
         return $this->userModel->userInfo($filter);
     }
+
+    public function updateUserInfo($data,$filter)
+    {
+        return $this->userModel->updateUser($data,$filter);
+    }
+
 }
