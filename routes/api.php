@@ -86,3 +86,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     // 活动入口
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });
+
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
+    //查询模板列表
+    $router->post('/wechat/msgs', 'WechatController@getMsgList');
+    //编辑模板
+    $router->post('/wechat/msgs/update', 'WechatController@updateMsg');
+});
