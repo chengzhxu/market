@@ -61,14 +61,14 @@ class ActivityBase
      * @return int
      * @throws \Exception
      */
-    public function getUserId($authUser)
+    public function getUserId($authUser, $mobile = '')
     {
         $where = [];
-        if (!isset($authUser['phone'])) {
+        if (!isset($authUser['phone']) && empty($mobile)) {
             Log::error('授权用户手机号不存在', $authUser);
             throw new \Exception('用户未注册', 403);
         }
-        $where['mobile'] = $authUser['phone'];
+        $where['mobile'] = isset($authUser['phone']) ? $authUser['phone'] : $mobile;
 
         return (new ActivityUserModel())->getUserId($where, [
             'account_id' => $authUser['accountId'] ?? '',

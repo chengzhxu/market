@@ -174,7 +174,9 @@ class SignInService extends ActivityBase
             throw new \Exception('未授权的用户信息', 403);
         }
 
-        $userId          = $this->getUserId($authUser);
+        $mobile = !empty($params['mobile']) ? $params['mobile'] : '';
+
+        $userId          = $this->getUserId($authUser, $mobile);
         $activityData    = $this->getActivityInfo($params['actuatorSourceCode']);
         $ruleData        = $activityData->market_sign_in_rules;
         $signInUserModel = new MarketSignInUserModel();
