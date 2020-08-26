@@ -268,11 +268,11 @@ class YlydapaiController extends BaseController
         transformToCameKeys($user);
 
         if (empty($user['appHeadimgurl'])) {
-            $user['headimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
+            $user['appHeadimgurl'] = 'https://101onlinetest.doctopia.com.cn/defaultheader.png';
         }
 
         if (empty($user['appNickname'])) {
-            $user['nickname'] = '布谷妈妈';
+            $user['appNickname'] = '布谷妈妈';
         }
 
         $buguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['mobile'], 'user_role' => 3]);
