@@ -48,4 +48,37 @@ class WechatTemplateModel extends BaseModel
         ->get()
         ->toArray();
     }
+
+    public function getMsgList($where, $page = 1, $pageSize = 10, $fields = ['*'])
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable.' as pt')
+        ->leftJoin($this->table.' as pr', 'pr.temp_id', '=', 'pt.id')
+        ->select($fields);
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->forPage($page, $pageSize)->get()->toArray();
+    }
+
+    public function getMsgListNum($where)
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable . ' as pt')
+        ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id');
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->count();
+    }
+
+    public function updateMsg($where, $data)
+    {
+        return DB::connection('db_conf')
+        ->table($this->templateTable)
+        ->where($where)
+        ->update($data);
+    }
 }

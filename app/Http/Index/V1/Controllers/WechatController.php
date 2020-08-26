@@ -105,4 +105,17 @@ class WechatController extends BaseController
         return (new GwPushMsgService())->sendWxMsg($xmlObj, $msgs);
     }
 
+    public function getMsgList(Request $request)
+    {
+        $param = $request->input();
+        $data = (new WechatService())->getMsgList($param);
+        return $this->response($data);
+    }
+
+    public function updateMsg(Request $request)
+    {
+        $param = $request->input();
+        $data = (new WechatService())->updateMsg($param);
+        return $this->response($data);
+    }
 }
