@@ -256,13 +256,14 @@ class WechatService extends BaseService
             $where[] = ['pt.is_delete', '=', $param['status']];
         }
 
-        $data = [
-            "page" => [
-                "page" => 1
-            ]
-        ];
         $page = isset($param['page']) ? $param['page'] : 1;
         $pageSize = isset($param['pageSize']) ? $param['pageSize'] : 10;
+
+        $data = [
+            "page" => [
+                "page" => $page
+            ]
+        ];
 
         $wechatTemplateModel = new WechatTemplateModel();
         $list = $wechatTemplateModel->getMsgList($where, $page, $pageSize, ['pt.id', 'pr.origin_from as wechatCode', 'pt.msg_title as pushScene', 'pt.msg_content as pushContent', 'pt.is_delete as status', 'pt.update_time as updateTime', 'pt.update_user as updateBy']);
