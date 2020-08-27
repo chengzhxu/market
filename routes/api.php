@@ -28,6 +28,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
     //修改pc佣金
     $router->post('/pc-commission/update', 'PcCommissionController@updateCommission');
+
+    //添加后台配置活动二维码
+    $router->post('/wechat/rules', 'WechatController@addRule');
+    //修改后台配置活动二维码
+    $router->post('/wechat/rules/update', 'WechatController@updateRule');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
