@@ -291,4 +291,14 @@ class WechatService extends BaseService
         return (new WechatTemplateModel())->updateMsg(['id' => $param['id']], $data);
     }
 
+    public function addRule()
+    {
+
+    }
+
+    public function updateRule()
+    {
+
+    }
+
 }

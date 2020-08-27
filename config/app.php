@@ -244,7 +244,11 @@ return [
     ],
     'wxAppId' => [
         'consumer' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc'),
-        'nhcpb' => env('NHCPB_APP_ID', 'wx93cfd83c3030652d'),
+        'nhcpb' => env('NHCPB_APP_ID', 'wx189d13d8d38451d5'),
+        'doctor' => env('DOCTOR_APP_ID', 'wx47a4a08249ca74da'),
+        'consumerOrigin' => env('CONSUMER_WXAPPID_ORIGIN', 'gh_de592cf2fe6d'),
+        'nhcpbOrigin' => env('NHCPB_APP_ID_ORIGIN', 'gh_984e027b89ca'),
+        'doctorOrigin' => env('DOCTOR_APP_ID_ORIGIN', 'gh_d0060dae2615'),
         'buguyunyu' => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
     ],
     'mp_hcpb' => [
