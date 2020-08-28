@@ -26,12 +26,10 @@ class CustomerBase
     {
         $youZanService = new YouZanService();
 
+        $responseYouZanFansId = ['code' => 200];
         if (!empty($youzanFansId)) {
             $responseYouZanJson = $youZanService->updateTagByFansId($youzanFansId, $isNewCustomer);
             $responseYouZanFansId     = json_decode($responseYouZanJson, true);
-            if (empty($responseYouZanFansId['code']) || $responseYouZanFansId['code'] != 200) {
-                Log::error(['youzanFansId' => $youzanFansId, 'YouZan' => $responseYouZanFansId, 'msg' => '通知有赞商城失败']);
-            }
         }
 
         if ($isNewCustomer == 1) {
@@ -49,9 +47,6 @@ class CustomerBase
                 $responseYouZan     = json_decode($responseYouZanJson, true);
             }
         }
-
-        // $responseYouZanJson = $youZanService->syncNewCustomerToYouZan($mobile, $isNewCustomer);
-        // $responseYouZan     = json_decode($responseYouZanJson, true);
 
         $responseRenRenJson = (new RenRenService())->syncNewCustomerToRenRen($mobile, $isNewCustomer);
         $responseRenRen     = json_decode($responseRenRenJson, true);
@@ -73,7 +68,7 @@ class CustomerBase
             return $this->notifyShop($mobile, $isNewCustomer, $i, $youzanFansId);
         }
 
-        Log::error('通知商城失败', ['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'msg' => '通知商城失败']);
+        Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);
         return 0;
     }
 }
