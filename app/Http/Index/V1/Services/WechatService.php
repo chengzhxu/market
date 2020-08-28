@@ -330,8 +330,7 @@ class WechatService extends BaseService
             'msg_content' => $tmsgContent,
             'msg_type' => 1,
             'update_user' => $param['createBy'],
-            'is_delete' => $param['isDelete'],
-            'get_param_function' => !empty($param['activitySource']) ? 'activityParam' : ''
+            'is_delete' => $param['isDelete']
         ];
 
         $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
@@ -352,7 +351,8 @@ class WechatService extends BaseService
             'wechat_event' => 3,
             'temp_id' => $tempId,
             'remark' => $param['pushTitle'],
-            'is_delete' => $param['isDelete']
+            'is_delete' => $param['isDelete'],
+            'get_param_function' => !empty($param['activitySource']) ? 'activityParam' : ''
         ];
 
         $wechatTemplateModel->addDataGetId($ruleData, $wechatTemplateModel->table, 'db_conf');
@@ -382,8 +382,7 @@ class WechatService extends BaseService
             'msg_title' => $param['pushTitle'],
             'msg_content' => $tmsgContent,
             'update_user' => $param['createBy'],
-            'is_delete' => $param['isDelete'],
-            'get_param_function' => !empty($param['activitySource']) ? 'activityParam' : ''
+            'is_delete' => $param['isDelete']
         ];
 
         $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
@@ -398,7 +397,8 @@ class WechatService extends BaseService
             'origin_from' => $wechat['origin_from'],
             'scene_pattern' => $scenePattern,
             'remark' => $param['pushTitle'],
-            'is_delete' => $param['isDelete']
+            'is_delete' => $param['isDelete'],
+            'get_param_function' => !empty($param['activitySource']) ? 'activityParam' : ''
         ];
 
         $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
