@@ -324,7 +324,7 @@ class WechatService extends BaseService
             return $this->updateRule($param);
         }
 
-        $tmsgContent = str_replace(['{enter}', '{docid}', '{sgdocid}'], ['\n', '{#1}', '{#1}'], $param['tmsgContent']);
+        $tmsgContent = str_replace(['{enter}', '<br />', '{docid}', '{sgdocid}'], ['\n', '\n', '{#1}', '{#1}'], $param['tmsgContent']);
         $templateData = [
             'msg_title' => $param['pushTitle'],
             'msg_content' => $tmsgContent,
@@ -377,7 +377,7 @@ class WechatService extends BaseService
             return $this->addRule($param);
         }
 
-        $tmsgContent = str_replace(['{enter}', '{docid}', '{sgdocid}'], ['\n','{#1}', '{#1}'], $param['tmsgContent']);
+        $tmsgContent = str_replace(['{enter}', '<br />', '{docid}', '{sgdocid}'], ['\n', '\n', '{#1}', '{#1}'], $param['tmsgContent']);
         $templateData = [
             'msg_title' => $param['pushTitle'],
             'msg_content' => $tmsgContent,
