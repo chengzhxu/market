@@ -22,8 +22,8 @@ class DoctorModel extends BaseModel
 
     public function checkAttentionWhiteList(array $filter, $fields = ['id'])
     {
-        return DB::connection('ylydatabase')
-        ->table('t_na_whiltelist')
+        return DB::connection('db_conf')
+        ->table('market_commission_blacklist')
         ->select($fields)
         ->where($filter)
         ->first();
