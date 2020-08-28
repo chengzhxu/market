@@ -170,6 +170,10 @@ class SignInService extends ActivityBase
     public function getSignInInfo($params)
     {
         $authUser = $params['actuatorAuthUser'];
+        if (empty($authUser['phone']) && !empty($params['mobile'])) {
+            $authUser['phone'] = $params['mobile'];
+        }
+
         if (empty($authUser)) {
             throw new \Exception('未授权的用户信息', 403);
         }
