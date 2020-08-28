@@ -16,6 +16,24 @@ use Illuminate\Support\Facades\Log;
 
 class WechatService extends BaseService
 {
+    public $wechats;
+
+    public function __construct()
+    {
+        $this->wechats = [
+            1 => [
+                'wechat_app_id' => config("app.wxAppId.doctor"),
+                'wechat_origin_id' => config("app.wxAppId.doctorOrigin"),
+                'origin_from' => 'hcp'
+            ],
+            2 => [
+                'wechat_app_id' => config("app.wxAppId.consumer"),
+                'wechat_origin_id' => config("app.wxAppId.consumerOrigin"),
+                'origin_from' => 'consumer'
+            ]
+        ];
+    }
+
     public function handleEvent($param)
     {
         $eventsValue = ['subscribe' => 1, 'SCAN' => 3];
@@ -291,14 +309,96 @@ class WechatService extends BaseService
         return (new WechatTemplateModel())->updateMsg(['id' => $param['id']], $data);
     }
 
-    public function addRule()
+    public function addRule($param)
     {
+        if (!isset($this->wechats[$param['wechatCode']])) {
+            $msg = '活动二维码微信公众号不存在';
+            Log::error(['msg' => $msg, 'param' => $param]);
+            return ['code' => '310001', 'msg' => $msg];
+        }
 
+        $scenePattern = '5_' . $param['userId'];
+        $wechatTemplateModel = new WechatTemplateModel();
+        $rule = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
+        if (!empty($rule)) {
+            return $this->updateRule($param);
+        }
+
+        $templateData = [
+            'msg_title' => $param['pushTitle'],
+            'msg_content' => $param['tmsgContent'],
+            'msg_type' => 1,
+            'update_user' => $param['createBy'],
+            'is_delete' => $param['isDelete']
+        ];
+
+        $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
+
+        if (!empty($param['activitySource'])) {
+            $scenePattern = '5_' . $param['userId'] . '_' . $param['activitySource'];
+        }
+
+        $wechat = $this->wechats[$param['wechatCode']];
+        $ruleData = [
+            'wechat_origin_id' => $wechat['wechat_origin_id'],
+            'wechat_app_id' => $wechat['wechat_app_id'],
+            'origin_from' => $wechat['origin_from'],
+            'msg_type' => 'event',
+            'scene_pre' => 5,
+            'scene_pattern' => $scenePattern,
+            'match_priority' => 10,
+            'wechat_event' => 3,
+            'temp_id' => $tempId,
+            'remark' => $param['pushTitle'],
+            'is_delete' => $param['isDelete']
+        ];
+
+        $wechatTemplateModel->addDataGetId($ruleData, $wechatTemplateModel->table, 'db_conf');
+        return ['code' => 200];
     }
 
-    public function updateRule()
+    public function updateRule($param)
     {
+        if (!isset($this->wechats[$param['wechatCode']])) {
+            $msg = '活动二维码微信公众号不存在';
+            Log::error(['msg' => $msg, 'param' => $param]);
+            return ['code' => '310001', 'msg' => $msg];
+        }
 
+        $scenePattern = '5_' . $param['userId'];
+        $wechatTemplateModel = new WechatTemplateModel();
+        $rule = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern.'%']], ['id', 'temp_id'], 'db_conf');
+
+        if (empty($rule)) {
+            $msg = '未查到配置';
+            Log::error(['msg' => $msg, 'param' => $param]);
+            return $this->addRule($param);
+        }
+
+        $templateData = [
+            'msg_title' => $param['pushTitle'],
+            'msg_content' => $param['tmsgContent'],
+            'update_user' => $param['createBy'],
+            'is_delete' => $param['isDelete']
+        ];
+
+        $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
+
+        if (!empty($param['activitySource'])) {
+            $scenePattern = '5_' . $param['userId'] . '_' . $param['activitySource'];
+        }
+        $wechat = $this->wechats[$param['wechatCode']];
+        $ruleData = [
+            'wechat_origin_id' => $wechat['wechat_origin_id'],
+            'wechat_app_id' => $wechat['wechat_app_id'],
+            'origin_from' => $wechat['origin_from'],
+            'scene_pattern' => $scenePattern,
+            'remark' => $param['pushTitle'],
+            'is_delete' => $param['isDelete']
+        ];
+
+        $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
+        return ['code' => 200];
     }
 
 }

@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class WechatTemplateModel extends BaseModel
 {
-    protected $table = 'market_wechat_push_rule';
-    protected $templateTable = 'market_wechat_push_template';
+    public $table = 'market_wechat_push_rule';
+    public $templateTable = 'market_wechat_push_template';
 
     public function getPushRules($where, $scenePres = '', $fields = ['*'])
     {
@@ -30,9 +30,9 @@ class WechatTemplateModel extends BaseModel
         return $db->orderBy('match_priority', 'desc')->get()->toArray();
     }
 
-    public function getFirstData($table, $where, $fields = ['*'])
+    public function getFirstData($table, $where, $fields = ['*'], $db = 'ylydatabase')
     {
-        return DB::connection('ylydatabase')
+        return DB::connection($db)
         ->table($table)
         ->select($fields)
         ->where($where)
@@ -81,4 +81,5 @@ class WechatTemplateModel extends BaseModel
         ->where($where)
         ->update($data);
     }
+
 }

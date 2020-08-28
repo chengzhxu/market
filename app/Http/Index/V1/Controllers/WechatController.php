@@ -132,12 +132,26 @@ class WechatController extends BaseController
     public function addRule(Request $request)
     {
         $param = $request->input();
+        $fields = ['pushTitle', 'tmsgContent', 'wechatCode', 'userId', 'createBy', 'isDelete'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field.'必填']);
+            }
+        }
+
         $data = (new WechatService())->addRule($param);
         return $this->response($data);
     }
 
     public function updateRule(Request $request)
     {
+        $param = $request->input();
+        $fields = ['pushTitle', 'tmsgContent', 'wechatCode', 'userId', 'createBy'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field.'必填']);
+            }
+        }
         $param = $request->input();
         $data = (new WechatService())->updateRule($param);
         return $this->response($data);
