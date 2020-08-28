@@ -56,8 +56,8 @@ class FenXiao extends Base
             $agentRole = explode(":", $consumerRoles)[0];
         }
 
-        //白名单hcp不建立分销关系
-        if ($agentRole == 'HCP' && !empty($this->getAttentionWhiteList($data['fromAccountId']))) {
+        //黑名单不建立分销关系
+        if ($this->getAttentionWhiteList($data['fromAccountId'])) {
             $msg = '白名单分销人';
             Log::info(['data' => $data, 'msg' => $msg]);
             return [
@@ -132,16 +132,17 @@ class FenXiao extends Base
 
     public function getAttentionWhiteList($accountId)
     {
-        $val = 0;
+        $val      = 0;
         $redisKey = 'market:fenxiaowhite:id:' . $accountId;
         if (Redis::exists($redisKey)) {
             return Redis::get($redisKey);
         }
 
-        $res = (new DoctorModel())->checkAttentionWhiteList($accountId);
+        $res = (new DoctorModel())->checkAttentionWhiteList(['account_id' => $accountId]);
         $val = !empty($res) ? 1 : 0;
 
         Redis::set($redisKey, $val, 3600);
+
         return $val;
     }
 }
