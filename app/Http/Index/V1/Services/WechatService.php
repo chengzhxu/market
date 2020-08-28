@@ -173,6 +173,10 @@ class WechatService extends BaseService
                 $msg = str_replace($keys, $vals, $msg);
             }
 
+            if (!empty($msg)) {
+                $msg = str_replace(['{enter}', '<br />'], ['" . "\n" . "', '" . "\n" . "'], $msg);
+            }
+
             if (isset($msgs[$template->msg_type])) {
                 $msgs[$template->msg_type][] = [
                     'appId' => $rule->wechat_app_id,
@@ -324,7 +328,7 @@ class WechatService extends BaseService
             return $this->updateRule($param);
         }
 
-        $tmsgContent = str_replace(['{enter}', '<br />', '{docid}', '{sgdocid}'], ['\n', '\n', '{#1}', '{#1}'], $param['tmsgContent']);
+        $tmsgContent = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['tmsgContent']);
         $templateData = [
             'msg_title' => $param['pushTitle'],
             'msg_content' => $tmsgContent,
@@ -377,7 +381,7 @@ class WechatService extends BaseService
             return $this->addRule($param);
         }
 
-        $tmsgContent = str_replace(['{enter}', '<br />', '{docid}', '{sgdocid}'], ['\n', '\n', '{#1}', '{#1}'], $param['tmsgContent']);
+        $tmsgContent = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['tmsgContent']);
         $templateData = [
             'msg_title' => $param['pushTitle'],
             'msg_content' => $tmsgContent,
