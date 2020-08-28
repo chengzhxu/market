@@ -63,11 +63,6 @@ class WechatController extends BaseController
             'eventKey' => (string) $xmlObj->EventKey,
         ];
 
-        //手动过滤
-        if (empty(config('app.wxAppId.nhcpbOrigin')) || $param['originId'] != config('app.wxAppId.nhcpbOrigin')) {
-            return "success";
-        }
-
         if (strpos($param['eventKey'], 'qrscene_') !== false) {
             $param['eventKey'] = str_replace('qrscene_', '', $param['eventKey']);
         }
@@ -101,11 +96,6 @@ class WechatController extends BaseController
             'originId' => (string) $xmlObj->ToUserName,
             'content' => $content
         ];
-
-        //手动过滤
-        if (empty(config('app.wxAppId.nhcpbOrigin')) || $param['originId'] != config('app.wxAppId.nhcpbOrigin')) {
-            return "success";
-        }
 
         $msgs = (new WechatService())->handleLink($param);
         if ($msgs == 'myself') {
