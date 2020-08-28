@@ -174,7 +174,7 @@ class WechatService extends BaseService
             }
 
             if (!empty($msg)) {
-                $msg = str_replace(['{enter}', '<br />'], ["\n", "\n"], $msg);
+                $msg = str_replace(['{enter}', '<br />', '<div>', '</div>'], ["\n", "\n", '', ''], $msg);
             }
 
             if (isset($msgs[$template->msg_type])) {
