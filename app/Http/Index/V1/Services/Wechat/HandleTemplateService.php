@@ -122,7 +122,7 @@ class HandleTemplateService extends BaseService
         }
 
         // 带二维码海报
-        $encodedImageURL = str_replace(array('+', '/'), array('-', '_'), base64_encode($consumerQRcodeUrl . '?imageView2/0/w/205/h/205'));
+        $encodedImageURL = str_replace(array('+', '/'), array('-', '_'), base64_encode($consumerQRcodeUrl . '?x-oss-process=image/resize,m_fixed,w_205,h_205'));
         $shareThumb = preg_replace('# #', '', $posterInfo->poster);
         $url = $shareThumb . '?watermark/1/image/' . $encodedImageURL . '/gravity/SouthEast/dx/40/dy/100';
         return $this->getWeixinMediaId($appId, $url);
