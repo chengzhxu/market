@@ -99,3 +99,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     //编辑模板
     $router->post('/wechat/msgs/update', 'WechatController@updateMsg');
 });
+
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
+    $router->post('/manager/commission/blacklist', 'CommissionController@blacklist');
+    $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
+    $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
+});
