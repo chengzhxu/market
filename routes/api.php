@@ -11,7 +11,7 @@ $router->get('/', function () use ($router) {
 });
 
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
     $router->get('/new-customer/query/member/{mobile}', 'NewCustomerController@queryMember');
@@ -33,6 +33,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/wechat/rules', 'WechatController@addRule');
     //修改后台配置活动二维码
     $router->post('/wechat/rules/update', 'WechatController@updateRule');
+    //更新活动二维码状态
+    $router->post('/wechat/rules/status/update', 'WechatController@updateRuleStatus');
+    //查询活动二维码规则
+    $router->get('/wechat/rules/query', 'WechatController@getRules');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {

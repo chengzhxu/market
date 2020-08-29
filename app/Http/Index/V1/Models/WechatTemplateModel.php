@@ -82,4 +82,48 @@ class WechatTemplateModel extends BaseModel
         ->update($data);
     }
 
+    public function getRules($where, $page, $pageSize, $fields)
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable . ' as pt')
+        ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id')
+        ->select($fields);
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->orderBy('pt.id', 'desc')->forPage($page, $pageSize)->get()->toArray();
+    }
+
+    public function getRulesNum($where)
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable . ' as pt')
+        ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id');
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->count();
+    }
+
+    public function getUsers($table, $field, $users, $fields = ['*'], $db = 'ylydatabase')
+    {
+        return DB::connection($db)
+            ->table($table)
+            ->select($fields)
+            ->whereIn($field, $users)
+            ->get()
+            ->toArray();;
+    }
+
+    public function getDatas($table, $where, $fields = ['*'], $db = 'ylydatabase')
+    {
+        return DB::connection($db)
+            ->table($table)
+            ->select($fields)
+            ->where($where)
+            ->get()
+            ->toArray();;
+    }
 }
