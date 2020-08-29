@@ -55,7 +55,7 @@ class CustomerBase
             !empty($responseYouZanFansId['code']) &&
             !empty($responseYouZan['code']) &&
             !empty($responseRenRen['code']) &&
-            $responseYouZanFansId['code'] == 200 &&
+            ($responseYouZanFansId['code'] == 200 || $responseYouZanFansId['code'] == 141500201) &&
             $responseYouZan['code'] == 200 &&
             $responseRenRen['code'] == 200
         ) {

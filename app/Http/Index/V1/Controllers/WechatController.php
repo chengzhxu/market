@@ -147,4 +147,25 @@ class WechatController extends BaseController
         return $this->response($data);
     }
 
+    public function updateRuleStatus(Request $request)
+    {
+        $param = $request->input();
+        $fields = ['userId', 'createBy'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field . '必填']);
+            }
+        }
+        $param = $request->input();
+        $data = (new WechatService())->updateRuleStatus($param);
+        return $this->response($data);
+    }
+
+    public function getRules(Request $request)
+    {
+        $param = $request->input();
+        $data = (new WechatService())->getRules($param);
+        return $this->response($data);
+    }
+
 }
