@@ -35,6 +35,10 @@ class GwPushMsgService extends PushMsgBase
                     Log::error(['param' => $msgType, 'msg' => '未知消息类型']);
                 }
 
+                if (!empty($res) && is_string($res)) {
+                    $res = json_decode($res, true);
+                }
+
                 if (empty($res['code']) || $res['code'] != 200) {
                     Log::error(['res' => $res, 'msg' => '中台微信通知失败']);
                 }
@@ -43,6 +47,4 @@ class GwPushMsgService extends PushMsgBase
 
         return "myself";
     }
-
-
 }

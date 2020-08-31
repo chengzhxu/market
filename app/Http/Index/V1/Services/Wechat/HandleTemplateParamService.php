@@ -44,7 +44,13 @@ class HandleTemplateParamService
         return [];
     }
 
-
+    public function activityParam($param)
+    {
+        $data = explode("_", $param['eventKey']);
+        return [
+            1 => !empty($data[2]) ? $data[2] : ''
+        ];
+    }
 
 
 

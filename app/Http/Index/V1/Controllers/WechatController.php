@@ -63,11 +63,6 @@ class WechatController extends BaseController
             'eventKey' => (string) $xmlObj->EventKey,
         ];
 
-        //手动过滤
-        if (empty(config('app.wxAppId.nhcpbOrigin')) || $param['originId'] != config('app.wxAppId.nhcpbOrigin')) {
-            return "success";
-        }
-
         if (strpos($param['eventKey'], 'qrscene_') !== false) {
             $param['eventKey'] = str_replace('qrscene_', '', $param['eventKey']);
         }
@@ -102,11 +97,6 @@ class WechatController extends BaseController
             'content' => $content
         ];
 
-        //手动过滤
-        if (empty(config('app.wxAppId.nhcpbOrigin')) || $param['originId'] != config('app.wxAppId.nhcpbOrigin')) {
-            return "success";
-        }
-
         $msgs = (new WechatService())->handleLink($param);
         if ($msgs == 'myself') {
             return $msgs;
@@ -132,6 +122,13 @@ class WechatController extends BaseController
     public function addRule(Request $request)
     {
         $param = $request->input();
+        $fields = ['pushTitle', 'tmsgContent', 'wechatCode', 'userId', 'createBy', 'isDelete'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field.'必填']);
+            }
+        }
+
         $data = (new WechatService())->addRule($param);
         return $this->response($data);
     }
@@ -139,7 +136,35 @@ class WechatController extends BaseController
     public function updateRule(Request $request)
     {
         $param = $request->input();
+        $fields = ['pushTitle', 'tmsgContent', 'wechatCode', 'userId', 'createBy'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field.'必填']);
+            }
+        }
+        $param = $request->input();
         $data = (new WechatService())->updateRule($param);
+        return $this->response($data);
+    }
+
+    public function updateRuleStatus(Request $request)
+    {
+        $param = $request->input();
+        $fields = ['userId', 'createBy'];
+        foreach ($fields as $field) {
+            if (!isset($param[$field])) {
+                return $this->response(['code' => 310102, 'msg' => $field . '必填']);
+            }
+        }
+        $param = $request->input();
+        $data = (new WechatService())->updateRuleStatus($param);
+        return $this->response($data);
+    }
+
+    public function getRules(Request $request)
+    {
+        $param = $request->input();
+        $data = (new WechatService())->getRules($param);
         return $this->response($data);
     }
 
