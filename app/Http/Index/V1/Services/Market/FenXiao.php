@@ -141,7 +141,7 @@ class FenXiao extends Base
         $res = (new DoctorModel())->checkAttentionWhiteList(['account_id' => $accountId,'is_delete'=> 0]);
         $val = !empty($res) ? 1 : 0;
 
-        Redis::set($redisKey, $val, 3600);
+        Redis::setex($redisKey, 3600, $val);
 
         return $val;
     }
