@@ -235,9 +235,9 @@ return [
         ],
 
         'ylyadmin' => [
-            'host'     => env('REDIS_HOST', '120.79.29.193'),
-            'port'     => env('REDIS_PORT', 6380),
-            'password' => env('REDIS_PASSWORD', 'NnsGPH^t%lV1'),
+            'host'     => env('REDIS_YLYADMIN_HOST', '120.79.29.193'),
+            'port'     => env('REDIS_YLYADMIN_PORT', 6380),
+            'password' => env('REDIS_YLYADMIN_PASSWORD', 'NnsGPH^t%lV1'),
         ],
     ],
 
