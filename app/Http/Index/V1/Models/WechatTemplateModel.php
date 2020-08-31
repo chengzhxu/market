@@ -8,8 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class WechatTemplateModel extends BaseModel
 {
-    protected $table = 'market_wechat_push_rule';
-    protected $templateTable = 'market_wechat_push_template';
+    public $table = 'market_wechat_push_rule';
+    public $templateTable = 'market_wechat_push_template';
 
     public function getPushRules($where, $scenePres = '', $fields = ['*'])
     {
@@ -30,9 +30,9 @@ class WechatTemplateModel extends BaseModel
         return $db->orderBy('match_priority', 'desc')->get()->toArray();
     }
 
-    public function getFirstData($table, $where, $fields = ['*'])
+    public function getFirstData($table, $where, $fields = ['*'], $db = 'ylydatabase')
     {
-        return DB::connection('ylydatabase')
+        return DB::connection($db)
         ->table($table)
         ->select($fields)
         ->where($where)
@@ -80,5 +80,50 @@ class WechatTemplateModel extends BaseModel
         ->table($this->templateTable)
         ->where($where)
         ->update($data);
+    }
+
+    public function getRules($where, $page, $pageSize, $fields)
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable . ' as pt')
+        ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id')
+        ->select($fields);
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->orderBy('pt.id', 'desc')->forPage($page, $pageSize)->get()->toArray();
+    }
+
+    public function getRulesNum($where)
+    {
+        $db = DB::connection('db_conf')
+        ->table($this->templateTable . ' as pt')
+        ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id');
+        if (!empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->count();
+    }
+
+    public function getUsers($table, $field, $users, $fields = ['*'], $db = 'ylydatabase')
+    {
+        return DB::connection($db)
+            ->table($table)
+            ->select($fields)
+            ->whereIn($field, $users)
+            ->get()
+            ->toArray();;
+    }
+
+    public function getDatas($table, $where, $fields = ['*'], $db = 'ylydatabase')
+    {
+        return DB::connection($db)
+            ->table($table)
+            ->select($fields)
+            ->where($where)
+            ->get()
+            ->toArray();;
     }
 }

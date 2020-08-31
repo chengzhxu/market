@@ -93,6 +93,10 @@ class YouZanService
             ]
         ];
         $delRes = httpPostJson($url, $yzParams);
+        if (empty($delRes)) {
+            Log::error(['msg' => '删除有赞标签失败', 'params' => $yzParams, 'result' => $delRes]);
+        }
+        $delRes = json_decode($delRes, true);
         if (empty($delRes['code']) || $delRes['code'] != 200) {
             Log::error(['msg' => '删除有赞标签失败', 'params' => $yzParams, 'result' => $delRes]);
         }
