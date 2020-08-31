@@ -32,6 +32,7 @@ class ManagerPrizeController extends ManagerBaseController
             'detailUrl' => 'string|max:255',
             'content'   => 'string',
             'goodsId'   => 'int',
+            'couponid'  => 'string',
             'num'       => 'required|int|min:1',
             'sort'      => 'int',
             'type'      => 'int|in:1,2,3,4'
@@ -52,7 +53,7 @@ class ManagerPrizeController extends ManagerBaseController
     public function save(Request $request, int $id)
     {
         $params = $this->validate($request, [
-            'title'     => 'required|string|max:255',
+            'title'     => 'string|max:255',
             'describe'  => 'string|max:255',
             'brand'     => 'string|max:100',
             'brandLogo' => 'string|max:255',
@@ -60,11 +61,15 @@ class ManagerPrizeController extends ManagerBaseController
             'detailUrl' => 'string|max:255',
             'content'   => 'string',
             'goodsId'   => 'int',
-            'num'       => 'required|int|min:1',
+            'couponid'  => 'string',
+            'num'       => 'int|min:1',
             'sort'      => 'int',
             'type'      => 'int|in:1,2,3,4',
             'status'    => 'int|in:1,2'
         ]);
+        if(empty($params)){
+            return $this->response([], '', 200);
+        }
 
         $result = (new PrizeService())->editPrize($id, ToolsUtil::unCamelize($params));
         return $this->response($result['data'], $result['msg'], $result['code']);
