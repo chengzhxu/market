@@ -65,7 +65,7 @@ class PrizeService
         }
         Log::info('编辑奖品', ['prize' => $prizeData, 'editData' => $data]);
 
-        $result = $prizeModel->updateData([['id', $id]], $data);
+        $result = $prizeModel->updateData([['id','=', $id]], $data);
         if (!$result) {
             Log::error('编辑奖品失败', ['id' => $id, 'params' => $data]);
             return ToolsUtil::result(500, '编辑奖品失败');

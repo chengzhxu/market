@@ -67,9 +67,6 @@ class ManagerPrizeController extends ManagerBaseController
             'type'      => 'int|in:1,2,3,4',
             'status'    => 'int|in:1,2'
         ]);
-        if(empty($params)){
-            return $this->response([], '', 200);
-        }
 
         $result = (new PrizeService())->editPrize($id, ToolsUtil::unCamelize($params));
         return $this->response($result['data'], $result['msg'], $result['code']);
