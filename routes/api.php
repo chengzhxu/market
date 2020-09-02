@@ -49,7 +49,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->post('/wechat/callback', 'WechatController@callback');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => [], 'prefix' => '/v1/manager'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1/manager'], function ($router) {
     // 添加签到活动
     $router->post('/activity/sign_in', 'ManagerSignInController@create');
     // 编辑签到活动
