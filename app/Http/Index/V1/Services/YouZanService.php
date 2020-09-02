@@ -186,7 +186,7 @@ class YouZanService
 
 
     //获取买家下单url,暂只支持APP打开
-    public function youzanTradeBillGoodUrlGet($goodsId, $num = 1, $orderType = 1)
+    public function youzanTradeBillGoodUrlGet($goodsId, $num = 1, $orderType = 0)
     {
         $url    = config('yly.youzan.api_url');
         $kdt_id = config('yly.youzan.kdtId');
