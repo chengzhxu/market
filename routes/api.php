@@ -71,7 +71,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     // 添加奖品
     $router->post('/activity/prize', 'ManagerPrizeController@create');
     // 编辑奖品
-    $router->put('/activity/prize/{id}', 'ManagerPrizeController@save');
+    $router->post('/activity/prize/save/{id}', 'ManagerPrizeController@save');
     // 奖品列表
     $router->post('/activity/prize/search', 'ManagerPrizeController@search');
     // 奖品详情
