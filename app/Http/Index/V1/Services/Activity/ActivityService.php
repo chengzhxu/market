@@ -380,7 +380,7 @@ class ActivityService
 
     public function storeActivityGoods($params)
     {
-        $goods = $this->dapaiModel->prizesItem(['id' => $params['periodsId']]);
+        $goods = $this->dapaiModel->prizesItem(['id' => $params['goodsId']]);
 
         if ( !$goods) {
             return ['code' => 62023, 'msg' => '奖品不存在'];
