@@ -51,9 +51,8 @@ class MsgService extends PushMsgBase
      *
      * @return void
      */
-    public function wechatTemplateDapai($param)
+    public function wechatTemplateDapai($param,$tempId = 138)
     {
-        $tempId = 138;
         $host = getHost();
         $url = $host.'/v1/mobile/dapai/mywinres?periodsId='.$param['periodsId']. '&prizesId='. $param['prizesId'];
         return $this->sendWechatTemplateMsg(config("app.wxAppId.consumer"), $param['toUser'], $tempId, $param['data'], $url);
@@ -114,6 +113,25 @@ class MsgService extends PushMsgBase
         unset($param['data']['nickname']);
 
         $res = $this->middlePushAppMsg($msgCode, $param['toUserAccountId'], $param['data']);
+
+        if (empty($res)) {
+            return ['code' => 3007102, 'msg' => '发送失败'];
+        }
+
+        return json_decode($res, true);
+    }
+
+    public function appMsgDiycontent(array $params){
+
+        if (empty($params['content'] || empty($params['toUserAccountId']))) {
+            return ['code' => 3007101, 'msg' => '参数错误'];
+        }
+
+        $data=[
+            'content'=> $params['content']
+        ];
+
+        $res = $this->middlePushAppMsg('SMS_32891122', $params['toUserAccountId'], $data);
 
         if (empty($res)) {
             return ['code' => 3007102, 'msg' => '发送失败'];
