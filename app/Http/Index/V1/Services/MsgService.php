@@ -31,17 +31,17 @@ class MsgService extends PushMsgBase
     public function wechatTemplateAppRegister($param)
     {
         if ($param['register'] == 1) {
-            $tempId = 134;
+            $tempId = 154;
             if (empty($param['data']['inviter'])) {
                 $param['data']['inviter'] = '布谷医生';
             }
         }
 
         if ($param['register'] == 0) {
-            $tempId = 135;
+            $tempId = 155;
         }
 
-        $url = 'https://apps.doctopia.com.cn/pc-brand-home/pages/3.html?channel=mbxx0723';
+        $url = 'https://apps.doctopia.com.cn/other-pages/dl/?channel=mbxx-wzc';
 
         return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
     }
