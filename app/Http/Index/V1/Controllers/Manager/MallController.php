@@ -70,7 +70,6 @@ class MallController extends ManagerBaseController
             'name'   => 'string|max:50',
             'status' => 'int|in:1,2,3'
         ]);
-
         $result = (new MallTagModel())->addData(ToolsUtil::unCamelize($params));
         if ($result) {
             return $this->response();
@@ -108,7 +107,8 @@ class MallController extends ManagerBaseController
     {
         $params   = $this->validate($request, [
             'bannerId' => 'int',
-            'name'     => 'string|max:100'
+            'name'     => 'string|max:100',
+            'status'   => 'int|in:1,2'
         ]);
         $where    = [];
         $page     = $request->get('page', 1);
@@ -116,6 +116,7 @@ class MallController extends ManagerBaseController
 
         $request->get('bannerId') && $where['banner_id'] = $params['bannerId'];
         $request->get('name') && $where['name'] = $params['name'];
+        $request->get('status') && $where['status'] = $params['status'];
 
         $model  = new MallBannerModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'id');
@@ -178,7 +179,7 @@ class MallController extends ManagerBaseController
             'keyword'  => 'string|max:255',
             'status'   => 'int|in:1,2'
         ]);
-        $result = (new MallTagModel())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
+        $result = (new MallBannerModel())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
         if ($result) {
             return $this->response();
         }

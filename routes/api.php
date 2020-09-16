@@ -102,7 +102,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/mall/banner','MallController@bannerSearch');
     $router->get('/mall/banner/{id}','MallController@bannerDetail');
     $router->post('/mall/banner','MallController@bannerCreate');
-    $router->put('/mall/banner/{id}','MallController@ Save');
+    $router->put('/mall/banner/{id}','MallController@bannerSave');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
