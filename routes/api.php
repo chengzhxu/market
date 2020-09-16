@@ -90,6 +90,19 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/activity/welfare/{id}', 'ManagerWelfareController@detail');
     // 删除福利限时领详情
     $router->delete('/activity/welfare/{id}', 'ManagerWelfareController@delete');
+
+    // 商城三合一
+    /* 商品分类标签 */
+    $router->get('/mall/tag','MallController@tagSearch');
+    $router->get('/mall/tag/{id}','MallController@tagDetail');
+    $router->post('/mall/tag','MallController@tagCreate');
+    $router->put('/mall/tag/{id}','MallController@tagSave');
+
+    /* 商品列表banner */
+    $router->get('/mall/banner','MallController@bannerSearch');
+    $router->get('/mall/banner/{id}','MallController@bannerDetail');
+    $router->post('/mall/banner','MallController@bannerCreate');
+    $router->put('/mall/banner/{id}','MallController@ Save');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
