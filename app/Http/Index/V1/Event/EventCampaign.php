@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Index\V1\Event;
-
+use App\Http\Index\V1\Services\Market\MjOrderService;
 
 class EventCampaign
 {
@@ -104,8 +104,10 @@ class EventCampaign
             $data['platform'] = $orderData['sourceInfo']['source']['platform'];
         }
 
+        $mjGoods = (new MjOrderService())->getNewCustomerGoods();
         $data['goods'] = [];
-        $hasNewGoods = 0;
+        $hasWyethNewGoods = 0;
+        $hasMjNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
             $goods = [
@@ -128,13 +130,17 @@ class EventCampaign
 
             $data['goods'][] = $goods;
 
-            if ($hasNewGoods) continue;
-            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) { //
-                $hasNewGoods = 1;
+            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
+                $hasWyethNewGoods = 1;
+            }
+
+            if(isset($mjGoods[$goodsId])){
+                $hasMjNewGoods = 1;
             }
         }
 
-        $data['hasNewGoods'] =  $hasNewGoods;
+        $data['hasWyethNewGoods'] = $hasWyethNewGoods;
+        $data['hasMjNewGoods']    = $hasMjNewGoods;
         $data['payTime'] =  strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime']/1000));
 
         return $data;
@@ -177,7 +183,9 @@ class EventCampaign
             $oids[] = $orderData['refundOrder']['oids'];
         }
 
-        $hasNewGoods = 0;
+        $mjGoods = (new MjOrderService())->getNewCustomerGoods();
+        $hasWyethNewGoods = 0;
+        $hasMjNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
             if (!empty($oids) && !in_array($order['oid'], $oids)) {
                 continue;
@@ -203,15 +211,20 @@ class EventCampaign
 
             $data['goods'][] = $goods;
 
-            if ($hasNewGoods) continue;
             if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
-                $hasNewGoods = 1;
+                $hasWyethNewGoods = 1;
+            }
+
+            if(isset($mjGoods[$order['itemId']])){
+                $hasMjNewGoods = 1;
             }
         }
 
-        $data['hasNewGoods'] = $hasNewGoods;
+        $data['hasWyethNewGoods']   = $hasWyethNewGoods;
+        $data['hasMjNewGoods'] = $hasMjNewGoods;
         $data['payTime'] = strpos($orderData['orderInfo']['payTime'], "-") !== false ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
         $data['chargebackTime'] = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
+
         return $data;
     }
 
