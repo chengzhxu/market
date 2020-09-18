@@ -93,7 +93,7 @@ class EventCampaign
         $orderData = $params['fullOrderInfo'];
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
-
+        $data['orderStatus'] = 1;
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
         $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['fansId'] = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';
@@ -168,6 +168,7 @@ class EventCampaign
 
         if ( !isset($orderData['orderInfo']['tid']) ) return false;
 
+        $data['orderStatus'] = 2;
         $data['ordeSn'] = $orderData['orderInfo']['tid'];
         $data['mobile'] = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['fansId'] = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';

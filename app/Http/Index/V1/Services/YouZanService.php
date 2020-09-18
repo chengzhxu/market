@@ -207,5 +207,49 @@ class YouZanService
         return httpPostJson($url, $yzParams);
     }
 
+    /**
+     * 获取订单详情
+     *
+     */
+    public function youzanOrderInfo($order_sn)
+    {
+        $url    = config('yly.youzan.api_url');
+        $kdt_id = config('yly.youzan.kdtId');
+
+        $yzParams = [
+            'apiName'    => 'youzan.trade.get',
+            'apiVersion' => '4.0.0',
+            'kdtId'      => $kdt_id,
+            'params'     => [
+                'tid'     => $order_sn,
+            ]
+        ];
+
+        return httpPostJson($url, $yzParams);
+    }
+
+
+    /**
+     * 有赞发货接口
+     *
+     * @return mixed|string
+     */
+    public function logisticsConfirm($params){
+        $url    = config('yly.youzan.api_url');
+        $kdt_id = config('yly.youzan.kdtId');
+
+        $yzParams = [
+            'apiName'    => 'youzan.logistics.online.confirm',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $kdt_id,
+            'params'     => [
+                'tid'       => $params['order_sn'],
+                'out_stype' => $params['out_stype'],
+                'out_sid'   => $params['logistics_no'],
+            ]
+        ];
+
+        return httpPostJson($url, $yzParams);
+    }
 
 }

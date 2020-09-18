@@ -12,6 +12,8 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\YouZanService;
+use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 
 class MjOrderService
 {
@@ -28,52 +30,85 @@ class MjOrderService
      */
     public function pushOrder()
     {
-        $ruquestUrl = $this->config['yhhost'] . '/api/order/index.php';
+        $miGoods               = $this->getNewCustomerGoods();
+        $marketOrderGoodsModel = new MarketOrderGoodsModel();
+        $mjGoodsId             = array_keys($miGoods);
+        $filter                = ['order_source' => 'app', 'notify' => 1];
 
-        $order_info = [
-            'tid'               => 'EHSHOP2020090109354540705',
-            'trade_status'      => 40,
-            'delivery_term'     => 1,
-            'buyer_nick'        => 'clien',
-            'buyer_mobile'      => '13052313443',
-            'receiver_mobile'   => '13052313443',
-            'receiver_name'     => 'clien',
-            'receiver_province' => '上海市',
-            'receiver_city'     => '上海市',
-            'receiver_district' => '普陀区',
-            'receiver_address'  => '收件人地址详情',
-            'post_amount'       => 0,
-            'cod_amount'        => 0,
-            'ext_cod_fee'       => 0,
-            'paid'              => 168.5,
-            'order_list'        => [
-                [
-                    'oid'            => 862,
-                    'num'            => 1,
-                    'price'          => 168.5,
+        $orders = $marketOrderGoodsModel->getMjOrders($filter, $mjGoodsId, ['order_sn', 'order_status']);
+
+        if (empty($orders)) {
+            return ['data' => [], 'code' => 200, 'msg' => '暂无订单'];
+        }
+
+        foreach ($orders as $v) {
+            $orderData = json_decode((new YouZanService())->youzanOrderInfo($v->order_sn), TRUE);
+            if ($orderData['code'] != 200) {
+                continue;
+            }
+            $orderData = $orderData['data']['full_order_info'];
+
+            $order_info = [
+                'tid'               => $v->order_sn,
+                'trade_status'      => 40,
+                'delivery_term'     => 1,
+                'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
+                'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : '',
+                'receiver_mobile'   => $orderData['address_info']['receiver_tel'],
+                'receiver_name'     => $orderData['address_info']['receiver_name'],
+                'receiver_province' => $orderData['address_info']['delivery_province'],
+                'receiver_city'     => $orderData['address_info']['delivery_city'],
+                'receiver_district' => $orderData['address_info']['delivery_district'],
+                'receiver_address'  => $orderData['address_info']['delivery_address'],
+                'post_amount'       => $orderData['pay_info']['post_fee'],
+                'cod_amount'        => 0,
+                'ext_cod_fee'       => 0,
+                'paid'              => $orderData['pay_info']['payment']
+            ];
+
+            $order_list = [];
+            foreach ($orderData['orders'] as $value) {
+                $order_list[] = [
+                    'oid'            => $value['item_id'],
+                    'num'            => $value['num'],
+                    'price'          => $value['payment'],
                     'status'         => 40,
                     'refund_status'  => 0,
-                    'goods_no'       => '2044081',
-                    'goods_name'     => '测试商品',
+                    'goods_no'       => $miGoods[$value['item_id']],
+                    'goods_name'     => $value['title'],
                     'adjust_amount'  => 0,
                     'discount'       => 0,
                     'share_discount' => 0,
-                ]
-            ],
-        ];
+                ];
+            }
+            $order_info['order_list'] = $order_list;
 
-        $params = [
-            'act'        => 'pushOrder',
-            'app_id'     => $this->config['app_id'],
-            'order_info' => json_encode($order_info, JSON_UNESCAPED_UNICODE),
-            'timestamp'  => time(),
-        ];
+            $params = [
+                'act'        => 'pushOrder',
+                'app_id'     => $this->config['app_id'],
+                'order_info' => json_encode($order_info, JSON_UNESCAPED_UNICODE),
+                'timestamp'  => time(),
+            ];
 
-        $params['sign'] = $this->getMjSign($params);
-        $data           = httpPost($ruquestUrl, $params);
+            $params['sign'] = $this->getMjSign($params);
 
-        var_dump($data);
-        exit;
+            try {
+                $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
+            } catch (\Exception $e) {
+                Log::error('同步订单到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步订单到YH接口失败:' . $v->order_sn]);
+                continue;
+            }
+
+            $res = json_decode($res, TRUE);
+            if ( !empty($res) && $res['data']['overall_push_status'] == 200) {
+                $updateData = ['notify' => 2];
+                $marketOrderGoodsModel->updateDataKV(['order_sn' => $v->order_sn, 'order_status' => $v->order_status], $updateData);
+            }
+
+            Log::info("$v->order_sn 推送结果:", $res);
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -100,8 +135,6 @@ class MjOrderService
      */
     public function getLogistics()
     {
-        $ruquestUrl = $this->config['yhhost'] . '/api/order/index.php';
-
         $params = [
             'act'       => 'logisticsQuery',
             'app_id'    => $this->config['app_id'],
@@ -109,16 +142,21 @@ class MjOrderService
         ];
 
         $params['sign'] = $this->getMjSign($params);
+        $data           = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
 
-        $data = httpPost($ruquestUrl, $params);
+        $orderLogistics = [
+            'order_sn'     => 'E20200918185446042304137',
+            'logistics_no' => '773056611820514',
+            'out_stype'    => '1',
+        ];
 
-        var_dump($data);
+        $orderData = json_decode((new YouZanService())->logisticsConfirm($orderLogistics), TRUE);
+        var_dump($orderData);
         exit;
     }
 
     /**
      * 获取对接签名
-     *
      */
     private function getMjSign(array $params)
     {
@@ -139,10 +177,10 @@ class MjOrderService
     public function getNewCustomerGoods()
     {
         static $skuarr = [
-            '712627359'  => '2044081',
-            '1008'    => '2041273',
-            '545'    => '2042738',
-            '654656' => '2044082'
+            '712627359' => '2044081',
+            '1008'      => '2041273',
+            '644678447' => '2042738',
+            '583702328' => '2044082'
         ];
 
         return $skuarr;

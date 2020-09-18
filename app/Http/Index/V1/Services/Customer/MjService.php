@@ -8,38 +8,21 @@
 
 namespace App\Http\Index\V1\Services\Customer;
 
-
 use App\Http\Index\V1\Models\NewCustomerModel;
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\Market\DTC;
 
-class WyethService
+class MjService
 {
     public $type = '';
 
-    /**
-     * 构建惠氏新客接口的参数
-     *
-     * @param $mobile
-     * @return array
-     */
-    private function buildWyethParams($mobile)
+    private function encryptMj($str)
     {
-        $ts    = time();
-        $token = config('yly.wyeth.wyeth_token');
-        $sig   = md5($token . $ts);
+        $private_key = openssl_get_privatekey(trim(file_get_contents(base_path() . '/config/key/rsa_private_key.pem')));
+        openssl_sign(base64_encode($str), $crypted, $private_key, OPENSSL_ALGO_MD5);
+        $encrypt = base64_encode($crypted);
 
-        $mobileTelMD5 = wyethMobileMD5($mobile);
-
-        $jsonParameter = [
-            "token"     => $token,
-            "ts"        => $ts,
-            "sig"       => $sig,
-            "mobiletel" => $mobileTelMD5,
-        ];
-
-        return [
-            "JsonParameter" => json_encode($jsonParameter)
-        ];
+        return $encrypt;
     }
 
     /**
@@ -50,60 +33,108 @@ class WyethService
      * @param int $timeOut
      * @return array
      */
-    private function request($url, $params, $header = [], $timeOut = 5)
+    private function request($url, $params, $timeOut = 5)
     {
-        $curlResult = httpPostUrlencoded($url, $params, $header, $timeOut);
-        if (isset($curlResult['error']) || empty($curlResult)) {
-            Log::error('调用惠氏接口错误', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
-            return [
-                'code' => 3000131,
-                'msg'  => '调用惠氏接口错误'
-            ];
-        }
-
-        $curlResult = xml2Json($curlResult);
-        Log::debug('调试', $curlResult);
-        if (!isset($curlResult['Flag']) || !$curlResult['Flag']) {
-            Log::error('惠氏新客接口解析失败', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
-            return [
-                'code' => 3000132,
-                'msg'  => '惠氏新客接口解析失败'
-            ];
-        }
-
-        return [
-            'code' => 200,
-            'data' => $curlResult
+        $header = [
+            'Platform-Token : MediaClick',
+            'Charset : UTF8'
         ];
+
+        $curlResult = httpPostJson($url, $params, $header, $timeOut);
+
+        if (empty($curlResult)) {
+            Log::error('调用美赞臣接口错误', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
+
+            return ['err_code' => 400, 'err_msg' => '请求美赞臣接口失败'];
+        }
+
+        return json_decode($curlResult, TRUE);
+
     }
 
     /**
-     * 根据会员手机号获取惠氏新客
+     * 查询是否为美赞臣新客
      *
      * @param $mobile
-     * @return array isNew 1:新客，2:老客
+     * @return array new_customer 1:新客，2:老客
+     * @return array is_register 1:已注册，2:未注册
      *
      */
     public function getIsNewCustomer($mobile)
     {
-        $newCustomerUrl    = config('yly.wyeth.url_get_member_info_by_mobile_md5');
-        $newCustomerParams = $this->buildWyethParams($mobile);
+        $newCustomerUrl    = config('yly.mjservice.checkmember');
+        $ts                = time();
+        $newCustomerParams = [
+            "cellphone" => $mobile,
+            "timestamp" => $ts,
+            "signature" => $this->encryptMj($ts),
+        ];
 
-        $result = $this->request($newCustomerUrl, $newCustomerParams);
-        if ($result['code'] != 200) {
-            $result['data'] = ['isNew' => 2];
-        } else {
-            $result['data'] = ['isNew' => isset($result['data']['isgaoman']) && $result['data']['isgaoman'] == 0 ? 1 : 2];
+        $result                 = $this->request($newCustomerUrl, $newCustomerParams);
+        $result['is_register']  = 2;
+        $result['new_customer'] = 1;
+
+        if ($result['err_code'] != 200) {
+            $result['new_customer'] = 2;
+        }
+
+        if ($result['status'] == 102 || $result['status'] == 103) {
+            $result['new_customer'] = 2;
+        }
+
+        if ($result['status'] == 101 || $result['status'] == 103) {
+            $result['is_register'] = 1;
         }
 
         // 插入日志
         $data = [
             'mobile'       => $mobile,
-            'type'         => 'wyeth',
-            'new_customer' => $result['data']['isNew'] == 1 ? 1 : 2
+            'type'         => 'Mj',
+            'new_customer' => $result['new_customer'],
         ];
 
         (new NewCustomerModel())->addYlyHaMobileList($data);
-        return $result;
+        $data['is_register'] = $result['is_register'];
+        $data['data']['isNew'] = $data['new_customer'];
+        return $data;
+    }
+
+    /**
+     * 美赞臣双向注册
+     *
+     * @param array $params
+     * @param array 是否接受推送信息，1为接受 0为不接受
+     * @return array
+     */
+    public function registerNewCustomer(array $params)
+    {
+        $registerUrl = config('yly.mjservice.registermember');
+        $ts          = time();
+        $data        = [
+            "cellphone"        => $params['mobile'],
+            "sourcetype"       => '101联合招募',
+            "regsubchannel"    => 624,
+            "acceptlastedinfo" => '1',
+            "isverifycode"     => 1,
+            "timestamp"        => $ts,
+            "signature"        => $this->encryptMj($ts),
+        ];
+
+        $requestRes = $this->request($registerUrl, $data);
+
+        $res = [
+            'code' => 200,
+            'msg'  => '注册成功',
+            'data' => $requestRes
+        ];
+
+        if ($requestRes['err_code'] == 200) {
+            (new DTC())->register(['mobile'=>$params['mobile']]);
+        }else{
+            $res['code'] = 400;
+            $res['msg']  = $requestRes['err_msg'];
+        }
+
+        return $res;
     }
 }

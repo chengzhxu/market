@@ -96,7 +96,13 @@ class WyethService
             $result['data'] = ['isNew' => isset($result['data']['isgaoman']) && $result['data']['isgaoman'] == 0 ? 1 : 2];
         }
         // 插入日志
-        (new NewCustomerModel())->addYlyHaMobileList($mobile, $result['data']['isNew']);
+        $data = [
+            'mobile'       => $mobile,
+            'type'         => 'wyeth',
+            'new_customer' => $result['data']['isNew'] == 1 ? 1 : 2
+        ];
+
+        (new NewCustomerModel())->addYlyHaMobileList($data);
         return $result;
     }
 }

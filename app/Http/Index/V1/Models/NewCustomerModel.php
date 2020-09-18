@@ -15,14 +15,8 @@ class NewCustomerModel extends BaseModel
      * @param  bool    $isNewCustomer 是否新客，1=新客，其他为非新客
      * @return mixed
      */
-    public function addYlyHaMobileList($mobile, $isNewCustomer)
+    public function addYlyHaMobileList($data)
     {
-        $newCustomer = $isNewCustomer == 1 ? 1 : 2;
-        $data = [
-            'mobile'       => $mobile,
-            'new_customer' => $newCustomer
-        ];
-
         return DB::connection('db_conf')
             ->table('market.market_newcustomer_log')
             ->insertGetId($data);

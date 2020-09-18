@@ -164,6 +164,10 @@ class OrderXueFen extends Base
             $log['commission_log_id'] = $commissionUser['log_id'];
         }
 
+        if(isset($order['orderStatus'])){
+            $log['order_status'] = (int)$order['orderStatus'];
+        }
+
         return $marketOrderGoodsModel->addData($log);
     }
 

@@ -18,6 +18,7 @@ return [
         'old_customer_tag' => '惠氏老客',
         // 新客商品分组别名
         'new_customer_goods' => 'gpjjcx9b1',
+        'new_mj_customer_goods' => '美赞臣新客',
     ],
 
     // 人人商城
@@ -35,8 +36,8 @@ return [
         'default_type' => 'wyeth', // 默认惠氏
         // 服务类定义规则以type命名
         'type'         => [
-            'wyeth', // 惠氏
-            // 'feihe', // 飞鹤
+            //'wyeth', // 惠氏
+            'Mj',       // 美赞臣
         ],
     ],
 
@@ -56,6 +57,15 @@ return [
 
     'officetmpapp' => [
         'host' => env('OFFICETMPAPP_HOST', 'https://officetmpapp.doctopia.com.cn'),
+    ],
+
+    //美赞臣CRM对接接口地址
+    'mjservice' => [
+        'registermember' => 'https://svr.mjnqy.com/MemberHandle/RegisterMember',
+        'checkmember'    => 'https://svr.mjnqy.com/MemberHandle/CheckMemberOrder',
+        'yhhost'         => 'http://meizancheng.mcmore.cn',
+        'app_id'         => 1,
+        'app_secret'     => 'SOILSD44AS2'
     ]
 
 ];

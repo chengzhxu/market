@@ -71,4 +71,54 @@ class CustomerBase
         Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan, 'RenRen' => $responseRenRen, 'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);
         return 0;
     }
+
+    /**
+     * 通知商城 2.0 版本  应有赞收费只更新必须更新的标签
+     * @param $mobile
+     * @param $isNewCustomer
+     * @param int $i
+     * @param string $source
+     * @return int
+     */
+    public function notifyShopV2($mobile, $isNewCustomer, $i = 0, $youzanFansId = '',$tagName)
+    {
+        $youZanService = new YouZanService();
+
+        $responseYouZanFansId = ['code' => 200];
+        if (!empty($youzanFansId)) {
+            $responseYouZanJson = $youZanService->updateTagByFansId($youzanFansId, $isNewCustomer);
+            $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+        }
+
+        if ($isNewCustomer == 1) {
+            $responseYouZanJson = $youZanService->syncAddTag($mobile,$tagName);
+            $responseYouZan     = json_decode($responseYouZanJson, true);
+        } else {
+            $responseYouZanJson = $youZanService->syncDeleteTag($mobile, $tagName);
+            $responseYouZan     = json_decode($responseYouZanJson, true);
+        }
+
+        /** 人人商城接口暂未调整，暂时关闭人人商城同步功能
+        $responseRenRenJson = (new RenRenService())->syncNewCustomerToRenRen($mobile, $isNewCustomer);
+        $responseRenRen     = json_decode($responseRenRenJson, true);
+        */
+
+        if (
+            !empty($responseYouZanFansId['code']) &&
+            !empty($responseYouZan['code']) &&
+            ($responseYouZanFansId['code'] == 200 || $responseYouZanFansId['code'] == 141500201) &&
+            $responseYouZan['code'] == 200
+        ) {
+            return 1;
+        }
+
+        if ($i < 1) {
+            sleep(1);
+            $i++;
+            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId);
+        }
+
+        Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan,'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);
+        return 0;
+    }
 }

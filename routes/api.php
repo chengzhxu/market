@@ -111,3 +111,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
     $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
 });
+
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+    //美赞臣新客查询
+    $router->post('/new-customer/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
+    //美赞臣新客注册
+    $router->post('/new-customer/register/member/mj', 'NewCustomerController@registerMjNewCustomer');
+
+    $router->get('/order/logistics/mj', 'NewCustomerController@getMjorderLogistics');
+    $router->post('/order/sync/mj', 'NewCustomerController@syncOrder');
+});
