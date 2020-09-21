@@ -5,6 +5,7 @@ namespace App\Exceptions;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Laravel\Lumen\Exceptions\Handler as ExceptionHandler;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -60,13 +61,26 @@ class Handler extends ExceptionHandler
                 dingNotify($content);
             }
 
+            // 捕获字段校验异常
+            if ($e instanceof ValidationException) {
+                $code    = 400;
+                $message = $e->getMessage();
+                if (method_exists($e, "errors")) {
+                    foreach ($e->errors() as $field => $error) {
+                        $message = Arr::get($error, '0');
+                        break;
+                    }
+                }
+            } else {
+                $code    = 500;
+                $message = $this->handleMessage($e);
+            }
+
             return response()->json([
-                "code" => "500",
-                "msg"  => $this->handleMessage($e),
+                "code" => $code,
+                "msg"  => $message,
                 "data" => [],
             ]);
-
-            lumenExit();
         }
 
         return parent::render($request, $e);
