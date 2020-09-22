@@ -37,8 +37,23 @@ class MjConnectorController extends BaseController
     public function orderRefundAgree(Request $request)
     {
         $params = $request->json()->all();
+        $valida = $this->validateCheck($params,
+            'tid,oid,refund_id,check_type,api_id,timestamp,sign'
+        );
 
-        $res = (new OrderRights())->refundAgree($params);
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 68001);
+        }
+
+        if ($params['sign'] != (new MjOrderService())->getMjSign($params)) {
+            return $this->response([], 'sign is error', 68002);
+        }
+
+        if (intval($params['check_type']) == 1) {
+            $res = (new OrderRights())->refundAgree($params);
+        } else{
+            $res = (new OrderRights())->refundRefuse($params);
+        }
 
         return $this->response([], $res['msg'], $res['code']);
     }

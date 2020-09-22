@@ -238,8 +238,9 @@ class MjOrderService
     /**
      * 获取对接签名
      */
-    private function getMjSign(array $params)
+    public function getMjSign(array $params)
     {
+        if (isset($params['sign'])) unset($params['sign']);
         ksort($params);
         $string = '';
         foreach ($params as $k => $v) {
