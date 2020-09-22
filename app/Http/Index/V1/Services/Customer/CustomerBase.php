@@ -115,7 +115,7 @@ class CustomerBase
         if ($i < 1) {
             sleep(1);
             $i++;
-            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId);
+            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId,$tagName);
         }
 
         Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan,'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);

@@ -119,6 +119,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //美赞臣新客注册
     $router->post('/new-customer/register/member/mj', 'NewCustomerController@registerMjNewCustomer');
 
-    $router->get('/order/logistics/mj', 'NewCustomerController@getMjorderLogistics');
-    $router->post('/order/sync/mj', 'NewCustomerController@syncOrder');
+    $router->get('/order/logistics/mj', 'MjConnectorController@getMjorderLogistics');
+    $router->post('/order/sync/mj', 'MjConnectorController@syncOrder');
+    $router->post('/order/sales/refund/mj', 'MjConnectorController@orderRefundAgree');
+    
 });

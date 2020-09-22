@@ -30,10 +30,10 @@ class MjOrderService
      */
     public function pushOrder()
     {
-        $miGoods               = $this->getNewCustomerGoods();
+        $miGoods               = $this->getMjConnectGoods();
         $marketOrderGoodsModel = new MarketOrderGoodsModel();
         $mjGoodsId             = array_keys($miGoods);
-        $filter                = ['order_source' => 'app', 'notify' => 1];
+        $filter                = ['order_source' => 'app', 'notify' => 1, 'order_status' => 1];
 
         $orders = $marketOrderGoodsModel->getMjOrders($filter, $mjGoodsId, ['order_sn', 'order_status']);
 
@@ -69,7 +69,7 @@ class MjOrderService
             $order_list = [];
             foreach ($orderData['orders'] as $value) {
                 $order_list[] = [
-                    'oid'            => $value['item_id'],
+                    'oid'            => $value['oid'],
                     'num'            => $value['num'],
                     'price'          => $value['payment'],
                     'status'         => 40,
@@ -100,7 +100,7 @@ class MjOrderService
             }
 
             $res = json_decode($res, TRUE);
-            if ( !empty($res) && $res['data']['overall_push_status'] == 200) {
+            if ( !empty($res) && !empty($res['data']['overall_push_status']) && $res['data']['overall_push_status'] == 200) {
                 $updateData = ['notify' => 2];
                 $marketOrderGoodsModel->updateDataKV(['order_sn' => $v->order_sn, 'order_status' => $v->order_status], $updateData);
             }
@@ -115,18 +115,87 @@ class MjOrderService
      * 同步退单数据到美赞臣代理商
      *
      */
-    public function refundOrder()
+    public function pushRefundOrder()
     {
-        $ruquestUrl = $this->config['yhhost'] . '/api/order/index.php';
+        $miGoods               = $this->getMjConnectGoods();
+        $marketOrderGoodsModel = new MarketOrderGoodsModel();
+        $mjGoodsId             = array_keys($miGoods);
+        $filter                = ['order_source' => 'app', 'notify' => 1, 'order_status' => 2];
 
-        $params = [
+        $orders = $marketOrderGoodsModel->getMjOrders($filter, $mjGoodsId, ['order_sn', 'order_status']);
 
-        ];
+        if (empty($orders)) {
+            return ['data' => [], 'code' => 200, 'msg' => '暂无订单'];
+        }
 
-        $data = httpPost($ruquestUrl, $params);
+        foreach ($orders as $v) {
+            $orderData = json_decode((new YouZanService())->youzanOrderInfo($v->order_sn), TRUE);
+            if ($orderData['code'] != 200) {
+                continue;
+            }
+            $orderData = $orderData['data']['full_order_info'];
 
-        var_dump($data);
-        exit;
+            $order_info = [
+                'tid'               => $v->order_sn,
+                'trade_status'      => 40,
+                'delivery_term'     => 1,
+                'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
+                'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : '',
+                'receiver_mobile'   => $orderData['address_info']['receiver_tel'],
+                'receiver_name'     => $orderData['address_info']['receiver_name'],
+                'receiver_province' => $orderData['address_info']['delivery_province'],
+                'receiver_city'     => $orderData['address_info']['delivery_city'],
+                'receiver_district' => $orderData['address_info']['delivery_district'],
+                'receiver_address'  => $orderData['address_info']['delivery_address'],
+                'post_amount'       => $orderData['pay_info']['post_fee'],
+                'cod_amount'        => 0,
+                'ext_cod_fee'       => 0,
+                'paid'              => $orderData['pay_info']['payment']
+            ];
+
+            $order_list = [];
+            foreach ($orderData['orders'] as $value) {
+                $order_list[] = [
+                    'oid'            => $value['oid'],
+                    'num'            => $value['num'],
+                    'price'          => $value['payment'],
+                    'status'         => 40,
+                    'refund_status'  => 0,
+                    'goods_no'       => $miGoods[$value['item_id']],
+                    'goods_name'     => $value['title'],
+                    'adjust_amount'  => 0,
+                    'discount'       => 0,
+                    'share_discount' => 0,
+                ];
+            }
+            $order_info['order_list'] = $order_list;
+
+            $params = [
+                'act'        => 'pushAfterSaleOrder',
+                'app_id'     => $this->config['app_id'],
+                'order_info' => json_encode($order_info, JSON_UNESCAPED_UNICODE),
+                'timestamp'  => time(),
+            ];
+
+            $params['sign'] = $this->getMjSign($params);
+
+            try {
+                $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
+            } catch (\Exception $e) {
+                Log::error('同步订单到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步订单到YH接口失败:' . $v->order_sn]);
+                continue;
+            }
+
+            $res = json_decode($res, TRUE);
+            if ( !empty($res) && !empty($res['data']['overall_push_status']) && $res['data']['overall_push_status'] == 200) {
+                $updateData = ['notify' => 2];
+                $marketOrderGoodsModel->updateDataKV(['order_sn' => $v->order_sn, 'order_status' => $v->order_status], $updateData);
+            }
+
+            Log::info("$v->order_sn 推送结果:", $res);
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -149,25 +218,21 @@ class MjOrderService
             return ['data' => [], 'code' => 200, 'msg' => '暂无待发货订单数据'];
         }
 
-        $allExpress = json_decode($this->getAllExpress(), TRUE);
+        foreach ($result['data'] as $v) {
+            $orderLogistics = [
+                'order_sn'     => $v['tid'],
+                'logistics_no' => $v['logistics_no'],
+                'out_stype'    => strval(array_search($v['logistics_name'], $this->getAllExpress()))
+            ];
 
-        foreach ($allExpress['response']['allExpress'] as $v){
-
+            $logisticsRes = json_decode((new YouZanService())->logisticsConfirm($orderLogistics), TRUE);
+            Log::info('美赞臣订单发货', ['params' => $orderLogistics, 'res' => $logisticsRes]);
+            if (empty($logisticsRes) && $logisticsRes['code'] && $logisticsRes['code'] == 200) {
+                $this->confirmLogistics($v['tid']);
+            }
         }
-        
-        print_r($allExpress);
-        exit;
 
-//        $orderLogistics = [
-//            'order_sn'     => 'E20200918185446042304137',
-//            'logistics_no' => '773056611820514',
-//            'out_stype'    => '1',
-//        ];
-//
-//        $orderData = json_decode((new YouZanService())->logisticsConfirm($orderLogistics), TRUE);
-
-        var_dump($data);
-        exit;
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -186,25 +251,317 @@ class MjOrderService
         return strtoupper(md5($signstr));
     }
 
+    public function confirmLogistics($orderSn)
+    {
+        $params = [
+            'act'       => 'logisticsSyncByTid',
+            'app_id'    => $this->config['app_id'],
+            'tids'      => $orderSn,
+            'timestamp' => time(),
+        ];
+
+        $params['sign'] = $this->getMjSign($params);
+
+        try {
+            $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
+            Log::error('确认发货信息', ['params' => $params, 'res' => $res]);
+        } catch (\Exception $e) {
+            Log::error('确认发货信息失败', ['msg' => $e->getMessage(), 'notice' => '确认发货信息失败']);
+        }
+    }
+
     /**
-     * 获取美赞臣新客商品ID和SKU
+     * 仅获取美赞臣新客商品ID和SKU
+     * 后期改为后台配置
      */
     public function getNewCustomerGoods()
     {
         static $skuarr = [
-            '712627359' => '2044081',
-            '1008'      => '2041273',
             '644678447' => '2042738',
-            '583702328' => '2044082'
         ];
 
         return $skuarr;
     }
 
+    /**
+     * 获取美赞臣对接的所有商品ID和SKU
+     * 后期改为后台配置
+     */
+    public function getMjConnectGoods()
+    {
+        static $skuarr = [
+            '644678447' => '2042738',
+        ];
+
+        return $skuarr;
+    }
+
+    /**
+     * 获取有赞快递公司编码
+     *
+     * @return array
+     */
     public function getAllExpress()
     {
-        static $str = '{"response":{"allExpress":[{"display":1,"name":"申通快递","id":1},{"display":1,"name":"圆通速递","id":2},{"display":1,"name":"中通快递","id":3},{"display":1,"name":"韵达快递","id":4},{"display":1,"name":"天天快递","id":5},{"display":1,"name":"百世快递","id":6},{"display":1,"name":"顺丰速运","id":7},{"display":1,"name":"邮政快递包裹","id":8},{"display":1,"name":"EMS经济快递","id":10},{"display":1,"name":"EMS","id":11},{"display":1,"name":"邮政平邮","id":12},{"display":1,"name":"德邦快递","id":13},{"display":1,"name":"联昊通","id":16},{"display":1,"name":"全峰快递","id":17},{"display":1,"name":"全一快递","id":18},{"display":1,"name":"城市100","id":19},{"display":1,"name":"汇强快递","id":20},{"display":1,"name":"广东EMS","id":21},{"display":1,"name":"速尔","id":22},{"display":1,"name":"飞康达速运","id":23},{"display":1,"name":"宅急送","id":25},{"display":1,"name":"联邦快递","id":27},{"display":1,"name":"德邦物流","id":28},{"display":1,"name":"中铁快运","id":30},{"display":1,"name":"信丰物流","id":31},{"display":1,"name":"龙邦速递","id":32},{"display":1,"name":"天地华宇","id":33},{"display":1,"name":"快捷速递","id":34},{"display":1,"name":"新邦物流","id":36},{"display":1,"name":"能达速递","id":37},{"display":1,"name":"优速快递","id":38},{"display":1,"name":"国通快递","id":40},{"display":1,"name":"其他","id":41},{"display":1,"name":"顺丰快递","id":42},{"display":1,"name":"AAE","id":43},{"display":1,"name":"安信达","id":44},{"display":1,"name":"百福东方","id":45},{"display":1,"name":"BHT","id":46},{"display":1,"name":"邦送物流","id":47},{"display":1,"name":"传喜物流","id":48},{"display":1,"name":"大田物流","id":49},{"display":1,"name":"D速快递","id":50},{"display":1,"name":"递四方","id":51},{"display":1,"name":"飞康达物流","id":52},{"display":1,"name":"飞快达","id":53},{"display":1,"name":"如风达","id":54},{"display":1,"name":"风行天下","id":55},{"display":1,"name":"飞豹快递","id":56},{"display":1,"name":"港中能达","id":57},{"display":1,"name":"广东邮政","id":58},{"display":1,"name":"共速达","id":59},{"display":1,"name":"汇通快运","id":60},{"display":1,"name":"华宇物流","id":61},{"display":1,"name":"恒路物流","id":62},{"display":1,"name":"华夏龙","id":63},{"display":1,"name":"海航天天","id":64},{"display":1,"name":"海盟速递","id":65},{"display":1,"name":"华企快运","id":66},{"display":1,"name":"山东海红","id":67},{"display":1,"name":"佳吉物流","id":68},{"display":1,"name":"佳怡物流","id":69},{"display":1,"name":"加运美","id":70},{"display":1,"name":"京广速递","id":71},{"display":1,"name":"急先达","id":72},{"display":1,"name":"晋越快递","id":73},{"display":1,"name":"捷特快递","id":74},{"display":1,"name":"金大物流","id":75},{"display":1,"name":"嘉里大通","id":76},{"display":1,"name":"康力物流","id":77},{"display":1,"name":"跨越物流","id":78},{"display":1,"name":"龙邦物流","id":79},{"display":1,"name":"蓝镖快递","id":80},{"display":1,"name":"隆浪快递","id":81},{"display":1,"name":"门对门","id":82},{"display":1,"name":"明亮物流","id":83},{"display":1,"name":"全晨快递","id":84},{"display":1,"name":"全际通","id":85},{"display":1,"name":"全日通","id":86},{"display":1,"name":"如风达快递","id":87},{"display":1,"name":"三态速递","id":88},{"display":1,"name":"速尔物流","id":90},{"display":1,"name":"盛丰物流","id":91},{"display":1,"name":"上大物流","id":92},{"display":1,"name":"赛澳递","id":94},{"display":1,"name":"圣安物流","id":95},{"display":1,"name":"穗佳物流","id":96},{"display":1,"name":"优速物流","id":97},{"display":1,"name":"万家物流","id":98},{"display":1,"name":"万象物流","id":99},{"display":1,"name":"新蛋奥硕物流","id":100},{"display":1,"name":"香港邮政","id":101},{"display":1,"name":"运通快递","id":102},{"display":1,"name":"远成物流","id":103},{"display":1,"name":"亚风速递","id":104},{"display":1,"name":"一邦速递","id":105},{"display":1,"name":"源伟丰快递","id":106},{"display":1,"name":"元智捷诚","id":107},{"display":1,"name":"越丰物流","id":108},{"display":1,"name":"源安达","id":109},{"display":1,"name":"原飞航","id":110},{"display":1,"name":"忠信达快递","id":111},{"display":1,"name":"芝麻开门","id":112},{"display":1,"name":"银捷速递","id":113},{"display":1,"name":"中邮物流","id":114},{"display":1,"name":"中速快件","id":115},{"display":1,"name":"中天万运","id":116},{"display":1,"name":"河北建华","id":117},{"display":1,"name":"乐捷递","id":118},{"display":1,"name":"立即送","id":119},{"display":1,"name":"通和天下","id":120},{"display":1,"name":"微特派","id":121},{"display":1,"name":"一统飞鸿","id":122},{"display":1,"name":"郑州建华","id":123},{"display":1,"name":"山西红马甲","id":125},{"display":1,"name":"陕西黄马甲","id":126},{"display":1,"name":"快速递","id":127},{"display":1,"name":"安能物流","id":128},{"display":1,"name":"新顺丰","id":129},{"display":1,"name":"钱报速运","id":130},{"display":1,"name":"日日顺","id":131},{"display":1,"name":"神盾快运","id":132},{"display":1,"name":"京华亿家","id":133},{"display":1,"name":"南方传媒物流","id":134},{"display":1,"name":"成都商报物流","id":135},{"display":1,"name":"冻到家物流","id":136},{"display":1,"name":"亚马逊物流","id":137},{"display":1,"name":"京东快递","id":138},{"display":1,"name":"e邮宝","id":139},{"display":1,"name":"思迈","id":140},{"display":1,"name":"UPS","id":141},{"display":1,"name":"南京100","id":142},{"display":1,"name":"民航快递","id":143},{"display":1,"name":"贝海国际速递","id":144},{"display":1,"name":"CJ物流","id":145},{"display":1,"name":"央广购物","id":146},{"display":1,"name":"易时联国际速递","id":147},{"display":1,"name":"风先生","id":148},{"display":1,"name":"耀启物流","id":149},{"display":1,"name":"内蒙EMS","id":150},{"display":1,"name":"小红帽","id":151},{"display":1,"name":"PCA","id":152},{"display":1,"name":"诚义物流","id":153},{"display":1,"name":"秦远国际物流","id":154},{"display":1,"name":"万家康快递","id":155},{"display":1,"name":"澳邮中国快运","id":156},{"display":1,"name":"一号线国际速递","id":157},{"display":1,"name":"EWE国际物流","id":158},{"display":1,"name":"爱送配送","id":159},{"display":1,"name":"POSTNZ","id":160},{"display":1,"name":"FASTGO","id":161},{"display":1,"name":"天越物流","id":162},{"display":1,"name":"德中物流","id":163},{"display":1,"name":"行必达","id":164},{"display":1,"name":"EFS快递","id":165},{"display":1,"name":"中邮速递","id":166},{"display":1,"name":"一号仓","id":167},{"display":1,"name":"速通达跨境物流","id":168},{"display":1,"name":"五亨国际","id":170},{"display":1,"name":"迅物流","id":171},{"display":1,"name":"中环国际_澳洲","id":172},{"display":1,"name":"美仓快递","id":173},{"display":1,"name":"澳通速递","id":174},{"display":1,"name":"济南猎豹速递","id":175},{"display":1,"name":"澳运速递","id":176},{"display":1,"name":"优达生鲜","id":177},{"display":1,"name":"P2UEXPRESS","id":178},{"display":1,"name":"黑猫宅急便","id":179},{"display":1,"name":"快客快运","id":180},{"display":1,"name":"当当物流","id":181},{"display":1,"name":"百世快运","id":182},{"display":1,"name":"艾瑞斯远","id":183},{"display":1,"name":"PCAExpress","id":184},{"display":1,"name":"斑马物联网","id":186},{"display":1,"name":"泛捷国际速运","id":187},{"display":1,"name":"黄马甲快递","id":188},{"display":1,"name":"蓝天快递","id":189},{"display":1,"name":"银河物流","id":190},{"display":1,"name":"海龟国际速运","id":191},{"display":1,"name":"申通国际","id":192},{"display":1,"name":"安鲜达","id":193},{"display":1,"name":"闪送","id":194},{"display":1,"name":"我的物流","id":195},{"display":1,"name":"黑狗快递","id":196},{"display":1,"name":"富腾达快递","id":197},{"display":1,"name":"程光快递","id":198},{"display":1,"name":"吉祥邮","id":199},{"display":1,"name":"天时海淘转运","id":200},{"display":1,"name":"澳大利亚AOL快递","id":201},{"display":1,"name":"亿翔快递","id":202},{"display":1,"name":"中澳国际物流","id":203},{"display":1,"name":"全速快递","id":204},{"display":1,"name":"极客快递","id":205},{"display":1,"name":"金岸物流","id":206},{"display":1,"name":"中联速运","id":207},{"display":1,"name":"e邮客","id":208},{"display":1,"name":"天马迅达","id":209},{"display":1,"name":"DHL","id":220},{"display":1,"name":"中铁物流","id":221},{"display":1,"name":"美淘优递","id":222},{"display":1,"name":"澳速物流","id":223},{"display":1,"name":"转运中国","id":224},{"display":1,"name":"安能快递","id":225},{"display":1,"name":"华美国际快递","id":226},{"display":1,"name":"佳慧尔快递","id":227},{"display":1,"name":"西邮寄","id":228},{"display":1,"name":"九曳供应链","id":229},{"display":1,"name":"速必达希杰物流","id":230},{"display":1,"name":"盛辉物流","id":231},{"display":1,"name":"虎跃快运","id":232},{"display":1,"name":"品骏快递","id":233},{"display":1,"name":"狂派速递","id":234},{"display":1,"name":"永利八达通","id":235},{"display":1,"name":"特急送","id":236},{"display":1,"name":"捷安达国际速递","id":237},{"display":1,"name":"C&C全球快递","id":238},{"display":1,"name":"全时达快递","id":239},{"display":1,"name":"香港萬威","id":240},{"display":1,"name":"小蜜蜂邮包","id":241},{"display":1,"name":"长江国际速递","id":242},{"display":1,"name":"环球速运","id":243},{"display":1,"name":"笨鸟国际","id":244},{"display":1,"name":"澳洲极地快递","id":245},{"display":1,"name":"汇通天下","id":246},{"display":1,"name":"晟邦物流","id":247},{"display":1,"name":"速购速递","id":248},{"display":1,"name":"易客满","id":249},{"display":1,"name":"中通快运","id":250},{"display":1,"name":"方舟国际速递","id":251},{"display":1,"name":"新西兰邮政","id":252},{"display":1,"name":"壹米滴答","id":253},{"display":1,"name":"金社裕农物流","id":254},{"display":1,"name":"安世通","id":255},{"display":1,"name":"耀飞快递","id":256},{"display":1,"name":"报通快递","id":257},{"display":1,"name":"一运全成","id":258},{"display":1,"name":"神马快递","id":259},{"display":1,"name":"伊藤配送","id":260},{"display":1,"name":"优邦速运","id":261},{"display":1,"name":"一速递","id":262},{"display":1,"name":"怡佳转运","id":263},{"display":1,"name":"韵达国际","id":264},{"display":1,"name":"澳洲云速递","id":265},{"display":1,"name":"卓志速运","id":266},{"display":1,"name":"飞洋快递","id":267},{"display":1,"name":"澳德物流","id":268},{"display":1,"name":"迅达国际速递","id":269},{"display":1,"name":"驭丰速运","id":270},{"display":1,"name":"51parce","id":271},{"display":1,"name":"韵达快运","id":272},{"display":1,"name":"同城道快递","id":273},{"display":1,"name":"温报即时达","id":274},{"display":1,"name":"东风全球速递","id":275},{"display":1,"name":"派威速递","id":276},{"display":1,"name":"威盛快递","id":277},{"display":1,"name":"苏宁快递","id":278},{"display":1,"name":"UEQ","id":279}]}}';
+        static $expressArr = [
+            "1"   => "申通快递",
+            "2"   => "圆通速递",
+            "3"   => "中通快递",
+            "4"   => "韵达快递",
+            "5"   => "天天快递",
+            "6"   => "百世快递",
+            "7"   => "顺丰速运",
+            "8"   => "邮政快递包裹",
+            "10"  => "EMS经济快递",
+            "11"  => "EMS",
+            "12"  => "邮政平邮",
+            "13"  => "德邦快递",
+            "16"  => "联昊通",
+            "17"  => "全峰快递",
+            "18"  => "全一快递",
+            "19"  => "城市100",
+            "20"  => "汇强快递",
+            "21"  => "广东EMS",
+            "22"  => "速尔",
+            "23"  => "飞康达速运",
+            "25"  => "宅急送",
+            "27"  => "联邦快递",
+            "28"  => "德邦物流",
+            "30"  => "中铁快运",
+            "31"  => "信丰物流",
+            "32"  => "龙邦速递",
+            "33"  => "天地华宇",
+            "34"  => "快捷速递",
+            "36"  => "新邦物流",
+            "37"  => "能达速递",
+            "38"  => "优速快递",
+            "40"  => "国通快递",
+            "41"  => "其他",
+            "42"  => "顺丰快递",
+            "43"  => "AAE",
+            "44"  => "安信达",
+            "45"  => "百福东方",
+            "46"  => "BHT",
+            "47"  => "邦送物流",
+            "48"  => "传喜物流",
+            "49"  => "大田物流",
+            "50"  => "D速快递",
+            "51"  => "递四方",
+            "52"  => "飞康达物流",
+            "53"  => "飞快达",
+            "54"  => "如风达",
+            "55"  => "风行天下",
+            "56"  => "飞豹快递",
+            "57"  => "港中能达",
+            "58"  => "广东邮政",
+            "59"  => "共速达",
+            "60"  => "汇通快运",
+            "61"  => "华宇物流",
+            "62"  => "恒路物流",
+            "63"  => "华夏龙",
+            "64"  => "海航天天",
+            "65"  => "海盟速递",
+            "66"  => "华企快运",
+            "67"  => "山东海红",
+            "68"  => "佳吉物流",
+            "69"  => "佳怡物流",
+            "70"  => "加运美",
+            "71"  => "京广速递",
+            "72"  => "急先达",
+            "73"  => "晋越快递",
+            "74"  => "捷特快递",
+            "75"  => "金大物流",
+            "76"  => "嘉里大通",
+            "77"  => "康力物流",
+            "78"  => "跨越物流",
+            "79"  => "龙邦物流",
+            "80"  => "蓝镖快递",
+            "81"  => "隆浪快递",
+            "82"  => "门对门",
+            "83"  => "明亮物流",
+            "84"  => "全晨快递",
+            "85"  => "全际通",
+            "86"  => "全日通",
+            "87"  => "如风达快递",
+            "88"  => "三态速递",
+            "90"  => "速尔物流",
+            "91"  => "盛丰物流",
+            "92"  => "上大物流",
+            "94"  => "赛澳递",
+            "95"  => "圣安物流",
+            "96"  => "穗佳物流",
+            "97"  => "优速物流",
+            "98"  => "万家物流",
+            "99"  => "万象物流",
+            "100" => "新蛋奥硕物流",
+            "101" => "香港邮政",
+            "102" => "运通快递",
+            "103" => "远成物流",
+            "104" => "亚风速递",
+            "105" => "一邦速递",
+            "106" => "源伟丰快递",
+            "107" => "元智捷诚",
+            "108" => "越丰物流",
+            "109" => "源安达",
+            "110" => "原飞航",
+            "111" => "忠信达快递",
+            "112" => "芝麻开门",
+            "113" => "银捷速递",
+            "114" => "中邮物流",
+            "115" => "中速快件",
+            "116" => "中天万运",
+            "117" => "河北建华",
+            "118" => "乐捷递",
+            "119" => "立即送",
+            "120" => "通和天下",
+            "121" => "微特派",
+            "122" => "一统飞鸿",
+            "123" => "郑州建华",
+            "125" => "山西红马甲",
+            "126" => "陕西黄马甲",
+            "127" => "快速递",
+            "128" => "安能物流",
+            "129" => "新顺丰",
+            "130" => "钱报速运",
+            "131" => "日日顺",
+            "132" => "神盾快运",
+            "133" => "京华亿家",
+            "134" => "南方传媒物流",
+            "135" => "成都商报物流",
+            "136" => "冻到家物流",
+            "137" => "亚马逊物流",
+            "138" => "京东快递",
+            "139" => "e邮宝",
+            "140" => "思迈",
+            "141" => "UPS",
+            "142" => "南京100",
+            "143" => "民航快递",
+            "144" => "贝海国际速递",
+            "145" => "CJ物流",
+            "146" => "央广购物",
+            "147" => "易时联国际速递",
+            "148" => "风先生",
+            "149" => "耀启物流",
+            "150" => "内蒙EMS",
+            "151" => "小红帽",
+            "152" => "PCA",
+            "153" => "诚义物流",
+            "154" => "秦远国际物流",
+            "155" => "万家康快递",
+            "156" => "澳邮中国快运",
+            "157" => "一号线国际速递",
+            "158" => "EWE国际物流",
+            "159" => "爱送配送",
+            "160" => "POSTNZ",
+            "161" => "FASTGO",
+            "162" => "天越物流",
+            "163" => "德中物流",
+            "164" => "行必达",
+            "165" => "EFS快递",
+            "166" => "中邮速递",
+            "167" => "一号仓",
+            "168" => "速通达跨境物流",
+            "170" => "五亨国际",
+            "171" => "迅物流",
+            "172" => "中环国际_澳洲",
+            "173" => "美仓快递",
+            "174" => "澳通速递",
+            "175" => "济南猎豹速递",
+            "176" => "澳运速递",
+            "177" => "优达生鲜",
+            "178" => "P2UEXPRESS",
+            "179" => "黑猫宅急便",
+            "180" => "快客快运",
+            "181" => "当当物流",
+            "182" => "百世快运",
+            "183" => "艾瑞斯远",
+            "184" => "PCAExpress",
+            "186" => "斑马物联网",
+            "187" => "泛捷国际速运",
+            "188" => "黄马甲快递",
+            "189" => "蓝天快递",
+            "190" => "银河物流",
+            "191" => "海龟国际速运",
+            "192" => "申通国际",
+            "193" => "安鲜达",
+            "194" => "闪送",
+            "195" => "我的物流",
+            "196" => "黑狗快递",
+            "197" => "富腾达快递",
+            "198" => "程光快递",
+            "199" => "吉祥邮",
+            "200" => "天时海淘转运",
+            "201" => "澳大利亚AOL快递",
+            "202" => "亿翔快递",
+            "203" => "中澳国际物流",
+            "204" => "全速快递",
+            "205" => "极客快递",
+            "206" => "金岸物流",
+            "207" => "中联速运",
+            "208" => "e邮客",
+            "209" => "天马迅达",
+            "220" => "DHL",
+            "221" => "中铁物流",
+            "222" => "美淘优递",
+            "223" => "澳速物流",
+            "224" => "转运中国",
+            "225" => "安能快递",
+            "226" => "华美国际快递",
+            "227" => "佳慧尔快递",
+            "228" => "西邮寄",
+            "229" => "九曳供应链",
+            "230" => "速必达希杰物流",
+            "231" => "盛辉物流",
+            "232" => "虎跃快运",
+            "233" => "品骏快递",
+            "234" => "狂派速递",
+            "235" => "永利八达通",
+            "236" => "特急送",
+            "237" => "捷安达国际速递",
+            "238" => "C&C全球快递",
+            "239" => "全时达快递",
+            "240" => "香港萬威",
+            "241" => "小蜜蜂邮包",
+            "242" => "长江国际速递",
+            "243" => "环球速运",
+            "244" => "笨鸟国际",
+            "245" => "澳洲极地快递",
+            "246" => "汇通天下",
+            "247" => "晟邦物流",
+            "248" => "速购速递",
+            "249" => "易客满",
+            "250" => "中通快运",
+            "251" => "方舟国际速递",
+            "252" => "新西兰邮政",
+            "253" => "壹米滴答",
+            "254" => "金社裕农物流",
+            "255" => "安世通",
+            "256" => "耀飞快递",
+            "257" => "报通快递",
+            "258" => "一运全成",
+            "259" => "神马快递",
+            "260" => "伊藤配送",
+            "261" => "优邦速运",
+            "262" => "一速递",
+            "263" => "怡佳转运",
+            "264" => "韵达国际",
+            "265" => "澳洲云速递",
+            "266" => "卓志速运",
+            "267" => "飞洋快递",
+            "268" => "澳德物流",
+            "269" => "迅达国际速递",
+            "270" => "驭丰速运",
+            "271" => "51parce",
+            "272" => "韵达快运",
+            "273" => "同城道快递",
+            "274" => "温报即时达",
+            "275" => "东风全球速递",
+            "276" => "派威速递",
+            "277" => "威盛快递",
+            "278" => "苏宁快递",
+            "279" => "UEQ"
+        ];
 
-        return $str;
+        return $expressArr;
     }
 }

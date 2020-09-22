@@ -12,6 +12,16 @@ use Illuminate\Support\Facades\Log;
 
 class YouZanService
 {
+    private $config;
+
+    public function __construct()
+    {
+        $this->config = [
+            'kdtId' => config('yly.youzan.kdtId'),
+            'url'   => config('yly.youzan.api_url')
+        ];
+    }
+
     /**
      * 请求有赞接口
      * @param $apiName
@@ -252,4 +262,58 @@ class YouZanService
         return httpPostJson($url, $yzParams);
     }
 
+    /**
+     * 基于维权ID查询该笔售后单的状态、金额、版本号等详情
+     */
+    public function getTradeRefund($refund_id)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.trade.refund.get',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => [
+                'refund_id' => $refund_id
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
+
+    /**
+     *  商家同意退款
+     */
+    public function refundByAdminAgree($params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.trade.refund.agree',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params' => [
+                'remark'    => $params['remark'],
+                'refund_id' => $params['refund_id'],
+                'version'   => $params['version'],
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
+
+    /**
+     *  商家拒绝退款
+     */
+    public function refundByAdminRefuse($params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.trade.refund.refuse',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params' => [
+                'remark'    => $params['remark'],
+                'refund_id' => $params['refund_id'],
+                'version'   => $params['version'],
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
 }
