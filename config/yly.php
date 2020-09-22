@@ -61,11 +61,11 @@ return [
 
     //美赞臣CRM对接接口地址
     'mjservice' => [
-        'registermember' => 'https://svr.mjnqy.com/MemberHandle/RegisterMember',
-        'checkmember'    => 'https://svr.mjnqy.com/MemberHandle/CheckMemberOrder',
-        'yhhost'         => 'http://meizancheng.mcmore.cn',
-        'app_id'         => 1,
-        'app_secret'     => 'SOILSD44AS2'
+        'registermember' => env('MJ_REGISTER_URL','https://svr.mjnqy.com/MemberHandle/RegisterMember'),
+        'checkmember'    => env('MJ_CHECK_URL','https://svr.mjnqy.com/MemberHandle/CheckMemberOrder'),
+        'yhhost'         => env('YHSERVICE_HOST','http://meizancheng.mcmore.cn'),
+        'app_id'         => env('YHSERVICE_APP_ID',1),
+        'app_secret'     => env('YHSERVICE_APP_SECRET','SOILSD44AS2')
     ]
 
 ];

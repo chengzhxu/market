@@ -34,11 +34,11 @@ class OrderRights
 
     public function refundAgree($params)
     {
-        if (empty($params['refundId'])) {
+        if (empty($params['refund_id'])) {
             return ['code' => 61001, 'msg' => '参数错误'];
         }
 
-        $refund_id     = $params['refundId'];
+        $refund_id     = $params['refund_id'];
         $youZanService = new YouZanService();
 
         $data = json_decode($youZanService->getTradeRefund($refund_id), TRUE);
@@ -48,7 +48,7 @@ class OrderRights
 
         $refundParams = [
             'remark'    => $params['remark'] ?? '同意退款',
-            'refund_id' => $params['refundId'],
+            'refund_id' => $params['refund_id'],
             'version'   => $data['data']['version'],
         ];
 
@@ -65,11 +65,11 @@ class OrderRights
 
     public function refundRefuse($params)
     {
-        if (empty($params['refundId'])) {
+        if (empty($params['refund_id'])) {
             return ['code' => 61001, 'msg' => '参数错误'];
         }
 
-        $refund_id     = $params['refundId'];
+        $refund_id     = $params['refund_id'];
         $youZanService = new YouZanService();
 
         $data = json_decode($youZanService->getTradeRefund($refund_id), TRUE);
@@ -79,7 +79,7 @@ class OrderRights
 
         $refundParams = [
             'remark'    => $params['remark'] ?? '拒绝退款',
-            'refund_id' => $params['refundId'],
+            'refund_id' => $params['refund_id'],
             'version'   => $data['data']['version'],
         ];
 
