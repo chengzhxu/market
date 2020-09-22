@@ -2,6 +2,7 @@
 
 namespace App\Http\Index\V1\Event;
 use App\Http\Index\V1\Services\Market\MjOrderService;
+use Ylyphp\Middle\Log;
 
 class EventCampaign
 {
@@ -304,4 +305,22 @@ class EventCampaign
             'eventKey' => $params['eventKey'],
         ];
     }
+
+    public function refundBuyercreated(array $params)
+    {
+        $data = [];
+
+        if ( !isset($params['accountId']) && !isset($params['unionid'])) {
+            return FALSE;
+        }
+        
+        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
+        (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
+
+        if ( empty($params['fullOrderInfo']['refundOrder'])) return FALSE;
+        $data['refundOrder'] = $params['fullOrderInfo']['refundOrder'];
+
+        return $data;
+    }
+
 }
