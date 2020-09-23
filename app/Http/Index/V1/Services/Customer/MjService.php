@@ -112,6 +112,7 @@ class MjService
         $ts          = time();
         $data        = [
             "cellphone"        => $params['mobile'],
+            "name"             => !empty($params['nickname'])?$params['nickname']:'无',
             "sourcetype"       => '101联合招募',
             "regsubchannel"    => 624,
             "acceptlastedinfo" => '1',
