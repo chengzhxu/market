@@ -223,19 +223,16 @@ class YouZanService
      */
     public function youzanOrderInfo($order_sn)
     {
-        $url    = config('yly.youzan.api_url');
-        $kdt_id = config('yly.youzan.kdtId');
-
         $yzParams = [
             'apiName'    => 'youzan.trade.get',
             'apiVersion' => '4.0.0',
-            'kdtId'      => $kdt_id,
+            'kdtId'      => $this->config['kdtId'],
             'params'     => [
                 'tid'     => $order_sn,
             ]
         ];
 
-        return httpPostJson($url, $yzParams);
+        return httpPostJson($this->config['url'], $yzParams);
     }
 
 
