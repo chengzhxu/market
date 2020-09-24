@@ -18,7 +18,7 @@ use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 class OrderRights
 {
     /**
-     * 用户发起退款申请
+     * 用户发起退款申请事件处理方法
      *
      * @param $params
      * @return array
@@ -32,6 +32,7 @@ class OrderRights
 
         $miGoods = $mjService->getMjConnectGoods();
         $order =(new MarketOrderGoodsModel())->first(['oid'=>$params['oids']],['goods_id']);
+        $params['refund_reason_msg']= $this->getRefundReason($params['refundReason']);
 
         if(isset($miGoods[$order->goods_id])){
             return $mjService->sendRefundMessage($params);
@@ -101,5 +102,23 @@ class OrderRights
         }
 
         return ['code' => 200, 'msg' => 'success'];
+    }
+
+
+    public function getRefundReason($reasonName)
+    {
+        static $reason = [
+            'PAT_ERROR_OR_MORE_OR_DOT'    => '拍错/多拍/不喜欢',
+            'SEND_GOODS_FAIL_APPOINTMENT' => '未按约定时间发货',
+            'CONSULT_OK_NO_GOODS'         => '协商一致退款',
+            'RETURNSNOT_OTHER'            => '其他',
+        ];
+
+        if(isset($reason[$reasonName])){
+            return $reason[$reasonName];
+        }else{
+            return '其他';
+        }
+
     }
 }
