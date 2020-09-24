@@ -146,16 +146,17 @@ class OrderXueFen extends Base
     {
         $marketOrderGoodsModel  = new MarketOrderGoodsModel();
         $log  = [
-            'goods_id' => $goods['id'],
-            'goods_num' => $goods['num'],
-            'order_sn' => $order['ordeSn'],
-            'order_source' => $order['sourceCode'],
-            'consumer_unionid' => isset($order['unionid']) ? $order['unionid'] : '',
-            'consumer_account_id' => isset($order['accountId']) ? $order['accountId'] : '',
-            'total_jifen' => !empty($totalJifen) ? $totalJifen : $goods['fenHCP'],
+            'goods_id'                => $goods['id'],
+            'oid'                     => $goods['oid'],
+            'goods_num'               => $goods['num'],
+            'order_sn'                => $order['ordeSn'],
+            'order_source'            => $order['sourceCode'],
+            'consumer_unionid'        => isset($order['unionid']) ? $order['unionid'] : '',
+            'consumer_account_id'     => isset($order['accountId']) ? $order['accountId'] : '',
+            'total_jifen'             => !empty($totalJifen) ? $totalJifen : $goods['fenHCP'],
             'is_effective_commission' => $isEffective,
-            'add_jifen_response' => $msg,
-            'is_wyeth_new_customer' => !empty($goods['isNewcustomerGoods']) ? 1 : 0,
+            'add_jifen_response'      => $msg,
+            'is_wyeth_new_customer'   => !empty($goods['isNewcustomerGoods']) ? 1 : 0,
         ];
 
         if (!empty($commissionUser)) {

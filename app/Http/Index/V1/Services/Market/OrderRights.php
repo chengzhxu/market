@@ -12,8 +12,8 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Services\Market\MjOrderService;
 use App\Http\Index\V1\Services\YouZanService;
+use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 
 class OrderRights
 {
@@ -25,8 +25,17 @@ class OrderRights
      */
     public function refundByUser($params)
     {
-        var_dump($params);
-        exit;
+        if (empty($params['oids'])) {
+            return ['code' => 101001, 'msg' => '参数错误'];
+        }
+        $mjService = new MjOrderService();
+
+        $miGoods = $mjService->getMjConnectGoods();
+        $order =(new MarketOrderGoodsModel())->first(['oid'=>$params['oids']],['goods_id']);
+
+        if(isset($miGoods[$order->goods_id])){
+            return $mjService->sendRefundMessage($params);
+        }
 
         return ['code' => 200, 'msg' => 'success'];
     }
@@ -35,7 +44,7 @@ class OrderRights
     public function refundAgree($params)
     {
         if (empty($params['refund_id'])) {
-            return ['code' => 61001, 'msg' => '参数错误'];
+            return ['code' => 101002, 'msg' => '参数错误'];
         }
 
         $refund_id     = $params['refund_id'];
@@ -43,7 +52,7 @@ class OrderRights
 
         $data = json_decode($youZanService->getTradeRefund($refund_id), TRUE);
         if (empty($data) || $data['code'] != 200) {
-            return ['code' => 61002, 'msg' => '退款ID不合法'];
+            return ['code' => 101003, 'msg' => '退款ID不合法'];
         }
 
         $refundParams = [
@@ -57,7 +66,7 @@ class OrderRights
         if (empty($data) || $data['code'] != 200) {
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
 
-            return ['code' => 61003, 'msg' => '发起退款失败，请重试'];
+            return ['code' => 101004, 'msg' => '发起退款失败，请重试'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
@@ -66,7 +75,7 @@ class OrderRights
     public function refundRefuse($params)
     {
         if (empty($params['refund_id'])) {
-            return ['code' => 61001, 'msg' => '参数错误'];
+            return ['code' => 101005, 'msg' => '参数错误'];
         }
 
         $refund_id     = $params['refund_id'];
@@ -74,7 +83,7 @@ class OrderRights
 
         $data = json_decode($youZanService->getTradeRefund($refund_id), TRUE);
         if (empty($data) || $data['code'] != 200) {
-            return ['code' => 61002, 'msg' => '退款ID不合法'];
+            return ['code' => 101006, 'msg' => '退款ID不合法'];
         }
 
         $refundParams = [
@@ -88,7 +97,7 @@ class OrderRights
         if (empty($data) || $data['code'] != 200) {
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
 
-            return ['code' => 61003, 'msg' => '发起退款失败，请重试'];
+            return ['code' => 101007, 'msg' => '发起退款失败，请重试'];
         }
 
         return ['code' => 200, 'msg' => 'success'];

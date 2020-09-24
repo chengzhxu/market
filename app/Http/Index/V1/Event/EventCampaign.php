@@ -313,12 +313,12 @@ class EventCampaign
         if ( !isset($params['accountId']) && !isset($params['unionid'])) {
             return FALSE;
         }
-        
-        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
-        (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
         if ( empty($params['fullOrderInfo']['refundOrder'])) return FALSE;
-        $data['refundOrder'] = $params['fullOrderInfo']['refundOrder'];
+        $data = $params['fullOrderInfo']['refundOrder'];
+
+        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
+        (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
 
         return $data;
     }

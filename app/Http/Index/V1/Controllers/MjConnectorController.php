@@ -6,6 +6,7 @@ use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Market\MjOrderService;
 use App\Http\Index\V1\Services\Market\OrderRights;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class MjConnectorController extends BaseController
 {
@@ -37,6 +38,7 @@ class MjConnectorController extends BaseController
     public function orderRefundAgree(Request $request)
     {
         $params = $request->json()->all();
+        Log::info('orderRefundAgree',$params);
         $valida = $this->validateCheck($params,
             'tid,oid,refund_id,check_type,api_id,timestamp,sign'
         );

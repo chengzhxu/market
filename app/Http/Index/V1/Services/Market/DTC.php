@@ -223,7 +223,7 @@ class DTC
             $orderData = [
                 'order_sn'   => $data['ordeSn'],
                 'origin'     => $data['sourceCode'],
-                'account_id' => $data['accountId'],
+                'account_id' => $data['accountId']??'',
                 'mobile'     => $data['mobile'],
                 'unionid'    => $data['unionid'],
                 'pay_time'   => $data['payTime'],
