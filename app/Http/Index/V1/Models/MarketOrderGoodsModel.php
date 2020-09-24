@@ -18,7 +18,7 @@ class MarketOrderGoodsModel extends BaseModel
             ->where($filter)
             ->whereIn('goods_id', $mjGoodsId)
             ->groupBy('order_sn')
-            ->limit(100)
+            ->limit(50)
             ->get()
             ->toArray();
 

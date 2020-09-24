@@ -50,7 +50,8 @@ class MjOrderService
 
             $order_info = [
                 'tid'               => $v->order_sn,
-                'trade_status'      => 40,
+                'trade_status'      => 30,
+                'pay_status'        => 4,
                 'delivery_term'     => 1,
                 'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
                 'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : '',
@@ -71,8 +72,8 @@ class MjOrderService
                 $order_list[] = [
                     'oid'            => $value['oid'],
                     'num'            => $value['num'],
-                    'price'          => $value['payment'],
-                    'status'         => 40,
+                    'price'          => $value['discount_price'],
+                    'status'         => 30,
                     'refund_status'  => 0,
                     'goods_no'       => $miGoods[$value['item_id']],
                     'goods_name'     => $value['title'],
@@ -218,21 +219,111 @@ class MjOrderService
             return ['data' => [], 'code' => 200, 'msg' => '暂无待发货订单数据'];
         }
 
-        foreach ($result['data'] as $v) {
-            $orderLogistics = [
-                'order_sn'     => $v['tid'],
-                'logistics_no' => $v['logistics_no'],
-                'out_stype'    => strval(array_search($v['logistics_name'], $this->getAllExpress()))
-            ];
+        foreach ($result['data'] as $ordes) {
 
-            $logisticsRes = json_decode((new YouZanService())->logisticsConfirm($orderLogistics), TRUE);
-            Log::info('美赞臣订单发货', ['params' => $orderLogistics, 'res' => $logisticsRes]);
-            if (empty($logisticsRes) && $logisticsRes['code'] && $logisticsRes['code'] == 200) {
-                $this->confirmLogistics($v['tid']);
+            if(empty($ordes['oids'])){
+                $this->confirmLogistics($ordes['tid']);
+                continue;
+            }
+
+            foreach ($ordes['oids'] as $k=>$v){
+
+                if ($k > 0) {
+                    //有赞接口限制 暂时等待10秒后期优化
+                    sleep(10);
+                }
+
+                $orderLogistics = [
+                    'order_sn'     => $ordes['tid'],
+                    'oids'         => strval($v),
+                    'logistics_no' => $ordes['logistics_no'],
+                    'out_stype'    => strval(array_search($ordes['logistics_name'], $this->getAllExpress()))
+                ];
+
+                $logisticsRes = json_decode((new YouZanService())->logisticsConfirm($orderLogistics), TRUE);
+                if (!empty($logisticsRes) && $logisticsRes['code'] && $logisticsRes['code'] == 200) {
+                    $this->confirmLogistics($ordes['tid']);
+                }else{
+                    Log::error('有赞发货失败', ['params' => $orderLogistics, 'res' => $logisticsRes]);
+                }
             }
         }
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    public function sendRefundMessage($param)
+    {
+        $orderData = json_decode((new YouZanService())->youzanOrderInfo($param['tid']), TRUE);
+        if ($orderData['code'] != 200) {
+            return ['code' => 68003, 'msg' => '订单未找到'];
+        }
+        $miGoods   = $this->getMjConnectGoods();
+        $orderData = $orderData['data']['full_order_info'];
+
+        $order_info = [
+            'tid'               => $param['tid'],
+            'refund_id'         => $param['refundId'],
+            'refund_status'     => 2,
+            'trade_status'      => 30,
+            'delivery_term'     => 1,
+            'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
+            'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : '',
+            'receiver_mobile'   => $orderData['address_info']['receiver_tel'],
+            'receiver_name'     => $orderData['address_info']['receiver_name'],
+            'receiver_province' => $orderData['address_info']['delivery_province'],
+            'receiver_city'     => $orderData['address_info']['delivery_city'],
+            'receiver_district' => $orderData['address_info']['delivery_district'],
+            'receiver_address'  => $orderData['address_info']['delivery_address'],
+            'post_amount'       => $orderData['pay_info']['post_fee'],
+            'cod_amount'        => 0,
+            'ext_cod_fee'       => 0,
+            'paid'              => $orderData['pay_info']['payment']
+        ];
+
+        $order_list = [];
+        foreach ($orderData['orders'] as $v => $value) {
+            $order_list[$v] = [
+                'oid'            => $value['oid'],
+                'num'            => $value['num'],
+                'price'          => $value['discount_price'],
+                'status'         => 30,
+                'refund_status'  => 0,
+                'goods_no'       => $miGoods[$value['item_id']],
+                'goods_name'     => $value['title'],
+                'adjust_amount'  => 0,
+                'discount'       => 0,
+                'share_discount' => 0,
+            ];
+
+            if ($value['oid'] == $param['oids']) {
+                $order_list[$v]['refund_id']     = $param['refundId'];
+                $order_list[$v]['refund_status'] = 2;
+            }
+        }
+        $order_info['order_list'] = $order_list;
+
+        $params = [
+            'act'        => 'pushAfterSaleOrder',
+            'app_id'     => $this->config['app_id'],
+            'order_info' => json_encode($order_info, JSON_UNESCAPED_UNICODE),
+            'timestamp'  => time(),
+        ];
+
+        $params['sign'] = $this->getMjSign($params);
+
+        try {
+            $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
+        } catch (\Exception $e) {
+            Log::error('同步申请退货到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步申请退货到YH接口失败:' . $v->order_sn]);
+
+            return ['code' => 68004, 'msg' => '同步申请退货到YH接口失败'];
+        }
+
+        $res = json_decode($res, TRUE);
+        Log::info($param['tid'] . "推送结果:", $res);
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -292,6 +383,8 @@ class MjOrderService
     {
         static $skuarr = [
             '644678447' => '2042738',
+            '601185221' => '2041273',
+            '583702328' => '2044081',
         ];
 
         return $skuarr;

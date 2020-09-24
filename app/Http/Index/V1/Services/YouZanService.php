@@ -259,6 +259,8 @@ class YouZanService
             ]
         ];
 
+        !empty($params['oids']) && $yzParams['params']['oids'] = $params['oids'];
+
         return httpPostJson($url, $yzParams);
     }
 
