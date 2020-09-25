@@ -94,7 +94,7 @@ class MjOrderService
         try {
             $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
         } catch (\Exception $e) {
-            Log::error('同步订单到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步订单到YH接口失败:' . $v->order_sn]);
+            Log::error('同步订单到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步订单到YH接口失败:' . $orderSn]);
 
             return ['code' => 200, 'msg' => 'success'];
         }
@@ -105,7 +105,7 @@ class MjOrderService
             (new MarketOrderGoodsModel())->updateDataKV(['order_sn' => $orderSn, 'order_status' => 1], $updateData);
         }
 
-        Log::info("$orderSn 推送结果:", $res);
+        Log::info("$orderSn 推送结果:", ['res'=> $res]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
