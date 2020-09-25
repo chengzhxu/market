@@ -105,7 +105,7 @@ class EventCampaign
             $data['platform'] = $orderData['sourceInfo']['source']['platform'];
         }
 
-        $mjGoods = (new MjOrderService())->getNewCustomerGoods();
+        $mjNewCustomerGoods = (new MjOrderService())->getNewCustomerGoods();
         $data['goods'] = [];
         $hasWyethNewGoods = 0;
         $hasMjNewGoods = 0;
@@ -135,7 +135,7 @@ class EventCampaign
                 $hasWyethNewGoods = 1;
             }
 
-            if(isset($mjGoods[$goodsId])){
+            if(isset($mjNewCustomerGoods[$goodsId])){
                 $hasMjNewGoods = 1;
             }
         }
