@@ -73,7 +73,7 @@ class MjOrderService
                 'price'          => $value['discount_price'],
                 'status'         => 30,
                 'refund_status'  => 0,
-                'goods_no'       => $miGoods[$value['item_id']],
+                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
@@ -159,7 +159,7 @@ class MjOrderService
                 'price'          => $value['payment'],
                 'status'         => 40,
                 'refund_status'  => 0,
-                'goods_no'       => $miGoods[$value['item_id']],
+                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
@@ -282,13 +282,18 @@ class MjOrderService
 
         $order_list = [];
         foreach ($orderData['orders'] as $k => $value) {
+
+            if ( !isset($miGoods[$value['item_id']])) {
+                continue;
+            }
+
             $order_list[$k] = [
                 'oid'            => $value['oid'],
                 'num'            => $value['num'],
                 'price'          => $value['discount_price'],
                 'status'         => 30,
                 'refund_status'  => 0,
-                'goods_no'       => $miGoods[$value['item_id']],
+                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,

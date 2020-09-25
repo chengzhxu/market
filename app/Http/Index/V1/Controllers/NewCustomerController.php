@@ -82,21 +82,4 @@ class NewCustomerController extends BaseController
         return $this->response($res['data'],$res['msg'],$res['code']);
     }
 
-    public function getMjorderLogistics(Request $request)
-    {
-        $params = $request->json()->all();
-
-        $res =  (new MjOrderService())->getLogistics($params);
-
-        return $this->response($res['data'],$res['msg'],$res['code']);
-    }
-
-    public function syncOrder(Request $request)
-    {
-        $params = $request->json()->all();
-
-        $res =  (new MjOrderService())->pushOrder($params);
-
-        return $this->response($res['data'],$res['msg'],$res['code']);
-    }
 }
