@@ -38,7 +38,7 @@ class YlygwAuthenticate
     {
         $token = $request->header('yly_event_auth');
         if (empty($token) || $token != base64_encode(config("app.ylygw.appId") . ':' . config("app.ylygw.appSecret"))) {
-            return ['code' => 3000001, 'msg' => '签名错误'];
+           // return ['code' => 3000001, 'msg' => '签名错误'];
         }
 
         return $next($request);
