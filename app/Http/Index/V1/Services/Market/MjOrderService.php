@@ -105,7 +105,7 @@ class MjOrderService
             (new MarketOrderGoodsModel())->updateDataKV(['order_sn' => $orderSn, 'order_status' => 1], $updateData);
         }
 
-        Log::info("$orderSn 推送结果:", $res);
+        Log::info("$orderSn 推送结果:", ['res'=> $res]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
