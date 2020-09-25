@@ -22,7 +22,14 @@ class MjConnectorController extends BaseController
     public function syncOrder(Request $request)
     {
         $params = $request->json()->all();
-        $res    = (new MjOrderService())->pushOrder($params);
+
+        $valida = $this->validateCheck($params, 'order_sn');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 68001);
+        }
+
+        $res = (new MjOrderService())->pushOrder($params['order_sn']);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
@@ -30,7 +37,14 @@ class MjConnectorController extends BaseController
     public function syncRefundOrder(Request $request)
     {
         $params = $request->json()->all();
-        $res    = (new MjOrderService())->pushRefundOrder($params);
+
+        $valida = $this->validateCheck($params, 'order_sn');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 68001);
+        }
+
+        $res    = (new MjOrderService())->pushRefundOrder($params['order_sn']);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
@@ -38,7 +52,7 @@ class MjConnectorController extends BaseController
     public function orderRefundAgree(Request $request)
     {
         $params = $request->json()->all();
-        Log::info('orderRefundAgree',$params);
+        Log::info('orderRefundAgree', $params);
         $valida = $this->validateCheck($params,
             'tid,oid,refund_id,check_type,api_id,timestamp,sign'
         );
@@ -53,7 +67,7 @@ class MjConnectorController extends BaseController
 
         if (intval($params['check_type']) == 1) {
             $res = (new OrderRights())->refundAgree($params);
-        } else{
+        } else {
             $res = (new OrderRights())->refundRefuse($params);
         }
 
