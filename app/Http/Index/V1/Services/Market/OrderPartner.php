@@ -30,7 +30,7 @@ class OrderPartner
 
         $hasMjGoods = 0;
         foreach ($orderGoods as $goods) {
-            if(isset($miGoods[$goods['id']])){
+            if(in_array($goods['id'],$miGoods)){
                 $hasMjGoods = 1;
             }
         }
