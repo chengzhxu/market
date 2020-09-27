@@ -89,7 +89,7 @@ class YouZanService
      */
     public function updateTagByFansId($fansId, $isNew)
     {
-        $url      = config('yly.youzan.api_url');
+        $url = config('yly.youzan.api_url');
 
         //删除旧标签
         $tagName  = $isNew == 1 ? config('yly.youzan.old_customer_tag') : config('yly.youzan.new_customer_tag');
@@ -98,15 +98,15 @@ class YouZanService
             'apiVersion' => '3.0.0',
             'kdtId'      => config('yly.youzan.kdtId'),
             'params'     => [
-                'fans_id'   => $fansId,
-                'tags' => $tagName
+                'fans_id' => $fansId,
+                'tags'    => $tagName
             ]
         ];
-        $delRes = httpPostJson($url, $yzParams);
+        $delRes   = httpPostJson($url, $yzParams);
         if (empty($delRes)) {
             Log::error(['msg' => '删除有赞标签失败', 'params' => $yzParams, 'result' => $delRes]);
         }
-        $delRes = json_decode($delRes, true);
+        $delRes = json_decode($delRes, TRUE);
         if (empty($delRes['code']) || $delRes['code'] != 200) {
             Log::error(['msg' => '删除有赞标签失败', 'params' => $yzParams, 'result' => $delRes]);
         }
@@ -118,10 +118,11 @@ class YouZanService
             'apiVersion' => '3.0.0',
             'kdtId'      => config('yly.youzan.kdtId'),
             'params'     => [
-                'fans_id'   => $fansId,
-                'tags' => $tagName
+                'fans_id' => $fansId,
+                'tags'    => $tagName
             ]
         ];
+
         return httpPostJson($url, $yzParams);
     }
 
@@ -228,7 +229,7 @@ class YouZanService
             'apiVersion' => '4.0.0',
             'kdtId'      => $this->config['kdtId'],
             'params'     => [
-                'tid'     => $order_sn,
+                'tid' => $order_sn,
             ]
         ];
 
@@ -241,7 +242,8 @@ class YouZanService
      *
      * @return mixed|string
      */
-    public function logisticsConfirm($params){
+    public function logisticsConfirm($params)
+    {
         $url    = config('yly.youzan.api_url');
         $kdt_id = config('yly.youzan.kdtId');
 
@@ -287,7 +289,7 @@ class YouZanService
             'apiName'    => 'youzan.trade.refund.agree',
             'apiVersion' => '3.0.0',
             'kdtId'      => $this->config['kdtId'],
-            'params' => [
+            'params'     => [
                 'remark'    => $params['remark'],
                 'refund_id' => $params['refund_id'],
                 'version'   => $params['version'],
@@ -306,10 +308,70 @@ class YouZanService
             'apiName'    => 'youzan.trade.refund.refuse',
             'apiVersion' => '3.0.0',
             'kdtId'      => $this->config['kdtId'],
-            'params' => [
+            'params'     => [
                 'remark'    => $params['remark'],
                 'refund_id' => $params['refund_id'],
                 'version'   => $params['version'],
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
+
+    /**
+     *  创建有赞客户
+     */
+    public function youzanCustomerCreate($params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.scrm.customer.create',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => [
+                'mobile' => $params['mobile'],
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
+
+
+    /**
+     * 通过fansId添加标签
+     * @params $mobile
+     * @params $tagName
+     * @return array|bool|string
+     */
+    public function addTagByFansId($fansId, $tagName)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.users.weixin.follower.tags.add',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => config('yly.youzan.kdtId'),
+            'params'     => [
+                'fans_id' => $fansId,
+                'tags'    => $tagName
+            ]
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
+
+    /**
+     * 通过fansId添加标签
+     * @params $mobile
+     * @params $tagName
+     * @return array|bool|string
+     */
+    public function deleteTagByFansId($fansId, $tagName)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.users.weixin.follower.tags.delete',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => [
+                'fans_id' => $fansId,
+                'tags'    => $tagName
             ]
         ];
 

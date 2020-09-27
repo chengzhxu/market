@@ -86,8 +86,14 @@ class CustomerBase
 
         $responseYouZanFansId = ['code' => 200];
         if (!empty($youzanFansId)) {
-            $responseYouZanJson = $youZanService->updateTagByFansId($youzanFansId, $isNewCustomer);
-            $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+
+            if($isNewCustomer == 1){
+                $responseYouZanJson = $youZanService->addTagByFansId($youzanFansId, $tagName);
+                $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+            }else{
+                $responseYouZanJson = $youZanService->deleteTagByFansId($youzanFansId, $tagName);
+                $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+            }
         }
 
         if ($isNewCustomer == 1) {

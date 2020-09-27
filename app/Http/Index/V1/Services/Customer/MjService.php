@@ -11,6 +11,7 @@ namespace App\Http\Index\V1\Services\Customer;
 use App\Http\Index\V1\Models\NewCustomerModel;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Market\DTC;
+use App\Http\Index\V1\Services\YouZanService;
 
 class MjService
 {
@@ -130,6 +131,7 @@ class MjService
         ];
 
         if ($requestRes['err_code'] == 200) {
+            (new YouZanService())->youzanCustomerCreate(['mobile'=>$params['mobile']]);
             (new DTC())->register(['mobile'=>$params['mobile']]);
         }else{
             $res['code'] = 400;
