@@ -42,6 +42,32 @@ class OrderRights
     }
 
 
+    /**
+     * 用户发起退款申请事件处理方法(合作方暂不接受用户取消退款)
+     *
+     * @param $params
+     * @return array
+     */
+    public function refundByUserClosed($params)
+    {
+//        if (empty($params['oids'])) {
+//            return ['code' => 101001, 'msg' => '参数错误'];
+//        }
+//        $mjService = new MjOrderService();
+//
+//        $miGoods = $mjService->getMjConnectGoods();
+//        $order =(new MarketOrderGoodsModel())->first(['oid'=>$params['oids']],['goods_id']);
+//        $params['refund_reason_msg']= $this->getRefundReason($params['refundReason']);
+//
+//        if(isset($miGoods[$order->goods_id])){
+//            return $mjService->sendRefundMessage($params);
+//        }
+
+        return ['code' => 200, 'msg' => 'success'];
+    }
+
+
+
     public function refundAgree($params)
     {
         if (empty($params['refund_id'])) {
@@ -66,8 +92,6 @@ class OrderRights
 
         if (empty($data) || $data['code'] != 200) {
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
-
-            return ['code' => 101004, 'msg' => '发起退款失败，请重试'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
@@ -97,14 +121,17 @@ class OrderRights
 
         if (empty($data) || $data['code'] != 200) {
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
-
-            return ['code' => 101007, 'msg' => '发起退款失败，请重试'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
     }
 
-
+    /**
+     * 获取退款原因，有赞有枚举类型后期继续维护
+     *
+     * @param $reasonName
+     * @return mixed|string
+     */
     public function getRefundReason($reasonName)
     {
         static $reason = [
@@ -121,4 +148,6 @@ class OrderRights
         }
 
     }
+
+
 }

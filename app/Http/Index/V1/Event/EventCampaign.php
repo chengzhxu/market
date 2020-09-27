@@ -323,4 +323,21 @@ class EventCampaign
         return $data;
     }
 
+
+    public function refundBuyerclosed(array $params)
+    {
+        $data = [];
+
+        if ( !isset($params['accountId']) && !isset($params['unionid'])) {
+            return FALSE;
+        }
+
+        if ( empty($params['fullOrderInfo']['refundOrder'])) return FALSE;
+        $data = $params['fullOrderInfo']['refundOrder'];
+
+        (isset($params['accountId'])) && $data['accountId'] = $params['accountId'];
+        (isset($params['unionid'])) && $data['unionid'] = $params['unionid'];
+
+        return $data;
+    }
 }
