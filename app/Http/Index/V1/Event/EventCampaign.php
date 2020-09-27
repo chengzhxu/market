@@ -135,7 +135,7 @@ class EventCampaign
                 $hasWyethNewGoods = 1;
             }
 
-            if(isset($mjNewCustomerGoods[$goodsId])){
+            if(in_array($goodsId,$mjNewCustomerGoods)){
                 $hasMjNewGoods = 1;
             }
         }
@@ -185,7 +185,7 @@ class EventCampaign
             $oids[] = $orderData['refundOrder']['oids'];
         }
 
-        $mjGoods = (new MjOrderService())->getNewCustomerGoods();
+        $mjNewCustomerGoods = (new MjOrderService())->getNewCustomerGoods();
         $hasWyethNewGoods = 0;
         $hasMjNewGoods = 0;
         foreach ($orderData['orders'] as $order) {
@@ -217,7 +217,7 @@ class EventCampaign
                 $hasWyethNewGoods = 1;
             }
 
-            if(isset($mjGoods[$order['itemId']])){
+            if(in_array($order['itemId'],$mjNewCustomerGoods)){
                 $hasMjNewGoods = 1;
             }
         }

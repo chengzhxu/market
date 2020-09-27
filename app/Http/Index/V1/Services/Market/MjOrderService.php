@@ -63,7 +63,7 @@ class MjOrderService
         $order_list = [];
         foreach ($orderData['orders'] as $value) {
 
-            if ( !isset($miGoods[$value['item_id']])) {
+            if ( !in_array($value['item_id'],$miGoods)) {
                 continue;
             }
 
@@ -73,7 +73,7 @@ class MjOrderService
                 'price'          => $value['discount_price'],
                 'status'         => 30,
                 'refund_status'  => 0,
-                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
+                'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
@@ -105,7 +105,7 @@ class MjOrderService
             (new MarketOrderGoodsModel())->updateDataKV(['order_sn' => $orderSn, 'order_status' => 1], $updateData);
         }
 
-        Log::info("$orderSn 推送结果:", ['res'=> $res]);
+        Log::info("$orderSn 推送结果:", ['res' => $res]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
@@ -149,7 +149,7 @@ class MjOrderService
         $order_list = [];
         foreach ($orderData['orders'] as $value) {
 
-            if ( !isset($miGoods[$value['item_id']])) {
+            if ( !in_array($value['item_id'],$miGoods)) {
                 continue;
             }
 
@@ -159,7 +159,7 @@ class MjOrderService
                 'price'          => $value['payment'],
                 'status'         => 40,
                 'refund_status'  => 0,
-                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
+                'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
@@ -181,6 +181,7 @@ class MjOrderService
             $res = httpPost($this->config['yhhost'] . '/api/order/index.php', $params);
         } catch (\Exception $e) {
             Log::error('同步订单到YH接口失败', ['msg' => $e->getMessage(), 'notice' => '同步订单到YH接口失败:' . $orderSn]);
+
             return ['data' => [], 'code' => 200, 'msg' => '同步订单到YH接口失败'];
         }
 
@@ -288,7 +289,7 @@ class MjOrderService
         $order_list = [];
         foreach ($orderData['orders'] as $k => $value) {
 
-            if ( !isset($miGoods[$value['item_id']])) {
+            if ( !in_array($value['item_id'],$miGoods)) {
                 continue;
             }
 
@@ -298,7 +299,7 @@ class MjOrderService
                 'price'          => $value['discount_price'],
                 'status'         => 30,
                 'refund_status'  => 0,
-                'goods_no'       => !empty($value['outer_sku_id'])?$value['outer_sku_id']:$value['outer_item_id'],
+                'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
@@ -378,9 +379,20 @@ class MjOrderService
      */
     public function getNewCustomerGoods()
     {
-        static $skuarr = [
-            '644678447' => '2042738',
-        ];
+        $env = env('EVENT_ENVIRONMENT');
+
+        if ($env == 'pro') {
+            static $skuarr = [
+                '679080686',
+                '679068493',
+                '679058885',
+                '676362711'
+            ];
+        } else {
+            static $skuarr = [
+                '644678447',
+            ];
+        }
 
         return $skuarr;
     }
@@ -391,11 +403,52 @@ class MjOrderService
      */
     public function getMjConnectGoods()
     {
-        static $skuarr = [
-            '644678447' => '2042738',
-            '601185221' => '2041273',
-            '583702328' => '2044081',
-        ];
+        $env = env('EVENT_ENVIRONMENT');
+
+        if ($env == 'pro') {
+            static $skuarr = [
+                '722142173',
+                '722137962',
+                '722220802',
+                '722141169',
+                '722249402',
+                '722138088',
+                '700851606',
+                '700759700',
+                '700752737',
+                '700794104',
+                '700692996',
+                '700755826',
+                '700860603',
+                '700690885',
+                '722142844',
+                '722142345',
+                '700693962',
+                '722141131',
+                '722132899',
+                '700696036',
+                '722134311',
+                '700677994',
+                '722114970',
+                '700687352',
+                '722103029',
+                '722023351',
+                '700680370',
+                '721834274',
+                '700487073',
+                '700473234',
+                '679080686',
+                '679068493',
+                '679058885',
+                '676362711'
+            ];
+        } else {
+            static $skuarr = [
+                '644678447',
+                '601185221',
+                '583702328'
+            ];
+        }
 
         return $skuarr;
     }
