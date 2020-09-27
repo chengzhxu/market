@@ -34,7 +34,7 @@ class OrderRights
         $order =(new MarketOrderGoodsModel())->first(['oid'=>$params['oids']],['goods_id']);
         $params['refund_reason_msg']= $this->getRefundReason($params['refundReason']);
 
-        if(isset($miGoods[$order->goods_id])){
+        if(in_array($order->goods_id,$miGoods)){
             return $mjService->sendRefundMessage($params);
         }
 
