@@ -12,7 +12,6 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 
 class OrderPartner
 {
@@ -39,7 +38,7 @@ class OrderPartner
             if($order['orderStatus'] == 1){
                 return $mjService->pushOrder($order['ordeSn']);
             }elseif ($order['orderStatus'] == 2){
-                return $mjService->pushRefundOrder($order['ordeSn']);
+                return $mjService->pushRefundOrder($order['refundOrder']);
             }
         }
 

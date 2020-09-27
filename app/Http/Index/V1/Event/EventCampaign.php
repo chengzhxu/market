@@ -175,6 +175,7 @@ class EventCampaign
         $data['fansId'] = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';
         $data['payment'] = $orderData['payInfo']['payment'];
         $data['sourceCode'] =  $this->eventSource;
+        $data['refundOrder'] =  $orderData['refundOrder'];
 
         if (isset($orderData['sourceInfo']['source']['platform'])) {
             $data['platform'] = $orderData['sourceInfo']['source']['platform'];

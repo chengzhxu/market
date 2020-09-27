@@ -63,7 +63,7 @@ class MjOrderService
         $order_list = [];
         foreach ($orderData['orders'] as $value) {
 
-            if ( !in_array($value['item_id'],$miGoods)) {
+            if ( !in_array($value['item_id'], $miGoods)) {
                 continue;
             }
 
@@ -114,10 +114,11 @@ class MjOrderService
      * 同步退单数据到美赞臣代理商
      *
      */
-    public function pushRefundOrder($orderSn)
+    public function pushRefundOrder($orderParams)
     {
         $miGoods = $this->getMjConnectGoods();
 
+        $orderSn   = $orderParams['tid'];
         $orderData = json_decode((new YouZanService())->youzanOrderInfo($orderSn), TRUE);
         if ($orderData['code'] != 200) {
             return ['data' => [], 'code' => 200, 'msg' => '获取有赞订单失败'];
@@ -126,7 +127,9 @@ class MjOrderService
 
         $order_info = [
             'tid'               => $orderSn,
-            'trade_status'      => 40,
+            'refund_id'         => $orderParams['refundId'],
+            'refund_status'     => 5,
+            'trade_status'      => 80,
             'pay_status'        => 2,
             'delivery_term'     => 1,
             'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
@@ -147,24 +150,29 @@ class MjOrderService
         ];
 
         $order_list = [];
-        foreach ($orderData['orders'] as $value) {
+        foreach ($orderData['orders'] as $k=>$value) {
 
-            if ( !in_array($value['item_id'],$miGoods)) {
+            if ( !in_array($value['item_id'], $miGoods)) {
                 continue;
             }
 
-            $order_list[] = [
+            $order_list[$k] = [
                 'oid'            => $value['oid'],
                 'num'            => $value['num'],
                 'price'          => $value['payment'],
-                'status'         => 40,
-                'refund_status'  => 0,
+                'status'         => 80,
+                'refund_status'  => 5,
                 'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
                 'discount'       => 0,
                 'share_discount' => 0,
             ];
+
+            if ($value['oid'] == $orderParams['oids']) {
+                $order_list[$k]['refund_id']     = $orderParams['refundId'];
+                $order_list[$k]['refund_status'] = 2;
+            }
         }
         $order_info['order_list'] = $order_list;
 
@@ -289,7 +297,7 @@ class MjOrderService
         $order_list = [];
         foreach ($orderData['orders'] as $k => $value) {
 
-            if ( !in_array($value['item_id'],$miGoods)) {
+            if ( !in_array($value['item_id'], $miGoods)) {
                 continue;
             }
 
