@@ -92,6 +92,7 @@ class OrderRights
 
         if (empty($data) || $data['code'] != 200) {
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
+            dingNotify("订单通知:\n 美赞臣同意退款，但有赞接口失败，请人工处理。\n订单号：{$params['tid']}\n售后编号：{$params['refund_id']}",config('app.dingNotify.oder_robot_token'));
         }
 
         return ['code' => 200, 'msg' => 'success'];
@@ -120,6 +121,7 @@ class OrderRights
         $data = json_decode($youZanService->refundByAdminRefuse($refundParams), TRUE);
 
         if (empty($data) || $data['code'] != 200) {
+            dingNotify("订单通知:\n 美赞臣拒绝退款，但有赞接口失败，请人工处理。\n订单号：{$params['tid']}\n售后编号：{$params['refund_id']}",config('app.dingNotify.oder_robot_token'));
             Log::info('refundByAdminAgree', ['params' => $refundParams, 'res' => $data]);
         }
 

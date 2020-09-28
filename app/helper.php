@@ -244,7 +244,7 @@ if (!function_exists('dingNotify')) {
      * @return \Psr\Http\Message\ResponseInterface|string
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    function dingNotify($content = '')
+    function dingNotify($content = '',$access_token = NULL)
     {
         if (empty($content)) {
             return '';
@@ -257,7 +257,11 @@ if (!function_exists('dingNotify')) {
             ],
         ];
 
-        $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
+        if($access_token){
+            $url = "https://oapi.dingtalk.com/robot/send?access_token=" .$access_token;
+        }else{
+            $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
+        }
 
         return httpPostJson($url, $data);
     }

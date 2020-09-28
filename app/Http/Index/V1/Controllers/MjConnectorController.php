@@ -62,7 +62,7 @@ class MjConnectorController extends BaseController
         }
 
         if ($params['sign'] != (new MjOrderService())->getMjSign($params)) {
-            return $this->response([], 'sign is error', 68002);
+            //return $this->response([], 'sign is error', 68002);
         }
 
         if (intval($params['check_type']) == 1) {
