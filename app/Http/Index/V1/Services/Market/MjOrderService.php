@@ -171,7 +171,7 @@ class MjOrderService
 
             if ($value['oid'] == $orderParams['oids']) {
                 $order_list[$k]['refund_id']     = $orderParams['refundId'];
-                $order_list[$k]['refund_status'] = 2;
+                $order_list[$k]['refund_status'] = 5;
             }
         }
         $order_info['order_list'] = $order_list;
