@@ -390,19 +390,19 @@ class MjOrderService
         $env = env('EVENT_ENVIRONMENT');
 
         if ($env == 'pro') {
-            static $skuarr = [
+            $newskuarr = [
                 '679080686',
                 '679068493',
                 '679058885',
                 '676362711'
             ];
         } else {
-            static $skuarr = [
+            $newskuarr = [
                 '644678447',
             ];
         }
 
-        return $skuarr;
+        return $newskuarr;
     }
 
     /**
@@ -414,7 +414,7 @@ class MjOrderService
         $env = env('EVENT_ENVIRONMENT');
 
         if ($env == 'pro') {
-            static $skuarr = [
+            $skuarr = [
                 '722142173',
                 '722137962',
                 '722220802',
@@ -451,7 +451,7 @@ class MjOrderService
                 '676362711'
             ];
         } else {
-            static $skuarr = [
+            $skuarr = [
                 '644678447',
                 '601185221',
                 '583702328'
