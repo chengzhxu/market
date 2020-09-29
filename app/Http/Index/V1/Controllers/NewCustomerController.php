@@ -60,7 +60,7 @@ class NewCustomerController extends BaseController
         }
 
         $res = (new MjService())->getIsNewCustomer($mobile);
-
+        (new DTC())->syncNewCustomer($mobile, 'Mj');
         return $this->response($res);
     }
 

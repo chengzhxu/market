@@ -738,7 +738,7 @@ class MjOrderService
      */
     public function getAllExpressNew()
     {
-        static $expressArr = [
+        static $newexpressArr = [
             "1"   => "申通快递",
             "2"   => "圆通速递",
             "3"   => "中通快递",
@@ -997,6 +997,6 @@ class MjOrderService
             "279" => "UEQ"
         ];
 
-        return $expressArr;
+        return $newexpressArr;
     }
 }
