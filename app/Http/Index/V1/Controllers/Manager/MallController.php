@@ -189,4 +189,36 @@ class MallController extends ManagerBaseController
         }
         return $this->response([], '保存失败', 500);
     }
+
+    /**
+     * 对外查询接口
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function getTags(Request $request)
+    {
+        $params   = $this->validate($request, [
+            'tagId'  => 'int',
+            'name'   => 'string|max:255',
+            'status' => 'int|in:1,2'
+        ]);
+        $where    = [];
+        $page     = $request->get('page', 1);
+        $pageSize = $request->get('page_size', 10);
+
+        $request->get('tagId') && $where['tag_id'] = $params['tagId'];
+        $request->get('name') && $where['name'] = $params['name'];
+        $request->get('status') && $where['status'] = $params['status'];
+
+        $model  = new MallTagModel();
+        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
+        $total  = $model->count($where);
+        return $this->response([
+            'list'     => $result,
+            'page'     => $page,
+            'count'    => $total,
+            'pageSize' => $pageSize,
+        ]);
+    }
 }

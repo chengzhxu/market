@@ -143,10 +143,5 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
  */
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     // 标签
-    $router->get('/mall/tag','Manager\\MallController@tagSearch');
-    $router->get('/mall/tag/{id}','Manager\\MallController@tagDetail');
-
-    // 商品列表banner
-    $router->get('/mall/banner','Manager\\MallController@bannerSearch');
-    $router->get('/mall/banner/{id}','Manager\\MallController@bannerDetail');
+    $router->get('/mall/tag','Manager\\MallController@getTags');
 });
