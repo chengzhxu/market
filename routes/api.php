@@ -135,5 +135,18 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/order/logistics/mj', 'MjConnectorController@getMjorderLogistics');
     $router->post('/order/sync/mj', 'MjConnectorController@syncOrder');
     $router->post('/order/sales/refund/mj', 'MjConnectorController@orderRefundAgree');
-    
+
+});
+
+/**
+ * 对外商城三合一接口
+ */
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
+    // 标签
+    $router->get('/mall/tag','Manager\\MallController@tagSearch');
+    $router->get('/mall/tag/{id}','Manager\\MallController@tagDetail');
+
+    // 商品列表banner
+    $router->get('/mall/banner','Manager\\MallController@bannerSearch');
+    $router->get('/mall/banner/{id}','Manager\\MallController@bannerDetail');
 });
