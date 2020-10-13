@@ -32,6 +32,7 @@ class MsgService extends PushMsgBase
     {
         if ($param['register'] == 1) {
             $tempId = 154;
+            $url = 'https://apps.doctopia.com.cn/other-pages/dl/?channel=mbxx-yzc';
             if (empty($param['data']['inviter'])) {
                 $param['data']['inviter'] = '布谷医生';
             }
@@ -39,9 +40,8 @@ class MsgService extends PushMsgBase
 
         if ($param['register'] == 0) {
             $tempId = 155;
+            $url = 'https://apps.doctopia.com.cn/other-pages/dl/?channel=mbxx-wzc';
         }
-
-        $url = 'https://apps.doctopia.com.cn/other-pages/dl/?channel=mbxx-wzc';
 
         return $this->sendWechatTemplateMsg(config("app.wxAppId.buguyunyu"), $param['toUser'], $tempId, $param['data'], $url);
     }
