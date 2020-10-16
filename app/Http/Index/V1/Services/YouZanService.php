@@ -9,6 +9,7 @@
 namespace App\Http\Index\V1\Services;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class YouZanService
 {
@@ -156,29 +157,27 @@ class YouZanService
 
     /**
      * 调用有赞接口为用户发放优惠券
-     * @param $mobile
-     * @param $isNewCustomer
+     * @param $params
      * @return bool|string
      */
-    public function youzanCouponTake($mobile, $couponGroupId)
+    public function youzanCouponTake(array $params)
     {
-
         $url = config('yly.youzan.api_url');
 
         $yzParams = [
             'apiName'    => 'youzan.ump.coupon.take',
             'apiVersion' => '3.0.0',
             'kdtId'      => config('yly.youzan.kdtId'),
-            'params'     => [
-                'mobile'          => $mobile,
-                'coupon_group_id' => $couponGroupId
-            ]
+            'params'     => $params
         ];
 
         return httpPostJson($url, $yzParams);
     }
 
-    //获取买家优惠券详情
+    /**
+     *
+     * 获取买家优惠券详情
+     */
     public function youzanUserumpPromocardGet($promocardId)
     {
         $url = config('yly.youzan.api_url');
@@ -376,5 +375,38 @@ class YouZanService
         ];
 
         return httpPostJson($this->config['url'], $yzParams);
+    }
+
+
+    /**
+     * 通过fansId添加标签
+     * @params $mobile
+     * @params $tagName
+     * @return array|bool|string
+     */
+    public function youzanCouponDetail($couponId)
+    {
+        $cacheKey = 'market:youzanCouponDetail:' . $couponId;
+        if (Redis::exists($cacheKey)) {
+            return Redis::get($cacheKey);
+        }
+
+        $yzParams = [
+            'apiName'    => 'youzan.ump.coupon.detail.get',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => [
+                'id' => $couponId,
+            ]
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $data   = json_decode($result, TRUE);
+
+        if (!empty($data) && $data['code'] == 200) {
+            Redis::setex($cacheKey, 3600, $result);
+        }
+
+        return $result;
     }
 }

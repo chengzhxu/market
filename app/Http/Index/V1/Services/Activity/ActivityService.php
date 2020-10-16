@@ -353,7 +353,8 @@ class ActivityService
 
         $goods = $this->dapaiModel->prizesItem(['id' => $item->prizes_id]);
         if (empty($item->promocard_id)) {
-            $data = (new YouZanService())->youzanCouponTake($params['mobile'], $goods->couponid);
+
+            $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $goods->couponid]);
 
             if (empty($data)) {
                 return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];

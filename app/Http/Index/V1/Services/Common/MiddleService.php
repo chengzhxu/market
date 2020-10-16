@@ -55,12 +55,19 @@ class MiddleService
         return httpPostJson($apiurl, $params, $header);
     }
 
+    /**
+     * 通过account_id 查询用户信息
+     * @param $accountId
+     * @return array|bool|string
+     */
     public function getMiddleUser($accountId)
     {
         return $this->request('/yly-user/v1/users/queryUserByAccountId', ['accountId' => $accountId], 'get');
     }
 
     /**
+     * 发送赠送布谷花通知
+     *
      * @param array $params {"flowerAccount": 0,"fromAccount": "","toAccount": ""}
      * @return array|bool|string
      */
@@ -69,5 +76,47 @@ class MiddleService
         $result = $this->request('/yly-im/imSending/sendFlower', json_encode($params));
 
         Log::info('sendFlower', ['params' => $params, 'result' => $result]);
+    }
+
+    /**
+     * 获取商城三合一带货商品列表
+     *
+     * @param array $params
+     * @return array|mixed
+     */
+    public function getMarketSalesGoods(array $params)
+    {
+        $page_num  = !empty($params['page_num']) ? intval($params['page_num']) : 1;
+        $page_size = !empty($params['page_size']) ? intval($params['page_size']) : 10;
+
+        $filter = [
+            'current' => $page_num,
+            'size'    => $page_size,
+        ];
+
+        $result = $this->request('/yly-goods/v1/goods/list', $filter);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 获取商城三合一带货商品列表
+     *
+     * @param string $itemId
+     * @return array|mixed
+     */
+    public function getMarketSalesGoodsItem($itemId)
+    {
+        $result = $this->request('/yly-goods/v1/goods/detail', ['itemId' => $itemId], 'get');
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
     }
 }

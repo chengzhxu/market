@@ -2,15 +2,11 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-
 use App\Http\Base\Controllers\BaseController;
-use App\Http\Index\V1\Services\Customer\CustomerService;
 use App\Http\Index\V1\Services\Customer\WyethService;
 use App\Http\Index\V1\Services\Customer\MjService;
-use App\Http\Index\V1\Services\Market\MjOrderService;
 use App\Http\Index\V1\Services\Market\DTC;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 
 class NewCustomerController extends BaseController
 {

@@ -90,7 +90,8 @@ class YlyAssetController extends BaseController
      * @params number $couponGroupId 优惠券ID
      * @return \App\Http\Base\Controllers\json
      */
-    public function sendCoupons(Request $Request){
+    public function sendCoupons(Request $Request)
+    {
 
         $params = $Request->json()->all();
 
@@ -100,19 +101,56 @@ class YlyAssetController extends BaseController
             return $this->response([], $valida, 61003);
         }
 
-        $data = (new YouZanService())->youzanCouponTake($params['mobile'],$params['couponGroupId']);
+        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['couponGroupId']]);
 
-        if(empty($data)){
+        if (empty($data)) {
             return $this->response([], '发放失败', 61004);
         }
 
-        $res = json_decode($data, true);
+        $res = json_decode($data, TRUE);
 
-        if($res['success'] != 'true' || $res['code'] != '200'){
+        if ($res['success'] != 'true' || $res['code'] != '200') {
             return $this->response([], $res['message'], $res['code']);
         }
 
         return $this->response($res['data'], $res['message'], $res['code']);
     }
 
+    /**
+     * 兑换优惠券(任务系统接口)
+     *
+     */
+    public function buguhuaExchangeCoupons(Request $Request)
+    {
+        $params = $Request->json()->all();
+
+        $valida = $this->validateCheck($params, 'mobile,couponId,buguhuaNum,origin');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+        $buguhuaService = new BuguhuaService();
+        $buguhua        = $buguhuaService->getBuguhua(['mobile' => $params['mobile'], 'user_role' => 3]);
+
+        if($buguhua['data']['totalNum'] < $params['buguhuaNum']){
+            return $this->response([],'布谷花数量不足',61005);
+        }
+
+        $minus = [
+            'mobile'    => $params['mobile'],
+            'origin'    => $params['origin'],
+            'scenario'  => 7,
+            'num'       => $params['buguhuaNum'],
+            'uniqueId'  => randomKeys() . time(),
+            'user_role' => 3
+        ];
+
+        $minres = $buguhuaService->minusBuguhua($minus);
+
+        if ($minres['code'] == 200) {
+            (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['couponId']]);
+        }
+
+        return $this->response([]);
+    }
 }

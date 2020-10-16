@@ -26,4 +26,14 @@ class MarketOrderGoodsModel extends BaseModel
     }
 
 
+    public function getShoppingLog($filter, $fields = ['*'])
+    {
+        $itmes = DB::connection('db_conf')
+            ->table($this->table)
+            ->select($fields)
+            ->where($filter)
+            ->find();
+
+        return $itmes;
+    }
 }
