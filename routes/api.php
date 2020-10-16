@@ -123,6 +123,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/manager/commission/blacklist', 'CommissionController@blacklist');
     $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
     $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
+    $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
 });
 
 
@@ -135,5 +136,5 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/order/logistics/mj', 'MjConnectorController@getMjorderLogistics');
     $router->post('/order/sync/mj', 'MjConnectorController@syncOrder');
     $router->post('/order/sales/refund/mj', 'MjConnectorController@orderRefundAgree');
-    
+
 });
