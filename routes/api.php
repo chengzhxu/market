@@ -145,3 +145,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     // 标签
     $router->get('/mall/tag','Manager\\MallController@getTags');
 });
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
+    $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
+});
