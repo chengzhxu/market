@@ -135,5 +135,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/order/logistics/mj', 'MjConnectorController@getMjorderLogistics');
     $router->post('/order/sync/mj', 'MjConnectorController@syncOrder');
     $router->post('/order/sales/refund/mj', 'MjConnectorController@orderRefundAgree');
-    
+
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
+    $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
 });
