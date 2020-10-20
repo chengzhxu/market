@@ -52,26 +52,26 @@ class CouponService
         !empty($params['mobile']) && $data['mobile'] = $params['mobile'];
 
         $model = new MarketCouponReceiveLogModel();
-        $id = $model->addDataGetId($data);
 
-        if ($id) {
-
-            if ( !empty($params['mobile'])) {
-                $take = ['mobile' => $params['mobile'], 'coupon_group_id' => $params['coupon_id']];
-            } else if ( !empty($params['openid'])) {
-                $take = ['openid' => $params['openid'], 'coupon_group_id' => $params['coupon_id']];
-            }
-
-            $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
-
-            if (empty($res) || $res['code'] != '200' || $res['success'] != 'true') {
-                return ['code' => 61030, 'msg' => '优惠券发放失败'];
-            }
-
-            $model->updateDataKV(['id'=> $id] ,['promocard_id' => $res['data']['promocard']['promocard_id']]);
-            return ['code' => 200, 'msg' => 'success'];
+        if ( !empty($params['mobile'])) {
+            $take = ['mobile' => $params['mobile'], 'coupon_group_id' => $params['coupon_id']];
+        } else if ( !empty($params['openid'])) {
+            $take = ['openid' => $params['openid'], 'coupon_group_id' => $params['coupon_id']];
         }
 
-        return ['code' => 61030, 'msg' => '优惠券发放失败'];
+        $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
+        if (empty($res) || $res['code'] != '200' || $res['success'] != 'true') {
+            Log::info('youzanCouponTake-res', $res);
+
+            return ['code' => 61030, 'msg' => '优惠券发放失败'];
+        }
+
+        $data['promocard_id'] = $res['data']['promocard']['promocard_id'];
+
+        if(!$model->addDataGetId($data)){
+            return ['code' => 61030, 'msg' => '优惠券发放失败'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 }
