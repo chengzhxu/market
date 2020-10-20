@@ -19,6 +19,7 @@ return [
         // 新客商品分组别名
         'new_customer_goods' => 'gpjjcx9b1',
         'new_mj_customer_goods' => '美赞臣新客',
+        'home_page' => 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL'
     ],
 
     // 人人商城

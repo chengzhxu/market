@@ -15,6 +15,8 @@ use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
 use App\Http\Index\V1\Services\YouZanService;
+use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
+use Illuminate\Support\Facades\Log;
 
 class YlyAssetController extends BaseController
 {
@@ -132,8 +134,8 @@ class YlyAssetController extends BaseController
         $buguhuaService = new BuguhuaService();
         $buguhua        = $buguhuaService->getBuguhua(['mobile' => $params['mobile'], 'user_role' => 3]);
 
-        if($buguhua['data']['totalNum'] < $params['buguhuaNum']){
-            return $this->response([],'布谷花数量不足',61005);
+        if ($buguhua['data']['totalNum'] < $params['buguhuaNum']) {
+            return $this->response([], '布谷花数量不足', 61005);
         }
 
         $minus = [
@@ -148,7 +150,23 @@ class YlyAssetController extends BaseController
         $minres = $buguhuaService->minusBuguhua($minus);
 
         if ($minres['code'] == 200) {
-            (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['couponId']]);
+            $res         = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['couponId']]);
+            $res         = json_decode($res, TRUE);
+            $couponModel = new MarketCouponReceiveLogModel();
+            if (empty($res) || $res['code'] != '200' || $res['success'] != 'true') {
+                Log::error('buguhuaExchangeCoupons-youzanCouponTake', $res);
+
+                return $this->response([], 61006, '优惠券发放失败');
+            }
+
+            $data = [
+                'mobile'       => $params['mobile'],
+                'coupon_id'    => $params['couponId'],
+                'promocard_id' => $res['data']['promocard']['promocard_id'],
+                'receive_type' => 2
+            ];
+
+            $couponModel->addData($data);
         }
 
         return $this->response([]);

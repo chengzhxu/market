@@ -18,6 +18,7 @@ use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\CouponService;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Services\Common\MiddleMpAuthService;
+use App\Http\Index\V1\Services\Customer\YlySercice;
 
 class YlyNewCustomerContorller extends BaseController
 {
@@ -28,9 +29,9 @@ class YlyNewCustomerContorller extends BaseController
     {
         $this->request          = $Request;
         $this->isMicroMessenger = strpos($this->request->userAgent(), 'MicroMessenger') !== FALSE ? TRUE : FALSE;
-        $requestUrl = urlencode($this->request->root() . $this->request->getRequestUri());
+        $requestUrl             = urlencode($this->request->root() . $this->request->getRequestUri());
 
-        if($this->isMicroMessenger && $this->request->ylyAuthUser['appid'] != config('yly.wxconfig.consumer.appId')){
+        if (empty($this->request->ylyAuthUser['appid']) || ($this->isMicroMessenger && $this->request->ylyAuthUser['appid'] != config('yly.wxconfig.consumer.appId'))) {
             return (new MiddleMpAuthService())->auth($requestUrl);
         }
 
@@ -43,9 +44,28 @@ class YlyNewCustomerContorller extends BaseController
      */
     public function kjnewCustomerRedirector()
     {
-        var_dump($this->request->ylyAuthUser);
+        $params = $this->request->input();
 
+        if (empty($params['itemId'])) {
+            return redirect(config('yly.youzan.home_page'));
+        }
 
+        $filter = ['goods_id' => $params['itemId']];
+
+        if ($this->isMicroMessenger) {
+            $filter['unionid'] = $this->request->ylyAuthUser['unionid'];
+        } else if (isset($this->request->ylyAuthUser['accountId'])) {
+            $filter['accountId'] = $this->request->ylyAuthUser['accountId'];
+        }
+
+        $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
+        $log   = (new YlySercice())->getIsNewCustomer($filter);
+
+        if ($log['code'] != 200 || $log['data']['isNew'] != 1) {
+            return redirect($goods['detailUrl']);
+        }
+
+        var_dump("待跳转新客页面");
     }
 
     /**
@@ -105,16 +125,19 @@ class YlyNewCustomerContorller extends BaseController
 
         $filter = ['coupon_id' => $params['couponId']];
         if ($this->isMicroMessenger) {
+            $filter['unionid'] = $this->request->ylyAuthUser['unionid'];
+            $filter['openid']  = $this->request->ylyAuthUser['openid'];
+
             if (isset($this->request->ylyAuthUser['phone'])) {
                 $filter['mobile'] = $this->request->ylyAuthUser['phone'];
-            } else {
-                $filter['unionid'] = $this->request->ylyAuthUser['unionid'];
             }
         } else if (isset($this->request->ylyAuthUser['phone'])) {
             $filter['mobile'] = $this->request->ylyAuthUser['phone'];
         }
 
+        $res = (new CouponService())->couponReceive($filter);
 
+        return $this->response([], $res['msg'], $res['code']);
     }
 
 

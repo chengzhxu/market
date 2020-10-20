@@ -17,15 +17,30 @@ use Illuminate\Support\Facades\Log;
 
 class YlySercice
 {
-    public function getIsNewCustomer()
+    /**
+     * @param array $params
+     * @return array
+     */
+    public function getIsNewCustomer(array $params)
     {
+        if (empty($params['goods_id']) || (empty($params['unionid']) && empty($params['accountId']))) {
+            return ['code' => 62001, 'data' => ['isNew' => 2], 'msg' => '参数错误'];
+        }
 
-        return [
-            'code' => 200,
-            'data' => [
-                'isNew' => 1
-            ]
-        ];
+        $filter = [];
+        !empty($params['unionid']) && $filter['consumer_unionid'] = $params['unionid'];
+        !empty($params['accountId']) && $filter['consumer_account_id'] = $params['accountId'];
+
+        $orfilter = ['goods_id' => $params['goods_id']];
+        $orfilter['new_goods_id'] = $this->getEhealthGoodsId($params['goods_id']);
+
+        $log = (new MarketOrderGoodsModel())->getShoppingLog($filter, $orfilter);
+
+        if($log){
+            return ['code' => 200, 'data' => ['isNew' => 2], 'msg' => '该用户已购买'];
+        }
+
+        return ['code' => 200, 'data' => ['isNew' => 1]];
     }
 
     private function getEhealthGoodsId($itemId)
@@ -44,6 +59,10 @@ class YlySercice
             '706607809' => 8,
             '674279220' => 9,
         ];
+
+        if ( !isset($kjyouZanGoods[$itemId])) {
+            return 0;
+        }
 
         return $kjyouZanGoods[$itemId];
     }

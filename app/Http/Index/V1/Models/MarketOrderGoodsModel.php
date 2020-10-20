@@ -26,13 +26,16 @@ class MarketOrderGoodsModel extends BaseModel
     }
 
 
-    public function getShoppingLog($filter, $fields = ['*'])
+    public function getShoppingLog(array $filter,$orfilter)
     {
         $itmes = DB::connection('db_conf')
-            ->table($this->table)
-            ->select($fields)
-            ->where($filter)
-            ->find();
+            ->table($this->table)->where($filter)
+            ->where(function($query) use ($orfilter){
+                $query->where('goods_id',$orfilter['goods_id'])
+                    ->orWhere(function($query) use ($orfilter){
+                        $query->where('goods_id', $orfilter['new_goods_id']);
+                    });
+            })->first();
 
         return $itmes;
     }

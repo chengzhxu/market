@@ -6,7 +6,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/asset/buguhua/use', 'YlyAssetController@consumptionBuguhua');
     $router->get('/asset/buguhua', 'YlyAssetController@getBuguhua');
     $router->post('/asset/coupons/take', 'YlyAssetController@sendCoupons');
-    $router->post('/asset/coupons//buguhuaexchange', 'YlyAssetController@buguhuaExchangeCoupons');
+    $router->post('/asset/coupons/buguhuaexchange', 'YlyAssetController@buguhuaExchangeCoupons');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
@@ -25,6 +25,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middlew
     $router->get('/mobile/receiveaward', 'YlydapaiController@getCreateOrderUrl');
     $router->get('/mobile/newcustomer/coupon', 'YlyNewCustomerContorller@getCouponInfo');
     $router->get('/mobile/newcustomer/marketsales', 'YlyNewCustomerContorller@kjnewCustomerRedirector');
+    $router->post('/mobile/newcustomer/coupon/receive', 'YlyNewCustomerContorller@receiveCoupon');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/market/v1'], function ($router) {
