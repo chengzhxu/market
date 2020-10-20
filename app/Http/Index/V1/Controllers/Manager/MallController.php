@@ -37,7 +37,7 @@ class MallController extends ManagerBaseController
         $request->get('status') && $where['status'] = $params['status'];
 
         $model  = new MallTagModel();
-        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count($where);
         return $this->response([
             'list' => $result,
@@ -68,7 +68,8 @@ class MallController extends ManagerBaseController
         $params = $this->validate($request, [
             'tagId'  => 'required|int',
             'name'   => 'string|max:50',
-            'status' => 'int|in:1,2,3'
+            'status' => 'int|in:1,2,3',
+            'sort'   => 'int',
         ]);
         $result = (new MallTagModel())->addData(ToolsUtil::unCamelize($params));
         if ($result) {
@@ -88,7 +89,8 @@ class MallController extends ManagerBaseController
         $params = $this->validate($request, [
             'tagId'  => 'required|int',
             'name'   => 'string|max:50',
-            'status' => 'int|in:1,2'
+            'status' => 'int|in:1,2',
+            'sort'   => 'int',
         ]);
         $result = (new MallTagModel())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
         if ($result) {
@@ -119,7 +121,7 @@ class MallController extends ManagerBaseController
         $request->get('status') && $where['status'] = $params['status'];
 
         $model  = new MallBannerModel();
-        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count($where);
         return $this->response([
             'list' => $result,
@@ -153,7 +155,8 @@ class MallController extends ManagerBaseController
             'src'      => 'string|max:255',
             'target'   => 'string|max:255',
             'keyword'  => 'string|max:255',
-            'status'   => 'int|in:1,2'
+            'status'   => 'int|in:1,2',
+            'sort'     => 'int',
         ]);
 
         $result = (new MallBannerModel())->addData(ToolsUtil::unCamelize($params));
@@ -177,12 +180,45 @@ class MallController extends ManagerBaseController
             'src'      => 'string|max:255',
             'target'   => 'string|max:255',
             'keyword'  => 'string|max:255',
-            'status'   => 'int|in:1,2'
+            'status'   => 'int|in:1,2',
+            'sort'     => 'int',
         ]);
         $result = (new MallBannerModel())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
         if ($result) {
             return $this->response();
         }
         return $this->response([], '保存失败', 500);
+    }
+
+    /**
+     * 对外查询接口
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function getTags(Request $request)
+    {
+        $params   = $this->validate($request, [
+            'tagId'  => 'int',
+            'name'   => 'string|max:255',
+            'status' => 'int|in:1,2'
+        ]);
+        $where    = [];
+        $page     = $request->get('page', 1);
+        $pageSize = $request->get('page_size', 10);
+
+        $request->get('tagId') && $where['tag_id'] = $params['tagId'];
+        $request->get('name') && $where['name'] = $params['name'];
+        $request->get('status') && $where['status'] = $params['status'];
+
+        $model  = new MallTagModel();
+        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
+        $total  = $model->count($where);
+        return $this->response([
+            'list'     => $result,
+            'page'     => $page,
+            'count'    => $total,
+            'pageSize' => $pageSize,
+        ]);
     }
 }
