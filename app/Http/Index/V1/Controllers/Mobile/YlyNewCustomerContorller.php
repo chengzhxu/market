@@ -31,8 +31,10 @@ class YlyNewCustomerContorller extends BaseController
         $this->isMicroMessenger = strpos($this->request->userAgent(), 'MicroMessenger') !== FALSE ? TRUE : FALSE;
         $requestUrl             = urlencode($this->request->root() . $this->request->getRequestUri());
 
-        if (empty($this->request->ylyAuthUser['appid']) || ($this->isMicroMessenger && $this->request->ylyAuthUser['appid'] != config('yly.wxconfig.consumer.appId'))) {
-            return (new MiddleMpAuthService())->auth($requestUrl);
+        if ($this->isMicroMessenger) {
+            if (empty($this->request->ylyAuthUser['appid']) || $this->request->ylyAuthUser['appid'] != config('yly.wxconfig.consumer.appId')) {
+                return (new MiddleMpAuthService())->auth($requestUrl);
+            }
         }
 
     }
