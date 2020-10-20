@@ -67,6 +67,9 @@ return [
         'yhhost'         => env('YHSERVICE_HOST','http://meizancheng.mcmore.cn'),
         'app_id'         => env('YHSERVICE_APP_ID',1),
         'app_secret'     => env('YHSERVICE_APP_SECRET','SOILSD44AS2')
-    ]
+    ],
 
+    'doctor' => [
+        'web_host' => env('DOCTOR_WEB_HOST', 'https://twechat.doctopia.com.cn'),
+    ],
 ];

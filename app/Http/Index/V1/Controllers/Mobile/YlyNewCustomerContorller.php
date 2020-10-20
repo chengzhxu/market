@@ -67,7 +67,7 @@ class YlyNewCustomerContorller extends BaseController
             return redirect($goods['detailUrl']);
         }
 
-        var_dump("待跳转新客页面");
+        return redirect(config('yly.doctor.web_host')."/index.html#/shopCoupon?itemId={$params['itemId']}");
     }
 
     /**
