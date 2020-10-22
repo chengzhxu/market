@@ -67,7 +67,7 @@ class YlyNewCustomerContorller extends BaseController
             return redirect($goods['detailUrl']);
         }
 
-        return redirect(config('yly.doctor.web_host')."/index.html#/shopCoupon?itemId={$params['itemId']}");
+        return redirect(config('yly.doctor.web_host') . "/index.html#/shopCoupon?itemId={$params['itemId']}");
     }
 
     /**
@@ -104,6 +104,7 @@ class YlyNewCustomerContorller extends BaseController
             'couponId'         => $goods['couponId'],
             'title'            => $goods['title'],
             'picUrl'           => $goods['picUrl'],
+            'picThumbUrl'      => $goods['picThumbUrl'],
             'detailUrl'        => $goods['detailUrl'],
             'newCustomerPrice' => $goods['newCustomerPrice'],
             'originPrice'      => $goods['originPrice'],
