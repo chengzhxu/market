@@ -184,6 +184,18 @@ return [
             'prefix'   => env('DB_PREFIX', ''),
         ],
 
+        'cloud-shop-order' => [
+            'host' =>   env('CLOUDSHOPORDER_DB_HOST', '101.133.137.162:3306'),
+            'sticky'    => true,
+            'driver'    => 'mysql',
+            'database'  => env('CLOUDSHOPORDER_DB_DATABASE', 'cloud-shop-order'),
+            'username'  => env('CLOUDSHOPORDER_DB_USERNAME', 'query'),
+            'password'  => env('CLOUDSHOPORDER_DB_PASSWORD', 'U1li6TcXr95DHzgV'),
+            'charset'   => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix'    => '',
+        ]
+
     ],
 
     /*

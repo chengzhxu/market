@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Market;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
+use App\Http\Index\V1\Models\MarketCloudShopModel;
 
 class MjOrderService
 {
@@ -343,6 +344,21 @@ class MjOrderService
         Log::info($param['tid'] . "推送结果:", $res);
 
         return ['code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 按运营规则进行订单check
+     */
+    public function MjDtcFengkong($orderSn)
+    {
+        $data = (new MarketCloudShopModel())->cloudshoporderFengkongCheck($orderSn);
+
+        if(empty($data)){
+            return TRUE;
+        }else{
+            dingNotify("订单通知: $orderSn 订单风控拦截请及时处理，\n命中原因:{$data[0]->res}",config('app.dingNotify.oder_robot_token'));
+            return FALSE;
+        }
     }
 
     /**
