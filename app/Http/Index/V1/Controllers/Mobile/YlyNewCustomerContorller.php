@@ -107,7 +107,7 @@ class YlyNewCustomerContorller extends BaseController
             'picThumbUrl'      => $goods['picThumbUrl'],
             'detailUrl'        => $goods['detailUrl'],
             'newCustomerPrice' => $goods['newCustomerPrice'],
-            'originPrice'      => $goods['originPrice'],
+            'originPrice'      => $goods['price'],
             'denominations'    => sprintf("%.2f", $couponDetail['data']['denominations'] / 100)
         ];
 
