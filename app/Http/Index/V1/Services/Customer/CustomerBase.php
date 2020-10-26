@@ -80,19 +80,29 @@ class CustomerBase
      * @param string $source
      * @return int
      */
-    public function notifyShopV2($mobile, $isNewCustomer, $i = 0, $youzanFansId = '',$tagName)
+    public function notifyShopV2($mobile, $isNewCustomer, $i = 0, $youzanFansId = '',$tagName,$openId = '')
     {
         $youZanService = new YouZanService();
 
         $responseYouZanFansId = ['code' => 200];
+        $responseYouZanFollower = ['code' => 200];
         if (!empty($youzanFansId)) {
-
+            $fansData = ['fans_id' => $youzanFansId, 'tags' => $tagName];
             if($isNewCustomer == 1){
-                $responseYouZanJson = $youZanService->addTagByFansId($youzanFansId, $tagName);
+                $responseYouZanJson = $youZanService->addTagByFansId($fansData);
                 $responseYouZanFansId     = json_decode($responseYouZanJson, true);
             }else{
-                $responseYouZanJson = $youZanService->deleteTagByFansId($youzanFansId, $tagName);
+                $responseYouZanJson = $youZanService->deleteTagByFansId($fansData);
                 $responseYouZanFansId     = json_decode($responseYouZanJson, true);
+            }
+        }
+
+        if (!empty($openId)) {
+            $followerData = ['weixin_openid' => $openId, 'tags' => $tagName];
+            if($isNewCustomer == 1){
+                $responseYouZanFollower = json_decode($youZanService->addTagByFansId($followerData),true);
+            }else{
+                $responseYouZanFollower = json_decode($youZanService->deleteTagByFansId($followerData),true);
             }
         }
 
@@ -113,6 +123,7 @@ class CustomerBase
             !empty($responseYouZanFansId['code']) &&
             !empty($responseYouZan['code']) &&
             ($responseYouZanFansId['code'] == 200 || $responseYouZanFansId['code'] == 141500201) &&
+            ($responseYouZanFollower['code'] == 200 || $responseYouZanFollower['code'] == 142400105) &&
             $responseYouZan['code'] == 200
         ) {
             return 1;
@@ -121,7 +132,7 @@ class CustomerBase
         if ($i < 1) {
             sleep(1);
             $i++;
-            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId,$tagName);
+            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId,$tagName,$openId);
         }
 
         Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan,'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);

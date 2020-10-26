@@ -46,8 +46,10 @@ class DTC
             return ['code' => 3005001, 'msg' => '手机号格式错误'];
         }
 
-        $customerType     = config('yly.customer.type');
-        $mobile           = $data['mobile'];
+        $customerType = config('yly.customer.type');
+        $mobile       = $data['mobile'];
+        $openid       = !empty($data['openid']) ? $data['openid'] : '';
+
         $marketUsersModel = new MarketNewCustomerModel();
         foreach ($customerType as $type) {
             $user = $marketUsersModel->findUserByMobile($mobile, '', $type);
@@ -67,7 +69,7 @@ class DTC
                 $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
 
                 if($type == 'Mj'){
-                    $res = $service->notifyShopV2($mobile, $isNewCustomer,0,'', config('yly.youzan.new_mj_customer_goods'));
+                    $res = $service->notifyShopV2($mobile, $isNewCustomer,0,$user->youzan_fansid, config('yly.youzan.new_mj_customer_goods'),$openid);
                 }else{
                     $res = $service->notifyShop($mobile, $isNewCustomer);
                 }
@@ -409,7 +411,7 @@ class DTC
 
                 if ($type == 'Mj') {
                     $tagName = config('yly.youzan.new_mj_customer_goods');
-                    $res     = $service->notifyShopV2($consumer->mobile, $isNewCustomer, 0, '', $tagName);
+                    $res     = $service->notifyShopV2($consumer->mobile, $isNewCustomer, 0, $param['fansId'], $tagName);
                 } else {
                     $res = $service->notifyShop($consumer->mobile, $isNewCustomer, 0, $param['fansId']);
                 }
