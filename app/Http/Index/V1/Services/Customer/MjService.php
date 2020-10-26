@@ -122,6 +122,11 @@ class MjService
             "signature"        => $this->encryptMj($ts),
         ];
 
+        !empty($params['babyStatus']) && $data['babyStatus'] = intval($params['babyStatus']);
+        !empty($params['babybirth']) && $data['babybirth'] = trim($params['babybirth']);
+        !empty($params['secBabyStatus']) && $data['secBabyStatus'] = intval($params['secBabyStatus']);
+        !empty($params['secbabybirth']) && $data['secbabybirth'] = trim($params['secbabybirth']);
+
         $requestRes = $this->request($registerUrl, $data);
 
         $res = [
@@ -132,7 +137,9 @@ class MjService
 
         if ($requestRes['err_code'] == 200) {
             (new YouZanService())->youzanCustomerCreate(['mobile'=>$params['mobile']]);
-            (new DTC())->register(['mobile'=>$params['mobile']]);
+            $registerParams = ['mobile'=>$params['mobile']];
+            !empty($params['openid']) && $registerParams['openid'] = trim($params['openid']);
+            (new DTC())->register($registerParams);
         }else{
             $res['code'] = 400;
             $res['msg']  = $requestRes['err_msg'];

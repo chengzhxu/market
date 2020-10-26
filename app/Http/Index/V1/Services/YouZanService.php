@@ -342,16 +342,13 @@ class YouZanService
      * @params $tagName
      * @return array|bool|string
      */
-    public function addTagByFansId($fansId, $tagName)
+    public function addTagByFansId($params)
     {
         $yzParams = [
             'apiName'    => 'youzan.users.weixin.follower.tags.add',
             'apiVersion' => '3.0.0',
             'kdtId'      => config('yly.youzan.kdtId'),
-            'params'     => [
-                'fans_id' => $fansId,
-                'tags'    => $tagName
-            ]
+            'params'     => $params
         ];
 
         return httpPostJson($this->config['url'], $yzParams);
@@ -363,16 +360,13 @@ class YouZanService
      * @params $tagName
      * @return array|bool|string
      */
-    public function deleteTagByFansId($fansId, $tagName)
+    public function deleteTagByFansId($params)
     {
         $yzParams = [
             'apiName'    => 'youzan.users.weixin.follower.tags.delete',
             'apiVersion' => '3.0.0',
             'kdtId'      => $this->config['kdtId'],
-            'params'     => [
-                'fans_id' => $fansId,
-                'tags'    => $tagName
-            ]
+            'params'     => $params
         ];
 
         return httpPostJson($this->config['url'], $yzParams);
