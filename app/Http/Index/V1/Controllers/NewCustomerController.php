@@ -61,13 +61,14 @@ class NewCustomerController extends BaseController
     }
 
     /**
-     * 查询是否是美赞臣新客
+     * 美赞臣联合注册
      *
      * @param Request $request
      * @return \App\Http\Base\Controllers\json|array
      */
     public function registerMjNewCustomer(Request $request){
         $params = $request->json()->all();
+        Log::info('registerMjNewCustomer',$params);
         $valida = $this->validateCheck($params, 'mobile');
 
         if ($valida !== TRUE) {
