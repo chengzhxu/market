@@ -409,7 +409,7 @@ class DTC
 
                 if ($type == 'Mj') {
                     $tagName = config('yly.youzan.new_mj_customer_goods');
-                    $res     = $service->notifyShopV2($consumer->mobile, $isNewCustomer, 0, '', $tagName);
+                    $res     = $service->notifyShopV2($consumer->mobile, $isNewCustomer, 0, $param['fansId'], $tagName);
                 } else {
                     $res = $service->notifyShop($consumer->mobile, $isNewCustomer, 0, $param['fansId']);
                 }
