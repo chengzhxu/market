@@ -56,7 +56,7 @@ class CouponService
         if ( !empty($params['mobile'])) {
             $take = ['mobile' => $params['mobile'], 'coupon_group_id' => $params['coupon_id']];
         } else if ( !empty($params['openid'])) {
-            $take = ['openid' => $params['openid'], 'coupon_group_id' => $params['coupon_id']];
+            $take = ['weixin_openid' => $params['openid'], 'coupon_group_id' => $params['coupon_id']];
         }
 
         $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
