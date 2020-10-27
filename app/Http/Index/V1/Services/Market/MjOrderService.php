@@ -103,6 +103,8 @@ class MjOrderService
         if ( !empty($res) && !empty($res['data']['overall_push_status']) && $res['data']['overall_push_status'] == 200) {
             $updateData = ['notify' => 2];
             (new MarketOrderGoodsModel())->updateDataKV(['order_sn' => $orderSn, 'order_status' => 1], $updateData);
+        }else{
+            dingNotify("订单通知:\n 订单创建推送失败，请人工处理。\n订单号：{$orderSn}",config('app.dingNotify.oder_robot_token'));
         }
 
         Log::info("$orderSn 推送结果:", ['res' => $res]);
@@ -197,6 +199,8 @@ class MjOrderService
         if ( !empty($res) && !empty($res['data']['overall_push_status']) && $res['data']['overall_push_status'] == 200) {
             $updateData = ['notify' => 2];
             (new MarketOrderGoodsModel())->updateDataKV(['order_sn' => $orderSn, 'order_status' => 2], $updateData);
+        }else{
+            dingNotify("订单通知:\n 订单退款推送失败，请人工处理。\n订单号：{$params['tid']}",config('app.dingNotify.oder_robot_token'));
         }
 
         Log::info("$orderSn 推送结果:", $res);
