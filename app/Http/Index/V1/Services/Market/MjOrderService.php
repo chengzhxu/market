@@ -360,7 +360,7 @@ class MjOrderService
         if(empty($data)){
             return TRUE;
         }else{
-            dingNotify("订单通知: $orderSn 订单风控拦截请及时处理，\n命中原因:{$data[0]->res}",config('app.dingNotify.oder_robot_token'));
+            dingNotify("订单通知:\n $orderSn 订单风控拦截请及时处理，\n命中原因:{$data[0]->res}",config('app.dingNotify.oder_robot_token'));
             return FALSE;
         }
     }
