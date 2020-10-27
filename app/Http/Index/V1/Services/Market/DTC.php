@@ -69,7 +69,8 @@ class DTC
                 $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
 
                 if($type == 'Mj'){
-                    $res = $service->notifyShopV2($mobile, $isNewCustomer,0,$user->youzan_fansid, config('yly.youzan.new_mj_customer_goods'),$openid);
+                    $youzan_fansid = !empty($user) ? $user->youzan_fansid : '';
+                    $res = $service->notifyShopV2($mobile, $isNewCustomer,0,$youzan_fansid, config('yly.youzan.new_mj_customer_goods'),$openid);
                 }else{
                     $res = $service->notifyShop($mobile, $isNewCustomer);
                 }
