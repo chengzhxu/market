@@ -40,7 +40,6 @@ class Actuator
         if (empty($actuator) || empty($sourceCode)) {
             throw new \Exception('处理器初始参数错误', 500);
         }
-        Log::info('签到活动入口日志', $params);
 
         if (!class_exists($actuator)) {
             throw new \Exception('campaign processor class [' . $actuator . '] not exist', 404);
