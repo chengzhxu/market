@@ -7,6 +7,7 @@ use App\Http\Index\V1\Services\Customer\WyethService;
 use App\Http\Index\V1\Services\Customer\MjService;
 use App\Http\Index\V1\Services\Market\DTC;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class NewCustomerController extends BaseController
 {
