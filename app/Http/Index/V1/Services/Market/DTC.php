@@ -350,7 +350,6 @@ class DTC
     {
         if (empty($param['unionId']) || empty($param['fansId'])) {
             $msg = "unionId、fansId不能为空";
-            Log::error(['msg' => $msg]);
             return [
                 'code' => 3000143,
                 'msg'  => $msg
@@ -358,6 +357,7 @@ class DTC
         }
 
         $consumer = (new ConsumerModel())->findConsumer(['unionid' => $param['unionId']], ['mobile', 'nickname', 'account_id']);
+        Log::info($param['unionId'].'_youzanRegister',['consumer' => $consumer]);
         if (empty($consumer) || empty($consumer->mobile)) {
             return [
                 'code' => 200,
@@ -384,7 +384,7 @@ class DTC
                 ];
 
                 $marketUsersModel->addDataGetId($userData);
-            } else if (empty($user->unionid) || empty($user->fansid)) {
+            } else if (empty($user->unionid) || empty($user->youzan_fansid)) {
                 $marketUsersModel->updateDataKV(
                     ['mobile' => $consumer->mobile, 'type' => $type],
                     ['unionid' => $param['unionId'], 'youzan_fansid' => $param['fansId']]
@@ -407,7 +407,7 @@ class DTC
                 ];
             }
 
-            if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
+            if (empty($user) || empty($user->youzan_fansid) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
                 $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
 
                 if ($type == 'Mj') {

@@ -106,7 +106,7 @@ class YlyAssetController extends BaseController
         $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['couponGroupId']]);
 
         if (empty($data)) {
-            return $this->response([], '发放失败', 61004);
+            return $this->response([], '优惠券发放失败', 61004);
         }
 
         $res = json_decode($data, TRUE);
@@ -156,7 +156,7 @@ class YlyAssetController extends BaseController
             if (empty($res) || $res['code'] != '200' || $res['success'] != 'true') {
                 Log::error('buguhuaExchangeCoupons-youzanCouponTake', $res);
 
-                return $this->response([], 61006, '优惠券发放失败');
+                return $this->response([],'优惠券发放失败',61006);
             }
 
             $data = [
