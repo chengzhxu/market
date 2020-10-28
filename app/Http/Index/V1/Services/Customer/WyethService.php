@@ -62,7 +62,6 @@ class WyethService
         }
 
         $curlResult = xml2Json($curlResult);
-        Log::debug('调试', $curlResult);
         if (!isset($curlResult['Flag']) || !$curlResult['Flag']) {
             Log::error('惠氏新客接口解析失败', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
             return [
