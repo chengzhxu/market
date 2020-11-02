@@ -65,7 +65,7 @@ class DTC
             $service = new CustomerService($type);
             $result  = $service->class->getIsNewCustomer($mobile);
 
-            if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
+            if (empty($user) || !empty($openid) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
                 $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
 
                 if($type == 'Mj'){
