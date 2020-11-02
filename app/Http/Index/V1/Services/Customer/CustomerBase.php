@@ -104,6 +104,7 @@ class CustomerBase
             }else{
                 $responseYouZanFollower = json_decode($youZanService->deleteTagByFansId($followerData),true);
             }
+            Log::info('addTagByFollower', $responseYouZanFollower);
         }
 
         if ($isNewCustomer == 1) {
