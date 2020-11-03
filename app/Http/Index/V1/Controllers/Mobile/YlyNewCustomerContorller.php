@@ -33,7 +33,7 @@ class YlyNewCustomerContorller extends BaseController
 
         if ($this->isMicroMessenger) {
             if (empty($this->request->ylyAuthUser['appid']) || $this->request->ylyAuthUser['appid'] != config('yly.wxconfig.consumer.appId')) {
-                return (new MiddleMpAuthService())->auth($requestUrl);
+                (new MiddleMpAuthService())->auth($requestUrl);
             }
         }
 
