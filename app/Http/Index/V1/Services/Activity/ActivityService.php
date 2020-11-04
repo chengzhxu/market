@@ -362,7 +362,7 @@ class ActivityService
 
             $res = json_decode($data, TRUE);
             if ($res['success'] != 'true' || $res['code'] != '200') {
-                return ['code' => 62031, 'msg' => '奖品优惠券发放失败', 'data' => []];
+                return ['code' => 62031, 'msg' => '您的中奖记录已过期,请参与其他抽奖活动吧', 'data' => []];
             }
 
             $this->dapaiModel->updateDataKV(['id' => $item->id], ['promocard_id' => $res['data']['promocard']['promocard_id']],
