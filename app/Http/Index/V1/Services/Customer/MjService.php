@@ -99,8 +99,9 @@ class MjService
         ];
 
         (new NewCustomerModel())->addYlyHaMobileList($data);
-        $data['is_register'] = $result['is_register'];
+        $data['is_register']   = $result['is_register'];
         $data['data']['isNew'] = $data['new_customer'];
+
         return $data;
     }
 
@@ -115,9 +116,15 @@ class MjService
     {
         $registerUrl = config('yly.mjservice.registermember');
         $ts          = time();
-        $data        = [
+        $nickname    = "无";
+
+        if(!empty($params['nickname'])){
+            $nickname = $this->__getMjname($params['nickname']);
+        }
+
+        $data = [
             "cellphone"        => $params['mobile'],
-            "name"             => !empty($params['nickname'])?$params['nickname']:'无',
+            "name"             => $nickname,
             "sourcetype"       => '101联合招募',
             "regsubchannel"    => 624,
             "acceptlastedinfo" => '1',
@@ -140,15 +147,26 @@ class MjService
         ];
 
         if ($requestRes['err_code'] == 200) {
-            (new YouZanService())->youzanCustomerCreate(['mobile'=>$params['mobile']]);
-            $registerParams = ['mobile'=>$params['mobile']];
+            (new YouZanService())->youzanCustomerCreate(['mobile' => $params['mobile']]);
+            $registerParams = ['mobile' => $params['mobile']];
             !empty($params['openid']) && $registerParams['openid'] = trim($params['openid']);
             (new DTC())->register($registerParams);
-        }else{
+        } else {
             $res['code'] = 400;
             $res['msg']  = $requestRes['err_msg'];
         }
 
+        Log::info('mjRegister-res',$res);
+
         return $res;
+    }
+
+    private function __getMjname($str)
+    {
+        //只保留汉字和英文字符
+        preg_match_all('/[a-zA-Z\x{4e00}-\x{9fff}]+/u', $str, $matches_1);
+        $str = join('', $matches_1[0]);
+
+        return $str;
     }
 }
