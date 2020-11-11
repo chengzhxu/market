@@ -69,7 +69,7 @@ class YlyNewCustomerContorller extends BaseController
             // return redirect($goods['detailUrl']);
         }
 
-        header('Location: ' . $goods['detailUrl']);
+        header('Location: ' . config('yly.doctor.web_host') . "/index.html#/shopCoupon?itemId={$params['itemId']}");
         exit();
         // return redirect(config('yly.doctor.web_host') . "/index.html#/shopCoupon?itemId={$params['itemId']}");
     }
