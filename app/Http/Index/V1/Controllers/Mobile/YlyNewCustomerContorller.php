@@ -64,10 +64,14 @@ class YlyNewCustomerContorller extends BaseController
         $log   = (new YlySercice())->getIsNewCustomer($filter);
 
         if ($log['code'] != 200 || $log['data']['isNew'] != 1) {
-            return redirect($goods['detailUrl']);
+            header('Location: ' . $goods['detailUrl']);
+            exit();
+            // return redirect($goods['detailUrl']);
         }
 
-        return redirect(config('yly.doctor.web_host') . "/index.html#/shopCoupon?itemId={$params['itemId']}");
+        header('Location: ' . $goods['detailUrl']);
+        exit();
+        // return redirect(config('yly.doctor.web_host') . "/index.html#/shopCoupon?itemId={$params['itemId']}");
     }
 
     /**
