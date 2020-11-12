@@ -35,6 +35,7 @@ class MiddleMpAuthService
         $redirect_url = $url. '?' . http_build_query($params);
 
         header("Location: $redirect_url");
+        exit;
     }
 
 
