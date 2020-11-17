@@ -7,6 +7,8 @@ use App\Http\Index\V1\Models\MarketPendingOrderModel;
 use App\Http\Index\V1\Services\Customer\CustomerService;
 use App\Http\Index\V1\Models\ConsumerModel;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
+use App\Http\Index\V1\Services\Asset\CouponService;
 
 class DTC
 {
@@ -14,11 +16,13 @@ class DTC
     {
         if (empty($param['method']) || !in_array($param['method'], ['register', 'placeOrder', 'chargeback'])) {
             Log::error('dtc方法不存在', ['param' => $param, 'msg' => 'dtc方法不存在']);
+
             return -1;
         }
 
         if (empty($param['data']['mobile'])) {
             Log::error('mobile空', ['param' => $param, 'msg' => 'mobile空']);
+
             return -2;
         }
 
@@ -38,11 +42,13 @@ class DTC
         if (empty($data['mobile'])) {
             $msg = 'mobile空';
             Log::error($msg, ['param' => $data]);
+
             return ['code' => 3000110, 'msg' => $msg];
         }
 
         if (empty($data['mobile']) || !preg_match("/^1\d{10}$/", $data['mobile'])) {
             Log::error('register:手机号格式错误', ['mobile' => $data['mobile'], 'param' => $data]);
+
             return ['code' => 3005001, 'msg' => '手机号格式错误'];
         }
 
@@ -55,7 +61,7 @@ class DTC
             $user = $marketUsersModel->findUserByMobile($mobile, '', $type);
 
             //已购买新客商品返回老客
-            if (!empty($user) && $user->have_bought == 1) {
+            if ( !empty($user) && $user->have_bought == 1) {
                 $msg = 'already buy';
                 Log::info($msg, ['mobile' => $mobile, 'msg' => $msg]);
                 continue;
@@ -68,10 +74,10 @@ class DTC
             if (empty($user) || !empty($openid) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
                 $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
 
-                if($type == 'Mj'){
+                if ($type == 'Mj') {
                     $youzan_fansid = !empty($user) ? $user->youzan_fansid : '';
-                    $res = $service->notifyShopV2($mobile, $isNewCustomer,0,$youzan_fansid, config('yly.youzan.new_mj_customer_goods'),$openid);
-                }else{
+                    $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'), $openid);
+                } else {
                     $res = $service->notifyShop($mobile, $isNewCustomer);
                 }
 
@@ -110,7 +116,7 @@ class DTC
         $user             = $marketUsersModel->findUserByMobile($mobile, '', $type);
 
         // 已购买新客商品返回老客
-        if (!empty($user) && $user->have_bought == 1) {
+        if ( !empty($user) && $user->have_bought == 1) {
             return ['code' => 200, 'data' => ['is_new_customer' => 2]];
         }
 
@@ -120,13 +126,13 @@ class DTC
 
         if (empty($user) || $user->is_notify != 2 || $result['data']['isNew'] != $user->new_customer) {
             $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
-            if($type == 'Mj'){
+            if ($type == 'Mj') {
                 $youzan_fansid = !empty($user) ? $user->youzan_fansid : '';
-                $res = $service->notifyShopV2($mobile, $isNewCustomer,0,$youzan_fansid, config('yly.youzan.new_mj_customer_goods'));
-            }else{
+                $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'));
+            } else {
                 $res = $service->notifyShop($mobile, $isNewCustomer);
             }
-            $userData      = [
+            $userData = [
                 'mobile'       => $mobile,
                 'new_customer' => $result['data']['isNew'],
                 'is_notify'    => $res == 1 ? 2 : 3,
@@ -142,6 +148,7 @@ class DTC
 
         $result['data']['is_new_customer'] = $result['data']['isNew'];
         unset($result['data']['isNew']);
+
         return $result;
     }
 
@@ -154,7 +161,7 @@ class DTC
      */
     public function placeOrder($data)
     {
-        if (!$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'
@@ -162,20 +169,21 @@ class DTC
         }
 
         $marketUsersModel = new MarketNewCustomerModel();
-        $fansId = '';
+        $fansId           = '';
         //无手机号有赞新客
-        if (empty($data['mobile']) && (!empty($data['unionid']) && !empty($data['fansId']))) {
+        if (empty($data['mobile']) && ( !empty($data['unionid']) && !empty($data['fansId']))) {
             $user = $marketUsersModel->findUser(['unionid' => $data['unionid'], 'youzan_fansid' => $data['fansId']]);
             if (empty($user) || empty($user->mobile)) {
                 $msg = '新客订单为未记录用户，请及时处理';
                 Log::error($msg, ['param' => $data, $msg]);
+
                 return ['code' => 3000140, 'msg' => $msg];
             }
-            $fansId = $data['fansId'];
+            $fansId         = $data['fansId'];
             $data['mobile'] = $user->mobile;
-        } else if (!empty($data['mobile'])) {
+        } else if ( !empty($data['mobile'])) {
             $user = $marketUsersModel->findUser(['mobile' => $data['mobile']]);
-            if (!empty($user) && !empty($user->youzan_fansid)) {
+            if ( !empty($user) && !empty($user->youzan_fansid)) {
                 $fansId = $user->youzan_fansid;
             }
         }
@@ -183,6 +191,7 @@ class DTC
         if (empty($data['mobile'])) {
             $msg = '新客订单为mobile空，请及时处理';
             Log::error($msg, ['param' => $data, $msg]);
+
             return ['code' => 3000132, 'msg' => $msg];
         }
 
@@ -199,6 +208,7 @@ class DTC
             $res = $marketUsersModel->updateUserHaveBought($data['mobile'], $type);
         } catch (\Exception $e) {
             Log::error('更新新客是否下单失败,紧急处理', ['msg' => $e->getMessage(), 'notice' => '更新新客是否下单失败,紧急处理:' . $data['mobile']]);
+
             return [
                 'code' => 3000133,
                 'msg'  => '更新新客状态失败'
@@ -208,15 +218,16 @@ class DTC
         if ($res != 1) {
             $msg = '更新新客是否下单异常:' . $data['mobile'];
             Log::error('更新新客是否下单异常', ['msg' => $msg]);
+
             return [
                 'code' => 3000134,
                 'msg'  => $msg
             ];
         }
 
-        if($data['type'] = 'Mj'){
+        if ($data['type'] = 'Mj') {
             $res = $service->notifyShopV2($data['mobile'], 0, 0, $fansId, config('yly.youzan.new_mj_customer_goods'));
-        }else{
+        } else {
             // 通知商城
             $res = $service->notifyShop($data['mobile'], 0, 0, $fansId);
         }
@@ -231,7 +242,7 @@ class DTC
             $orderData = [
                 'order_sn'   => $data['ordeSn'],
                 'origin'     => $data['sourceCode'],
-                'account_id' => $data['accountId']??'',
+                'account_id' => $data['accountId'] ?? '',
                 'mobile'     => $data['mobile'],
                 'unionid'    => $data['unionid'],
                 'pay_time'   => $data['payTime'],
@@ -255,7 +266,7 @@ class DTC
      */
     public function chargeback($data)
     {
-        if (!$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'
@@ -263,20 +274,21 @@ class DTC
         }
 
         $marketUsersModel = new MarketNewCustomerModel();
-        $fansId = '';
+        $fansId           = '';
         //无手机号有赞新客
-        if (empty($data['mobile']) && (!empty($data['unionid']) && !empty($data['fansId']))) {
+        if (empty($data['mobile']) && ( !empty($data['unionid']) && !empty($data['fansId']))) {
             $user = $marketUsersModel->findUser(['unionid' => $data['unionid'], 'youzan_fansid' => $data['fansId']]);
             if (empty($user) || empty($user->mobile)) {
                 $msg = '新客订单为未记录用户，请及时处理';
                 Log::error($msg, ['param' => $data, $msg]);
+
                 return ['code' => 3000140, 'msg' => $msg];
             }
-            $fansId = $data['fansId'];
+            $fansId         = $data['fansId'];
             $data['mobile'] = $user->mobile;
-        } else if (!empty($data['mobile'])) {
+        } else if ( !empty($data['mobile'])) {
             $user = $marketUsersModel->findUser(['mobile' => $data['mobile']]);
-            if (!empty($user) && !empty($user->youzan_fansid)) {
+            if ( !empty($user) && !empty($user->youzan_fansid)) {
                 $fansId = $user->youzan_fansid;
             }
         }
@@ -284,12 +296,14 @@ class DTC
         if (empty($data['mobile'])) {
             $msg = 'mobile空';
             Log::info($msg, ['param' => $data, $msg]);
+
             return ['code' => 200, 'msg' => $msg];
         }
 
         if (empty($data['chargebackTime'])) {
             $msg = '请确认是否为退单';
             Log::error(['data' => $data, 'notice' => $msg]);
+
             return [
                 'code' => 3000135,
                 'msg'  => $msg
@@ -309,6 +323,7 @@ class DTC
         } catch (\Exception $e) {
             $msg = '更新新客是否退单失败:' . $data['mobile'];
             Log::error(['msg' => $e->getMessage(), 'notice' => $msg]);
+
             return [
                 'code' => 3000133,
                 'msg'  => $msg
@@ -319,10 +334,10 @@ class DTC
         $result        = $service->class->getIsNewCustomer($data['mobile'], $type);
         $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
         if ($isNewCustomer == 1) { // 仅为新客时通知商城
-            if($data['type'] = 'Mj'){
+            if ($data['type'] = 'Mj') {
                 $tagName = config('yly.youzan.new_mj_customer_goods');
-                $res = $service->notifyShopV2($data['mobile'], 1, 0, $fansId, $tagName);
-            }else{
+                $res     = $service->notifyShopV2($data['mobile'], 1, 0, $fansId, $tagName);
+            } else {
                 $res = $service->notifyShop($data['mobile'], $isNewCustomer, 0, $fansId);
             }
 
@@ -351,14 +366,21 @@ class DTC
     {
         if (empty($param['unionId']) || empty($param['fansId'])) {
             $msg = "unionId、fansId不能为空";
+
             return [
                 'code' => 3000143,
                 'msg'  => $msg
             ];
         }
 
+        if (Redis::exists("market:couponReceive:{$param['unionId']}")) {
+            $couponParams = json_decode(Redis::get("market:couponReceive:{$param['unionId']}"), TRUE);
+            $takeRes      = (new CouponService())->couponReceive($couponParams);
+            Log::info("market:couponReceive:{$param['unionId']}", $takeRes);
+        }
+
         $consumer = (new ConsumerModel())->findConsumer(['unionid' => $param['unionId']], ['mobile', 'nickname', 'account_id']);
-        Log::info($param['unionId'].'_youzanRegister',['consumer' => $consumer]);
+        Log::info($param['unionId'] . '_youzanRegister', ['consumer' => $consumer]);
         if (empty($consumer) || empty($consumer->mobile)) {
             return [
                 'code' => 200,
@@ -367,9 +389,9 @@ class DTC
         }
 
         $customerType = config('yly.customer.type');
-        foreach ($customerType as $type){
+        foreach ($customerType as $type) {
             $marketUsersModel = new MarketNewCustomerModel();
-            $user  = $marketUsersModel->findUserByMobile($consumer->mobile, ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought', 'type', 'unionid', 'youzan_fansid'], $type);
+            $user             = $marketUsersModel->findUserByMobile($consumer->mobile, ['account_id', 'mobile', 'is_notify', 'new_customer', 'have_bought', 'type', 'unionid', 'youzan_fansid'], $type);
 
             if (empty($user)) {
                 $userData = [
@@ -392,7 +414,7 @@ class DTC
                 );
             }
 
-            if (!empty($user) && $user->have_bought == 1) {
+            if ( !empty($user) && $user->have_bought == 1) {
                 return [
                     'code' => 200,
                     'data' => []
@@ -418,7 +440,7 @@ class DTC
                     $res = $service->notifyShop($consumer->mobile, $isNewCustomer, 0, $param['fansId']);
                 }
 
-                $userData      = [
+                $userData = [
                     'new_customer' => $result['data']['isNew'],
                     'is_notify'    => $res == 1 ? 2 : 3,
                     'type'         => $type,
