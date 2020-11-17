@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Asset;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
 use App\Http\Index\V1\Services\YouZanService;
+use Illuminate\Support\Facades\Redis;
 
 class CouponService
 {
@@ -60,16 +61,31 @@ class CouponService
         }
 
         $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
-        if (empty($res) || $res['code'] != '200' || $res['success'] != 'true') {
-            Log::info('youzanCouponTake-res', $res);
 
-            return ['code' => 61030, 'msg' => '优惠券发放失败'];
+        if (empty($res)) {
+            return ['code' => 61031, 'msg' => '网络延迟,请刷新重新'];
+        }
+
+        if (($res['code'] != '200' || $res['success'] != 'true')) {
+            Log::info('youzanCouponTake-res', ['params' => $take, 'res' => $res]);
+            if ( !empty($take['mobile']) && $res['code'] == 161201521) {
+                (new YouZanService())->youzanCustomerCreate(['mobile' => $params['mobile']]);
+                $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
+                Log::info('youzanCouponTake-res-two', ['params' => $take, 'res' => $res]);
+
+            } else if ( !empty($take['openid']) && !empty($take['unionid']) && $res['code'] == 161201521) {
+                Redis::setex("market:couponReceive:{$take['unionid']}", 3600, json_encode($params));
+
+                return ['code' => 200, 'msg' => 'success'];
+            } else {
+                return ['code' => 61032, 'msg' => '优惠券发放失败'];
+            }
         }
 
         $data['promocard_id'] = $res['data']['promocard']['promocard_id'];
 
-        if(!$model->addDataGetId($data)){
-            return ['code' => 61030, 'msg' => '优惠券发放失败'];
+        if ( !$model->addDataGetId($data)) {
+            return ['code' => 61033, 'msg' => '优惠券发放失败'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
