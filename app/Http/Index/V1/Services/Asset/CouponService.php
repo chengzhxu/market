@@ -68,13 +68,13 @@ class CouponService
 
         if (($res['code'] != '200' || $res['success'] != 'true')) {
             Log::info('youzanCouponTake-res', ['params' => $take, 'res' => $res]);
-            if ( !empty($take['mobile']) && $res['code'] == 161201521) {
+            if ( !empty($take['mobile'])) {
                 (new YouZanService())->youzanCustomerCreate(['mobile' => $params['mobile']]);
                 $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
                 Log::info('youzanCouponTake-res-two', ['params' => $take, 'res' => $res]);
 
-            } else if ( !empty($take['openid']) && !empty($take['unionid']) && $res['code'] == 161201521) {
-                Redis::setex("market:couponReceive:{$take['unionid']}", 3600, json_encode($params));
+            } else if ( !empty($take['weixin_openid'])) {
+                Redis::setex("market:couponReceive:{$params['unionid']}", 3600, json_encode($params));
 
                 return ['code' => 200, 'msg' => 'success'];
             } else {
