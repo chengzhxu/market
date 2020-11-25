@@ -1,9 +1,7 @@
 composer.lock
-.env
 
 .idea/
 .vscode/
 
 /storage/*
 !storage/.gitkeep
-/config/key/*
