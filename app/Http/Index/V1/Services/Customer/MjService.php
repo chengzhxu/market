@@ -124,7 +124,7 @@ class MjService
 
         $data = [
             "cellphone"        => $params['mobile'],
-            "name"             => $nickname,
+            "name"             => $nickname ? $nickname : '无',
             "sourcetype"       => '101联合招募',
             "regsubchannel"    => 624,
             "acceptlastedinfo" => '1',
