@@ -60,12 +60,12 @@ return [
         'user' => [
             'read' => [
                 'host' => [
-                    env('DB_HOST_READ', '47.100.44.241:3306'),
+                    env('DB_HOST_READ', 'd-db.office.service:3306'),
                 ],
             ],
             'write' => [
                 'host' => [
-                    env('DB_HOST_WRITE', '47.100.44.241:3306'),
+                    env('DB_HOST_WRITE', 'd-db.office.service:3306'),
                  ],
             ],
             'sticky'    => true,
@@ -81,12 +81,12 @@ return [
         'db_conf' => [
             'read' => [
                 'host' => [
-                    env('MARKET_DB_READ', '47.100.44.241:3306'),
+                    env('MARKET_DB_READ', 'd-db.office.service:3306'),
                 ],
             ],
             'write' => [
                 'host' => [
-                    env('MARKET_DB_WRITE', '47.100.44.241:3306'),
+                    env('MARKET_DB_WRITE', 'd-db.office.service:3306'),
                  ],
             ],
             'sticky'    => true,
@@ -102,12 +102,12 @@ return [
         'ylydatabase' => [
             'read' => [
                 'host' => [
-                    env('YLYDATABASE_DB_READ', '47.100.44.241:3306'),
+                    env('YLYDATABASE_DB_READ', 'd-db.office.service:3306'),
                 ],
             ],
             'write' => [
                 'host' => [
-                    env('YLYDATABASE_DB_WRITE', '47.100.44.241:3306'),
+                    env('YLYDATABASE_DB_WRITE', 'd-db.office.service:3306'),
                 ],
             ],
             'sticky'    => true,
@@ -123,12 +123,12 @@ return [
         'nhcpbdb' => [
             'read' => [
                 'host' => [
-                    env('NHCPB_DB_READ', '47.100.44.241:3306'),
+                    env('NHCPB_DB_READ', 'd-db.office.service:3306'),
                 ],
             ],
             'write' => [
                 'host' => [
-                    env('NHCPB_DB_WRITE', '47.100.44.241:3306'),
+                    env('NHCPB_DB_WRITE', 'd-db.office.service:3306'),
                 ],
             ],
             'sticky'    => true,
@@ -144,12 +144,12 @@ return [
         'usercenter' => [
             'read' => [
                 'host' => [
-                    env('USERCENTER_DB_READ', '47.100.44.241:3306'),
+                    env('USERCENTER_DB_READ', 'd-db.office.service:3306'),
                 ],
             ],
             'write' => [
                 'host' => [
-                    env('USERCENTER_DB_WRITE', '47.100.44.241:3306'),
+                    env('USERCENTER_DB_WRITE', 'd-db.office.service:3306'),
                 ],
             ],
             'sticky'    => true,
@@ -185,7 +185,7 @@ return [
         ],
 
         'cloud-shop-order' => [
-            'host' =>   env('CLOUDSHOPORDER_DB_HOST', '101.133.137.162:3306'),
+            'host' =>   env('CLOUDSHOPORDER_DB_HOST', 'd-db.office.service:3306'),
             'sticky'    => true,
             'driver'    => 'mysql',
             'database'  => env('CLOUDSHOPORDER_DB_DATABASE', 'cloud-shop-order'),
@@ -227,23 +227,10 @@ return [
         'cluster' => env('REDIS_CLUSTER', true),
 
         'default' => [
-            'host'     => env('REDIS_HOST', '47.101.34.118'),
-            'port'     => env('REDIS_PORT', 6380),
+            'host'     => env('REDIS_HOST', 'd-redis.office.service	'),
+            'port'     => env('REDIS_PORT', 6379),
             'database' => env('REDIS_DATABASE', 2),
             'password' => env('REDIS_PASSWORD', 'g2kWt$Y$F8'),
-        ],
-
-        'nhcpb' => [
-            'host'     => env('REDIS_HOST', '47.101.34.118'),
-            'port'     => env('REDIS_PORT', 6380),
-            'database' => env('REDIS_DATABASE', 2),
-            'password' => env('REDIS_PASSWORD', 'g2kWt$Y$F8'),
-        ],
-
-        'yly_redis'          => [
-            'hostname' => '120.79.29.193', // 测试
-            'port'     => '6380',
-            'password' => 'NnsGPH^t%lV1',
         ],
 
         'ylyadmin' => [
