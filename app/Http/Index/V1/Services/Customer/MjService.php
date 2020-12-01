@@ -150,6 +150,7 @@ class MjService
             (new YouZanService())->youzanCustomerCreate(['mobile' => $params['mobile']]);
             $registerParams = ['mobile' => $params['mobile']];
             !empty($params['openid']) && $registerParams['openid'] = trim($params['openid']);
+            !empty($params['accountId']) && $registerParams['accountId'] = $params['accountId'];
             (new DTC())->register($registerParams);
         } else {
             $res['code'] = 400;

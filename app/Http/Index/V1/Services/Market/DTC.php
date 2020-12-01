@@ -55,6 +55,7 @@ class DTC
         $customerType = config('yly.customer.type');
         $mobile       = $data['mobile'];
         $openid       = !empty($data['openid']) ? $data['openid'] : '';
+        $accountId    = !empty($data['accountId']) ? $data['accountId'] : '';
 
         $marketUsersModel = new MarketNewCustomerModel();
         foreach ($customerType as $type) {
@@ -76,7 +77,7 @@ class DTC
 
                 if ($type == 'Mj') {
                     $youzan_fansid = !empty($user) ? $user->youzan_fansid : '';
-                    $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'), $openid);
+                    $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'), $openid,$accountId);
                 } else {
                     $res = $service->notifyShop($mobile, $isNewCustomer);
                 }
@@ -225,8 +226,9 @@ class DTC
             ];
         }
 
+        $accountId = !empty($data['accountId']) ? $data['accountId'] : '';
         if ($data['type'] = 'Mj') {
-            $res = $service->notifyShopV2($data['mobile'], 0, 0, $fansId, config('yly.youzan.new_mj_customer_goods'));
+            $res = $service->notifyShopV2($data['mobile'], 0, 0, $fansId, config('yly.youzan.new_mj_customer_goods'),'',$accountId);
         } else {
             // 通知商城
             $res = $service->notifyShop($data['mobile'], 0, 0, $fansId);
