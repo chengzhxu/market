@@ -124,7 +124,7 @@ class MjService
 
         $data = [
             "cellphone"        => $params['mobile'],
-            "name"             => $nickname,
+            "name"             => $nickname ? $nickname : '无',
             "sourcetype"       => '101联合招募',
             "regsubchannel"    => 624,
             "acceptlastedinfo" => '1',
@@ -150,6 +150,7 @@ class MjService
             (new YouZanService())->youzanCustomerCreate(['mobile' => $params['mobile']]);
             $registerParams = ['mobile' => $params['mobile']];
             !empty($params['openid']) && $registerParams['openid'] = trim($params['openid']);
+            !empty($params['accountId']) && $registerParams['accountId'] = $params['accountId'];
             (new DTC())->register($registerParams);
         } else {
             $res['code'] = 400;

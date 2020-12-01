@@ -80,7 +80,7 @@ class CustomerBase
      * @param string $source
      * @return int
      */
-    public function notifyShopV2($mobile, $isNewCustomer, $i = 0, $youzanFansId = '',$tagName,$openId = '')
+    public function notifyShopV2($mobile, $isNewCustomer, $i = 0, $youzanFansId = '',$tagName,$openId = '',$accountId='')
     {
         $youZanService = new YouZanService();
 
@@ -106,6 +106,24 @@ class CustomerBase
             }
             Log::info('addTagByFollower', $responseYouZanFollower);
         }
+
+        if ( !empty($accountId)) {
+            $accountData = [
+                'account_type' => 'OpenUserId',
+                'account_id'   => $accountId,
+                'tags'         => [
+                    ['tag_name' => $tagName]
+                ]
+            ];
+
+            if($isNewCustomer == 1){
+                $responseYouZanFollower = json_decode($youZanService->addTagsByScrmid($accountData),true);
+            }else{
+                $responseYouZanFollower = json_decode($youZanService->deleteTagsByScrmid($accountData),true);
+            }
+            Log::info('addTagByScrmId', $responseYouZanFollower);
+        }
+
 
         if ($isNewCustomer == 1) {
             $responseYouZanJson = $youZanService->syncAddTag($mobile,$tagName);

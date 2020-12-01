@@ -128,32 +128,39 @@ class YouZanService
     }
 
     /**
-     * 同步新客到有赞商城
-     * @param $mobile
-     * @param $isNewCustomer
+     * 通过scrmId 添加用户标签
+     * @param $params
      * @return bool|string
      */
-    public function syncNewCustomerToYouZan($mobile, $isNewCustomer)
+    public function addTagsByScrmid(array $params)
     {
-        $tagName  = config('yly.youzan.new_customer_tag');
-        $url      = config('yly.youzan.api_url');
-        $apiName  = $isNewCustomer ? 'youzan.scrm.tag.relation.add' : 'youzan.scrm.tag.relation.delete';
         $yzParams = [
-            'apiName'    => $apiName,
+            'apiName'    => 'youzan.scrm.tag.relation.add',
             'apiVersion' => '4.0.0',
-            'kdtId'      => config('yly.youzan.kdtId'),
-            'params'     => [
-                'account_type' => 'Mobile',
-                'account_id'   => strval($mobile),
-                'tags'         => [
-                    ['tag_name' => $tagName]
-                ]
-            ]
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => $params
         ];
 
-        return httpPostJson($url, $yzParams);
+        return httpPostJson($this->config['url'], $yzParams);
     }
 
+
+    /**
+     * 通过scrmId 删除用户标签
+     * @param $params
+     * @return bool|string
+     */
+    public function deleteTagsByScrmid(array $params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.scrm.tag.relation.delete',
+            'apiVersion' => '4.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => $params
+        ];
+
+        return httpPostJson($this->config['url'], $yzParams);
+    }
 
     /**
      * 调用有赞接口为用户发放优惠券
@@ -373,7 +380,7 @@ class YouZanService
 
 
     /**
-     * 通过fansId添加标签
+     * 获取优惠券详情
      * @params $mobile
      * @params $tagName
      * @return array|bool|string
@@ -397,7 +404,7 @@ class YouZanService
         $result = httpPostJson($this->config['url'], $yzParams);
         $data   = json_decode($result, TRUE);
 
-        if (!empty($data) && $data['code'] == 200) {
+        if ( !empty($data) && $data['code'] == 200) {
             Redis::setex($cacheKey, 3600, $result);
         }
 
