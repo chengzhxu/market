@@ -37,6 +37,7 @@ class MjOrderService
         if ($orderData['code'] != 200) {
             return ['data' => [], 'code' => 200, 'msg' => '获取有赞订单失败'];
         }
+        $orderPromotion = $orderData['data']['order_promotion'];
         $orderData = $orderData['data']['full_order_info'];
 
         $order_info = [
@@ -77,7 +78,7 @@ class MjOrderService
                 'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
-                'discount'       => 0,
+                'discount'       => $orderPromotion['order_discount_fee'],
                 'share_discount' => 0,
             ];
         }
@@ -108,7 +109,7 @@ class MjOrderService
             dingNotify("订单通知:\n 订单创建推送失败，请人工处理。\n订单号：{$orderSn}",config('app.dingNotify.oder_robot_token'));
         }
 
-        Log::info("$orderSn 推送结果:", ['res' => $res]);
+        Log::info("$orderSn 推送结果:", ['prams'=>$params,'res' => $res]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
@@ -126,6 +127,7 @@ class MjOrderService
         if ($orderData['code'] != 200) {
             return ['data' => [], 'code' => 200, 'msg' => '获取有赞订单失败'];
         }
+        $orderPromotion = $orderData['data']['order_promotion'];
         $orderData = $orderData['data']['full_order_info'];
 
         $order_info = [
@@ -168,7 +170,7 @@ class MjOrderService
                 'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
-                'discount'       => 0,
+                'discount'       => $orderPromotion['order_discount_fee'],
                 'share_discount' => 0,
             ];
 
@@ -204,7 +206,7 @@ class MjOrderService
             dingNotify("订单通知:\n 订单退款推送失败，请人工处理。\n订单号：{$params['tid']}",config('app.dingNotify.oder_robot_token'));
         }
 
-        Log::info("$orderSn 推送结果:", $res);
+        Log::info("$orderSn 推送结果:", ['prams'=>$params,'res' => $res]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
@@ -468,7 +470,8 @@ class MjOrderService
                 '679080686',
                 '679068493',
                 '679058885',
-                '676362711'
+                '676362711',
+                '723843031'
             ];
         } else {
             $skuarr = [

@@ -86,6 +86,7 @@ class CustomerBase
 
         $responseYouZanFansId = ['code' => 200];
         $responseYouZanFollower = ['code' => 200];
+        $responseAccountData = ['code' => 200];
         if (!empty($youzanFansId)) {
             $fansData = ['fans_id' => $youzanFansId, 'tags' => $tagName];
             if($isNewCustomer == 1){
@@ -110,18 +111,18 @@ class CustomerBase
         if ( !empty($accountId)) {
             $accountData = [
                 'account_type' => 'OpenUserId',
-                'account_id'   => $accountId,
+                'account_id'   => strval($accountId),
                 'tags'         => [
                     ['tag_name' => $tagName]
                 ]
             ];
 
             if($isNewCustomer == 1){
-                $responseYouZanFollower = json_decode($youZanService->addTagsByScrmid($accountData),true);
+                $responseAccountData = json_decode($youZanService->addTagsByScrmid($accountData),true);
             }else{
-                $responseYouZanFollower = json_decode($youZanService->deleteTagsByScrmid($accountData),true);
+                $responseAccountData = json_decode($youZanService->deleteTagsByScrmid($accountData),true);
             }
-            Log::info('addTagByScrmId', $responseYouZanFollower);
+            Log::info('addTagByScrmId', $responseAccountData);
         }
 
 
@@ -143,6 +144,7 @@ class CustomerBase
             !empty($responseYouZan['code']) &&
             ($responseYouZanFansId['code'] == 200 || $responseYouZanFansId['code'] == 141500201) &&
             ($responseYouZanFollower['code'] == 200 || $responseYouZanFollower['code'] == 142400105) &&
+            $responseAccountData['code'] == 200 &&
             $responseYouZan['code'] == 200
         ) {
             return 1;
@@ -151,7 +153,7 @@ class CustomerBase
         if ($i < 1) {
             sleep(1);
             $i++;
-            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId,$tagName,$openId);
+            return $this->notifyShopV2($mobile, $isNewCustomer, $i, $youzanFansId,$tagName,$openId,$accountId);
         }
 
         Log::error(['mobile' => $mobile, 'YouZan' => $responseYouZan,'YouZanFansId' => $responseYouZanFansId, 'msg' => '通知商城失败']);
