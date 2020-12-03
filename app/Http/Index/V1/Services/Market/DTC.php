@@ -9,6 +9,7 @@ use App\Http\Index\V1\Models\ConsumerModel;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Services\Asset\CouponService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class DTC
 {
@@ -120,6 +121,16 @@ class DTC
         if ( !empty($user) && $user->have_bought == 1) {
             return ['code' => 200, 'data' => ['is_new_customer' => 2]];
         }
+        
+        $account_id = '';
+        if(empty($user) || empty($user->account_id)){
+            $middleUser = (new MiddleService())->getMiddleUserByMobile();
+            $middleUser    = json_decode($middleUser, TRUE);
+
+            if ( !empty($middleUser['code']) && $middleUser['code'] == 200) {
+                $account_id = $middleUser['data']['id'];
+            }
+        }
 
         // 未购买新客商品-》查询新客接口-》本地表新客状态对比-》有状态变动同步两个商城
         $service = new CustomerService($type);
@@ -129,11 +140,12 @@ class DTC
             $isNewCustomer = $result['data']['isNew'] == 1 ? 1 : 0;
             if ($type == 'Mj') {
                 $youzan_fansid = !empty($user) ? $user->youzan_fansid : '';
-                $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'));
+                $res           = $service->notifyShopV2($mobile, $isNewCustomer, 0, $youzan_fansid, config('yly.youzan.new_mj_customer_goods'),'',$account_id);
             } else {
                 $res = $service->notifyShop($mobile, $isNewCustomer);
             }
             $userData = [
+                'account_id'   => $account_id,
                 'mobile'       => $mobile,
                 'new_customer' => $result['data']['isNew'],
                 'is_notify'    => $res == 1 ? 2 : 3,

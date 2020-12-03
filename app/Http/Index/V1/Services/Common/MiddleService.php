@@ -119,4 +119,15 @@ class MiddleService
 
         return $result['data'];
     }
+
+
+    /**
+     * 通过account_id 查询用户信息
+     * @param $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleUserByMobile($mobile)
+    {
+        return $this->request('yly-user/v1/users/selectUser', ['phone' => $mobile]);
+    }
 }
