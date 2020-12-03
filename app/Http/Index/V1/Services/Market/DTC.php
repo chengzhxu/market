@@ -121,13 +121,13 @@ class DTC
         if ( !empty($user) && $user->have_bought == 1) {
             return ['code' => 200, 'data' => ['is_new_customer' => 2]];
         }
-        
-        $account_id = '';
+
+        $account_id = !empty($user) ? $user->account_id : '';
         if(empty($user) || empty($user->account_id)){
-            $middleUser = (new MiddleService())->getMiddleUserByMobile();
+            $middleUser = (new MiddleService())->getMiddleUserByMobile($mobile);
             $middleUser    = json_decode($middleUser, TRUE);
 
-            if ( !empty($middleUser['code']) && $middleUser['code'] == 200) {
+            if ( !empty($middleUser['code']) && $middleUser['code'] == 200 && !empty($middleUser['data']['id'])) {
                 $account_id = $middleUser['data']['id'];
             }
         }
