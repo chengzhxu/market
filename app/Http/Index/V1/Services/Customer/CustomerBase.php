@@ -111,7 +111,7 @@ class CustomerBase
         if ( !empty($accountId)) {
             $accountData = [
                 'account_type' => 'OpenUserId',
-                'account_id'   => $accountId,
+                'account_id'   => strval($accountId),
                 'tags'         => [
                     ['tag_name' => $tagName]
                 ]
@@ -122,7 +122,7 @@ class CustomerBase
             }else{
                 $responseAccountData = json_decode($youZanService->deleteTagsByScrmid($accountData),true);
             }
-            Log::info('addTagByScrmId', $responseYouZanFollower);
+            Log::info('addTagByScrmId', $responseAccountData);
         }
 
 
