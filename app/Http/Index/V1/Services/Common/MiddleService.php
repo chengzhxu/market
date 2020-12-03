@@ -128,6 +128,6 @@ class MiddleService
      */
     public function getMiddleUserByMobile($mobile)
     {
-        return $this->request('yly-user/v1/users/selectUser', ['phone' => $mobile]);
+        return $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
     }
 }
