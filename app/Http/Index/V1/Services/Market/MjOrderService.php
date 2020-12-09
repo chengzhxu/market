@@ -78,7 +78,7 @@ class MjOrderService
                 'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
-                'discount'       => $orderPromotion['order_discount_fee'],
+                'discount'       => isset($orderPromotion['order_discount_fee']) ? $orderPromotion['order_discount_fee'] : 0,
                 'share_discount' => 0,
             ];
         }
@@ -170,7 +170,7 @@ class MjOrderService
                 'goods_no'       => !empty($value['outer_sku_id']) ? $value['outer_sku_id'] : $value['outer_item_id'],
                 'goods_name'     => $value['title'],
                 'adjust_amount'  => 0,
-                'discount'       => $orderPromotion['order_discount_fee'],
+                'discount'       => isset($orderPromotion['order_discount_fee']) ? $orderPromotion['order_discount_fee'] : 0,
                 'share_discount' => 0,
             ];
 
@@ -471,7 +471,8 @@ class MjOrderService
                 '679068493',
                 '679058885',
                 '676362711',
-                '723843031'
+                '723843031',
+                '724000553'
             ];
         } else {
             $skuarr = [

@@ -145,7 +145,8 @@ class YlyAssetController extends BaseController
             'scenario'  => 7,
             'num'       => $params['buguhuaNum'],
             'uniqueId'  => randomKeys() . time(),
-            'user_role' => 3
+            'user_role' => 3,
+            'remark'    => '兑换优惠券:'.$params['couponId']
         ];
 
         $minres = $buguhuaService->minusBuguhua($minus);
@@ -153,6 +154,11 @@ class YlyAssetController extends BaseController
         if ($minres['code'] == 200) {
 
             $res = (new CouponService())->couponReceive(['mobile' => $params['mobile'], 'coupon_id' => $params['couponId']], FALSE);
+
+            if ($res['code'] !== 200) {
+                $minus['uniqueId'] = randomKeys() . time();
+                $buguhuaService->addBuguhua($minus);
+            }
 
             return $this->response([], $res['msg'], $res['code']);
         }
