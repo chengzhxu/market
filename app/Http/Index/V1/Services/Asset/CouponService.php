@@ -73,6 +73,10 @@ class CouponService
                 $res = json_decode((new YouZanService())->youzanCouponTake($take), TRUE);
                 Log::info('youzanCouponTake-res-two', ['params' => $take, 'res' => $res]);
 
+                if(($res['code'] != '200' || $res['success'] != 'true')){
+                    return ['code' => $res['code'], 'msg' => $res['message']];
+                }
+
             } else if ( !empty($take['weixin_openid'])) {
                 Redis::setex("market:couponReceive:{$params['unionid']}", 3600, json_encode($params));
 
