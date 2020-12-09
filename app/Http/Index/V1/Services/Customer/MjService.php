@@ -157,6 +157,17 @@ class MjService
             $res['msg']  = $requestRes['err_msg'];
         }
 
+        $logData = [
+            'account_id'    => !empty($params['accountId']) ? $params['accountId'] : '',
+            'mobile'        => $params['mobile'],
+            'nickname'      => $nickname,
+            'status'        => $res['code'] == 200 ? 1 : 2,
+            'request_data'  => json_encode($data),
+            'response_data' => json_encode($requestRes)
+        ];
+
+        (new NewCustomerModel())->addData($logData,'market_newcustomer_register_log');
+
         Log::info('mjRegister-res',$res);
 
         return $res;
