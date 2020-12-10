@@ -142,7 +142,7 @@ class YlyAssetController extends BaseController
         $minus = [
             'mobile'    => $params['mobile'],
             'origin'    => $params['origin'],
-            'scenario'  => 7,
+            'scenario'  => 8,
             'num'       => $params['buguhuaNum'],
             'uniqueId'  => randomKeys() . time(),
             'user_role' => 3,
