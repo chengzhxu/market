@@ -63,6 +63,7 @@ class MjOrderService
         ];
 
         $order_list = [];
+        $payment = 0;
         foreach ($orderData['orders'] as $value) {
 
             if ( !in_array($value['item_id'], $miGoods)) {
@@ -81,9 +82,10 @@ class MjOrderService
                 'discount'       => isset($orderPromotion['order_discount_fee']) ? $orderPromotion['order_discount_fee'] : 0,
                 'share_discount' => 0,
             ];
+            $payment += $value['payment'];
         }
         $order_info['order_list'] = $order_list;
-
+        $order_info['paid'] = $payment + $order_info['post_amount'];
         $params = [
             'act'        => 'pushOrder',
             'app_id'     => $this->config['app_id'],
@@ -155,6 +157,7 @@ class MjOrderService
         ];
 
         $order_list = [];
+        $payment = 0;
         foreach ($orderData['orders'] as $k=>$value) {
 
             if ( !in_array($value['item_id'], $miGoods)) {
@@ -173,13 +176,14 @@ class MjOrderService
                 'discount'       => isset($orderPromotion['order_discount_fee']) ? $orderPromotion['order_discount_fee'] : 0,
                 'share_discount' => 0,
             ];
-
+            $payment += $value['payment'];
             if ($value['oid'] == $orderParams['oids']) {
                 $order_list[$k]['refund_id']     = $orderParams['refundId'];
                 $order_list[$k]['refund_status'] = 5;
             }
         }
         $order_info['order_list'] = $order_list;
+        $order_info['paid'] = $payment + $order_info['post_amount'];
 
         $params = [
             'act'        => 'pushAfterSaleOrder',
