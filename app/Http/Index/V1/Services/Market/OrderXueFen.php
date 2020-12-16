@@ -157,6 +157,8 @@ class OrderXueFen extends Base
             'is_effective_commission' => $isEffective,
             'add_jifen_response'      => $msg,
             'is_wyeth_new_customer'   => !empty($goods['isNewcustomerGoods']) ? 1 : 0,
+            'pcmoney_amount'          => $goods['pcmoneyAmount'],
+            'pro_pcmoney_amount'      => $goods['proPcmoneyAmount']
         ];
 
         if (!empty($commissionUser)) {
