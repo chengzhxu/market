@@ -112,6 +112,31 @@ class PushMsgBase extends BaseService
         return $res;
     }
 
+
+    public function middlePushNewsMsg($appId, $toUser, $params, $campaignId = 0)
+    {
+        $url  = config('app.pushMsg.host') . config('app.pushMsg.weixinKefu');
+        $data = [
+            'appId'  => $appId,
+            'openId' => $toUser,
+            'news'   => [json_decode($params,TRUE)]
+        ];
+
+        $res = httpPostJson($url, $data, ['Authorization:' . config("app.pushMsg.auth")]);
+
+        $log = [
+            'campaign_id' => $campaignId,
+            'push_type' => 'weiXinKefu',
+            'push_data' => json_encode([
+                'param' => $data,
+                'result' => $res
+            ], JSON_UNESCAPED_UNICODE)
+        ];
+
+        (new MarketCampaignPushLogModel())->addData($log);
+        return $res;
+    }
+
     /**
      * 微信模板消息推送
      *

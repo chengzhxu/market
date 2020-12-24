@@ -29,6 +29,11 @@ class WechatController extends BaseController
             exit;
         }
 
+        if(empty($xmlObj)){
+            echo "success";
+            exit;
+        }
+
         $msgType = ucfirst(trim((string)$xmlObj->MsgType));
         if (empty($msgType) || !method_exists($this, 'handle'. $msgType)) {
             Log::info(['msg' => 'no handle', 'param' => $paramObj]);
@@ -36,7 +41,6 @@ class WechatController extends BaseController
             exit;
         }
 
-        //log
         if (config('app.wechatCallbackLog')) {
             (new WechatService())->addCallbackLog(['content' => $paramObj]);
         }
@@ -57,10 +61,10 @@ class WechatController extends BaseController
         }
 
         $param = [
-            'openid' => (string) $xmlObj->FromUserName,
-            'originId' => (string) $xmlObj->ToUserName,
-            'event' => (string) $xmlObj->Event,
-            'eventKey' => (string) $xmlObj->EventKey,
+            'openid'   => (string)$xmlObj->FromUserName,
+            'originId' => (string)$xmlObj->ToUserName,
+            'event'    => (string)$xmlObj->Event,
+            'eventKey' => (string)$xmlObj->EventKey,
         ];
 
         if (strpos($param['eventKey'], 'qrscene_') !== false) {

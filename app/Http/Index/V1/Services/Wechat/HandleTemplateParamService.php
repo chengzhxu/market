@@ -52,7 +52,28 @@ class HandleTemplateParamService
         ];
     }
 
+    /**
+     * 获取健康测评场景值参数，并记录用户行为到数据库
+     * @param $param
+     * @return array
+     */
+    public function getcpParam($param){
 
+        list($scenestr, $cpid, $accountId) = explode("_", $param['eventKey']);
+
+        (new WechatTemplateModel())->addData([
+            'scene'     => $scenestr,
+            'scene_str' => $param['eventKey'],
+            'openid'    => $param['openid'],
+            'from_str'  => $accountId,
+        ],'market_wechat_scan_log');
+
+        return [
+            'cpid'        => $cpid,
+            'accountId'   => $accountId,
+            'url'         => 'https://www.baidu.com/',
+        ];
+    }
 
 
 }

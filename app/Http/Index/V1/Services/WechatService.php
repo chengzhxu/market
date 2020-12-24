@@ -42,16 +42,16 @@ class WechatService extends BaseService
             return 'myself';
         }
 
-        $scenePres = [''];
+        $scenePres = [];
         if (!empty($param['eventKey'])) {
             $scenePres[] = explode("_", $param['eventKey'])[0];
         }
 
         $wechatTemplateModel = new WechatTemplateModel();
         $rules = $wechatTemplateModel->getPushRules([
-            'msg_type' => 'event',
+            'msg_type'         => 'event',
             'wechat_origin_id' => $param['originId'],
-            'wechat_event' => $eventsValue[$param['event']],
+            'wechat_event'     => $eventsValue[$param['event']],
         ], $scenePres);
 
         $rule = [];
@@ -147,7 +147,7 @@ class WechatService extends BaseService
         $handleTemplateParamService = new HandleTemplateParamService();
         if (!empty($handleTemplateParam) && method_exists($handleTemplateParamService, $handleTemplateParam)) {
             $data = $handleTemplateParamService->$handleTemplateParam($param);
-        } else if (!empty($rule->scene_pattern) && !empty($param['eventKey']) && strpos($rule->scene_pattern, '{scene_pre}') !== false) {
+        } else if ( !empty($rule->scene_pattern) && !empty($param['eventKey']) && strpos($rule->scene_pattern, '{scene_pre}') !== FALSE) {
             $pattern = str_replace('{scene_pre}', $rule->scene_pre, $rule->scene_pattern);
             preg_match($pattern, $param['eventKey'], $matches);
             unset($matches[0]);

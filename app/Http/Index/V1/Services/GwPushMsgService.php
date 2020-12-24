@@ -10,7 +10,7 @@ class GwPushMsgService extends PushMsgBase
     public function sendWxMsg($xmlObj, $msgs)
     {
         $fromUsername = (string)$xmlObj->FromUserName;
-        if (empty($msgs) || empty($msgs[1]) && empty($msgs[2])) {
+        if (empty($msgs) || empty($msgs[1]) && empty($msgs[2]) && empty($msgs[3])) {
             return "myself";
         }
 
@@ -30,13 +30,15 @@ class GwPushMsgService extends PushMsgBase
                     }
 
                     $res = $this->middlePushImgMsg($msg['appId'], $fromUsername, $mediaId);
+                } else if ($msgType == 3) {
+                    $res = $this->middlePushNewsMsg($msg['appId'], $fromUsername, $msg['msg']);
                 } else {
                     $res = ['code' => 200];
                     Log::error(['param' => $msgType, 'msg' => '未知消息类型']);
                 }
 
-                if (!empty($res) && is_string($res)) {
-                    $res = json_decode($res, true);
+                if ( !empty($res) && is_string($res)) {
+                    $res = json_decode($res, TRUE);
                 }
 
                 if (empty($res['code']) || $res['code'] != 200) {
