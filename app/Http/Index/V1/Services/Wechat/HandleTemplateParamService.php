@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Services\Wechat;
 
 use App\Http\Index\V1\Models\WechatTemplateModel;
+use Illuminate\Support\Facades\Redis;
 
 class HandleTemplateParamService
 {
@@ -68,11 +69,38 @@ class HandleTemplateParamService
             'from_str'  => $accountId,
         ],'market_wechat_scan_log');
 
-        return [
-            'cpid'        => $cpid,
-            'accountId'   => $accountId,
-            'url'         => 'https://www.baidu.com/',
-        ];
+        $cacheKey = 'market:getcpParam:posterType' . $cpid;
+
+        if (Redis::exists($cacheKey)) {
+            $type = Redis::get($cacheKey);
+        }else{
+            $poster_type = (new WechatTemplateModel())->getFirstData('outpatients.t_standard_cp', [
+                'id' => $cpid
+            ], ['poster_type']);
+            $type = !empty($poster_type->poster_type)?$poster_type->poster_type:1;
+            Redis::setex($cacheKey, 7200, $type);
+        }
+
+        if ($type == 1) {
+
+            return [
+                'cpid'        => $cpid,
+                'accountId'   => $accountId,
+                'title'       => '刚测了我家宝宝，竟然是齐天大圣！难怪.....',
+                'description' => '你家宝宝的终极属性是什么？',
+                'picUrl'      => 'https://101file.doctopia.com.cn/image/cp/1001001.jpg',
+            ];
+
+        } else {
+
+            return [
+                'cpid'        => $cpid,
+                'accountId'   => $accountId,
+                'title'       => '快来测一测你是何方神圣吧~',
+                'description' => '刚做了个小测试，原来我是中国驰名窝里横！',
+                'picUrl'      => 'https://101file.doctopia.com.cn/image/cp/1001002.jpg',
+            ];
+        }
     }
 
 
