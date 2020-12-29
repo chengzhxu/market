@@ -96,8 +96,8 @@ class HandleTemplateParamService
             return [
                 'cpid'        => $cpid,
                 'accountId'   => $accountId,
-                'title'       => '快来测一测你是何方神圣吧~',
-                'description' => '刚做了个小测试，原来我是中国驰名窝里横！',
+                'title'       => '刚做了个小测试，原来我是中国驰名窝里横！',
+                'description' => '快来测一测你是何方神圣吧~',
                 'picUrl'      => 'https://101file.doctopia.com.cn/image/cp/1001002.jpg',
             ];
         }
