@@ -50,6 +50,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->post('/wechat/callback', 'WechatController@callback');
 });
 
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/index'], function ($router) {
+    //微信回调事件
+    $router->get('/health/healthCheck', 'HealthController@healthCheck');
+});
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1/manager'], function ($router) {
     // 添加签到活动
     $router->post('/activity/sign_in', 'ManagerSignInController@create');
