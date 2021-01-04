@@ -51,7 +51,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/index'], function ($router) {
-    //微信回调事件
+    //k8s 健康检测
     $router->get('/health/healthCheck', 'HealthController@healthCheck');
 });
 
