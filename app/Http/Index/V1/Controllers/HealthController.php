@@ -25,14 +25,14 @@ class HealthController extends BaseController
         Log::info($_GET);
         $mysqlConnect = mysqli_connect(env('MARKET_DB_READ'), env('MARKET_DB_USERNAME'), env('MARKET_DB_PASSWORD'));
         if ( !$mysqlConnect) {
-            return $this->response([], 500, 'mysqli connect error');
+            return $this->response([], 'mysqli connect error', 500);
         }
         $redisConnect = (new \Redis())->connect(env('REDIS_HOST'), env('REDIS_PORT'));
         if ( !$redisConnect) {
-            return $this->response([], 500, 'redis connect error');
+            return $this->response([], 'redis connect error', 500);
         }
 
-        return $this->response([],200);
+        return $this->response([], 200);
     }
 
 }

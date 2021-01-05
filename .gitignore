@@ -5,3 +5,4 @@ composer.lock
 
 /storage/*
 !storage/.gitkeep
+public/nginx.htaccess
