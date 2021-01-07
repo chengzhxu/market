@@ -16,6 +16,7 @@ use App\Http\Index\V1\Models\NewCustomerModel;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Market\DTC;
 use App\Http\Index\V1\Services\YouZanService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class MjService
 {
@@ -89,6 +90,11 @@ class MjService
 
         if ($result['status'] == 101 || $result['status'] == 103) {
             $result['is_register'] = 1;
+        }
+
+        if ($result['is_register'] != 1) {
+            $params = $this->getBabyInfoByMobile($mobile);
+            $params && $this->registerNewCustomer($params);
         }
 
         // 插入日志
@@ -181,4 +187,61 @@ class MjService
 
         return $str;
     }
+
+    /**
+     * 获取宝宝预产期优先使用业务库查询
+     * @param $mobile
+     * @return array
+     */
+    public function getBabyInfoByMobile($mobile)
+    {
+        $consumerBaby = (new NewCustomerModel())->getConsumerInfo(['mobile' => $mobile]);
+
+        $data     = ['mobile' => $mobile];
+        $randDays = rand(30, 70);
+
+        if ( !empty($consumerBaby->confinement_date)) {
+            $time = strtotime($consumerBaby->confinement_date);
+
+            if (time() - $time > 540 * 3600 * 24 || $time - time() > 280 * 3600 * 24) {
+                $data['babyStatus'] = 1;
+                $data['babybirth']  = date("Y-m-d", strtotime("+$randDays days"));
+            } else {
+                $data['babyStatus'] = $time > time() ? 1 : 2;
+                $data['babybirth']  = $consumerBaby->confinement_date;
+            }
+
+            $data['nickname'] = $consumerBaby->nickname;
+
+            return $data;
+        }
+
+        $middleUser = (new MiddleService())->getMiddleUserByMobile($mobile);
+        $middleUser = json_decode($middleUser, TRUE);
+
+        if ( !empty($middleUser['code']) && $middleUser['code'] == 200 && !empty($middleUser['data']['id'])) {
+
+            $account_id  = $middleUser['data']['id'];
+            $nickName    = $middleUser['data']['nickName'];
+            $currentBaby = (new MiddleService())->getUserCurrentBaby($account_id);
+
+            if ( !empty($currentBaby) && !empty($currentBaby['confinementDate'])) {
+                $confinementTime = strtotime($currentBaby['confinementDate']);
+
+                if (time() - $confinementTime > 540 * 3600 * 24 || $confinementTime - time() > 280 * 3600 * 24) {
+                    $data['babyStatus'] = 1;
+                    $data['babybirth']  = date("Y-m-d", strtotime("+$randDays days"));
+                } else {
+                    $data['babyStatus'] = $confinementTime > time() ? 1 : 2;
+                    $data['babybirth']  = $currentBaby['confinementDate'];
+                }
+                $data['nickname'] = $nickName;
+
+                return $data;
+            }
+        }
+
+        return [];
+    }
+
 }

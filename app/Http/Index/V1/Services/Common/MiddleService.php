@@ -130,4 +130,41 @@ class MiddleService
     {
         return $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
     }
+
+
+    /**
+     * 通过account_id 查询BabyList
+     * @params $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleBabyList($accountId)
+    {
+        $result = $this->request('/yly-user/v1/babyInfo/listByAccountId', ['accountId' => $accountId],'get');
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+
+    }
+
+
+    /**
+     * 获取当前宝宝信息
+     * @params $accountId
+     * @return array|bool|string
+     */
+    public function getUserCurrentBaby($accountId)
+    {
+        $result = $this->request('/yly-user/v1/babyInfo/currentBaby', ['accountId' => $accountId], 'get');
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+
 }
