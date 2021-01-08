@@ -18,7 +18,7 @@ class MarketPrizesModel extends BaseModel
     protected $tableName = 'market_prizes';
 
     const STATUS_NORMAL = 1;
-    const PRIZE_MIN_NUM = 5; // 设置奖品库最小库存
+    const PRIZE_MIN_NUM = 100; // 设置奖品库最小库存
 
     /**
      * 奖品池增加操作

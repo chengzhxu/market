@@ -10,6 +10,7 @@ namespace App\Http\Index\V1\Models\Activity;
 
 use App\Http\Base\Models\BaseModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 
 class MarketSignInRecordModel extends BaseModel
 {
@@ -38,5 +39,34 @@ class MarketSignInRecordModel extends BaseModel
             $db = $db->orderBy($orderBy['column'] ?? $orderBy, $orderBy['direction'] ?? 'desc');
         }
         return $db->get($columns);
+    }
+
+    /**
+     * 统计某一来源的累计签到天数
+     * @param $userId
+     * @param string $source
+     * @return int
+     */
+    public function countSignDays($userId, $source = 'APP_SIGN')
+    {
+        $redisKey = 'market:countSignDays:' . $userId . ':' . date('Ymd');
+        Redis::del($redisKey);
+        if (Redis::exists($redisKey)) {
+            return intval(Redis::get($redisKey));
+        }
+
+        $where            = [];
+        $where['user_id'] = $userId;
+        if (!empty($source)) {
+            $where['source'] = $source;
+        }
+
+        $db   = DB::connection();
+        $db   = $db->table($this->tableName);
+        $days = $db->where($where)->distinct()->count(['sign_in_date']);
+
+        Redis::setex($redisKey, 3600, $days);
+
+        return $days;
     }
 }

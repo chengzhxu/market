@@ -46,6 +46,7 @@ class SignInService extends ActivityBase
      */
     public function signIn($params)
     {
+        $additional           = $params['additional'] ?? 0;  // 额外赠送奖品数量
         $params['signInTime'] = isset($params['signInTime']) ? date('Y-m-d', strtotime($params['signInTime'])) : date('Y-m-d');
         if (strtotime($params['signInTime']) < strtotime(date('Y-m-d'))) {
             return $this->result(500, '非法签到时间');
@@ -74,7 +75,7 @@ class SignInService extends ActivityBase
             $recordModel          = new MarketSignInRecordModel();
             $recordData['status'] = $recordModel::STATUS_OTHER;
             $recordModel->addData($recordData);
-            return $this->result(403,'请勿重复签到');
+            return $this->result(403, '请勿重复签到', ['totalSignDays' => $recordModel->countSignDays($data['user_id'])]);
         } else {
             $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
             $rule        = json_decode($ruleData->rule, true);
@@ -91,11 +92,9 @@ class SignInService extends ActivityBase
             ];
 
             $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
-            $recordData['buguhua']                                = $buguhua;
-            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua);
+            $recordData['buguhua']                                = $buguhua + $additional;
+            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua, $additional);
         }
-
-        return $this->result(200);
     }
 
     /**
