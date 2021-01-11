@@ -71,16 +71,21 @@ class SignInService extends ActivityBase
             'source'              => $params['actuatorSource'],
         ];
         $signInModel = new MarketSignInUserModel();
+        $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
+        $rule        = json_decode($ruleData->rule, true);
+        $periodCount = $data['running_day']; // 连续签到天数
+        $buguhua     = $rule[$periodCount]['prize'];
+
         if ($data['check_sign_in'] == $signInModel::SIGN_IN_YES) {
             $recordModel          = new MarketSignInRecordModel();
             $recordData['status'] = $recordModel::STATUS_OTHER;
             $recordModel->addData($recordData);
-            return $this->result(403, '请勿重复签到', ['totalSignDays' => $recordModel->countSignDays($data['user_id'])]);
+
+            return $this->result(403, '请勿重复签到', [
+                'totalSignDay'  => $recordModel->countSignDays($data['user_id']),
+                'totalPrizeNum' => $buguhua + $additional
+            ]);
         } else {
-            $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
-            $rule        = json_decode($ruleData->rule, true);
-            $periodCount = $data['running_day']; // 连续签到天数
-            $buguhua     = $rule[$periodCount]['prize'];
             $prizeRecord = [
                 'prize_id' => $data['market_sign_in_activities']->prize_id,
                 'source'   => $params['actuatorSource'],

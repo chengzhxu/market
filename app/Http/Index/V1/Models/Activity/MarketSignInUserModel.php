@@ -147,7 +147,8 @@ class MarketSignInUserModel extends BaseModel
         }
 
         // 统计累计签到天数
-        $result['data']['totalSignDays'] = $recordModel->countSignDays($recordDataParams['user_id']);
+        $result['data']['totalSignDay']  = $recordModel->countSignDays($recordDataParams['user_id']);
+        $result['data']['totalPrizeNum'] = $buguhua;
 
         return $result;
     }
