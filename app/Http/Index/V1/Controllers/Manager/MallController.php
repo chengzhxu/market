@@ -10,6 +10,7 @@ namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Index\V1\Models\Market\MallBannerModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
+use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 
@@ -23,10 +24,11 @@ class MallController extends ManagerBaseController
      */
     public function tagSearch(Request $request)
     {
-        $params   = $this->validate($request, [
-            'tagId'  => 'int',
-            'name'   => 'string|max:255',
-            'status' => 'int|in:1,2'
+        $params = $this->validate($request, [
+            'tagId'      => 'int',
+            'name'       => 'string|max:255',
+            'status'     => 'int|in:1,2',
+            'categoryId' => 'int'
         ]);
         $where    = [];
         $page     = $request->get('page', 1);
@@ -35,6 +37,7 @@ class MallController extends ManagerBaseController
         $request->get('tagId') && $where['tag_id'] = $params['tagId'];
         $request->get('name') && $where['name'] = $params['name'];
         $request->get('status') && $where['status'] = $params['status'];
+        $request->get('categoryId') && $where['category_id'] = $params['categoryId'];
 
         $model  = new MallTagModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
@@ -66,10 +69,11 @@ class MallController extends ManagerBaseController
     public function tagCreate(Request $request)
     {
         $params = $this->validate($request, [
-            'tagId'  => 'required|int',
-            'name'   => 'string|max:50',
-            'status' => 'int|in:1,2,3',
-            'sort'   => 'int',
+            'tagId'      => 'required|int',
+            'categoryId' => 'required|int',
+            'name'       => 'string|max:50',
+            'status'     => 'int|in:1,2,3',
+            'sort'       => 'int',
         ]);
         $result = (new MallTagModel())->addData(ToolsUtil::unCamelize($params));
         if ($result) {
@@ -86,13 +90,17 @@ class MallController extends ManagerBaseController
      */
     public function tagSave(Request $request, int $id)
     {
-        $params = $this->validate($request, [
-            'tagId'  => 'required|int',
-            'name'   => 'string|max:50',
-            'status' => 'int|in:1,2',
-            'sort'   => 'int',
+        $params              = $this->validate($request, [
+            'tagId'      => 'required|int',
+            'categoryId' => 'required|int',
+            'name'       => 'string|max:50',
+            'status'     => 'int|in:1,2',
+            'sort'       => 'int',
         ]);
-        $result = (new MallTagModel())->updateData([['id', $id]], ToolsUtil::unCamelize($params));
+        $data                = ToolsUtil::unCamelize($params);
+        $data['update_time'] = date("Y-m-d H:i:s");
+        $result              = (new MallTagModel())->updateData([['id', $id]], $data);
+
         if ($result) {
             return $this->response();
         }
@@ -220,5 +228,73 @@ class MallController extends ManagerBaseController
             'count'    => $total,
             'pageSize' => $pageSize,
         ]);
+    }
+
+    /**
+     * 获取分类列表
+     *
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function getTagsCategory(Request $request)
+    {
+        $params   = $this->validate($request, [
+            'title'   => 'string|max:255',
+            'is_all'   => 'string|int',
+            'status'=>'int'
+        ]);
+
+        $model = new MallTagCategoryModel();
+        $data = $model->getItems($params);
+
+        return $this->response($data);
+    }
+
+
+    /**
+     * 添加标签分类
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function storeCategory(Request $request)
+    {
+        $params = $this->validate($request, [
+            'title'   => 'required|max:50',
+            'status' =>  'int|in:1,2,3',
+            'sort'   =>  'required|int',
+        ]);
+        $result = (new MallTagCategoryModel())->addData(ToolsUtil::unCamelize($params));
+
+        if ($result) {
+            return $this->response();
+        }
+        return $this->response($params, '添加失败', 500);
+    }
+
+    /**
+     * 修改标签分类
+     */
+    public function updateCategory(Request $request)
+    {
+        $params = $this->validate($request, [
+            'title'   => 'required|max:50',
+            'status' =>  'required|int|in:1,2,3',
+            'sort'   =>  'required|int',
+            'id'     =>  'required|int',
+        ]);
+
+        $data = [
+            'title'  => $params['title'],
+            'status' => $params['status'],
+            'sort'   => $params['sort'],
+            'update_time'   => date("Y-m-d H:i:s"),
+        ];
+
+        $result = (new MallTagCategoryModel())->updateData([['id', $params['id']]], $data);
+        if ($result) {
+            return $this->response();
+        }
+        return $this->response([], '保存失败', 500);
     }
 }

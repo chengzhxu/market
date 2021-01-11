@@ -102,6 +102,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/mall/tag/{id}','MallController@tagDetail');
     $router->post('/mall/tag','MallController@tagCreate');
     $router->put('/mall/tag/{id}','MallController@tagSave');
+    $router->get('/tag/category','MallController@getTagsCategory');
+    $router->post('/mall/tag/category','MallController@storeCategory');
+    $router->post('/mall/category/save','MallController@updateCategory');
 
     /* 商品列表banner */
     $router->get('/mall/banner','MallController@bannerSearch');
@@ -154,6 +157,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     // 标签
     $router->get('/mall/tag','Manager\\MallController@getTags');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' => ['auth'], 'prefix' => '/v2/api'], function ($router) {
+    // 标签
+    $router->get('/mall/tag','MallController@getTags');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
