@@ -41,10 +41,10 @@ class YlymanagerAuthenticate
             $redis   = Redis::connection('ylyadmin');
             $resData = $redis->get($token);
             if ($resData == FALSE) {
-                //return ['code' => '403', 'msg' => '登陆已经过期，请重新登陆'];
+                return ['code' => '403', 'msg' => '登陆已经过期，请重新登陆'];
             }
         } else {
-           // return ['code' => '403', 'msg' => 'token不存在'];
+            return ['code' => '403', 'msg' => 'token不存在'];
         }
 
         return $next($request);

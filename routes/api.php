@@ -159,6 +159,11 @@ $router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' =>
     $router->get('/mall/tag','MallController@getTags');
 });
 
+$router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v2'], function ($router) {
+    // 标签
+    $router->get('/mall/tag','MallController@getTags');
+});
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
 });
