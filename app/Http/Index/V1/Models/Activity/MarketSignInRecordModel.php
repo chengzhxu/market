@@ -47,9 +47,9 @@ class MarketSignInRecordModel extends BaseModel
      * @param string $source
      * @return int
      */
-    public function countSignDays($userId, $source = 'APP_SIGN')
+    public function countSignDay($userId, $source = 'APP_SIGN')
     {
-        $redisKey = 'market:countSignDays:' . $userId . ':' . date('Ymd');
+        $redisKey = 'market:countSignDay:' . $userId . ':' . date('Ymd');
         Redis::del($redisKey);
         if (Redis::exists($redisKey)) {
             return intval(Redis::get($redisKey));
@@ -68,5 +68,35 @@ class MarketSignInRecordModel extends BaseModel
         Redis::setex($redisKey, 3600, $days);
 
         return $days;
+    }
+
+    /**
+     * 获取签到奖品数量
+     * @param $recordData
+     * @param string $signInDate
+     * @return int
+     * @throws \Exception
+     */
+    public function signPrizeNum($recordData, $signInDate = '')
+    {
+        $redisKey = 'market:signPrizeNum:' . $recordData['user_id'] . ':' . date('Ymd');
+        Redis::del($redisKey);
+        if (Redis::exists($redisKey)) {
+            return intval(Redis::get($redisKey));
+        }
+
+        $data = $this->first([
+            'user_id'             => $recordData['user_id'],
+            'status'              => self::STATUS_NORMAL,
+            'sign_in_date'        => $signInDate,
+            'sign_in_activity_id' => $recordData['sign_in_activity_id'],
+            'source'              => $recordData['source'],
+        ]);
+
+        $buguhua = $data ? $data->buguhua : 0;
+
+        Redis::setex($redisKey, 3600, $buguhua);
+
+        return $buguhua;
     }
 }
