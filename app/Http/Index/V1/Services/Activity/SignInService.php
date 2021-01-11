@@ -83,7 +83,7 @@ class SignInService extends ActivityBase
 
             return $this->result(403, '请勿重复签到', [
                 'totalSignDay'  => $recordModel->countSignDays($data['user_id']),
-                'totalPrizeNum' => $buguhua + $additional
+                'totalPrizeNum' => $buguhua + $additional - 1
             ]);
         } else {
             $prizeRecord = [
