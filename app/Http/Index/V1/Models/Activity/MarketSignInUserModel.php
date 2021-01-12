@@ -76,7 +76,7 @@ class MarketSignInUserModel extends BaseModel
     public function signIn($userSignInInfo, $recordDataParams, $prizeRecord, $userInfo, $buguhua, $additional = 0)
     {
         $signBuGuHua = $buguhua;        // 签到布谷花
-        $buguhua     += $additional;    // 签到+额外赠送的布谷花
+        $buguhua     = $additional > 0 ? $additional : $buguhua;    // 存在额外赠送，使用额外赠送的布谷花
 
         $db = $this->DBConnWrite();
         try {

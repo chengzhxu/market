@@ -97,7 +97,7 @@ class SignInService extends ActivityBase
             ];
 
             $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
-            $recordData['buguhua']                                = $buguhua + $additional;
+            $recordData['buguhua']                                = $additional > 0 ? $additional : $buguhua; // 存在额外赠送，使用额外赠送的布谷花
             return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua, $additional);
         }
     }
