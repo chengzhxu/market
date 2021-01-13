@@ -13,6 +13,7 @@ use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
+use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 
 class MallController extends ManagerBaseController
 {
@@ -30,25 +31,14 @@ class MallController extends ManagerBaseController
             'status'     => 'int|in:1,2',
             'categoryId' => 'int'
         ]);
-        $where    = [];
-        $page     = $request->get('page', 1);
-        $pageSize = $request->get('page_size', 10);
 
-        $request->get('tagId') && $where['tag_id'] = $params['tagId'];
-        $request->get('name') && $where['name'] = $params['name'];
-        $request->get('status') && $where['status'] = $params['status'];
-        $request->get('categoryId') && $where['category_id'] = $params['categoryId'];
+        $params['page'] = $request->get('page', 1);
+        $params['pageSize'] = $request->get('page_size', 10);
 
-        $model  = new MallTagModel();
-        $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
-        $total  = $model->count($where);
-        return $this->response([
-            'list' => $result,
-            'page' => [
-                'page'  => $page,
-                'total' => $total,
-            ],
-        ]);
+        $service  = new MarketingAssistantService();
+        $data  = $service->getTagItems($params);
+
+        return $this->response($data);
     }
 
     /**
@@ -238,10 +228,12 @@ class MallController extends ManagerBaseController
      */
     public function getTagsCategory(Request $request)
     {
-        $params   = $this->validate($request, [
-            'title'   => 'string|max:255',
+        $params = $this->validate($request, [
+            'title'    => 'string|max:255',
             'is_all'   => 'string|int',
-            'status'=>'int'
+            'status'   => 'int',
+            'page'     => 'int',
+            'pageSize' => 'int',
         ]);
 
         $model = new MallTagCategoryModel();

@@ -167,3 +167,7 @@ $router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
 });
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
+    $router->post('/blade-auth/oauth/token', 'MsgController@app');
+});

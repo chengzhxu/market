@@ -20,7 +20,7 @@ class MarketingAssistantService
     {
         $filter = [];
 
-        !empty($params['status']) &&$filter['category.status'] = $params['status'];
+        !empty($params['status']) && $filter['category.status'] = $params['status'];
 
         $items = (new MallTagModel())->getItems($filter);
 
@@ -34,5 +34,28 @@ class MarketingAssistantService
         }
 
         return array_values($data);
+    }
+
+    public function getTagItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['tagId']) && $filter['tags.tag_id'] = $params['tagId'];
+        !empty($params['name']) && $filter['tags.name'] = $params['name'];
+        !empty($params['status']) && $filter['tags.status'] = $params['status'];
+        !empty($params['categoryId']) && $filter['tags.category_id'] = $params['categoryId'];
+
+        $page     = !empty($params['page']) ? $params['page'] : 0;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $items = (new MallTagModel())->getItems($filter, $page, $pageSize);
+        $count = (new MallTagModel())->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
     }
 }
