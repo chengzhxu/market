@@ -15,19 +15,29 @@ class MallTagModel extends BaseModel
     protected $tableName = 'market_mall_tags';
     protected $tagCategoryTable = 'market_mall_category';
 
-    public function getItems($filter = [], $fields = ['tags.name','tags.tag_id','category.title','category.id as category_id'])
+    public function getItems($filter = [], $page = 0, $pageSize = 0, $fields = ['tags.*', 'category.title', 'category.id as category_id'])
     {
-        $items = DB::connection('db_conf')
+        $db = DB::connection('db_conf')
             ->table($this->tableName . ' as tags')
             ->join($this->tagCategoryTable . ' as category', 'tags.category_id', '=', 'category.id')
             ->where($filter)
             ->select($fields)
-            ->orderBy('category.sort','desc')
-            ->orderBy('tags.sort','desc')
-            ->get()
-            ->toArray();
+            ->orderBy('category.sort', 'desc')
+            ->orderBy('tags.sort', 'desc');
 
-        return $items;
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->get()->toArray();
     }
 
+    public function count($where = [], $columns = '*', $table = '', $databaseWrite = '')
+    {
+        return $this->DBConnWrite($databaseWrite)
+            ->table($this->tableName . ' as tags')
+            ->join($this->tagCategoryTable . ' as category', 'tags.category_id', '=', 'category.id')
+            ->where($where)
+            ->count($columns);
+    }
 }
