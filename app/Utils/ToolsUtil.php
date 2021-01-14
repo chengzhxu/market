@@ -4,6 +4,7 @@ namespace App\Utils;
 
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Validator;
 
 class ToolsUtil
@@ -214,6 +215,36 @@ class ToolsUtil
             $result[$newKey] = $val;
         }
         return $result;
+    }
+
+    /**
+     * 加锁
+     * @param $lockKey
+     * @param int $expire
+     * @return bool
+     */
+    public static function redisLock($lockKey, $expire = 60)
+    {
+        $value = time() + $expire; // 根据业务执行时间
+        $redis = Redis::connection();
+        $lock  = $redis->setNx($lockKey, $value);
+        if (!$lock) {
+            $value = $redis->get($lockKey);
+            if ($value > time()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 删除锁
+     * @param $lockKey
+     */
+    public static function redisUnLock($lockKey)
+    {
+        $redis = Redis::connection();
+        $redis->del($lockKey);
     }
 }
 
