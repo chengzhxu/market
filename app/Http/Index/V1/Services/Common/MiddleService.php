@@ -139,7 +139,7 @@ class MiddleService
      */
     public function getMiddleBabyList($accountId)
     {
-        $result = $this->request('/yly-user/v1/babyInfo/listByAccountId', ['accountId' => $accountId],'get');
+        $result = $this->request('/yly-user/v1/babyInfo/listByAccountId', ['accountId' => $accountId], 'get');
         $result = json_decode($result, TRUE);
         if ( !$result) {
             return [];
@@ -166,5 +166,72 @@ class MiddleService
         return $result['data'];
     }
 
+    /**
+     * 验证中台管理后台 Blade-Auth 的合法性
+     * @params $accountId
+     * @return array|bool|string
+     */
+    public function saberCheckToken($blade_Auth)
+    {
+        $result = $this->request('https://d-saber.doctopia.com.cn/api/blade-system/authtoken/checkToken', [], 'get');
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 为用户发放零钱
+     * @param $accountId
+     * @return array
+     */
+    public function sendCoin($accountId)
+    {
+        $result = $this->request('', ['accountId' => $accountId]);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 向中台推送自定义任务记录
+     */
+    public function pushActivityLog($params)
+    {
+        $result = $this->request('', $params);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 通知中台某用户完成了任务
+     * @param $accountId
+     * @param $taskCode
+     * @return array|bool|string
+     */
+    public function pushTaskResult($accountId, $taskCode)
+    {
+        $dada = [
+            'accountId' => $accountId,
+            'taskCode'  => $taskCode,
+        ];
+
+        $result = $this->request('/yly-system/usertask/finishTask', $dada);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
 
 }

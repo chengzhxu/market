@@ -25,7 +25,7 @@ class BaseController extends Controller
      *
      * @return json
      */
-    public function response($data, $msg = 'success', $code = '200')
+    public function response($data = [] , $msg = 'success', $code = '200')
     {
         return response()->json([
             'code'      => $code,
