@@ -37,4 +37,20 @@ class AdventureGoodsModel extends BaseModel
 
         return $db->get()->toArray();
     }
+
+
+    public function getAdventureGoodsItem($filter = [], $fields = '')
+    {
+        if ( !$fields) {
+            $fields = ['goods.*', 'store.title', 'store.type'];
+        }
+
+        $item = DB::connection('db_conf')
+            ->table($this->tableName . ' as goods')
+            ->join('market_adventure_store as store', 'goods.store_goods_id', '=', 'store.id')
+            ->where($filter)
+            ->first($fields);
+
+        return $item;
+    }
 }

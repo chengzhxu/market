@@ -28,7 +28,7 @@ class AdventureController extends BaseController
 
     /**
      * 活动入口
-     * @return \Illuminate\Http\RedirectResponse|\Laravel\Lumen\Http\Redirector
+     * @return \Illuminate\Http\RedirectcamelResponse|\Laravel\Lumen\Http\Redirector
      */
     public function index()
     {
@@ -46,16 +46,16 @@ class AdventureController extends BaseController
     public function activityInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->item($params['adventure_id']);
+        $data = $this->adventureService->item($params['adventureId']);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -65,16 +65,16 @@ class AdventureController extends BaseController
     public function getUserInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $user = $this->request->ylyAuthUser;
 
-        return $this->response($user);
+        return $this->camelResponse($user);
     }
 
     /**
@@ -84,17 +84,17 @@ class AdventureController extends BaseController
     public function getGoodsItems()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $params['page'] = 0;
         $data           = $this->adventureService->activityGoodsItems($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -104,18 +104,18 @@ class AdventureController extends BaseController
     public function playing()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
-        $params['account_id'] = $this->request->ylyAuthUser['accountId'];
-        $params['nickname']   = $this->request->ylyAuthUser['nickname'];
-        $res                  = $this->adventureService->adventure(intval($params['adventure_id']), $params);
+        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $params['nickname']  = $this->request->ylyAuthUser['nickname'];
+        $res                 = $this->adventureService->adventure(intval($params['adventureId']), $params);
 
-        return $this->response($res['data'], $res['msg'], $res['code']);
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -125,18 +125,16 @@ class AdventureController extends BaseController
     public function panicBuying()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'adventure_id,goods_id'
+            'adventureId,goodsId,accountId,nickname'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
-        $params['account_id'] = $this->request->ylyAuthUser['accountId'];
-        $params['nickname']   = $this->request->ylyAuthUser['nickname'];
-        $res                  = $this->adventureService->adventure(intval($params['adventure_id']), $params);
+        $res = $this->adventureService->adventure(intval($params['adventureId']), $params);
 
-        return $this->response($res['data'], $res['msg'], $res['code']);
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -146,11 +144,11 @@ class AdventureController extends BaseController
     public function getAdventrueLog()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $user                 = $this->request->ylyAuthUser;
@@ -158,7 +156,7 @@ class AdventureController extends BaseController
 
         $data = $this->adventureService->adventureLog($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -168,15 +166,15 @@ class AdventureController extends BaseController
     public function getBroadcastLog()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->adventureLog($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 }

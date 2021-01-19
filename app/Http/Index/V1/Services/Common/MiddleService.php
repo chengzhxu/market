@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Common;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class MiddleService
 {
@@ -234,4 +235,29 @@ class MiddleService
         return $result['data'];
     }
 
+
+    /**
+     * 通过account_id 查询用户信息
+     * @param $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleUserByCache($accountId)
+    {
+        $cacheKey = 'market:getMiddleUserByCache:' . $accountId;
+        if (Redis::exists($cacheKey)) {
+            return Redis::command('hGetAll', [$cacheKey]);
+        }
+
+        $result = $this->request('/yly-user/v1/users/queryUserByAccountId', ['accountId' => $accountId], 'get');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        Redis::hmset($cacheKey, $result['data']);
+        Redis::command('expire', [$cacheKey,7200]);
+
+        return $result['data'];
+    }
 }

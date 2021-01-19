@@ -86,7 +86,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //提供给JAVA的活动接口
     $router->get('/adventure/info', 'AdventureController@activityInfo');
     $router->get('/adventure/goods', 'AdventureController@getGoodsItems');
-    $router->post('/adventure/coupons/buguhuaexchange', 'AdventureController@buguhuaExchangeCoupons');
+    $router->post('/adventure/panicbuying', 'AdventureController@panicBuying');
 });
 
 

@@ -16,9 +16,13 @@ use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureGoodsModel;
 use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Asset\BuguhuaService;
 
 class AdventureService
 {
+    const CHECK_ASSET_FUNC = [1 => 'checkBuguhua', 2 => 'checkBalance'];
+    const START_ACTIVITY_METHOD = [1 => 'luckyDraw', 2 => 'luckyDraw', 3 => 'conversion'];
 
     /**
      * 活动列表
@@ -422,19 +426,19 @@ class AdventureService
             return ['data' => [], 'msg' => '暂无权限参加活动', 'code' => 65003];
         }
 
-        switch ($adventureItem['type']) {
-            case 1:
-            case 2:
-                return $this->luckyDraw($adventureid, $params);
-            case 3:
-                return $this->conversion($adventureid, $params);
-            default:
-                return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
+        if ( !isset(self::START_ACTIVITY_METHOD[$adventureItem['type']])) {
+            return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
+        return $this->{self::START_ACTIVITY_METHOD[$adventureItem['type']]}($adventureid, $params);
     }
 
-    //抽奖
+    /**
+     * 抽奖
+     * @param $adventureid
+     * @param $params
+     * @return array
+     */
     private function luckyDraw($adventureid, $params)
     {
         $filter = ['adventure_id' => $adventureid, 'status' => 1];
@@ -486,24 +490,88 @@ class AdventureService
      */
     private function conversion($adventureid, $params)
     {
-        $activityGoods = $this->activityGoodsItem($params['goodsId']);
+        $filter    = ['adventure_id' => $adventureid, 'goods.id' => $params['goodsId']];
+        $goodsItem = (new AdventureGoodsModel())->getAdventureGoodsItem($filter);
 
-        var_dump($activityGoods);
+        if ( !$goodsItem || time() > strtotime($goodsItem->end_time) || time() < strtotime($goodsItem->start_time)) {
+            return ['data' => [], 'msg' => "活动已结束", 'code' => 65006];
+        }
+
+        if (time() < strtotime($goodsItem->start_time) + $goodsItem->waiting_time) {
+            return ['data' => [], 'msg' => "活动太火爆了,请稍后再试", 'code' => 65006];
+        }
+
+        if ($goodsItem->lucky_num <= 0) {
+            return ['data' => [], 'msg' => "很遗憾,奖品兑换已抢光,请持续关注", 'code' => 65007];
+        }
+
+        $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
+        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
+        if ($buguhuaNum === FALSE) {
+            return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
+        }
+
+        //兑换逻辑待优化
+        if ($goodsItem->asset_expend_type == 1) {
+            $uniqueId = $params['accountId'] . '-' . time();
+            $minus    = [
+                'mobile'    => $buguhuaNum['mobile'],
+                'origin'    => 1,
+                'scenario'  => 10,
+                'num'       => $goodsItem->asset_expend,
+                'uniqueId'  => $uniqueId,
+                'user_role' => 3
+            ];
+
+            $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+            if ($userbuguhua['code'] == 200) {
+                $rewardRes = $this->reward($goodsItem->store_goods_id);
+            }
+        }
+
+        var_dump($buguhuaNum);
         var_dump($params);
-        var_dump($adventureid);
         exit;
 
         return ['data' => [], 'msg' => "兑换成功", 'code' => 200];
     }
 
     /**
-     * 发放奖励
-     * @param $goods_id
-     * @param $account_id
+     * 检查用户布谷花数量是否充足
      */
-    private function reward($goods_id, $account_id)
+    private function checkBuguhua($params)
     {
+        if (empty($params['accountId']) || empty($params['assetNum'])) {
+            return FALSE;
+        }
 
+        $user        = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        $userbuguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
+
+        if ($userbuguhua['data']['totalNum'] < $params['assetNum']) {
+            return FALSE;
+        }
+
+        return ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']];
+    }
+
+    /**
+     * 检查用户余额是否充足
+     * @TODO 需要调用JAVA接口查询用户余额
+     */
+    private function checkBalance($params)
+    {
+        return TRUE;
+    }
+
+    /**
+     * 发放奖励
+     * @params $params
+     */
+    private function reward($storeGoodsId)
+    {
+        var_dump($storeGoodsId);
+        exit;
     }
 
     //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
