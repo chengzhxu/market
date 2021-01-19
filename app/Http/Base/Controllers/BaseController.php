@@ -35,7 +35,7 @@ class BaseController extends Controller
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
-    public function camelResponse($data, $msg = 'success', $code = 200)
+    public function camelResponse($data = [], $msg = 'success', $code = 200)
     {
         if (!empty($data) && (is_array($data) || is_object($data))) {
             $data = json_decode(json_encode($data), true);

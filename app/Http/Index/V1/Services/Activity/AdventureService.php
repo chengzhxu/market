@@ -361,9 +361,9 @@ class AdventureService
     public function updateCoupon($params)
     {
         $insert = [
-            'batch_number' => $params['title'],
-            'code'         => $params['type'],
-            'status'       => $params['source_num']
+            'batch_number' => $params['batch_number'],
+            'code'         => $params['code'],
+            'status'       => $params['status']
         ];
 
         !empty($params['remark']) && $insert['remark'] = $params['remark'];
