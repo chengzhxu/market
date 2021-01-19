@@ -215,14 +215,14 @@ class AdventureController extends BaseController
     public function goodsInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'store_goods_id'
+            'storeGoodsId'
         );
 
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->storeGoodsItem($params['store_goods_id']);
+        $data = $this->adventureService->storeGoodsItem($params['storeGoodsId']);
 
         return $this->camelResponse($data);
     }
@@ -298,14 +298,14 @@ class AdventureController extends BaseController
     public function couponInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'coupon_id'
+            'couponId'
         );
 
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->couponItem($params['coupon_id']);
+        $data = $this->adventureService->couponItem($params['couponId']);
 
         return $this->camelResponse($data);
     }
