@@ -383,7 +383,7 @@ class AdventureService
     {
         $filter = [];
 
-        !empty($params['adventure_id']) && $filter['adventure_id'] = $params['adventure_id'];
+        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
         !empty($params['account_id']) && $filter['account_id'] = $params['account_id'];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
@@ -412,13 +412,13 @@ class AdventureService
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
-        $logCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureid, 'account_id' => $params['account_id']]);
+        $logCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureid, 'account_id' => $params['accountId']]);
 
         if ($adventureItem['days_max'] > 0 && $logCount > $adventureItem['days_max']) {
             return ['data' => [], 'msg' => '今日已超过活动上限，请明天再来', 'code' => 65002];
         }
 
-        if ( !empty($adventureItem['participant_setting']) && !$this->{$adventureItem['participant_setting']}()) {
+        if ( !empty($adventureItem['participant_setting']) && !$this->{$adventureItem['participant_setting']}($params)) {
             return ['data' => [], 'msg' => '暂无权限参加活动', 'code' => 65003];
         }
 
@@ -457,10 +457,10 @@ class AdventureService
         $logParams = [
             'adventure_id' => $adventureid,
             'goods_id'     => $adventureRes,
-            'account_id'   => $params['account_id'],
+            'account_id'   => $params['accountId'],
             'nickname'     => $params['nickname'],
             'is_lucky'     => $storeGoods['type'] == 5 ? 0 : 1,
-            'unique_id'    => $params['account_id'] . '-' . time(),
+            'unique_id'    => $params['accountId'] . '-' . time(),
         ];
 
         $addRes = (new AdventureModel())->addPlayingLog($logParams);
@@ -471,7 +471,7 @@ class AdventureService
 
         $msg = "恭喜你中奖了，获得了{$storeGoods['title']}";
 
-        if (!$logParams['is_lucky']) {
+        if ( !$logParams['is_lucky']) {
             $msg = "很遗憾,未中奖";
         }
 
@@ -479,19 +479,25 @@ class AdventureService
     }
 
     /**
-     *
+     * 兑换商品
      * @param $adventureid
      * @param $params
      * @return array
      */
     private function conversion($adventureid, $params)
     {
+        $activityGoods = $this->activityGoodsItem($params['goodsId']);
+
+        var_dump($activityGoods);
+        var_dump($params);
+        var_dump($adventureid);
+        exit;
 
         return ['data' => [], 'msg' => "兑换成功", 'code' => 200];
     }
 
     /**
-     *
+     * 发放奖励
      * @param $goods_id
      * @param $account_id
      */
@@ -501,7 +507,7 @@ class AdventureService
     }
 
     //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
-    private function checkPermission()
+    private function accumulativeSign($params)
     {
 
         return TRUE;
