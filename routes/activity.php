@@ -42,7 +42,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/manager/activity/goods/status', 'ActivityController@updateGoodsStatus');
 });
 
-/***************大转盘活动接口*************************/
+/***************活动接口*************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1/manager'], function ($router) {
 
     //活动接口
@@ -66,6 +66,27 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/adventure/coupon', 'AdventureController@storeCoupon');
     $router->post('/adventure/coupon/save/{id}', 'AdventureController@updateCoupon');
     //活动日志接口
+    $router->get('/adventure/log', 'AdventureController@adventrueLog');
 
 });
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    //移动端活动接口
+    $router->get('adventure/index', 'AdventureController@index');
+    $router->get('adventure/info', 'AdventureController@activityInfo');
+    $router->get('adventure/userinfo', 'AdventureController@getUserInfo');
+    $router->get('adventure/log', 'AdventureController@getAdventrueLog');
+    $router->get('adventure/broadcastlog', 'AdventureController@getBroadcastLog');
+    $router->get('adventure/goods', 'AdventureController@getGoodsItems');
+    $router->post('adventure/play', 'AdventureController@playing');
+
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
+    //提供给JAVA的活动接口
+    $router->get('/adventure/info', 'AdventureController@activityInfo');
+    $router->get('/adventure/goods', 'AdventureController@getGoodsItems');
+    $router->post('/adventure/coupons/buguhuaexchange', 'AdventureController@buguhuaExchangeCoupons');
+});
+
 

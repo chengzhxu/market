@@ -11,13 +11,70 @@
 
 namespace App\Http\Index\V1\Models\Activity;
 
-
 use App\Http\Base\Models\BaseModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class AdventureModel extends BaseModel
 {
     protected $tableName = 'market_adventures';
+    protected $logTableName = 'market_adventrue_log';
+    protected $goodsTableName = 'market_adventure_goods';
 
-    
+    public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0)
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->logTableName)
+            ->where($filter)
+            ->select($fields)
+            ->orderBy('id', 'desc');
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->get()->toArray();
+    }
+
+
+    public function adventrueLogCount($where = [], $columns = '*', $table = '', $databaseWrite = '')
+    {
+        return $this->DBConn($databaseWrite)
+            ->table($this->logTableName)
+            ->where($where)
+            ->count($columns);
+    }
+
+    public function addPlayingLog($params)
+    {
+        $db = DB::connection('db_conf');
+
+        try {
+            $db->beginTransaction();
+            $logRes = $db->table($this->logTableName)->insert($params);
+
+            $updateGoods = "UPDATE {$this->goodsTableName} SET lucky_num = lucky_num - 1";
+            $updateGoods .= " WHERE adventure_id =  {$params['adventure_id']} AND store_goods_id = {$params['goods_id']}";
+            $updateGoods .= " AND lucky_num > 0 LIMIT 1";
+
+            $updateGoodsRes = $db->update($updateGoods);
+
+            if ($logRes && $updateGoodsRes) {
+                $db->commit();
+
+                return TRUE;
+            } else {
+                $db->rollback();
+
+                return FALSE;
+            }
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+            $db->rollBack();
+
+            return FALSE;
+        }
+
+    }
 }

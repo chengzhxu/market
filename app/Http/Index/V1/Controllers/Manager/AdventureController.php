@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\AdventureService;
 
@@ -35,7 +36,7 @@ class AdventureController extends BaseController
         $params = $this->request->input();
         $data   = $this->adventureService->getItems($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -45,16 +46,16 @@ class AdventureController extends BaseController
     public function activityInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->item($params['adventure_id']);
+        $data = $this->adventureService->item($params['adventureId']);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -63,17 +64,19 @@ class AdventureController extends BaseController
      */
     public function storeActivity()
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             'title,description,type,start_time,end_time,rules_text,status,asset_expend_type,asset_expend'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->addActivity($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -82,22 +85,24 @@ class AdventureController extends BaseController
      */
     public function updateActivity($id)
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             'title,description,type,start_time,end_time,rules_text,status,asset_expend_type,asset_expend'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         if ( !$this->adventureService->item($id)) {
-            return $this->response([], '活动不存在', 64001);
+            return $this->camelResponse([], '活动不存在', 64001);
         }
 
         $params['adventure_id'] = $id;
         $this->adventureService->saveActivity($params);
 
-        return $this->response();
+        return $this->camelResponse();
     }
 
     /**
@@ -107,16 +112,16 @@ class AdventureController extends BaseController
     public function activityGoodsItems()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
+            'adventureId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->activityGoodsItems($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -126,16 +131,16 @@ class AdventureController extends BaseController
     public function activityGoodsInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'goods_id'
+            'goodsId'
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->activityGoodsItem($params['goods_id']);
+        $data = $this->adventureService->activityGoodsItem($params['goodsId']);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -144,7 +149,9 @@ class AdventureController extends BaseController
      */
     public function storeActivityGoods()
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             [
                 'adventure_id'   => 'int|required',
                 'store_goods_id' => 'int|required',
@@ -154,12 +161,12 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->addActivityGoods($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
 
@@ -169,7 +176,9 @@ class AdventureController extends BaseController
      */
     public function updateActivityGoods($id)
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             [
                 'store_goods_id' => 'int|required',
                 'status'         => 'int|required',
@@ -178,13 +187,13 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $params['id'] = $id;
         $data         = $this->adventureService->updateActivityGoods($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -196,7 +205,7 @@ class AdventureController extends BaseController
         $params = $this->request->input();
         $data   = $this->adventureService->storeGoodsItems($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -210,12 +219,12 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->storeGoodsItem($params['store_goods_id']);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -224,7 +233,9 @@ class AdventureController extends BaseController
      */
     public function storeGoods()
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             ['title'      => 'required',
              'type'       => 'int|required',
              'source_num' => 'int|required',
@@ -233,12 +244,12 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $this->adventureService->addStoreGoods($params);
 
-        return $this->response();
+        return $this->camelResponse();
     }
 
     /**
@@ -247,7 +258,9 @@ class AdventureController extends BaseController
      */
     public function updateGoods($id)
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             ['title'      => 'required',
              'type'       => 'int|required',
              'source_num' => 'int|required',
@@ -256,13 +269,13 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $params['id'] = $id;
         $this->adventureService->updateStoreGoods($params);
 
-        return $this->response();
+        return $this->camelResponse();
     }
 
 
@@ -275,7 +288,7 @@ class AdventureController extends BaseController
         $params = $this->request->input();
         $data   = $this->adventureService->couponItems($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -289,12 +302,12 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $data = $this->adventureService->couponItem($params['coupon_id']);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
     /**
@@ -303,7 +316,9 @@ class AdventureController extends BaseController
      */
     public function storeCoupon()
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+
+        $valida = $this->validateCheck($params,
             ['batch_number' => 'required',
              'code'         => 'required',
              'status'       => 'int|required'
@@ -311,12 +326,12 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $this->adventureService->addCoupon($params);
 
-        return $this->response();
+        return $this->camelResponse();
     }
 
     /**
@@ -325,7 +340,9 @@ class AdventureController extends BaseController
      */
     public function updateCoupon($id)
     {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
+        $params = ToolsUtil::unCamelize($this->request->json()->all());
+        
+        $valida = $this->validateCheck($params,
             ['batch_number' => 'required',
              'code'         => 'required',
              'status'       => 'int|required'
@@ -333,13 +350,13 @@ class AdventureController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
+            return $this->camelResponse([], $valida, 63001);
         }
 
         $params['id'] = $id;
         $this->adventureService->updateCoupon($params);
 
-        return $this->response();
+        return $this->camelResponse();
     }
 
 
@@ -349,14 +366,9 @@ class AdventureController extends BaseController
      */
     public function adventrueLog()
     {
-        $valida = $this->validateCheck($params = $this->request->input(),
-            'adventure_id'
-        );
+        $params = $this->request->input();
+        $data   = $this->adventureService->adventureLog($params);
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 63001);
-        }
-
-        return $this->response();
+        return $this->camelResponse($data);
     }
 }

@@ -18,4 +18,23 @@ class AdventureGoodsModel extends BaseModel
 {
     protected $tableName = 'market_adventure_goods';
 
+    public function getAdventureGoods($filter = [], $fields = '', $page = 0, $pageSize = 0)
+    {
+        if ( !$fields) {
+            $fields = ['goods.*', 'store.title', 'store.type'];
+        }
+
+        $db = DB::connection('db_conf')
+            ->table($this->tableName . ' as goods')
+            ->join('market_adventure_store as store', 'goods.store_goods_id', '=', 'store.id')
+            ->where($filter)
+            ->select($fields)
+            ->orderBy('goods.sort', 'desc');
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->get()->toArray();
+    }
 }

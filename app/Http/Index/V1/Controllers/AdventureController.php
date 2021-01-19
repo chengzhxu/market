@@ -27,6 +27,19 @@ class AdventureController extends BaseController
     }
 
     /**
+     * 活动入口
+     * @return \Illuminate\Http\RedirectResponse|\Laravel\Lumen\Http\Redirector
+     */
+    public function index()
+    {
+        $params      = $this->request->input();
+        $adventureId = $params['adventureId'] ?? 1;
+        $url         = config('yly.officetmpapp.host') . '/user-activity/#/?adventureId=' . $adventureId;
+
+        return redirect($url);
+    }
+
+    /**
      * 活动详情
      * @return \App\Http\Base\Controllers\json
      */
@@ -40,7 +53,9 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $data = $this->adventureService->item($params['adventure_id']);
+
+        return $this->response($data);
     }
 
     /**
@@ -57,7 +72,9 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $user = $this->request->ylyAuthUser;
+
+        return $this->response($user);
     }
 
     /**
@@ -74,16 +91,19 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $params['page'] = 0;
+        $data           = $this->adventureService->activityGoodsItems($params);
+
+        return $this->response($data);
     }
 
     /**
-     * 抽奖
+     * 参加抽奖活动
      * @return \App\Http\Base\Controllers\json
      */
-    public function toDraw()
+    public function playing()
     {
-        $valida = $this->validateCheck($params = $this->request->input(),
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
             'adventure_id'
         );
 
@@ -91,11 +111,36 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $params['account_id'] = $this->request->ylyAuthUser['accountId'];
+        $params['nickname']   = $this->request->ylyAuthUser['nickname'];
+        $res                  = $this->adventureService->adventure(intval($params['adventure_id']), $params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
     /**
-     * 获取抽奖记录
+     * 参加抢购
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function panicBuying()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            'adventure_id,goods_id'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 63001);
+        }
+
+        $params['account_id'] = $this->request->ylyAuthUser['accountId'];
+        $params['nickname']   = $this->request->ylyAuthUser['nickname'];
+        $res                  = $this->adventureService->adventure(intval($params['adventure_id']), $params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 获取用户参加的活动记录
      * @return \App\Http\Base\Controllers\json
      */
     public function getAdventrueLog()
@@ -108,7 +153,12 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $user                 = $this->request->ylyAuthUser;
+        $params['account_id'] = $user['accountId'];
+
+        $data = $this->adventureService->adventureLog($params);
+
+        return $this->response($data);
     }
 
     /**
@@ -125,6 +175,8 @@ class AdventureController extends BaseController
             return $this->response([], $valida, 63001);
         }
 
-        return $this->response();
+        $data = $this->adventureService->adventureLog($params);
+
+        return $this->response($data);
     }
 }
