@@ -70,6 +70,6 @@ return [
     ],
 
     'doctor' => [
-        'web_host' => env('DOCTOR_WEB_HOST', 'https://twechat.doctopia.com.cn'),
+        'web_host' => env('DOCTOR_WEB_HOST', 'https://t-wechat.doctopia.com.cn'),
     ],
 ];
