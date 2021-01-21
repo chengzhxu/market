@@ -149,7 +149,13 @@ class AdventureService
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
         $model = new AdventureGoodsModel();
-        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $fields = '';
+
+        if(!empty($params['is_mobile'])){
+            $fields = ['store.title', 'store.pic_url','store.detail_url','goods.img_url'];
+        }
+
+        $items = $model->getAdventureGoods($filter, $fields, $page,$pageSize);
         $count = $model->count($filter);
 
         return [
