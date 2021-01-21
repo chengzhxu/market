@@ -18,11 +18,13 @@ use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\Activity\AdventureWelfareService;
 
 class AdventureService
 {
     const CHECK_ASSET_FUNC = [1 => 'checkBuguhua', 2 => 'checkBalance'];
     const START_ACTIVITY_METHOD = [1 => 'luckyDraw', 2 => 'luckyDraw', 3 => 'conversion'];
+    const ADVENTURE_WELFARE_SERVICE = "App\\Http\\Index\\V1\\Services\\Activity\\AdventureWelfareService";
 
     /**
      * 活动列表
@@ -152,7 +154,7 @@ class AdventureService
         $fields = '';
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['store.id','store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url'];
+            $fields = ['store.id', 'store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url'];
         }
 
         $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
@@ -436,6 +438,8 @@ class AdventureService
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
+        $params['adventure_item'] = $adventureItem;
+
         return $this->{self::START_ACTIVITY_METHOD[$adventureItem['type']]}($adventureid, $params);
     }
 
@@ -447,6 +451,14 @@ class AdventureService
      */
     private function luckyDraw($adventureid, $params)
     {
+        $adventure = $params['adventure_item'];
+
+        $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
+        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
+        if ($buguhuaNum === FALSE) {
+            return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
+        }
+
         $filter = ['adventure_id' => $adventureid, 'status' => 1];
         $goods  = (new AdventureGoodsModel())->getAdventureGoods($filter);
 
@@ -463,20 +475,50 @@ class AdventureService
 
         $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
         $storeGoods   = $this->storeGoodsItem($adventureRes);
-
-        $logParams = [
+        $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
+        $logParams    = [
             'adventure_id' => $adventureid,
             'goods_id'     => $adventureRes,
             'account_id'   => $params['accountId'],
             'nickname'     => $params['nickname'],
-            'is_lucky'     => $storeGoods['type'] == 5 ? 0 : 1,
-            'unique_id'    => $params['accountId'] . '-' . time(),
+            'is_lucky'     => $storeGoods['type'] == 'defultLuck' ? 0 : 1,
+            'unique_id'    => $uniqueId,
         ];
 
-        $addRes = (new AdventureModel())->addPlayingLog($logParams);
+        if ($adventure['asset_expend_type'] == 1) {
 
-        if ( !$addRes) {
-            return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
+            $minus = [
+                'mobile'    => $buguhuaNum['mobile'],
+                'origin'    => 1,
+                'scenario'  => 10,
+                'num'       => $adventure['asset_expend'],
+                'uniqueId'  => $uniqueId,
+                'user_role' => 3
+            ];
+
+            $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+
+            if ($userbuguhua['code'] == 200) {
+
+                $addRes = (new AdventureModel())->addPlayingLog($logParams);
+
+                if ( !$addRes) {
+                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
+                }
+
+                $welfareInstance = self::ADVENTURE_WELFARE_SERVICE;
+                $welfareInstance = new $welfareInstance;
+
+                $welfare = [
+                    'accountId' => $params['accountId'],
+                    'mobile'    => $buguhuaNum['mobile'],
+                    'id'        => $adventureRes,
+                    'sourceId'  => $storeGoods['source_id'],
+                    'sourceNum' => $storeGoods['source_num'],
+                ];
+                
+                $welfareInstance->{$storeGoods['type']}($welfare);
+            }
         }
 
         $msg = "恭喜你中奖了，获得了{$storeGoods['title']}";
@@ -517,9 +559,8 @@ class AdventureService
             return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
         }
 
-        //兑换逻辑待优化
         if ($goodsItem->asset_expend_type == 1) {
-            $uniqueId = $params['accountId'] . '-' . time();
+            $uniqueId = $params['accountId'] . '-conversion-' . time();
             $minus    = [
                 'mobile'    => $buguhuaNum['mobile'],
                 'origin'    => 1,
@@ -530,14 +571,22 @@ class AdventureService
             ];
 
             $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+
             if ($userbuguhua['code'] == 200) {
-                $rewardRes = $this->reward($goodsItem->store_goods_id);
+                $welfareInstance = self::ADVENTURE_WELFARE_SERVICE;
+                $welfareInstance = new $welfareInstance;
+
+                $welfare = [
+                    'accountId' => $params['accountId'],
+                    'mobile'    => $buguhuaNum['mobile'],
+                    'id'        => $goodsItem->store_goods_id,
+                    'sourceId'  => $goodsItem->source_id,
+                    'sourceNum' => $goodsItem->source_num,
+                ];
+
+                $welfareInstance->{$goodsItem->type}($welfare);
             }
         }
-
-        var_dump($buguhuaNum);
-        var_dump($params);
-        exit;
 
         return ['data' => [], 'msg' => "兑换成功", 'code' => 200];
     }
