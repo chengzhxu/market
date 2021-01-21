@@ -12,12 +12,11 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\Activity\AdventureModel;
-use App\Http\Index\V1\Models\Activity\AdventureGoodsModel;
 use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\YouZanService;
 
 class AdventureWelfareService
 {
@@ -60,6 +59,17 @@ class AdventureWelfareService
         ];
 
         return (new BuguhuaService())->addBuguhua($minus);
+    }
+
+    public function youzanCoupon(array $params)
+    {
+        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' =>$params['sourceId']]);
+
+        if (empty($data)) {
+            return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
+        }
+
+        return ['code' => 200];
     }
 
     /**
