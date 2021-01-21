@@ -12,7 +12,7 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
+use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
@@ -61,9 +61,14 @@ class AdventureWelfareService
         return (new BuguhuaService())->addBuguhua($minus);
     }
 
+    /**
+     * 发放有赞优惠券
+     * @param array $params
+     * @return array
+     */
     public function youzanCoupon(array $params)
     {
-        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' =>$params['sourceId']]);
+        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['sourceId']]);
 
         if (empty($data)) {
             return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
@@ -79,6 +84,18 @@ class AdventureWelfareService
      */
     public function othersCoupon(array $params)
     {
+        $couponItem = (new AdventureCouponModel())->first(['batch_number' => $params['sourceId'], 'status' => 1]);
+
+        $logParams = [
+            'adventure_id' => $params['adventureId'],
+            'goods_id'     => $params['id'],
+            'account_id'   => $params['accountId'],
+            'coupon_code'  => $couponItem->code,
+            'unique_id'    => $params['accountId'] . '-welfare-' . time(),
+        ];
+
+        $res = (new AdventureModel())->addCouponConversionLog($logParams, $couponItem);
+
         return ['code' => 200];
     }
 

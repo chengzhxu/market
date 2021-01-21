@@ -154,7 +154,7 @@ class AdventureService
         $fields = '';
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['store.id', 'store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url'];
+            $fields = ['store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
         }
 
         $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
@@ -416,15 +416,15 @@ class AdventureService
     /**
      * 参加活动
      */
-    public function adventure($adventureid, $params)
+    public function adventure($adventureId, $params)
     {
-        $adventureItem = $this->item($adventureid);
+        $adventureItem = $this->item($adventureId);
 
         if (empty($adventureItem) || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
-        $logCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureid, 'account_id' => $params['accountId']]);
+        $logCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'account_id' => $params['accountId']]);
 
         if ($adventureItem['days_max'] > 0 && $logCount > $adventureItem['days_max']) {
             return ['data' => [], 'msg' => '今日已超过活动上限，请明天再来', 'code' => 65002];
@@ -440,16 +440,16 @@ class AdventureService
 
         $params['adventure_item'] = $adventureItem;
 
-        return $this->{self::START_ACTIVITY_METHOD[$adventureItem['type']]}($adventureid, $params);
+        return $this->{self::START_ACTIVITY_METHOD[$adventureItem['type']]}($adventureId, $params);
     }
 
     /**
      * 抽奖
-     * @param $adventureid
+     * @param $adventureId
      * @param $params
      * @return array
      */
-    private function luckyDraw($adventureid, $params)
+    private function luckyDraw($adventureId, $params)
     {
         $adventure = $params['adventure_item'];
 
@@ -459,13 +459,13 @@ class AdventureService
             return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
         }
 
-        $filter = ['adventure_id' => $adventureid, 'status' => 1];
+        $filter = ['adventure_id' => $adventureId, 'status' => 1];
         $goods  = (new AdventureGoodsModel())->getAdventureGoods($filter);
 
         $luckGoods = [];
         foreach ($goods as $k => $v) {
             if ($v->lucky_num > 0) {
-                $luckGoods = array_merge($luckGoods, array_fill(0, $v->probability, $v->store_goods_id));
+                $luckGoods = array_merge($luckGoods, array_fill(0, $v->probability, $v->id));
             }
         }
 
@@ -474,14 +474,14 @@ class AdventureService
         }
 
         $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
-        $storeGoods   = $this->storeGoodsItem($adventureRes);
+        $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
         $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
         $logParams    = [
-            'adventure_id' => $adventureid,
+            'adventure_id' => $adventureId,
             'goods_id'     => $adventureRes,
             'account_id'   => $params['accountId'],
             'nickname'     => $params['nickname'],
-            'is_lucky'     => $storeGoods['type'] == 'defultLuck' ? 0 : 1,
+            'is_lucky'     => $goodsItem->type == 'defultLuck' ? 0 : 1,
             'unique_id'    => $uniqueId,
         ];
 
@@ -510,18 +510,19 @@ class AdventureService
                 $welfareInstance = new $welfareInstance;
 
                 $welfare = [
-                    'accountId' => $params['accountId'],
-                    'mobile'    => $buguhuaNum['mobile'],
-                    'id'        => $adventureRes,
-                    'sourceId'  => $storeGoods['source_id'],
-                    'sourceNum' => $storeGoods['source_num'],
+                    'accountId'   => $params['accountId'],
+                    'mobile'      => $buguhuaNum['mobile'],
+                    'id'          => $adventureRes,
+                    'sourceId'    => $goodsItem->source_id,
+                    'sourceNum'   => $goodsItem->source_num,
+                    'adventureId' => $adventureId,
                 ];
-                
-                $welfareInstance->{$storeGoods['type']}($welfare);
+
+                $welfareInstance->{$goodsItem->type}($welfare);
             }
         }
 
-        $msg = "恭喜你中奖了，获得了{$storeGoods['title']}";
+        $msg = "恭喜你中奖了，获得了{$goodsItem->title}";
 
         if ( !$logParams['is_lucky']) {
             $msg = "很遗憾,未中奖";
@@ -532,13 +533,13 @@ class AdventureService
 
     /**
      * 兑换商品
-     * @param $adventureid
+     * @param $adventureId
      * @param $params
      * @return array
      */
-    private function conversion($adventureid, $params)
+    private function conversion($adventureId, $params)
     {
-        $filter    = ['adventure_id' => $adventureid, 'goods.id' => $params['goodsId']];
+        $filter    = ['adventure_id' => $adventureId, 'goods.id' => $params['goodsId']];
         $goodsItem = (new AdventureGoodsModel())->getAdventureGoodsItem($filter);
 
         if ( !$goodsItem || time() > strtotime($goodsItem->end_time) || time() < strtotime($goodsItem->start_time)) {
@@ -573,15 +574,17 @@ class AdventureService
             $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
 
             if ($userbuguhua['code'] == 200) {
+
                 $welfareInstance = self::ADVENTURE_WELFARE_SERVICE;
                 $welfareInstance = new $welfareInstance;
 
                 $welfare = [
-                    'accountId' => $params['accountId'],
-                    'mobile'    => $buguhuaNum['mobile'],
-                    'id'        => $goodsItem->store_goods_id,
-                    'sourceId'  => $goodsItem->source_id,
-                    'sourceNum' => $goodsItem->source_num,
+                    'accountId'   => $params['accountId'],
+                    'mobile'      => $buguhuaNum['mobile'],
+                    'id'          => $goodsItem->id,
+                    'sourceId'    => $goodsItem->source_id,
+                    'sourceNum'   => $goodsItem->source_num,
+                    'adventureId' => $adventureId,
                 ];
 
                 $welfareInstance->{$goodsItem->type}($welfare);

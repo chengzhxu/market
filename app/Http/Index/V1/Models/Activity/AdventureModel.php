@@ -20,6 +20,7 @@ class AdventureModel extends BaseModel
     protected $tableName = 'market_adventures';
     protected $logTableName = 'market_adventrue_log';
     protected $goodsTableName = 'market_adventure_goods';
+    protected $couponTableName = 'market_adventure_coupon';
 
     public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0)
     {
@@ -54,12 +55,49 @@ class AdventureModel extends BaseModel
             $logRes = $db->table($this->logTableName)->insert($params);
 
             $updateGoods = "UPDATE {$this->goodsTableName} SET lucky_num = lucky_num - 1";
-            $updateGoods .= " WHERE adventure_id =  {$params['adventure_id']} AND store_goods_id = {$params['goods_id']}";
+            $updateGoods .= " WHERE id = {$params['goods_id']}";
             $updateGoods .= " AND lucky_num > 0 LIMIT 1";
 
             $updateGoodsRes = $db->update($updateGoods);
 
             if ($logRes && $updateGoodsRes) {
+                $db->commit();
+
+                return TRUE;
+            } else {
+                $db->rollback();
+
+                return FALSE;
+            }
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+            $db->rollBack();
+
+            return FALSE;
+        }
+
+    }
+
+
+    public function addCouponConversionLog($params, $couponItem)
+    {
+        $db = DB::connection('db_conf');
+
+        try {
+            $db->beginTransaction();
+            $logRes = $db->table($this->logTableName)->insert($params);
+
+            $updateGoods    = "UPDATE {$this->goodsTableName} SET lucky_num = lucky_num - 1";
+            $updateGoods    .= " WHERE id = {$params['goods_id']}";
+            $updateGoods    .= " AND lucky_num > 0 LIMIT 1";
+            $updateGoodsRes = $db->update($updateGoods);
+
+            $updateCoupon    = "UPDATE {$this->couponTableName} SET status = 0";
+            $updateCoupon    .= " WHERE id = {$couponItem->id}";
+            $updateCouponRes = $db->update($updateCoupon);
+
+            if ($logRes && $updateGoodsRes && $updateCouponRes) {
                 $db->commit();
 
                 return TRUE;
