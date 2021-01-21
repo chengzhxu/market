@@ -207,7 +207,7 @@ class MallController extends ManagerBaseController
 
         $request->get('tagId') && $where['tag_id'] = $params['tagId'];
         $request->get('name') && $where['name'] = $params['name'];
-        $request->get('status') && $where['status'] = $params['status'];
+        //$request->get('status') && $where['status'] = $params['status'];
 
         $model  = new MallTagModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
