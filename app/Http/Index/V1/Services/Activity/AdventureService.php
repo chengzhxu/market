@@ -148,14 +148,14 @@ class AdventureService
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
-        $model = new AdventureGoodsModel();
+        $model  = new AdventureGoodsModel();
         $fields = '';
 
-        if(!empty($params['is_mobile'])){
-            $fields = ['store.title', 'store.pic_url','store.detail_url','goods.img_url'];
+        if ( !empty($params['is_mobile'])) {
+            $fields = ['store.id','store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url'];
         }
 
-        $items = $model->getAdventureGoods($filter, $fields, $page,$pageSize);
+        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
         $count = $model->count($filter);
 
         return [
@@ -485,7 +485,7 @@ class AdventureService
             $msg = "很遗憾,未中奖";
         }
 
-        return ['data' => [], 'msg' => $msg, 'code' => 200];
+        return ['data' => ['luck_id' => $adventureRes], 'msg' => $msg, 'code' => 200];
     }
 
     /**
