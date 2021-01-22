@@ -525,7 +525,7 @@ class AdventureService
         $msg = "恭喜你中奖了，获得了{$goodsItem->title}";
 
         if ( !$logParams['is_lucky']) {
-            $msg = "很遗憾,未中奖";
+            return ['data' => ['luck_id' => $adventureRes], 'msg' => '很遗憾，未中奖', 'code' => 65006];
         }
 
         return ['data' => ['luck_id' => $adventureRes], 'msg' => $msg, 'code' => 200];
