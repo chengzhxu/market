@@ -21,6 +21,7 @@ class AdventureModel extends BaseModel
     protected $logTableName = 'market_adventrue_log';
     protected $goodsTableName = 'market_adventure_goods';
     protected $couponTableName = 'market_adventure_coupon';
+    protected $storeTableName = 'market_adventure_store';
 
     public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0)
     {

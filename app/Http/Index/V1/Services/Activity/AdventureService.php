@@ -154,7 +154,7 @@ class AdventureService
         $fields = '';
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
+            $fields = ['store.title', 'store.pic_url', 'store.thum_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
         }
 
         $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
@@ -400,6 +400,10 @@ class AdventureService
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        if ( !empty($params['is_mobile'])) {
+            $fields = ['store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
+        }
 
         $items = (new AdventureModel())->getAdventrueLog($filter, ['*'], $page, $pageSize);
         $count = (new AdventureModel())->adventrueLogCount($filter);
