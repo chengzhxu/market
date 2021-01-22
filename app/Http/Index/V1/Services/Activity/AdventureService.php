@@ -19,6 +19,7 @@ use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
 use App\Http\Index\V1\Services\Activity\AdventureWelfareService;
+use Illuminate\Support\Facades\Redis;
 
 class AdventureService
 {
@@ -514,21 +515,28 @@ class AdventureService
      */
     private function luckyDraw($adventureId, $params)
     {
-        $adventure = $params['adventure_item'];
-
+        $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
         if ($buguhuaNum === FALSE) {
             return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
         }
 
-        $filter = ['adventure_id' => $adventureId, 'status' => 1];
-        $goods  = (new AdventureGoodsModel())->getAdventureGoods($filter);
+        $filter    = ['adventure_id' => $adventureId, 'status' => 1];
+        $cacheKey  = 'market:luckyDrawNum:' . $params['accountId'];
+        $isSpecial = 0;
+        Redis::incr($cacheKey);
 
+        if ($adventure['accelerated_num'] > 0 && $luckNum = Redis::get($cacheKey) > $adventure['accelerated_num']) {
+            $filter    = ['adventure_id' => $adventureId, 'status' => 1, 'is_special' => 1];
+            $isSpecial = 1;
+        }
+
+        $goods     = (new AdventureGoodsModel())->getAdventureGoods($filter);
         $luckGoods = [];
         foreach ($goods as $k => $v) {
             if ($v->lucky_num > 0) {
-                $luckGoods = array_merge($luckGoods, array_fill(0, $v->probability, $v->id));
+                $luckGoods = array_merge($luckGoods, array_fill(0, $isSpecial == 1 ? $v->special_probability : $v->probability, $v->id));
             }
         }
 
@@ -585,13 +593,20 @@ class AdventureService
             }
         }
 
-        $msg = "恭喜你中奖了，获得了{$goodsItem->title}";
-
         if ( !$logParams['is_lucky']) {
             return ['data' => ['luck_id' => $adventureRes, 'is_lucky' => $logParams['is_lucky']], 'msg' => '很遗憾，未中奖', 'code' => 200];
         }
 
-        return ['data' => ['luck_id' => $adventureRes, 'is_lucky' => $logParams['is_lucky']], 'msg' => $msg, 'code' => 200];
+        Redis::del($cacheKey);
+
+        return [
+            'data' => [
+                'luck_id'  => $adventureRes,
+                'is_lucky' => $logParams['is_lucky']
+            ],
+            'msg'  => "恭喜你中奖了，获得了{$goodsItem->title}",
+            'code' => 200
+        ];
     }
 
     /**
