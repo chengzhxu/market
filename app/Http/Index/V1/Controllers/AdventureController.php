@@ -90,7 +90,7 @@ class AdventureController extends BaseController
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
-        
+
         $params['page']      = 0;
         $params['is_mobile'] = 1;
         $data                = $this->adventureService->activityGoodsItems($params);
@@ -174,8 +174,10 @@ class AdventureController extends BaseController
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
-
-        $data = $this->adventureService->adventureLog($params);
+        
+        $params['is_mobile'] = 1;
+        $params['isLucky']   = 1;
+        $data                = $this->adventureService->adventureLog($params);
 
         return $this->camelResponse($data);
     }
