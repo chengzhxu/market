@@ -72,4 +72,6 @@ return [
     'doctor' => [
         'web_host' => env('DOCTOR_WEB_HOST', 'https://twechat.doctopia.com.cn'),
     ],
+
+    'addMoneySecret'=>env('ADD_MONEY_SECRET','g*j&Bs2rn04^HpVS')
 ];

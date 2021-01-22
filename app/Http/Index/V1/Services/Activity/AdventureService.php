@@ -404,7 +404,7 @@ class AdventureService
         $fields   = ['*'];
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url','log.nickname'];
+            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname'];
         }
 
         $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
@@ -416,6 +416,44 @@ class AdventureService
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
+    }
+
+    /**
+     *
+     * 获取用户剩余抽奖次数
+     */
+    public function getUserResidueNum($params)
+    {
+        $num = 0;
+        if (empty($params['accountId']) || empty($params['adventureId'])) {
+            return 0;
+        }
+
+        $adventureItem = $this->item($params['adventureId']);
+
+        $totalLogCount = (new AdventureModel())->adventrueLogCount([
+            'adventure_id' => $params['adventureId'], 'account_id' => $params['accountId']
+        ]);
+
+        $daysLogCount = (new AdventureModel())->adventrueLogCount(
+            [
+                ['adventure_id', '=', $params['adventureId']],
+                ['account_id', '=', $params['accountId']],
+                ['create_time', '>', date("Y-m-d")],
+            ]
+        );
+
+        if ($adventureItem['total_max'] > 0) {
+            $num = $adventureItem['total_max'] - $totalLogCount;
+
+            return $num <= $adventureItem['days_max'] ? $num : $adventureItem['days_max'];
+        }
+
+        if ($adventureItem['days_max'] > 0) {
+            return $adventureItem['days_max'] - $daysLogCount;
+        }
+
+        return $num;
     }
 
 
@@ -430,10 +468,25 @@ class AdventureService
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
-        $logCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'account_id' => $params['accountId']]);
+        if ($adventureItem['total_max'] > 0) {
+            $totalLogCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'account_id' => $params['accountId']]);
+            if ($totalLogCount > $adventureItem['total_max']) {
+                return ['data' => [], 'msg' => '已超过参与活动次数上限，请明天再来', 'code' => 65002];
+            }
+        }
 
-        if ($adventureItem['days_max'] > 0 && $logCount > $adventureItem['days_max']) {
-            return ['data' => [], 'msg' => '今日已超过活动上限，请明天再来', 'code' => 65002];
+        if ($adventureItem['days_max'] > 0) {
+            $daysLogCount = (new AdventureModel())->adventrueLogCount(
+                [
+                    ['adventure_id', '=', $adventureId],
+                    ['account_id', '=', $params['accountId']],
+                    ['create_time', '>', date("Y-m-d")],
+                ]
+            );
+
+            if ($daysLogCount > $adventureItem['days_max']) {
+                return ['data' => [], 'msg' => '今日次数已用完，请明天再来', 'code' => 65002];
+            }
         }
 
         if ( !empty($adventureItem['participant_setting']) && !$this->{$adventureItem['participant_setting']}($params)) {

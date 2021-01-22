@@ -46,15 +46,15 @@ class AdventureController extends BaseController
     public function activityInfo()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'adventureId'
+            ['adventureId' => 'int|required']
         );
 
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
-
+        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $data                = $this->adventureService->item($params['adventureId']);
-        $data['residue_num'] = 10;
+        $data['residue_num'] = $this->adventureService->getUserResidueNum($params);
 
         return $this->camelResponse($data);
     }

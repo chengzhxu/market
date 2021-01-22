@@ -39,6 +39,15 @@ class AdventureWelfareService
      */
     public function balance(array $params)
     {
+        $Reward = [
+            'accountId'   => $params['accountId'],
+            'description' => '活动奖励',
+            'money'       => $params['sourceNum'],
+            'uniqueId'    => $params['accountId'] . '-welfare-' . time(),
+        ];
+
+        $res = (new MiddleService())->addMoneyReward($Reward);
+
         return ['code' => 200];
     }
 

@@ -256,8 +256,46 @@ class MiddleService
         }
 
         Redis::hmset($cacheKey, $result['data']);
-        Redis::command('expire', [$cacheKey,7200]);
+        Redis::command('expire', [$cacheKey, 7200]);
 
         return $result['data'];
+    }
+
+    public function addMoneyReward($params)
+    {
+        $data = [
+            'salt'        => randomKeys(8),
+            'accountId'   => intval($params['accountId']),
+            'description' => $params['description'],
+            'rewardType'  => 2,
+            'rewardValue' => $params['money'],
+            'status'      => 5,
+            'uniqueId'    => $params['uniqueId'],
+        ];
+
+        $data['sign'] = $this->getAddMoneyRewardSign($data);
+        $result       = $this->request('http://d-ylygw.doctopia.com.cn/yly-system/usertask/addMoneyReward', $data);
+        Log::debug('addMoneyReward', ['params' => $data, 'res' => $result]);
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result;
+    }
+
+    /**
+     * 加余额签名
+     * @param $params
+     * @return string
+     */
+    private function getAddMoneyRewardSign($params)
+    {
+        ksort($params);
+        $salt = substr($params['salt'], 0, 6);
+        $str  = json_encode($params, 256) . $salt;
+        $str  .= config('yly.addMoneySecret');
+
+        return md5($str);
     }
 }
