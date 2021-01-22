@@ -178,7 +178,14 @@ class AdventureController extends BaseController
 
         $params['is_mobile'] = 1;
         $params['isLucky']   = 1;
+        $params['pageSize']  = 50;
         $data                = $this->adventureService->adventureLog($params);
+
+        if ( !empty($data['list'])) {
+            foreach ($data['list'] as &$v) {
+                $v->nickname = confusedNickname($v->nickname);
+            }
+        }
 
         return $this->camelResponse($data);
     }

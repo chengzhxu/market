@@ -401,16 +401,31 @@ if (!function_exists('curlFile')) {
         curl_close($curl);
         return $data;
     }
+}
 
-    if ( !function_exists('object2array')) {
-        function object2array(&$object)
-        {
-            $object = json_decode(json_encode($object), TRUE);
+if ( !function_exists('object2array')) {
+    function object2array(&$object)
+    {
+        $object = json_decode(json_encode($object), TRUE);
 
-            return $object;
-        }
+        return $object;
     }
 }
+
+if ( !function_exists('confusedNickname')) {
+
+    function confusedNickname($name, $str = '*')
+    {
+        if (mb_strlen($name, 'UTF-8') > 1) {
+            $name = mb_substr($name, 0, 1) . str_repeat($str, (mb_strlen($name, 'UTF-8') - 1)).mb_substr($name, -1, 1, 'utf-8');;
+        } else {
+            $name = $name . $str;
+        }
+
+        return $name;
+    }
+}
+
 
 if (!function_exists('getHost')) {
     function getHost()

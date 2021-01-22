@@ -69,8 +69,11 @@ class AdventureWelfareService
     public function youzanCoupon(array $params)
     {
         $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['sourceId']]);
+        $res  = json_decode($data, TRUE);
 
-        if (empty($data)) {
+        if (empty($res) || $res['code'] != 200) {
+            Log::debug('youzanCoupon', ['params' => $params, 'res' => $res]);
+
             return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
         }
 

@@ -404,7 +404,7 @@ class AdventureService
         $fields   = ['*'];
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url'];
+            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url','log.nickname'];
         }
 
         $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
