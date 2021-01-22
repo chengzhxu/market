@@ -447,7 +447,7 @@ class AdventureService
             $num = $adventureItem['total_max'] - $totalLogCount;
 
             if ($adventureItem['days_max'] > 0) {
-                return $num > $adventureItem['days_max'] ? $adventureItem['days_max'] - $daysLogCount : $num - $daysLogCount;
+                return $adventureItem['days_max'] - $daysLogCount < $num ? $adventureItem['days_max'] - $daysLogCount : $num;
             } else {
                 return $num;
             }
