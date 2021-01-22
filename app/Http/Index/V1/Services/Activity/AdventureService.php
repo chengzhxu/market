@@ -446,7 +446,11 @@ class AdventureService
         if ($adventureItem['total_max'] > 0) {
             $num = $adventureItem['total_max'] - $totalLogCount;
 
-            return $num <= $adventureItem['days_max'] ? $num : $adventureItem['days_max'];
+            if ($adventureItem['days_max'] > 0) {
+                return $num > $adventureItem['days_max'] ? $adventureItem['days_max'] - $daysLogCount : $num - $daysLogCount;
+            } else {
+                return $num;
+            }
         }
 
         if ($adventureItem['days_max'] > 0) {
@@ -470,7 +474,7 @@ class AdventureService
 
         if ($adventureItem['total_max'] > 0) {
             $totalLogCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'account_id' => $params['accountId']]);
-            if ($totalLogCount > $adventureItem['total_max']) {
+            if ($totalLogCount >= $adventureItem['total_max']) {
                 return ['data' => [], 'msg' => '已超过参与活动次数上限，请明天再来', 'code' => 65002];
             }
         }
@@ -484,7 +488,7 @@ class AdventureService
                 ]
             );
 
-            if ($daysLogCount > $adventureItem['days_max']) {
+            if ($daysLogCount >= $adventureItem['days_max']) {
                 return ['data' => [], 'msg' => '今日次数已用完，请明天再来', 'code' => 65002];
             }
         }
