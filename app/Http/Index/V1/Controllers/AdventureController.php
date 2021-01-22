@@ -154,7 +154,7 @@ class AdventureController extends BaseController
 
         $user                 = $this->request->ylyAuthUser;
         $params['account_id'] = $user['accountId'];
-        $params['is_mobile']  = $user['accountId'];
+        $params['is_mobile']  = 1;
 
         $data = $this->adventureService->adventureLog($params);
 

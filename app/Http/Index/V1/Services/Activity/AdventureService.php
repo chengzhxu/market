@@ -395,17 +395,19 @@ class AdventureService
     {
         $filter = [];
 
-        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
-        !empty($params['account_id']) && $filter['account_id'] = $params['account_id'];
+        !empty($params['adventureId']) && $filter['log.adventure_id'] = $params['adventureId'];
+        !empty($params['account_id']) && $filter['log.account_id'] = $params['account_id'];
+        !empty($params['isLucky']) && $filter['log.is_lucky'] = intval($params['isLucky']);
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $fields   = ['*'];
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['store.title', 'store.pic_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
+            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url'];
         }
 
-        $items = (new AdventureModel())->getAdventrueLog($filter, ['*'], $page, $pageSize);
+        $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
         $count = (new AdventureModel())->adventrueLogCount($filter);
 
         return [
@@ -529,10 +531,10 @@ class AdventureService
         $msg = "恭喜你中奖了，获得了{$goodsItem->title}";
 
         if ( !$logParams['is_lucky']) {
-            return ['data' => ['luck_id' => $adventureRes,'is_lucky'=>$logParams['is_lucky']], 'msg' => '很遗憾，未中奖', 'code' => 200];
+            return ['data' => ['luck_id' => $adventureRes, 'is_lucky' => $logParams['is_lucky']], 'msg' => '很遗憾，未中奖', 'code' => 200];
         }
 
-        return ['data' => ['luck_id' => $adventureRes,'is_lucky'=>$logParams['is_lucky']], 'msg' => $msg, 'code' => 200];
+        return ['data' => ['luck_id' => $adventureRes, 'is_lucky' => $logParams['is_lucky']], 'msg' => $msg, 'code' => 200];
     }
 
     /**

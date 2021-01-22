@@ -26,10 +26,12 @@ class AdventureModel extends BaseModel
     public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0)
     {
         $db = DB::connection('db_conf')
-            ->table($this->logTableName)
+            ->table($this->logTableName.' as log')
+            ->join($this->goodsTableName.' as goods','log.goods_id','=','goods.id')
+            ->join($this->storeTableName.' as store','store.id','=','goods.store_goods_id')
             ->where($filter)
             ->select($fields)
-            ->orderBy('id', 'desc');
+            ->orderBy('log.id', 'desc');
 
         if ($page > 0) {
             $db->forPage($page, $pageSize);
@@ -42,7 +44,7 @@ class AdventureModel extends BaseModel
     public function adventrueLogCount($where = [], $columns = '*', $table = '', $databaseWrite = '')
     {
         return $this->DBConn($databaseWrite)
-            ->table($this->logTableName)
+            ->table($this->logTableName.' as log')
             ->where($where)
             ->count($columns);
     }
