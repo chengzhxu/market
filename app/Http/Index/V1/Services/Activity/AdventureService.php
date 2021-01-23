@@ -35,6 +35,9 @@ class AdventureService
     {
         $filter = [];
 
+        !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
+
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
