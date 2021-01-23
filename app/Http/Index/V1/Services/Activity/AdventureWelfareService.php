@@ -20,16 +20,23 @@ use App\Http\Index\V1\Services\YouZanService;
 
 class AdventureWelfareService
 {
-
+    /**
+     * 发放奖励入口
+     * @params array $params
+     */
     public function handel(array $params)
     {
-//        $welfare = [
-//            'accountId' => $params['accountId'],
-//            'mobile'    => $buguhuaNum['mobile'],
-//            'id'        => $goodsItem->store_goods_id,
-//            'sourceId'  => $goodsItem->source_id,
-//            'sourceNum' => $goodsItem->source_num,
-//        ];
+        if (empty($params) || empty($params['accountId']) && empty($params['mobile'])) {
+            return ['code' => 400, 'msg' => '发放奖励参数错误'];
+        }
+
+        if ( !empty($params['storeId'])) {
+            $params = array_merge($params, (new AdventureService())->storeGoodsItem($params['storeId']));
+
+            return $this->{$params['type']}($params);
+        }
+
+        return ['code' => 200];
     }
 
     /**
@@ -42,13 +49,13 @@ class AdventureWelfareService
         $Reward = [
             'accountId'   => $params['accountId'],
             'description' => '活动奖励',
-            'money'       => $params['sourceNum'],
+            'money'       => $params['source_num'],
             'uniqueId'    => $params['accountId'] . '-welfare-' . time(),
         ];
 
         $res = (new MiddleService())->addMoneyReward($Reward);
 
-        return ['code' => 200];
+        return $res;
     }
 
     /**
@@ -58,16 +65,34 @@ class AdventureWelfareService
      */
     public function buguhua(array $params)
     {
+        $uniqueId = $params['accountId'] . '-welfare-buguhua-' . time();
+
         $minus = [
             'mobile'    => $params['mobile'],
             'origin'    => 1,
             'scenario'  => 11,
-            'num'       => $params['sourceNum'],
-            'uniqueId'  => $params['accountId'] . '-welfare-' . time(),
+            'num'       => $params['source_num'],
+            'uniqueId'  => $uniqueId,
             'user_role' => 3
         ];
 
-        return (new BuguhuaService())->addBuguhua($minus);
+        $res = (new BuguhuaService())->addBuguhua($minus);
+
+        if ($res['code'] == 200) {
+            $taskDetail = [
+                'accountId'   => $params['accountId'],
+                'rewardType'  => 1,
+                'rewardValue' => $params['source_num'],
+                'title'       => '活动奖励',
+                'uniqueId'    => $uniqueId,
+                'url'         => '',
+                'status'      => 6
+            ];
+
+            (new MiddleService())->addTaskDetail($taskDetail);
+        }
+
+        return ['code' => 200];
     }
 
     /**
@@ -77,7 +102,7 @@ class AdventureWelfareService
      */
     public function youzanCoupon(array $params)
     {
-        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['sourceId']]);
+        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['source_id']]);
         $res  = json_decode($data, TRUE);
 
         if (empty($res) || $res['code'] != 200) {
@@ -85,6 +110,16 @@ class AdventureWelfareService
 
             return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
         }
+
+        $taskDetail = [
+            'accountId' => $params['accountId'],
+            'title'     => $params['title'],
+            'uniqueId'  => $params['accountId'] . '-welfare-youzanCoupon-' . $params['source_id'],
+            'url'       => '',
+            'status'    => 6
+        ];
+
+        (new MiddleService())->addTaskDetail($taskDetail);
 
         return ['code' => 200];
     }
@@ -96,23 +131,36 @@ class AdventureWelfareService
      */
     public function othersCoupon(array $params)
     {
-        $couponItem = (new AdventureCouponModel())->first(['batch_number' => $params['sourceId'], 'status' => 1]);
-
-        $logParams = [
+        $couponItem = (new AdventureCouponModel())->first(['batch_number' => $params['source_id'], 'status' => 1]);
+        $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
+        $logParams  = [
             'adventure_id' => $params['adventureId'],
-            'goods_id'     => $params['id'],
+            'goods_id'     => $params['activityGoodsId'],
             'account_id'   => $params['accountId'],
             'coupon_code'  => $couponItem->code,
-            'unique_id'    => $params['accountId'] . '-welfare-' . time(),
+            'unique_id'    => $uniqueId,
         ];
 
         $res = (new AdventureModel())->addCouponConversionLog($logParams, $couponItem);
+        
+        if ($res) {
+
+            $taskDetail = [
+                'accountId' => $params['accountId'],
+                'title'     => $params['title'],
+                'uniqueId'  => $uniqueId,
+                'url'       => '',
+                'status'    => 6
+            ];
+
+            (new MiddleService())->addTaskDetail($taskDetail);
+        }
 
         return ['code' => 200];
     }
 
     /**
-     * 默认奖励
+     * 默认奖励未中奖
      * @param array $params
      * @return array
      */

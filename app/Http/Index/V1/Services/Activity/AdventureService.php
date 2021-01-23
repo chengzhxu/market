@@ -25,7 +25,6 @@ class AdventureService
 {
     const CHECK_ASSET_FUNC = [1 => 'checkBuguhua', 2 => 'checkBalance'];
     const START_ACTIVITY_METHOD = [1 => 'luckyDraw', 2 => 'luckyDraw', 3 => 'conversion'];
-    const ADVENTURE_WELFARE_SERVICE = "App\\Http\\Index\\V1\\Services\\Activity\\AdventureWelfareService";
 
     /**
      * 活动列表
@@ -571,25 +570,32 @@ class AdventureService
 
             if ($userbuguhua['code'] == 200) {
 
+                $taskDetail = [
+                    'accountId'   => $params['accountId'],
+                    'rewardType'  => 1,
+                    'rewardValue' => -1 * $adventure['asset_expend'],
+                    'title'       => '抽奖活动消费',
+                    'uniqueId'    => $uniqueId,
+                    'status'      => 5,
+                ];
+
+                (new MiddleService())->addTaskDetail($taskDetail);
+
                 $addRes = (new AdventureModel())->addPlayingLog($logParams);
 
                 if ( !$addRes) {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
                 }
 
-                $welfareInstance = self::ADVENTURE_WELFARE_SERVICE;
-                $welfareInstance = new $welfareInstance;
-
                 $welfare = [
-                    'accountId'   => $params['accountId'],
-                    'mobile'      => $buguhuaNum['mobile'],
-                    'id'          => $adventureRes,
-                    'sourceId'    => $goodsItem->source_id,
-                    'sourceNum'   => $goodsItem->source_num,
-                    'adventureId' => $adventureId,
+                    'accountId'       => $params['accountId'],
+                    'mobile'          => $buguhuaNum['mobile'],
+                    'activityGoodsId' => $goodsItem->id,
+                    'storeId'         => $goodsItem->store_id,
+                    'adventureId'     => $adventureId,
                 ];
 
-                $welfareInstance->{$goodsItem->type}($welfare);
+                (new AdventureWelfareService())->handel($welfare);
             } else {
                 return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
             }
@@ -655,19 +661,26 @@ class AdventureService
 
             if ($userbuguhua['code'] == 200) {
 
-                $welfareInstance = self::ADVENTURE_WELFARE_SERVICE;
-                $welfareInstance = new $welfareInstance;
-
-                $welfare = [
+                $taskDetail = [
                     'accountId'   => $params['accountId'],
-                    'mobile'      => $buguhuaNum['mobile'],
-                    'id'          => $goodsItem->id,
-                    'sourceId'    => $goodsItem->source_id,
-                    'sourceNum'   => $goodsItem->source_num,
-                    'adventureId' => $adventureId,
+                    'rewardType'  => 1,
+                    'rewardValue' => -1 * $goodsItem->asset_expend,
+                    'title'       => '限时抢购消费',
+                    'uniqueId'    => $uniqueId,
+                    'status'      => 6
                 ];
 
-                $welfareInstance->{$goodsItem->type}($welfare);
+                (new MiddleService())->addTaskDetail($taskDetail);
+
+                $welfare = [
+                    'accountId'       => $params['accountId'],
+                    'mobile'          => $buguhuaNum['mobile'],
+                    'activityGoodsId' => $goodsItem->id,
+                    'storeId'         => $goodsItem->store_id,
+                    'adventureId'     => $adventureId,
+                ];
+
+                (new AdventureWelfareService())->handel($welfare);
             }
         }
 

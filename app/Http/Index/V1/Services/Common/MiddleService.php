@@ -313,13 +313,15 @@ class MiddleService
     public function addTaskDetail($params)
     {
         $dada = [
-            'accountId'   => $params['accountId'],
-            'rewardType'  => $params['rewardType'],
-            'rewardValue' => $params['rewardValue'],
-            'title'       => $params['title'],
-            'uniqueId'    => $params['uniqueId'],
-            'url'         => $params['url'],
+            'accountId' => $params['accountId'],
+            'title'     => $params['title'],
+            'uniqueId'  => $params['uniqueId'],
+            'status'    => $params['status'],
         ];
+
+        !empty($params['rewardType']) && $dada['rewardType'] = $params['rewardType'];
+        !empty($params['rewardValue']) && $dada['rewardValue'] = $params['rewardValue'];
+        !empty($params['url']) && $dada['url'] = $params['url'];
 
         $result = $this->request('/yly-system/usertask/addTaskDetail', $dada);
         $result = json_decode($result, TRUE);

@@ -42,7 +42,7 @@ class AdventureGoodsModel extends BaseModel
     public function getAdventureGoodsItem($filter = [], $fields = '')
     {
         if ( !$fields) {
-            $fields = ['goods.*', 'store.title', 'store.type','store.source_id','store.source_num'];
+            $fields = ['goods.*', 'store.title', 'store.type','store.source_id','store.source_num','store.id as store_id'];
         }
 
         $item = DB::connection('db_conf')
