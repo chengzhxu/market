@@ -106,7 +106,7 @@ class AdventureController extends BaseController
     }
 
     /**
-     * 活动奖品列表
+     * 活动奖品相关列表
      * @return \App\Http\Base\Controllers\json
      */
     public function activityGoodsItems()
@@ -120,6 +120,20 @@ class AdventureController extends BaseController
         }
 
         $data = $this->adventureService->activityGoodsItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 活动奖品列表
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Exception
+     */
+    public function activityGoodsList()
+    {
+        $params = $this->request->input();
+
+        $data = $this->adventureService->activityGoodsList($params);
 
         return $this->camelResponse($data);
     }

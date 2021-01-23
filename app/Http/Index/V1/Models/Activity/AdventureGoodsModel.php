@@ -53,4 +53,43 @@ class AdventureGoodsModel extends BaseModel
 
         return $item;
     }
+
+    /**
+     * 获取商品列表
+     * @param array $filter
+     * @param string $fields
+     * @param int $page
+     * @param int $pageSize
+     * @param bool $count
+     * @return array|int
+     */
+    public function getAdventureGoodsList($filter = [], $fields = '', $page = 0, $pageSize = 0, $count = false)
+    {
+        if (!$fields) {
+            $fields = ['goods.*', 'store.title', 'store.type', 'adventure.title as adventureTitle'];
+        }
+
+        if ($count) {
+            return DB::connection('db_conf')
+                ->table($this->tableName . ' as goods')
+                ->join('market_adventure_store as store', 'goods.store_goods_id', '=', 'store.id')
+                ->join('market_adventures as adventure', 'goods.adventure_id', '=', 'adventure.id')
+                ->where($filter)
+                ->count();
+        }
+
+        $db = DB::connection('db_conf')
+            ->table($this->tableName . ' as goods')
+            ->join('market_adventure_store as store', 'goods.store_goods_id', '=', 'store.id')
+            ->join('market_adventures as adventure', 'goods.adventure_id', '=', 'adventure.id')
+            ->where($filter)
+            ->select($fields)
+            ->orderBy('goods.sort', 'desc');
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->get()->toArray();
+    }
 }
