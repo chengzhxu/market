@@ -73,7 +73,7 @@ class AdventureModel extends BaseModel
                 return FALSE;
             }
 
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             Log::error($e->getMessage());
             $db->rollBack();
 
@@ -110,7 +110,7 @@ class AdventureModel extends BaseModel
                 return FALSE;
             }
 
-        } catch (Exception $e) {
+        } catch (\Exception $e) {
             Log::error($e->getMessage());
             $db->rollBack();
 

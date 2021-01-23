@@ -523,7 +523,7 @@ class AdventureService
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
-        $cacheKey  = 'market:luckyDrawNum:' . $params['accountId'];
+        $cacheKey  = 'market:luckyDrawNum:' . $adventureId . ':' . $params['accountId'];
         $isSpecial = 0;
         Redis::incr($cacheKey);
 
@@ -590,6 +590,8 @@ class AdventureService
                 ];
 
                 $welfareInstance->{$goodsItem->type}($welfare);
+            } else {
+                return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
             }
         }
 

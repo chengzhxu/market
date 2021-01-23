@@ -261,6 +261,11 @@ class MiddleService
         return $result['data'];
     }
 
+    /**
+     * 为用户添加余额
+     * @param $params
+     * @return array|bool|mixed|string
+     */
     public function addMoneyReward($params)
     {
         $data = [
@@ -285,7 +290,7 @@ class MiddleService
     }
 
     /**
-     * 加余额签名
+     * 获取加余额签名
      * @param $params
      * @return string
      */
@@ -297,5 +302,33 @@ class MiddleService
         $str  .= config('yly.addMoneySecret');
 
         return md5($str);
+    }
+
+    /**
+     * 推送任务明细到中台
+     * @params $rewardType 1布谷花, 2 现金
+     * @params $title  任务标题
+     * @return array
+     */
+    public function addTaskDetail($params)
+    {
+        $dada = [
+            'accountId'   => $params['accountId'],
+            'rewardType'  => $params['rewardType'],
+            'rewardValue' => $params['rewardValue'],
+            'title'       => $params['title'],
+            'uniqueId'    => $params['uniqueId'],
+            'url'         => $params['url'],
+        ];
+
+        $result = $this->request('/yly-system/usertask/addTaskDetail', $dada);
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            Log::debug('addTaskDetail', ['params' => $dada, 'res' => $result]);
+
+            return [];
+        }
+
+        return $result['data'];
     }
 }
