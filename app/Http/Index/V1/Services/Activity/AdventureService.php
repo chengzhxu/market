@@ -11,6 +11,8 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Http\Index\V1\Models\Activity\AdventureMaterialModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureGoodsModel;
@@ -780,5 +782,53 @@ class AdventureService
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
+    }
+
+    /**
+     * 新增素材
+     * @param $params
+     * @return array
+     */
+    public function storeMaterial($params)
+    {
+        $data = [];
+        foreach ($params as $value) {
+            $data[] = [
+                'adventure_id' => $value['adventure_id'],
+                'key'          => $value['key'],
+                'content'      => $value['content'],
+                'description'  => $value['description'] ?? null,
+                'type'         => $value['type'] ?? 1,
+            ];
+        }
+
+        $result = (new AdventureMaterialModel())->insert($data);
+        if ($result) {
+            return ToolsUtil::result();
+        } else {
+            return ToolsUtil::result(500, '新增素材失败');
+        }
+    }
+
+    /**
+     * 更新素材
+     * @param $params
+     * @return array
+     */
+    public function updateMaterial($params)
+    {
+        $model = new AdventureMaterialModel();
+
+        foreach ($params as $value) {
+            $data = [
+                'key'         => $value['key'],
+                'content'     => $value['content'],
+                'description' => $value['description'] ?? null,
+                'type'        => $value['type'] ?? 1,
+            ];
+            $model->updateById($data, $value['id']);
+        }
+
+        return ToolsUtil::result();
     }
 }

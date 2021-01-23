@@ -18,4 +18,43 @@ class AdventureMaterialModel extends BaseModel
 {
     protected $tableName = 'market_adventure_material';
 
+    /**
+     * 列表数据
+     * @param $adventureId
+     * @param int $type
+     * @return \Illuminate\Support\Collection
+     */
+    public function list($adventureId, $type = 1)
+    {
+        return DB::connection('db_conf')
+            ->table($this->tableName)
+            ->where(['adventure_id' => $adventureId, 'type' => $type])
+            ->get();
+    }
+
+    /**
+     * 插入数据
+     * @param $data
+     * @return bool
+     */
+    public function insert($data)
+    {
+        return DB::connection('db_conf')
+            ->table($this->tableName)
+            ->insert($data);
+    }
+
+    /**
+     * 根据更新
+     * @param $data
+     * @param $id
+     * @return int
+     */
+    public function updateById($data, $id)
+    {
+        return DB::connection('db_conf')
+            ->table($this->tableName)
+            ->where(['id' => $id])
+            ->update($data);
+    }
 }
