@@ -139,13 +139,16 @@ class AdventureService
      * 活动商品列表
      * @param array $params
      * @return array
+     * @throws \Exception
      */
     public function activityGoodsItems(array $params)
     {
         $filter = [];
 
         !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
-        !empty($params['status']) && $filter['status'] = $params['status'];
+        if(isset($params['status']) && $params['status'] >= 0){
+            $filter[] = ['goods.status', '=', $params['status']];
+        }
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -188,14 +191,11 @@ class AdventureService
      */
     public function addActivityGoods($params)
     {
-        $insert = [
-            'adventure_id'   => $params['adventure_id'],
-            'store_goods_id' => $params['store_goods_id'],
-            'status'         => $params['status'],
-            'sort'           => $params['sort'],
-        ];
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
+        foreach ($fields as $key){
+            !empty($params['img_url']) && $insert[$key] = $params[$key];
+        }
 
         (new AdventureGoodsModel())->addData($insert);
 
@@ -209,14 +209,11 @@ class AdventureService
      */
     public function updateActivityGoods($params)
     {
-        $insert = [
-            'adventure_id'   => $params['adventure_id'],
-            'store_goods_id' => $params['store_goods_id'],
-            'status'         => $params['status'],
-            'sort'           => $params['sort'],
-        ];
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
+        foreach ($fields as $key){
+            !empty($params['img_url']) && $insert[$key] = $params[$key];
+        }
 
         (new AdventureGoodsModel())->updateDataKV(['id' => $params['id']], $insert);
 
@@ -227,12 +224,14 @@ class AdventureService
      * 商店商品列表
      * @param array $params
      * @return array
+     * @throws \Exception
      */
     public function storeGoodsItems(array $params)
     {
         $filter = [];
 
-        !empty($params['title']) && $filter['title'] = $params['title'];
+        !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -730,5 +729,38 @@ class AdventureService
     {
 
         return TRUE;
+    }
+
+    /**
+     * 活动商品列表
+     * @param array $params
+     * @return array
+     * @throws \Exception
+     */
+    public function activityGoodsList(array $params)
+    {
+        $filter = [];
+
+        !empty($params['adventureTitle']) && $filter[] = ['adventure.title', 'like', '%' . $params['adventureTitle'] . '%'];
+        !empty($params['title']) && $filter[] = ['store.title', 'like', '%' . $params['title'] . '%'];
+        if(isset($params['status']) && $params['status'] >= 0){
+            $filter[] = ['goods.status', '=', $params['status']];
+        }
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model = new AdventureGoodsModel();
+
+        $fields = '';
+        $items  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize);
+        $count  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize, true);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
     }
 }

@@ -52,6 +52,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/adventure/save/{id}', 'AdventureController@updateActivity');
     //活动商品接口
     $router->get('/adventure/goods', 'AdventureController@activityGoodsItems');
+    $router->get('/adventure/goods/list', 'AdventureController@activityGoodsList');
     $router->get('/adventure/goods/info', 'AdventureController@activityGoodsInfo');
     $router->post('/adventure/goods', 'AdventureController@storeActivityGoods');
     $router->post('/adventure/goods/save/{id}', 'AdventureController@updateActivityGoods');
