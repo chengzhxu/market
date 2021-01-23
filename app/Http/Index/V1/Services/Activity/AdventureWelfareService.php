@@ -1,0 +1,168 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  AdventureWelfareService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/1/21 11:57
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\Activity;
+
+use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\Activity\AdventureModel;
+use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\YouZanService;
+
+class AdventureWelfareService
+{
+    /**
+     * 发放奖励入口
+     * @params array $params
+     */
+    public function handel(array $params)
+    {
+        if (empty($params) || empty($params['accountId']) && empty($params['mobile'])) {
+            return ['code' => 400, 'msg' => '发放奖励参数错误'];
+        }
+
+        if ( !empty($params['storeId'])) {
+            $params = array_merge($params, (new AdventureService())->storeGoodsItem($params['storeId']));
+
+            return $this->{$params['type']}($params);
+        }
+
+        return ['code' => 200];
+    }
+
+    /**
+     * 发放余额
+     * @param array $params
+     * @return array
+     */
+    public function balance(array $params)
+    {
+        $Reward = [
+            'accountId'   => $params['accountId'],
+            'description' => '活动奖励',
+            'money'       => $params['source_num'],
+            'uniqueId'    => $params['accountId'] . '-welfare-' . time(),
+        ];
+
+        $res = (new MiddleService())->addMoneyReward($Reward);
+
+        return $res;
+    }
+
+    /**
+     * 发放布谷花
+     * @param array $params
+     * @return array
+     */
+    public function buguhua(array $params)
+    {
+        $uniqueId = $params['accountId'] . '-welfare-buguhua-' . time();
+
+        $minus = [
+            'mobile'    => $params['mobile'],
+            'origin'    => 1,
+            'scenario'  => 11,
+            'num'       => $params['source_num'],
+            'uniqueId'  => $uniqueId,
+            'user_role' => 3
+        ];
+
+        $res = (new BuguhuaService())->addBuguhua($minus);
+
+        if ($res['code'] == 200) {
+            $taskDetail = [
+                'accountId'   => $params['accountId'],
+                'rewardType'  => 1,
+                'rewardValue' => $params['source_num'],
+                'title'       => '活动奖励',
+                'uniqueId'    => $uniqueId,
+                'url'         => '',
+                'status'      => 6
+            ];
+
+            (new MiddleService())->addTaskDetail($taskDetail);
+        }
+
+        return ['code' => 200];
+    }
+
+    /**
+     * 发放有赞优惠券
+     * @param array $params
+     * @return array
+     */
+    public function youzanCoupon(array $params)
+    {
+        $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['source_id']]);
+        $res  = json_decode($data, TRUE);
+
+        if (empty($res) || $res['code'] != 200) {
+            Log::debug('youzanCoupon', ['params' => $params, 'res' => $res]);
+
+            return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
+        }
+
+        $taskDetail = [
+            'accountId' => $params['accountId'],
+            'title'     => $params['title'],
+            'uniqueId'  => $params['accountId'] . '-welfare-youzanCoupon-' . $params['source_id'],
+            'url'       => '',
+            'status'    => 6
+        ];
+
+        (new MiddleService())->addTaskDetail($taskDetail);
+
+        return ['code' => 200];
+    }
+
+    /**
+     * 发放第三方优惠券
+     * @param array $params
+     * @return array
+     */
+    public function othersCoupon(array $params)
+    {
+        $couponItem = (new AdventureCouponModel())->first(['batch_number' => $params['source_id'], 'status' => 1]);
+
+        if (empty($couponItem)) {
+            return ['code' => 62137];
+        }
+
+        $res = (new AdventureCouponModel())->updateDataKV(['id' => $couponItem->id, 'status' => 1], ['status' => 0]);
+        if ($res) {
+            $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
+            $taskDetail = [
+                'accountId' => $params['accountId'],
+                'title'     => $params['title'],
+                'uniqueId'  => $uniqueId,
+                'url'       => '',
+                'status'    => 6
+            ];
+
+            (new MiddleService())->addTaskDetail($taskDetail);
+
+            return ['code' => 200, 'data' => ['coupon_code' => $couponItem->code]];
+        }
+
+        return ['code' => 62156];
+    }
+
+    /**
+     * 默认奖励未中奖
+     * @param array $params
+     * @return array
+     */
+    public function defultLuck(array $params)
+    {
+        return ['code' => 200];
+    }
+}

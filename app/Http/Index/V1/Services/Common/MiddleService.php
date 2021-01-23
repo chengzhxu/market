@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Common;
 
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class MiddleService
 {
@@ -139,7 +140,7 @@ class MiddleService
      */
     public function getMiddleBabyList($accountId)
     {
-        $result = $this->request('/yly-user/v1/babyInfo/listByAccountId', ['accountId' => $accountId],'get');
+        $result = $this->request('/yly-user/v1/babyInfo/listByAccountId', ['accountId' => $accountId], 'get');
         $result = json_decode($result, TRUE);
         if ( !$result) {
             return [];
@@ -166,5 +167,170 @@ class MiddleService
         return $result['data'];
     }
 
+    /**
+     * 验证中台管理后台 Blade-Auth 的合法性
+     * @params $accountId
+     * @return array|bool|string
+     */
+    public function saberCheckToken($blade_Auth)
+    {
+        $result = $this->request('https://d-saber.doctopia.com.cn/api/blade-system/authtoken/checkToken', [], 'get');
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
 
+        return $result['data'];
+    }
+
+    /**
+     * 为用户发放零钱
+     * @param $accountId
+     * @return array
+     */
+    public function sendCoin($accountId)
+    {
+        $result = $this->request('', ['accountId' => $accountId]);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 向中台推送自定义任务记录
+     */
+    public function pushActivityLog($params)
+    {
+        $result = $this->request('', $params);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 通知中台某用户完成了任务
+     * @param $accountId
+     * @param $taskCode
+     * @return array|bool|string
+     */
+    public function pushTaskResult($accountId, $taskCode)
+    {
+        $dada = [
+            'accountId' => $accountId,
+            'taskCode'  => $taskCode,
+        ];
+
+        $result = $this->request('/yly-system/usertask/finishTask', $dada);
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+
+    /**
+     * 通过account_id 查询用户信息
+     * @param $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleUserByCache($accountId)
+    {
+        $cacheKey = 'market:getMiddleUserByCache:' . $accountId;
+        if (Redis::exists($cacheKey)) {
+            return Redis::command('hGetAll', [$cacheKey]);
+        }
+
+        $result = $this->request('/yly-user/v1/users/queryUserByAccountId', ['accountId' => $accountId], 'get');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        Redis::hmset($cacheKey, $result['data']);
+        Redis::command('expire', [$cacheKey, 7200]);
+
+        return $result['data'];
+    }
+
+    /**
+     * 为用户添加余额
+     * @param $params
+     * @return array|bool|mixed|string
+     */
+    public function addMoneyReward($params)
+    {
+        $data = [
+            'salt'        => randomKeys(8),
+            'accountId'   => intval($params['accountId']),
+            'description' => $params['description'],
+            'rewardType'  => 2,
+            'rewardValue' => $params['money'],
+            'status'      => 5,
+            'uniqueId'    => $params['uniqueId'],
+        ];
+
+        $data['sign'] = $this->getAddMoneyRewardSign($data);
+        $result       = $this->request('http://d-ylygw.doctopia.com.cn/yly-system/usertask/addMoneyReward', $data);
+        Log::debug('addMoneyReward', ['params' => $data, 'res' => $result]);
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result;
+    }
+
+    /**
+     * 获取加余额签名
+     * @param $params
+     * @return string
+     */
+    private function getAddMoneyRewardSign($params)
+    {
+        ksort($params);
+        $salt = substr($params['salt'], 0, 6);
+        $str  = json_encode($params, 256) . $salt;
+        $str  .= config('yly.addMoneySecret');
+
+        return md5($str);
+    }
+
+    /**
+     * 推送任务明细到中台
+     * @params $rewardType 1布谷花, 2 现金
+     * @params $title  任务标题
+     * @return array
+     */
+    public function addTaskDetail($params)
+    {
+        $dada = [
+            'accountId' => $params['accountId'],
+            'title'     => $params['title'],
+            'uniqueId'  => $params['uniqueId'],
+            'status'    => $params['status'],
+        ];
+
+        !empty($params['rewardType']) && $dada['rewardType'] = $params['rewardType'];
+        !empty($params['rewardValue']) && $dada['rewardValue'] = $params['rewardValue'];
+        !empty($params['url']) && $dada['url'] = $params['url'];
+
+        $result = $this->request('/yly-system/usertask/addTaskDetail', $dada);
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            Log::debug('addTaskDetail', ['params' => $dada, 'res' => $result]);
+
+            return [];
+        }
+
+        return $result['data'];
+    }
 }

@@ -25,7 +25,7 @@ class BaseController extends Controller
      *
      * @return json
      */
-    public function response($data, $msg = 'success', $code = '200')
+    public function response($data = [] , $msg = 'success', $code = 200)
     {
         return response()->json([
             'code'      => $code,
@@ -35,7 +35,7 @@ class BaseController extends Controller
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
-    public function camelResponse($data, $msg = 'success', $code = '200')
+    public function camelResponse($data = [], $msg = 'success', $code = 200)
     {
         if (!empty($data) && (is_array($data) || is_object($data))) {
             $data = json_decode(json_encode($data), true);

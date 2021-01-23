@@ -1,0 +1,781 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  AdventureController.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/1/14 18:43
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\Activity;
+
+use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\Activity\AdventureModel;
+use App\Http\Index\V1\Models\Activity\AdventureGoodsModel;
+use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
+use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\Activity\AdventureWelfareService;
+use Illuminate\Support\Facades\Redis;
+
+class AdventureService
+{
+    const CHECK_ASSET_FUNC = [1 => 'checkBuguhua', 2 => 'checkBalance'];
+    const START_ACTIVITY_METHOD = [1 => 'luckyDraw', 2 => 'luckyDraw', 3 => 'conversion'];
+
+    /**
+     * 活动列表
+     * @param array $params
+     * @return array
+     */
+    public function getItems(array $params)
+    {
+        $filter = [];
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $model = new AdventureModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    /**
+     * 活动详情
+     * @param $id
+     * @return array|mixed
+     */
+    public function item($id)
+    {
+        $item = (new AdventureModel())->first(['id' => $id]);
+
+        return $item ? object2array($item) : [];
+    }
+
+    /**
+     * 添加活动
+     * @param array $params
+     * @return array
+     */
+    public function addActivity(array $params)
+    {
+        $insert = [
+            'title'             => $params['title'],
+            'description'       => $params['description'],
+            'type'              => $params['type'],
+            'start_time'        => $params['start_time'],
+            'end_time'          => $params['end_time'],
+            'rules_text'        => $params['rules_text'],
+            'status'            => $params['status'],
+            'asset_expend_type' => $params['asset_expend_type'],
+            'asset_expend'      => $params['asset_expend'],
+        ];
+
+        !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
+        !empty($params['share_thumbimg']) && $insert['share_thumbimg'] = $params['share_thumbimg'];
+        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['initial_participate_num']) && $insert['initial_participate_num'] = $params['initial_participate_num'];
+        !empty($params['initial_lucky_num']) && $insert['initial_lucky_num'] = $params['initial_lucky_num'];
+        !empty($params['accelerated_num']) && $insert['accelerated_num'] = $params['accelerated_num'];
+        !empty($params['days_max']) && $insert['days_max'] = $params['days_max'];
+        !empty($params['total_max']) && $insert['total_max'] = $params['total_max'];
+        !empty($params['lucky_max']) && $insert['lucky_max'] = $params['lucky_max'];
+        !empty($params['sku_max']) && $insert['sku_max'] = $params['sku_max'];
+
+        (new AdventureModel())->addData($insert);
+
+        return [];
+    }
+
+    /**
+     * 修改活动
+     * @param array $params
+     * @return array
+     */
+    public function saveActivity(array $params)
+    {
+
+        $insert = [
+            'title'             => $params['title'],
+            'description'       => $params['description'],
+            'type'              => $params['type'],
+            'start_time'        => $params['start_time'],
+            'end_time'          => $params['end_time'],
+            'rules_text'        => $params['rules_text'],
+            'status'            => $params['status'],
+            'asset_expend_type' => $params['asset_expend_type'],
+            'asset_expend'      => $params['asset_expend'],
+        ];
+
+        !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
+        !empty($params['share_thumbimg']) && $insert['share_thumbimg'] = $params['share_thumbimg'];
+        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['initial_participate_num']) && $insert['initial_participate_num'] = $params['initial_participate_num'];
+        !empty($params['initial_lucky_num']) && $insert['initial_lucky_num'] = $params['initial_lucky_num'];
+        !empty($params['accelerated_num']) && $insert['accelerated_num'] = $params['accelerated_num'];
+        !empty($params['days_max']) && $insert['days_max'] = $params['days_max'];
+        !empty($params['total_max']) && $insert['total_max'] = $params['total_max'];
+        !empty($params['lucky_max']) && $insert['lucky_max'] = $params['lucky_max'];
+        !empty($params['sku_max']) && $insert['sku_max'] = $params['sku_max'];
+
+        (new AdventureModel())->updateDataKV(['id' => $params['adventure_id']], $insert);
+
+        return [];
+    }
+
+    /**
+     * 活动商品列表
+     * @param array $params
+     * @return array
+     * @throws \Exception
+     */
+    public function activityGoodsItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
+        if (isset($params['status']) && $params['status'] >= 0) {
+            $filter[] = ['goods.status', '=', $params['status']];
+        }
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model  = new AdventureGoodsModel();
+        $fields = '';
+
+        if ( !empty($params['is_mobile'])) {
+            $fields = ['store.title', 'store.pic_url', 'store.thum_url', 'store.detail_url', 'goods.img_url', 'goods.id'];
+        }
+
+        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    /**
+     * 活动商品详情
+     * @param $id
+     * @return array|mixed
+     */
+    public function activityGoodsItem($id)
+    {
+        $item = (new AdventureGoodsModel())->first(['id' => $id]);
+
+        return $item ? object2array($item) : [];
+    }
+
+
+    /**
+     * 添加活动商品
+     * @param $params
+     * @return array|mixed
+     */
+    public function addActivityGoods($params)
+    {
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
+
+        foreach ($fields as $key) {
+            !empty($params['img_url']) && $insert[$key] = $params[$key];
+        }
+
+        (new AdventureGoodsModel())->addData($insert);
+
+        return [];
+    }
+
+    /**
+     * 修改活动商品
+     * @param $params
+     * @return array|mixed
+     */
+    public function updateActivityGoods($params)
+    {
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
+
+        foreach ($fields as $key) {
+            !empty($params['img_url']) && $insert[$key] = $params[$key];
+        }
+
+        (new AdventureGoodsModel())->updateDataKV(['id' => $params['id']], $insert);
+
+        return [];
+    }
+
+    /**
+     * 商店商品列表
+     * @param array $params
+     * @return array
+     * @throws \Exception
+     */
+    public function storeGoodsItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model = new AdventureStoreModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    /**
+     * 基础商品详情
+     * @param $id
+     * @return array|mixed
+     */
+    public function storeGoodsItem($id)
+    {
+        $item = (new AdventureStoreModel())->first(['id' => $id]);
+
+        return $item ? object2array($item) : [];
+    }
+
+
+    /**
+     * 添加基础商品
+     * @param $params
+     * @return array|mixed
+     */
+    public function addStoreGoods($params)
+    {
+        $insert = [
+            'title'      => $params['title'],
+            'type'       => $params['type'],
+            'source_num' => $params['source_num'],
+            'pic_url'    => $params['pic_url']
+        ];
+
+        !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
+        !empty($params['source_id']) && $insert['source_id'] = $params['source_id'];
+
+        (new AdventureStoreModel())->addData($insert);
+
+        return [];
+    }
+
+    /**
+     * 修改基础商品
+     * @param $params
+     * @return array|mixed
+     */
+    public function updateStoreGoods($params)
+    {
+        $insert = [
+            'title'      => $params['title'],
+            'type'       => $params['type'],
+            'source_num' => $params['source_num'],
+            'pic_url'    => $params['pic_url']
+        ];
+
+        !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
+        !empty($params['source_id']) && $insert['source_id'] = $params['source_id'];
+
+        (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $insert);
+
+        return [];
+    }
+
+
+    /**
+     * 优惠券列表
+     * @param array $params
+     * @return array
+     */
+    public function couponItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['batch_number']) && $filter['batch_number'] = $params['batch_number'];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model = new AdventureCouponModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    /**
+     * 优惠券品详情
+     * @param $id
+     * @return array|mixed
+     */
+    public function couponItem($id)
+    {
+        $item = (new AdventureCouponModel())->first(['id' => $id]);
+
+        return $item ? object2array($item) : [];
+    }
+
+    /**
+     * 添加优惠券
+     * @param $params
+     * @return array|mixed
+     */
+    public function addCoupon($params)
+    {
+        $insert = [
+            'batch_number' => $params['batch_number'],
+            'code'         => $params['code'],
+            'status'       => $params['status']
+        ];
+
+        !empty($params['remark']) && $insert['remark'] = $params['remark'];
+
+        (new AdventureCouponModel())->addData($insert);
+
+        return [];
+    }
+
+    /**
+     * 修改优惠券
+     * @param $params
+     * @return array|mixed
+     */
+    public function updateCoupon($params)
+    {
+        $insert = [
+            'batch_number' => $params['batch_number'],
+            'code'         => $params['code'],
+            'status'       => $params['status']
+        ];
+
+        !empty($params['remark']) && $insert['remark'] = $params['remark'];
+
+        (new AdventureCouponModel())->updateDataKV(['id' => $params['id']], $insert);
+
+        return [];
+    }
+
+
+    /**
+     * 活动日志列表
+     * @param $params
+     * @return array|mixed
+     */
+    public function adventureLog($params)
+    {
+        $filter = [];
+
+        !empty($params['adventureId']) && $filter['log.adventure_id'] = $params['adventureId'];
+        !empty($params['account_id']) && $filter['log.account_id'] = $params['account_id'];
+        !empty($params['isLucky']) && $filter['log.is_lucky'] = intval($params['isLucky']);
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $fields   = ['*'];
+
+        if ( !empty($params['is_mobile'])) {
+            $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname'];
+        }
+
+        $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
+        $count = (new AdventureModel())->adventrueLogCount($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    /**
+     *
+     * 获取用户剩余抽奖次数
+     */
+    public function getUserResidueNum($params)
+    {
+        $num = 0;
+        if (empty($params['accountId']) || empty($params['adventureId'])) {
+            return 0;
+        }
+
+        $adventureItem = $this->item($params['adventureId']);
+
+        $totalLogCount = (new AdventureModel())->adventrueLogCount([
+            'adventure_id' => $params['adventureId'], 'account_id' => $params['accountId']
+        ]);
+
+        $daysLogCount = (new AdventureModel())->adventrueLogCount(
+            [
+                ['adventure_id', '=', $params['adventureId']],
+                ['account_id', '=', $params['accountId']],
+                ['create_time', '>', date("Y-m-d")],
+            ]
+        );
+
+        if ($adventureItem['total_max'] > 0) {
+            $num = $adventureItem['total_max'] - $totalLogCount;
+
+            if ($adventureItem['days_max'] > 0) {
+                return $adventureItem['days_max'] - $daysLogCount < $num ? $adventureItem['days_max'] - $daysLogCount : $num;
+            } else {
+                return $num;
+            }
+        }
+
+        if ($adventureItem['days_max'] > 0) {
+            return $adventureItem['days_max'] - $daysLogCount;
+        }
+
+        return $num;
+    }
+
+
+    /**
+     * 参加活动
+     */
+    public function adventure($adventureId, $params)
+    {
+        $adventureItem = $this->item($adventureId);
+
+        if (empty($adventureItem) || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
+            return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
+        }
+
+        if ($adventureItem['total_max'] > 0) {
+            $totalLogCount = (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'account_id' => $params['accountId']]);
+            if ($totalLogCount >= $adventureItem['total_max']) {
+                return ['data' => [], 'msg' => '已超过参与活动次数上限，请明天再来', 'code' => 65002];
+            }
+        }
+
+        if ($adventureItem['days_max'] > 0) {
+            $daysLogCount = (new AdventureModel())->adventrueLogCount(
+                [
+                    ['adventure_id', '=', $adventureId],
+                    ['account_id', '=', $params['accountId']],
+                    ['create_time', '>', date("Y-m-d")],
+                ]
+            );
+
+            if ($daysLogCount >= $adventureItem['days_max']) {
+                return ['data' => [], 'msg' => '今日次数已用完，请明天再来', 'code' => 65002];
+            }
+        }
+
+        if ( !empty($adventureItem['participant_setting']) && !$this->{$adventureItem['participant_setting']}($params)) {
+            return ['data' => [], 'msg' => '暂无权限参加活动', 'code' => 65003];
+        }
+
+        if ( !isset(self::START_ACTIVITY_METHOD[$adventureItem['type']])) {
+            return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
+        }
+
+        $params['adventure_item'] = $adventureItem;
+
+        return $this->{self::START_ACTIVITY_METHOD[$adventureItem['type']]}($adventureId, $params);
+    }
+
+    /**
+     * 抽奖
+     * @param $adventureId
+     * @param $params
+     * @return array
+     */
+    private function luckyDraw($adventureId, $params)
+    {
+        $adventure  = $params['adventure_item'];
+        $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
+        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
+        if ($buguhuaNum === FALSE) {
+            return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
+        }
+
+        $filter    = ['adventure_id' => $adventureId, 'status' => 1];
+        $cacheKey  = 'market:luckyDrawNum:' . $adventureId . ':' . $params['accountId'];
+        $isSpecial = 0;
+        Redis::incr($cacheKey);
+
+        if ($adventure['accelerated_num'] > 0 && $luckNum = Redis::get($cacheKey) > $adventure['accelerated_num']) {
+            $filter    = ['adventure_id' => $adventureId, 'status' => 1, 'is_special' => 1];
+            $isSpecial = 1;
+        }
+
+        $goods     = (new AdventureGoodsModel())->getAdventureGoods($filter);
+        $luckGoods = [];
+        foreach ($goods as $k => $v) {
+            if ($v->lucky_num > 0) {
+                $luckGoods = array_merge($luckGoods, array_fill(0, $isSpecial == 1 ? $v->special_probability : $v->probability, $v->id));
+            }
+        }
+
+        if ( !$luckGoods) {
+            return ['data' => [], 'msg' => '奖品已抽完,下次早点来哦', 'code' => 65004];
+        }
+
+        $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
+        $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
+        $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
+        $logParams    = [
+            'adventure_id' => $adventureId,
+            'goods_id'     => $adventureRes,
+            'account_id'   => $params['accountId'],
+            'nickname'     => $params['nickname'],
+            'is_lucky'     => $goodsItem->type == 'defultLuck' ? 0 : 1,
+            'unique_id'    => $uniqueId,
+        ];
+
+        if ($adventure['asset_expend_type'] == 1) {
+
+            $minus = [
+                'mobile'    => $buguhuaNum['mobile'],
+                'origin'    => 1,
+                'scenario'  => 10,
+                'num'       => $adventure['asset_expend'],
+                'uniqueId'  => $uniqueId,
+                'user_role' => 3
+            ];
+
+            $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+
+            if ($userbuguhua['code'] == 200) {
+
+                $taskDetail = [
+                    'accountId'   => $params['accountId'],
+                    'rewardType'  => 1,
+                    'rewardValue' => -1 * $adventure['asset_expend'],
+                    'title'       => '抽奖活动消费',
+                    'uniqueId'    => $uniqueId,
+                    'status'      => 5,
+                ];
+
+                (new MiddleService())->addTaskDetail($taskDetail);
+
+                $addRes = (new AdventureModel())->addPlayingLog($logParams);
+
+                if ( !$addRes) {
+                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
+                }
+
+                $welfare = [
+                    'accountId'       => $params['accountId'],
+                    'mobile'          => $buguhuaNum['mobile'],
+                    'activityGoodsId' => $goodsItem->id,
+                    'storeId'         => $goodsItem->store_id,
+                    'adventureId'     => $adventureId,
+                ];
+
+                (new AdventureWelfareService())->handel($welfare);
+            } else {
+                return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
+            }
+        }
+
+        if ( !$logParams['is_lucky']) {
+            return ['data' => ['luck_id' => $adventureRes, 'is_lucky' => $logParams['is_lucky']], 'msg' => '很遗憾，未中奖', 'code' => 200];
+        }
+
+        Redis::del($cacheKey);
+
+        return [
+            'data' => [
+                'luck_id'  => $adventureRes,
+                'is_lucky' => $logParams['is_lucky']
+            ],
+            'msg'  => "恭喜你中奖了，获得了{$goodsItem->title}",
+            'code' => 200
+        ];
+    }
+
+    /**
+     * 兑换商品
+     * @param $adventureId
+     * @param $params
+     * @return array
+     */
+    private function conversion($adventureId, $params)
+    {
+        $filter    = ['adventure_id' => $adventureId, 'goods.id' => !empty($params['goodsId']) ? $params['goodsId'] : 0];
+        $goodsItem = (new AdventureGoodsModel())->getAdventureGoodsItem($filter);
+
+        if ( !$goodsItem || time() > strtotime($goodsItem->end_time) || time() < strtotime($goodsItem->start_time)) {
+            return ['data' => [], 'msg' => "活动已结束", 'code' => 65006];
+        }
+
+        if (time() < strtotime($goodsItem->start_time) + $goodsItem->waiting_time) {
+            return ['data' => [], 'msg' => "活动太火爆了,请稍后再试", 'code' => 65006];
+        }
+
+        if ($goodsItem->lucky_num <= 0) {
+            return ['data' => [], 'msg' => "很遗憾,奖品兑换已抢光,请持续关注", 'code' => 65007];
+        }
+
+        $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
+        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
+        if ($buguhuaNum === FALSE) {
+            return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
+        }
+
+        if ($goodsItem->asset_expend_type == 1) {
+            $uniqueId = $params['accountId'] . '-conversion-' . time();
+            $minus    = [
+                'mobile'    => $buguhuaNum['mobile'],
+                'origin'    => 1,
+                'scenario'  => 10,
+                'num'       => $goodsItem->asset_expend,
+                'uniqueId'  => $uniqueId,
+                'user_role' => 3
+            ];
+
+            $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+
+            if ($userbuguhua['code'] == 200) {
+
+                $taskDetail = [
+                    'accountId'   => $params['accountId'],
+                    'rewardType'  => 1,
+                    'rewardValue' => -1 * $goodsItem->asset_expend,
+                    'title'       => '限时抢购消费',
+                    'uniqueId'    => $uniqueId,
+                    'status'      => 6
+                ];
+
+                (new MiddleService())->addTaskDetail($taskDetail);
+
+                $welfare = [
+                    'accountId'       => $params['accountId'],
+                    'mobile'          => $buguhuaNum['mobile'],
+                    'activityGoodsId' => $goodsItem->id,
+                    'storeId'         => $goodsItem->store_id,
+                    'adventureId'     => $adventureId,
+                ];
+
+                $sendWelfare = (new AdventureWelfareService())->handel($welfare);
+
+                if ($sendWelfare['code'] == 200) {
+                    $logParams = [
+                        'adventure_id' => $adventureId,
+                        'goods_id'     => $goodsItem->id,
+                        'account_id'   => $params['accountId'],
+                        'nickname'     => $params['nickname'],
+                        'is_lucky'     => 1,
+                        'unique_id'    => $uniqueId,
+                    ];
+                    !empty($sendWelfare['data']['coupon_code']) && $logParams['coupon_code'] = $sendWelfare['data']['coupon_code'];
+
+                    (new AdventureModel())->addPlayingLog($logParams);
+                }
+
+            }
+        }
+
+        return ['data' => [], 'msg' => "兑换成功", 'code' => 200];
+    }
+
+    /**
+     * 检查用户布谷花数量是否充足
+     */
+    private function checkBuguhua($params)
+    {
+        if (empty($params['accountId']) || empty($params['assetNum'])) {
+            return FALSE;
+        }
+
+        $user        = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        $userbuguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
+
+        if ($userbuguhua['data']['totalNum'] < $params['assetNum']) {
+            return FALSE;
+        }
+
+        return ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']];
+    }
+
+    /**
+     * 检查用户余额是否充足
+     * @TODO 需要调用JAVA接口查询用户余额
+     */
+    private function checkBalance($params)
+    {
+        return TRUE;
+    }
+
+    /**
+     * 发放奖励
+     * @params $params
+     */
+    private function reward($storeGoodsId)
+    {
+        var_dump($storeGoodsId);
+        exit;
+    }
+
+    //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
+    private function accumulativeSign($params)
+    {
+
+        return TRUE;
+    }
+
+    /**
+     * 活动商品列表
+     * @param array $params
+     * @return array
+     * @throws \Exception
+     */
+    public function activityGoodsList(array $params)
+    {
+        $filter = [];
+
+        !empty($params['adventureTitle']) && $filter[] = ['adventure.title', 'like', '%' . $params['adventureTitle'] . '%'];
+        !empty($params['title']) && $filter[] = ['store.title', 'like', '%' . $params['title'] . '%'];
+        if (isset($params['status']) && $params['status'] >= 0) {
+            $filter[] = ['goods.status', '=', $params['status']];
+        }
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model = new AdventureGoodsModel();
+
+        $fields = '';
+        $items  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize);
+        $count  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize, TRUE);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+}
