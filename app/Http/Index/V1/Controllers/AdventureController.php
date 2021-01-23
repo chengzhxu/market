@@ -34,7 +34,8 @@ class AdventureController extends BaseController
     {
         $params      = $this->request->input();
         $adventureId = $params['adventureId'] ?? 1;
-        $url         = config('yly.officetmpapp.host') . '/user-activity/#/?adventureId=' . $adventureId;
+
+        $url = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $adventureId;
 
         return redirect($url);
     }
