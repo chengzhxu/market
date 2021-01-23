@@ -146,7 +146,7 @@ class AdventureService
         $filter = [];
 
         !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
-        if(isset($params['status']) && $params['status'] >= 0){
+        if (isset($params['status']) && $params['status'] >= 0) {
             $filter[] = ['goods.status', '=', $params['status']];
         }
 
@@ -193,7 +193,7 @@ class AdventureService
     {
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key){
+        foreach ($fields as $key) {
             !empty($params['img_url']) && $insert[$key] = $params[$key];
         }
 
@@ -211,7 +211,7 @@ class AdventureService
     {
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key){
+        foreach ($fields as $key) {
             !empty($params['img_url']) && $insert[$key] = $params[$key];
         }
 
@@ -624,7 +624,7 @@ class AdventureService
      */
     private function conversion($adventureId, $params)
     {
-        $filter    = ['adventure_id' => $adventureId, 'goods.id' => $params['goodsId']];
+        $filter    = ['adventure_id' => $adventureId, 'goods.id' => !empty($params['goodsId']) ? $params['goodsId'] : 0];
         $goodsItem = (new AdventureGoodsModel())->getAdventureGoodsItem($filter);
 
         if ( !$goodsItem || time() > strtotime($goodsItem->end_time) || time() < strtotime($goodsItem->start_time)) {
@@ -679,7 +679,22 @@ class AdventureService
                     'adventureId'     => $adventureId,
                 ];
 
-                (new AdventureWelfareService())->handel($welfare);
+                $sendWelfare = (new AdventureWelfareService())->handel($welfare);
+
+                if ($sendWelfare['code'] == 200) {
+                    $logParams = [
+                        'adventure_id' => $adventureId,
+                        'goods_id'     => $goodsItem->id,
+                        'account_id'   => $params['accountId'],
+                        'nickname'     => $params['nickname'],
+                        'is_lucky'     => 1,
+                        'unique_id'    => $uniqueId,
+                    ];
+                    !empty($sendWelfare['data']['coupon_code']) && $logParams['coupon_code'] = $sendWelfare['data']['coupon_code'];
+
+                    (new AdventureModel())->addPlayingLog($logParams);
+                }
+
             }
         }
 
@@ -743,7 +758,7 @@ class AdventureService
 
         !empty($params['adventureTitle']) && $filter[] = ['adventure.title', 'like', '%' . $params['adventureTitle'] . '%'];
         !empty($params['title']) && $filter[] = ['store.title', 'like', '%' . $params['title'] . '%'];
-        if(isset($params['status']) && $params['status'] >= 0){
+        if (isset($params['status']) && $params['status'] >= 0) {
             $filter[] = ['goods.status', '=', $params['status']];
         }
 
@@ -754,7 +769,7 @@ class AdventureService
 
         $fields = '';
         $items  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize);
-        $count  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize, true);
+        $count  = $model->getAdventureGoodsList($filter, $fields, $page, $pageSize, TRUE);
 
         return [
             'list'     => $items,

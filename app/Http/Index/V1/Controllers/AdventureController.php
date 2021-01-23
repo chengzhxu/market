@@ -112,9 +112,11 @@ class AdventureController extends BaseController
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
+        $user = $this->request->ylyAuthUser;
+        $user['nickname'] = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
 
-        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
-        $params['nickname']  = $this->request->ylyAuthUser['nickname'];
+        $params['accountId'] = $user['accountId'];
+        $params['nickname']  = $user['nickname'];
         $res                 = $this->adventureService->adventure(intval($params['adventureId']), $params);
 
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);

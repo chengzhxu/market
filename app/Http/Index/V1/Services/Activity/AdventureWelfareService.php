@@ -132,19 +132,14 @@ class AdventureWelfareService
     public function othersCoupon(array $params)
     {
         $couponItem = (new AdventureCouponModel())->first(['batch_number' => $params['source_id'], 'status' => 1]);
-        $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
-        $logParams  = [
-            'adventure_id' => $params['adventureId'],
-            'goods_id'     => $params['activityGoodsId'],
-            'account_id'   => $params['accountId'],
-            'coupon_code'  => $couponItem->code,
-            'unique_id'    => $uniqueId,
-        ];
 
-        $res = (new AdventureModel())->addCouponConversionLog($logParams, $couponItem);
-        
+        if (empty($couponItem)) {
+            return ['code' => 62137];
+        }
+
+        $res = (new AdventureCouponModel())->updateDataKV(['id' => $couponItem->id, 'status' => 1], ['status' => 0]);
         if ($res) {
-
+            $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
             $taskDetail = [
                 'accountId' => $params['accountId'],
                 'title'     => $params['title'],
@@ -154,9 +149,11 @@ class AdventureWelfareService
             ];
 
             (new MiddleService())->addTaskDetail($taskDetail);
+
+            return ['code' => 200, 'data' => ['coupon_code' => $couponItem->code]];
         }
 
-        return ['code' => 200];
+        return ['code' => 62156];
     }
 
     /**
