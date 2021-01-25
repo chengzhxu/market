@@ -49,6 +49,7 @@ class AdventureWelfareService
         $Reward = [
             'accountId'   => $params['accountId'],
             'description' => '活动奖励',
+            'title'       => '活动奖励',
             'money'       => $params['source_num'],
             'uniqueId'    => $params['accountId'] . '-welfare-' . time(),
         ];
@@ -115,7 +116,7 @@ class AdventureWelfareService
             'accountId' => $params['accountId'],
             'title'     => $params['title'],
             'uniqueId'  => $params['accountId'] . '-welfare-youzanCoupon-' . $params['source_id'],
-            'url'       => '',
+            'url'       => $params['detail_url'],
             'status'    => 6
         ];
 
@@ -144,7 +145,7 @@ class AdventureWelfareService
                 'accountId' => $params['accountId'],
                 'title'     => $params['title'],
                 'uniqueId'  => $uniqueId,
-                'url'       => '',
+                'url'       => $params['detail_url'],
                 'status'    => 6
             ];
 

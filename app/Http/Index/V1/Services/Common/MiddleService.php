@@ -179,11 +179,11 @@ class MiddleService
     public function saberCheckToken($blade_Auth)
     {
         $diyHeaer = ['Blade-Auth: ' . $blade_Auth];
-        $url =  config('yly.saberHost');
-        $url .=  '/api/blade-system/authtoken/checkToken';
+        $url      = config('yly.saberHost');
+        $url      .= '/api/blade-system/authtoken/checkToken';
 
-        $result  = $this->request($url, [], 'get', $diyHeaer);
-        $result  = json_decode($result, TRUE);
+        $result = $this->request($url, [], 'get', $diyHeaer);
+        $result = json_decode($result, TRUE);
         if ( !$result) {
             return [];
         }
@@ -280,6 +280,7 @@ class MiddleService
             'salt'        => randomKeys(8),
             'accountId'   => intval($params['accountId']),
             'description' => $params['description'],
+            'title'       => $params['title'],
             'rewardType'  => 2,
             'rewardValue' => $params['money'],
             'status'      => 5,
