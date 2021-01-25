@@ -373,12 +373,12 @@ class AdventureService
         $codeList = explode(',', $code);
 
         foreach ($codeList as $value) {
-            if (!$value) continue;
+            if ( !$value) continue;
             $insert[] = [
                 'batch_number' => $params['batch_number'],
                 'code'         => $value,
                 'status'       => $params['status'],
-                'remark'       => $params['remark'] ?? null
+                'remark'       => $params['remark'] ?? NULL
             ];
         }
 
@@ -524,7 +524,8 @@ class AdventureService
         $coupon = (new AdventureCouponModel())->first(['code' => $params['couponCode']]);
 
         if ( !empty($coupon)) {
-            $goods['remark'] = $coupon->remark;
+            $goods['remark']     = $coupon->remark;
+            $goods['couponCode'] = $coupon->code;
         }
 
         return $goods;
