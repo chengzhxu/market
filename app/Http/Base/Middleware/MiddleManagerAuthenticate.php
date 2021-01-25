@@ -44,7 +44,7 @@ class MiddleManagerAuthenticate
                 return ['code' => '401', 'msg' => '登陆已经过期，请重新登陆'];
             }
         } else {
-            //return ['code' => '401', 'msg' => 'token不存在'];
+            return ['code' => '401', 'msg' => 'token不存在'];
         }
 
         return $next($request);

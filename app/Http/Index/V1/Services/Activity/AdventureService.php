@@ -464,6 +464,32 @@ class AdventureService
         return $num;
     }
 
+    /**
+     * 优惠券列表
+     * @param array $params
+     * @return array
+     */
+    public function materialItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 20;
+
+        $model = new AdventureMaterialModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+
+        $material = [];
+
+        foreach ($items as $v) {
+            $material[$v->key] = $v->content;
+        }
+
+        return $material;
+    }
+
 
     /**
      * 参加活动
@@ -797,7 +823,7 @@ class AdventureService
                 'adventure_id' => $value['adventure_id'],
                 'key'          => $value['key'],
                 'content'      => $value['content'],
-                'description'  => $value['description'] ?? null,
+                'description'  => $value['description'] ?? NULL,
                 'type'         => $value['type'] ?? 1,
             ];
         }
@@ -823,7 +849,7 @@ class AdventureService
             $data = [
                 'key'         => $value['key'],
                 'content'     => $value['content'],
-                'description' => $value['description'] ?? null,
+                'description' => $value['description'] ?? NULL,
                 'type'        => $value['type'] ?? 1,
             ];
             $model->updateById($data, $value['id']);
