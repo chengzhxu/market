@@ -277,7 +277,8 @@ class AdventureService
             'title'      => $params['title'],
             'type'       => $params['type'],
             'source_num' => $params['source_num'],
-            'pic_url'    => $params['pic_url']
+            'pic_url'    => $params['pic_url'],
+            'thum_url'   => $params['thum_url']
         ];
 
         !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
@@ -299,7 +300,9 @@ class AdventureService
             'title'      => $params['title'],
             'type'       => $params['type'],
             'source_num' => $params['source_num'],
-            'pic_url'    => $params['pic_url']
+            'detail_url' => $params['detail_url'],
+            'pic_url'    => $params['pic_url'],
+            'thum_url'   => $params['thum_url']
         ];
 
         !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
@@ -315,12 +318,17 @@ class AdventureService
      * 优惠券列表
      * @param array $params
      * @return array
+     * @throws \Exception
      */
     public function couponItems(array $params)
     {
         $filter = [];
 
-        !empty($params['batch_number']) && $filter['batch_number'] = $params['batch_number'];
+        !empty($params['batchNumber']) && $filter['batch_number'] = $params['batchNumber'];
+        !empty($params['code']) && $filter['code'] = $params['code'];
+        if (isset($params['status']) && $params['status'] >= 0) {
+            $filter[] = ['status', '=', $params['status']];
+        }
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;

@@ -279,7 +279,9 @@ class AdventureController extends BaseController
             ['title'      => 'required',
              'type'       => 'string|required',
              'source_num' => 'int|required',
-             'pic_url'    => 'required'
+             'pic_url'    => 'required',
+             'detail_url' => '',
+             'thum_url'   => ''
             ]
         );
 

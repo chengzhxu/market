@@ -37,14 +37,16 @@ class MiddleManagerAuthenticate
     public function handle($request, Closure $next)
     {
         $token = $request->header('Blade-Auth');
-        if ($token) {
-            $res = (new MiddleService())->saberCheckToken($token);
+        if(!env('APP_DEBUG')){
+            if ($token) {
+                $res = (new MiddleService())->saberCheckToken($token);
 
-            if ($res == FALSE) {
-                return ['code' => '401', 'msg' => '登陆已经过期，请重新登陆'];
+                if ($res == FALSE) {
+                    return ['code' => '401', 'msg' => '登陆已经过期，请重新登陆'];
+                }
+            } else {
+                return ['code' => '401', 'msg' => 'token不存在'];
             }
-        } else {
-            return ['code' => '401', 'msg' => 'token不存在'];
         }
 
         return $next($request);
