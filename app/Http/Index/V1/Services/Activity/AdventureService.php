@@ -531,7 +531,7 @@ class AdventureService
     {
         $adventureItem = $this->item($adventureId);
 
-        if (empty($adventureItem) || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
+        if (empty($adventureItem) || $adventureItem['status'] != 1 || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 
