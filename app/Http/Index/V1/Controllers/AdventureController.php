@@ -82,7 +82,7 @@ class AdventureController extends BaseController
     }
 
     /**
-     * 获取本轮抽奖商品
+     * 获取活动商品
      * @return \App\Http\Base\Controllers\json
      */
     public function getGoodsItems()
