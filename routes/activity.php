@@ -66,6 +66,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/adventure/coupon/info', 'AdventureController@couponInfo');
     $router->post('/adventure/coupon', 'AdventureController@storeCoupon');
     $router->post('/adventure/coupon/save/{id}', 'AdventureController@updateCoupon');
+    //素材接口
+    $router->get('/adventure/material', 'AdventureController@materialList');
+    $router->get('/adventure/material/info', 'AdventureController@materialInfo');
+    $router->post('/adventure/material', 'AdventureController@storeMaterial');
+    $router->post('/adventure/material/save', 'AdventureController@updateMaterial');
     //活动日志接口
     $router->get('/adventure/log', 'AdventureController@adventrueLog');
 

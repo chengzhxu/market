@@ -11,6 +11,8 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Http\Index\V1\Models\Activity\AdventureMaterialModel;
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureGoodsModel;
@@ -34,6 +36,9 @@ class AdventureService
     public function getItems(array $params)
     {
         $filter = [];
+
+        !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
@@ -459,6 +464,32 @@ class AdventureService
         return $num;
     }
 
+    /**
+     * 优惠券列表
+     * @param array $params
+     * @return array
+     */
+    public function materialItems(array $params)
+    {
+        $filter = [];
+
+        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 20;
+
+        $model = new AdventureMaterialModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+
+        $material = [];
+
+        foreach ($items as $v) {
+            $material[$v->key] = $v->content;
+        }
+
+        return $material;
+    }
+
 
     /**
      * 参加活动
@@ -777,5 +808,53 @@ class AdventureService
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
+    }
+
+    /**
+     * 新增素材
+     * @param $params
+     * @return array
+     */
+    public function storeMaterial($params)
+    {
+        $data = [];
+        foreach ($params as $value) {
+            $data[] = [
+                'adventure_id' => $value['adventure_id'],
+                'key'          => $value['key'],
+                'content'      => $value['content'],
+                'description'  => $value['description'] ?? NULL,
+                'type'         => $value['type'] ?? 1,
+            ];
+        }
+
+        $result = (new AdventureMaterialModel())->insert($data);
+        if ($result) {
+            return ToolsUtil::result();
+        } else {
+            return ToolsUtil::result(500, '新增素材失败');
+        }
+    }
+
+    /**
+     * 更新素材
+     * @param $params
+     * @return array
+     */
+    public function updateMaterial($params)
+    {
+        $model = new AdventureMaterialModel();
+
+        foreach ($params as $value) {
+            $data = [
+                'key'         => $value['key'],
+                'content'     => $value['content'],
+                'description' => $value['description'] ?? NULL,
+                'type'        => $value['type'] ?? 1,
+            ];
+            $model->updateById($data, $value['id']);
+        }
+
+        return ToolsUtil::result();
     }
 }

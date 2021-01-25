@@ -31,7 +31,7 @@ class MiddleService
      * @params string $apiVersion
      * @return array|bool|string
      */
-    private function request($apiurl, $params, $requestType = 'post')
+    private function request($apiurl, $params, $requestType = 'post', $diyHeaer = [])
     {
         if (strpos($apiurl, 'http') === FALSE) {
             $apiurl = config('app.pushMsg.host') . $apiurl;
@@ -40,6 +40,10 @@ class MiddleService
         $header = [
             'Authorization: ' . config('app.pushMsg.auth')
         ];
+
+        if ( !empty($diyHeaer)) {
+            $header = array_merge($header, $diyHeaer);
+        }
 
         if ($requestType == 'get') {
             if ( !empty($params) && is_array($params)) {
@@ -174,8 +178,9 @@ class MiddleService
      */
     public function saberCheckToken($blade_Auth)
     {
-        $result = $this->request('https://d-saber.doctopia.com.cn/api/blade-system/authtoken/checkToken', [], 'get');
-        $result = json_decode($result, TRUE);
+        $diyHeaer = ['Blade-Auth: ' . $blade_Auth];
+        $result  = $this->request('/api/blade-system/authtoken/checkToken', [], 'get', $diyHeaer);
+        $result  = json_decode($result, TRUE);
         if ( !$result) {
             return [];
         }

@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Models\Activity\AdventureMaterialModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\AdventureService;
@@ -373,7 +374,6 @@ class AdventureController extends BaseController
         return $this->camelResponse();
     }
 
-
     /**
      * 抽奖记录
      * @return \App\Http\Base\Controllers\json
@@ -384,5 +384,59 @@ class AdventureController extends BaseController
         $data   = $this->adventureService->adventureLog($params);
 
         return $this->camelResponse($data);
+    }
+
+    /**
+     * 素材列表
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function materialList(){
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'adventureId'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        return $this->camelResponse((new AdventureMaterialModel())->list($params['adventureId']));
+    }
+
+    /**
+     * 新增素材
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function storeMaterial()
+    {
+        $params = $this->request->json()->all();
+
+        foreach ($params as $key => $val) {
+            if (!$val['adventure_id'] || !$val['key'] || !$val['content']) {
+                return $this->camelResponse($val, '素材参数填写不完整', 63001);
+            }
+        }
+
+        $result = $this->adventureService->storeMaterial($params);
+
+        return $this->camelResponse($result['data'], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 更新素材
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function updateMaterial()
+    {
+        $params = $this->request->json()->all();
+
+        foreach ($params as $key => $val) {
+            if (!$val['adventure_id'] || !$val['key'] || !$val['content']) {
+                return $this->camelResponse($val, '素材参数填写不完整', 63001);
+            }
+        }
+
+        $result = $this->adventureService->updateMaterial($params);
+
+        return $this->camelResponse($result['data'], $result['msg'], $result['code']);
     }
 }
