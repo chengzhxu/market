@@ -194,4 +194,24 @@ class AdventureController extends BaseController
 
         return $this->camelResponse($data);
     }
+
+    /**
+     * 查看我的第三方优惠券详情
+     */
+    public function myCouponInfo()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'storeId,couponCode'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $data = $this->adventureService->getothersCoupon($params);
+
+        return $this->camelResponse($data);
+    }
+
+
 }

@@ -85,6 +85,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('adventure/broadcastlog', 'AdventureController@getBroadcastLog');
     $router->get('adventure/goods', 'AdventureController@getGoodsItems');
     $router->post('adventure/play', 'AdventureController@playing');
+    $router->get('adventure/mycouponinfo', 'AdventureController@myCouponInfo');
 
 });
 
