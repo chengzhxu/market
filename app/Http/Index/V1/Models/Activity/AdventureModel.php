@@ -29,6 +29,7 @@ class AdventureModel extends BaseModel
             ->table($this->logTableName.' as log')
             ->join($this->goodsTableName.' as goods','log.goods_id','=','goods.id')
             ->join($this->storeTableName.' as store','store.id','=','goods.store_goods_id')
+            ->join($this->tableName.' as adventure','adventure.id','=','log.adventure_id')
             ->where($filter)
             ->select($fields)
             ->orderBy('log.id', 'desc');

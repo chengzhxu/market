@@ -399,13 +399,16 @@ class AdventureService
     {
         $filter = [];
 
-        !empty($params['adventureId']) && $filter['log.adventure_id'] = $params['adventureId'];
-        !empty($params['account_id']) && $filter['log.account_id'] = $params['account_id'];
-        !empty($params['isLucky']) && $filter['log.is_lucky'] = intval($params['isLucky']);
+        !empty($params['adventureId']) && $filter[] = ['log.adventure_id', '=', $params['adventureId']];
+        !empty($params['accountId']) && $filter[] = ['log.account_id', '=', $params['accountId']];
+        !empty($params['nickname']) && $filter[] = ['log.nickname', 'like', '%' . $params['nickname'] . '%'];
+        if (isset($params['isLucky']) && $params['isLucky'] >= 0) {
+            $filter[] = ['log.is_lucky', '=', intval($params['isLucky'])];
+        }
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
-        $fields   = ['*'];
+        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle'];
 
         if ( !empty($params['is_mobile'])) {
             $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname'];
