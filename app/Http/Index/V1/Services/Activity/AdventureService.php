@@ -163,8 +163,8 @@ class AdventureService
 
         if ( !empty($params['is_mobile'])) {
             $fields = ['store.title', 'store.pic_url', 'store.thum_url', 'store.detail_url', 'goods.img_url',
-                'goods.id','goods.start_time','goods.end_time','goods.asset_expend_type','goods.asset_expend',
-                'goods.fictitious_num','goods.lucky_num'
+                'goods.id', 'goods.start_time', 'goods.end_time', 'goods.asset_expend_type', 'goods.asset_expend',
+                'goods.fictitious_num', 'goods.lucky_num'
             ];
         }
 
@@ -513,13 +513,31 @@ class AdventureService
 
 
     /**
+     * 优惠券列表
+     * @param array $params
+     * @return array
+     */
+    public function getothersCoupon(array $params)
+    {
+
+        $goods  = $this->storeGoodsItem($params['storeId']);
+        $coupon = (new AdventureCouponModel())->first(['code' => $params['couponCode']]);
+
+        if ( !empty($coupon)) {
+            $goods['remark'] = $coupon->remark;
+        }
+
+        return $goods;
+    }
+
+    /**
      * 参加活动
      */
     public function adventure($adventureId, $params)
     {
         $adventureItem = $this->item($adventureId);
 
-        if (empty($adventureItem) || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
+        if (empty($adventureItem) || $adventureItem['status'] != 1 || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
             return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
         }
 

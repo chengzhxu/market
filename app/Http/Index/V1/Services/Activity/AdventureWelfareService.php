@@ -140,12 +140,13 @@ class AdventureWelfareService
 
         $res = (new AdventureCouponModel())->updateDataKV(['id' => $couponItem->id, 'status' => 1], ['status' => 0]);
         if ($res) {
+            $url = config('yly.officetmpapp.host') . '/user-activity/#/coupon-use';
             $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
             $taskDetail = [
                 'accountId' => $params['accountId'],
                 'title'     => $params['title'],
                 'uniqueId'  => $uniqueId,
-                'url'       => $params['detail_url'],
+                'url'       => $url . "?storeId={$params['storeId']}&couponCode={$couponItem->code}",
                 'status'    => 6
             ];
 
