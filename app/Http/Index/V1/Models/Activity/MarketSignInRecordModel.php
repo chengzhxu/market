@@ -10,6 +10,7 @@ namespace App\Http\Index\V1\Models\Activity;
 
 use App\Http\Base\Models\BaseModel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
 
 class MarketSignInRecordModel extends BaseModel
 {
@@ -38,5 +39,64 @@ class MarketSignInRecordModel extends BaseModel
             $db = $db->orderBy($orderBy['column'] ?? $orderBy, $orderBy['direction'] ?? 'desc');
         }
         return $db->get($columns);
+    }
+
+    /**
+     * 统计某一来源的累计签到天数
+     * @param $userId
+     * @param string $source
+     * @return int
+     */
+    public function countSignDay($userId, $source = 'APP_SIGN')
+    {
+        $redisKey = 'market:countSignDay:' . $userId . ':' . date('Ymd');
+        Redis::del($redisKey);
+        if (Redis::exists($redisKey)) {
+            return intval(Redis::get($redisKey));
+        }
+
+        $where            = [];
+        $where['user_id'] = $userId;
+        if (!empty($source)) {
+            $where['source'] = $source;
+        }
+
+        $db   = DB::connection();
+        $db   = $db->table($this->tableName);
+        $days = $db->where($where)->distinct()->count(['sign_in_date']);
+
+        Redis::setex($redisKey, 3600, $days);
+
+        return $days;
+    }
+
+    /**
+     * 获取签到奖品数量
+     * @param $recordData
+     * @param string $signInDate
+     * @return int
+     * @throws \Exception
+     */
+    public function signPrizeNum($recordData, $signInDate = '')
+    {
+        $redisKey = 'market:signPrizeNum:' . $recordData['user_id'] . ':' . date('Ymd');
+        Redis::del($redisKey);
+        if (Redis::exists($redisKey)) {
+            return intval(Redis::get($redisKey));
+        }
+
+        $data = $this->first([
+            'user_id'             => $recordData['user_id'],
+            'status'              => self::STATUS_NORMAL,
+            'sign_in_date'        => $signInDate,
+            'sign_in_activity_id' => $recordData['sign_in_activity_id'],
+            'source'              => $recordData['source'],
+        ]);
+
+        $buguhua = $data ? $data->buguhua : 0;
+
+        Redis::setex($redisKey, 3600, $buguhua);
+
+        return $buguhua;
     }
 }

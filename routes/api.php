@@ -118,6 +118,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });
 
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/market/v1'], function ($router) {
+    // 活动入口
+    $router->post('/activity/new/sign_in', 'ActivityController@signIn');
+});
+
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询模板列表

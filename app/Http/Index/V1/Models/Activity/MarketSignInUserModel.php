@@ -70,10 +70,14 @@ class MarketSignInUserModel extends BaseModel
      * @param $prizeRecord
      * @param $userInfo
      * @param $buguhua
+     * @param int $additional
      * @return array
      */
-    public function signIn($userSignInInfo, $recordDataParams, $prizeRecord, $userInfo, $buguhua)
+    public function signIn($userSignInInfo, $recordDataParams, $prizeRecord, $userInfo, $buguhua, $additional = 0)
     {
+        $signBuGuHua = $buguhua;        // 签到布谷花
+        $buguhua     = $additional > 0 ? $additional : $buguhua;    // 存在额外赠送，使用额外赠送的布谷花
+
         $db = $this->DBConnWrite();
         try {
             $db->beginTransaction();
@@ -113,7 +117,10 @@ class MarketSignInUserModel extends BaseModel
 
             // 更新奖品池
             $prizeRecord['remark'] = '签到赠送布谷花';
-            $resultPrize           = (new MarketPrizesModel())->stockChange($prizeRecord['prize_id'], $buguhua, $prizeRecord, MarketPrizeInventoryRecordModel::TYPE_OUT);
+            if ($additional > 0) {
+                $prizeRecord['remark'] .= '，签到：' . $signBuGuHua . '朵，额外赠送：' . $additional . '朵';
+            }
+            $resultPrize = (new MarketPrizesModel())->stockChange($prizeRecord['prize_id'], $buguhua, $prizeRecord, MarketPrizeInventoryRecordModel::TYPE_OUT);
             if ($resultPrize['code'] != 200) {
                 Log::error('更新奖品池错误', ['prize_id' => $prizeRecord['prize_id'], 'num' => $buguhua, 'record' => $prizeRecord, 'msg' => $resultPrize['msg']]);
                 throw new \Exception($resultPrize['msg'], $resultPrize['code']);
@@ -138,6 +145,11 @@ class MarketSignInUserModel extends BaseModel
         if ($result['code'] != 200) {
             Log::error(__FUNCTION__ . ':添加布谷花失败', $buguhuaParams);
         }
+
+        // 统计累计签到天数
+        $result['data']['totalSignDay']  = $recordModel->countSignDay($recordDataParams['user_id']);
+        $result['data']['totalPrizeNum'] = $buguhua;
+
         return $result;
     }
 

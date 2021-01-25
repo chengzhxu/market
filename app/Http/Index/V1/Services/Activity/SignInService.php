@@ -46,6 +46,7 @@ class SignInService extends ActivityBase
      */
     public function signIn($params)
     {
+        $additional           = $params['additional'] ?? 0;  // 额外赠送奖品数量
         $params['signInTime'] = isset($params['signInTime']) ? date('Y-m-d', strtotime($params['signInTime'])) : date('Y-m-d');
         if (strtotime($params['signInTime']) < strtotime(date('Y-m-d'))) {
             return $this->result(500, '非法签到时间');
@@ -70,16 +71,21 @@ class SignInService extends ActivityBase
             'source'              => $params['actuatorSource'],
         ];
         $signInModel = new MarketSignInUserModel();
+        $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
+        $rule        = json_decode($ruleData->rule, true);
+        $periodCount = $data['running_day']; // 连续签到天数
+        $buguhua     = $rule[$periodCount]['prize'];
+
         if ($data['check_sign_in'] == $signInModel::SIGN_IN_YES) {
             $recordModel          = new MarketSignInRecordModel();
             $recordData['status'] = $recordModel::STATUS_OTHER;
             $recordModel->addData($recordData);
-            return $this->result(403,'请勿重复签到');
+
+            return $this->result(403, '请勿重复签到', [
+                'totalSignDay'  => $recordModel->countSignDay($data['user_id']),
+                'totalPrizeNum' => $recordModel->signPrizeNum($recordData, $recordData['sign_in_date'])
+            ]);
         } else {
-            $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
-            $rule        = json_decode($ruleData->rule, true);
-            $periodCount = $data['running_day']; // 连续签到天数
-            $buguhua     = $rule[$periodCount]['prize'];
             $prizeRecord = [
                 'prize_id' => $data['market_sign_in_activities']->prize_id,
                 'source'   => $params['actuatorSource'],
@@ -91,11 +97,9 @@ class SignInService extends ActivityBase
             ];
 
             $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
-            $recordData['buguhua']                                = $buguhua;
-            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua);
+            $recordData['buguhua']                                = $additional > 0 ? $additional : $buguhua; // 存在额外赠送，使用额外赠送的布谷花
+            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua, $additional);
         }
-
-        return $this->result(200);
     }
 
     /**
