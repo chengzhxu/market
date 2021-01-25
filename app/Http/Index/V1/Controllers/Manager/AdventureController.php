@@ -337,7 +337,7 @@ class AdventureController extends BaseController
 
         $valida = $this->validateCheck($params,
             ['batch_number' => 'required',
-             'code'         => 'required',
+             'code'         => 'string|required',
              'status'       => 'int|required'
             ]
         );

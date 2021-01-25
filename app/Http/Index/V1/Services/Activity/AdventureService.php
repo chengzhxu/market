@@ -368,13 +368,19 @@ class AdventureService
      */
     public function addCoupon($params)
     {
-        $insert = [
-            'batch_number' => $params['batch_number'],
-            'code'         => $params['code'],
-            'status'       => $params['status']
-        ];
+        $insert   = [];
+        $code     = str_replace(['，', "\r\n", "\n"], [',', ',', ','], trim($params['code']));
+        $codeList = explode(',', $code);
 
-        !empty($params['remark']) && $insert['remark'] = $params['remark'];
+        foreach ($codeList as $value) {
+            if (!$value) continue;
+            $insert[] = [
+                'batch_number' => $params['batch_number'],
+                'code'         => $value,
+                'status'       => $params['status'],
+                'remark'       => $params['remark'] ?? null
+            ];
+        }
 
         (new AdventureCouponModel())->addData($insert);
 
