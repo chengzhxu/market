@@ -164,7 +164,7 @@ class AdventureService
         if ( !empty($params['is_mobile'])) {
             $fields = ['store.title', 'store.pic_url', 'store.thum_url', 'store.detail_url', 'goods.img_url',
                 'goods.id','goods.start_time','goods.end_time','goods.asset_expend_type','goods.asset_expend',
-                'goods.fictitious_num'
+                'goods.fictitious_num','goods.lucky_num'
             ];
         }
 
