@@ -277,7 +277,7 @@ class AdventureController extends BaseController
 
         $valida = $this->validateCheck($params,
             ['title'      => 'required',
-             'type'       => 'int|required',
+             'type'       => 'string|required',
              'source_num' => 'int|required',
              'pic_url'    => 'required'
             ]
