@@ -375,18 +375,6 @@ class AdventureController extends BaseController
     }
 
     /**
-     * 素材列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function materialItems()
-    {
-        $params = $this->request->input();
-        $data   = $this->adventureService->couponItems($params);
-
-        return $this->camelResponse($data);
-    }
-
-    /**
      * 抽奖记录
      * @return \App\Http\Base\Controllers\json
      */
