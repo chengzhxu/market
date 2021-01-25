@@ -88,7 +88,7 @@ class AdventureService
 
         !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
         !empty($params['share_thumbimg']) && $insert['share_thumbimg'] = $params['share_thumbimg'];
-        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['share_desc']) && $insert['share_desc'] = $params['share_desc'];
         !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
         !empty($params['initial_participate_num']) && $insert['initial_participate_num'] = $params['initial_participate_num'];
         !empty($params['initial_lucky_num']) && $insert['initial_lucky_num'] = $params['initial_lucky_num'];
@@ -125,7 +125,7 @@ class AdventureService
 
         !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
         !empty($params['share_thumbimg']) && $insert['share_thumbimg'] = $params['share_thumbimg'];
-        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
+        !empty($params['share_desc']) && $insert['share_desc'] = $params['share_desc'];
         !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
         !empty($params['initial_participate_num']) && $insert['initial_participate_num'] = $params['initial_participate_num'];
         !empty($params['initial_lucky_num']) && $insert['initial_lucky_num'] = $params['initial_lucky_num'];
@@ -183,6 +183,7 @@ class AdventureService
      * 活动商品详情
      * @param $id
      * @return array|mixed
+     * @throws \Exception
      */
     public function activityGoodsItem($id)
     {
@@ -202,7 +203,7 @@ class AdventureService
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
         foreach ($fields as $key) {
-            !empty($params['img_url']) && $insert[$key] = $params[$key];
+            !empty($params[$key]) && $insert[$key] = $params[$key];
         }
 
         (new AdventureGoodsModel())->addData($insert);
@@ -220,7 +221,7 @@ class AdventureService
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
         foreach ($fields as $key) {
-            !empty($params['img_url']) && $insert[$key] = $params[$key];
+            !empty($params[$key]) && $insert[$key] = $params[$key];
         }
 
         (new AdventureGoodsModel())->updateDataKV(['id' => $params['id']], $insert);
