@@ -781,7 +781,10 @@ class AdventureService
             return FALSE;
         }
 
-        $user        = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        if (empty($user) || empty($user['phone'])) {
+            return FALSE;
+        }
         $userbuguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
 
         if ($userbuguhua['data']['totalNum'] < $params['assetNum']) {
@@ -800,15 +803,6 @@ class AdventureService
         return TRUE;
     }
 
-    /**
-     * 发放奖励
-     * @params $params
-     */
-    private function reward($storeGoodsId)
-    {
-        var_dump($storeGoodsId);
-        exit;
-    }
 
     //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
     private function accumulativeSign($params)
