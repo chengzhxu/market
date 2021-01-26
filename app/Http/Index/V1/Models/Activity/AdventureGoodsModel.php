@@ -84,7 +84,8 @@ class AdventureGoodsModel extends BaseModel
             ->join('market_adventures as adventure', 'goods.adventure_id', '=', 'adventure.id')
             ->where($filter)
             ->select($fields)
-            ->orderBy('goods.sort', 'desc');
+            ->orderBy('goods.sort', 'desc')
+            ->orderBy('goods.id', 'desc');
 
         if ($page > 0) {
             $db->forPage($page, $pageSize);

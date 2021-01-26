@@ -42,6 +42,52 @@ class MarketSignInRecordModel extends BaseModel
     }
 
     /**
+     * 获取缓存key
+     * @param $userId
+     * @param string $source
+     * @return string
+     */
+    public function getCacheSignDayKey($userId, $source = 'APP_SIGN'){
+        return 'market:countSignDay:' . $source . ':' . $userId . ':' . date('Ymd');
+    }
+
+    /**
+     * @param $userId
+     * @param $days
+     * @param string $source
+     * @return mixed
+     */
+    public function setCacheSignDay($userId, $days, $source = 'APP_SIGN')
+    {
+        return Redis::setex($this->getCacheSignDayKey($userId, $source), 3600, $days);
+    }
+
+    /**
+     * @param $userId
+     * @param string $source
+     * @return bool|int
+     */
+    public function getCacheSignDay($userId, $source = 'APP_SIGN')
+    {
+        $redisKey = $this->getCacheSignDayKey($userId, $source);
+        // Redis::del($redisKey);
+        if (Redis::exists($redisKey)) {
+            return intval(Redis::get($redisKey));
+        }
+        return false;
+    }
+
+    /**
+     * 删除key
+     * @param $userId
+     * @param string $source
+     */
+    public function delCacheSignDay($userId, $source = 'APP_SIGN')
+    {
+        Redis::del($this->getCacheSignDayKey($userId, $source));
+    }
+
+    /**
      * 统计某一来源的累计签到天数
      * @param $userId
      * @param string $source
@@ -49,10 +95,9 @@ class MarketSignInRecordModel extends BaseModel
      */
     public function countSignDay($userId, $source = 'APP_SIGN')
     {
-        $redisKey = 'market:countSignDay:' . $userId . ':' . date('Ymd');
-        Redis::del($redisKey);
-        if (Redis::exists($redisKey)) {
-            return intval(Redis::get($redisKey));
+        $redisResult = $this->getCacheSignDay($userId, $source);
+        if ($redisResult) {
+            return $redisResult;
         }
 
         $where            = [];
@@ -65,7 +110,7 @@ class MarketSignInRecordModel extends BaseModel
         $db   = $db->table($this->tableName);
         $days = $db->where($where)->distinct()->count(['sign_in_date']);
 
-        Redis::setex($redisKey, 3600, $days);
+        $this->setCacheSignDay($userId, $days, $source);
 
         return $days;
     }
