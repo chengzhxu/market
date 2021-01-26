@@ -97,6 +97,7 @@ class AdventureController extends BaseController
 
         $params['page']      = 0;
         $params['is_mobile'] = 1;
+        $params['status']    = 1;
         $data                = $this->adventureService->activityGoodsItems($params);
 
         return $this->camelResponse($data);

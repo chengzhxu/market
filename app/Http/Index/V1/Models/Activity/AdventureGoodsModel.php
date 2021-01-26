@@ -92,4 +92,13 @@ class AdventureGoodsModel extends BaseModel
 
         return $db->get()->toArray();
     }
+
+    public function count($filter = [], $columns = '*', $table = '', $databaseWrite = '')
+    {
+        return DB::connection('db_conf')
+            ->table($this->tableName . ' as goods')
+            ->join('market_adventure_store as store', 'goods.store_goods_id', '=', 'store.id')
+            ->where($filter)
+            ->count();
+    }
 }
