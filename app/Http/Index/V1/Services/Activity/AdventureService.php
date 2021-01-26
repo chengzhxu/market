@@ -251,6 +251,12 @@ class AdventureService
         $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
         $count = $model->count($filter);
 
+        foreach ($items as &$value) {
+            $used             = $model->stockSummary($value->id); // 已被用户领取的奖品
+            $value->used      = $used;
+            $value->available = $value->quantity - $used; // 剩余的库存
+        }
+
         return [
             'list'     => $items,
             'count'    => $count,

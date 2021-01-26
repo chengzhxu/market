@@ -18,4 +18,18 @@ class AdventureStoreModel extends BaseModel
 {
     protected $tableName = 'market_adventure_store';
 
+    /**
+     * 库存汇总
+     * @param $id
+     * @return int
+     */
+    public function stockSummary($id)
+    {
+        return DB::connection('db_conf')
+            ->table($this->tableName . ' as store')
+            ->join('market_adventure_goods as goods', 'store.id', '=', 'goods.store_goods_id')
+            ->join('market_adventrue_log as log', 'goods.id', '=', 'log.goods_id')
+            ->where(['store.id' => $id])
+            ->count();
+    }
 }
