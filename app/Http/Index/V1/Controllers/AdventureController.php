@@ -28,7 +28,7 @@ class AdventureController extends BaseController
 
     /**
      * 活动入口
-     * @return \Illuminate\Http\RedirectcamelResponse|\Laravel\Lumen\Http\Redirector
+     * @return \Laravel\Lumen\Http\Redirector
      */
     public function index()
     {
@@ -103,7 +103,7 @@ class AdventureController extends BaseController
     }
 
     /**
-     * 参加抽奖活动
+     * 参加活动
      * @return \App\Http\Base\Controllers\json
      */
     public function playing()
@@ -115,10 +115,13 @@ class AdventureController extends BaseController
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
-        $user             = $this->request->ylyAuthUser;
-        $user['nickname'] = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
-
+        $user = $this->request->ylyAuthUser;
+        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
+            return $this->camelResponse([], '用户未登陆', 63001);
+        }
+        $user['nickname']    = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
         $params['accountId'] = $user['accountId'];
+        $params['mobile']    = $user['phone'];
         $params['nickname']  = $user['nickname'];
         $res                 = $this->adventureService->adventure(intval($params['adventureId']), $params);
 
@@ -126,7 +129,7 @@ class AdventureController extends BaseController
     }
 
     /**
-     * 参加抢购
+     * 参加抢购提供给JAVA的接口
      * @return \App\Http\Base\Controllers\json
      */
     public function panicBuying()

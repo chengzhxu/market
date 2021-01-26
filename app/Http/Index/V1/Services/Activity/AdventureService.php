@@ -20,8 +20,9 @@ use App\Http\Index\V1\Models\Activity\AdventureStoreModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
-use App\Http\Index\V1\Services\Activity\AdventureWelfareService;
 use Illuminate\Support\Facades\Redis;
+use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
+use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 
 class AdventureService
 {
@@ -563,8 +564,12 @@ class AdventureService
             }
         }
 
-        if ( !empty($adventureItem['participant_setting']) && !$this->{$adventureItem['participant_setting']}($params)) {
-            return ['data' => [], 'msg' => '暂无权限参加活动', 'code' => 65003];
+        if ( !empty($adventureItem['participant_setting'])) {
+            $participantRes = $this->{$adventureItem['participant_setting']}($params);
+
+            if ($participantRes['code'] != 200) {
+                return ['data' => [], 'msg' => $participantRes['msg'], 'code' => $participantRes['code']];
+            }
         }
 
         if ( !isset(self::START_ACTIVITY_METHOD[$adventureItem['type']])) {
@@ -807,8 +812,17 @@ class AdventureService
     //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
     private function accumulativeSign($params)
     {
+        $record = (new ActivityUserModel())->first(['mobile' => $params['mobile']]);
+        if (empty($record) || empty($record->id)) {
+            return ['code' => 65009, 'msg' => '需要在APP类累计签到三天才能参加活动哦，赶快去签到吧'];
+        }
 
-        return TRUE;
+        $sign = (new MarketSignInRecordModel())->countSignDay($record->id);
+        if ($sign < 3) {
+            return ['code' => 65010, 'msg' => '需要在APP类累计签到三天才能参加活动哦，赶快去签到吧'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     /**
