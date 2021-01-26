@@ -53,6 +53,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/index'], function ($router) {
     //k8s 健康检测
     $router->get('/health/healthCheck', 'HealthController@healthCheck');
+    $router->get('/health/buguXueyuan', 'HealthController@buguXueyuan');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1/manager'], function ($router) {
