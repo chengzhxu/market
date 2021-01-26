@@ -593,7 +593,7 @@ class AdventureService
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
         if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "你的兑换材料不足,赶快去获取吧", 'code' => 65008];
+            return ['data' => [], 'msg' => "你参与活动的材料不足,赶快去获取吧", 'code' => 65008];
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
@@ -809,17 +809,22 @@ class AdventureService
     }
 
 
-    //扩展方法由活动字段[participant_setting]控制,校验参加活动权限
+    /**
+     * 扩展方法由活动字段[participant_setting]控制,校验参加活动权限
+     *
+     * @param $params
+     * @return array
+     */
     private function accumulativeSign($params)
     {
         $record = (new ActivityUserModel())->first(['mobile' => $params['mobile']]);
         if (empty($record) || empty($record->id)) {
-            return ['code' => 65009, 'msg' => '需要在APP类累计签到三天才能参加活动哦，赶快去签到吧'];
+            return ['code' => 65009, 'msg' => '需要在APP内累计签到三天才能参加活动哦，赶快去签到吧'];
         }
 
         $sign = (new MarketSignInRecordModel())->countSignDay($record->id);
         if ($sign < 3) {
-            return ['code' => 65010, 'msg' => '需要在APP类累计签到三天才能参加活动哦，赶快去签到吧'];
+            return ['code' => 65010, 'msg' => '需要在APP内累计签到三天才能参加活动哦，赶快去签到吧'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
