@@ -613,6 +613,10 @@ class AdventureService
             $isSpecial = 1;
         }
 
+        if ($adventure['lucky_max'] > 0 && (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'is_lucky' => 1,'account_id'=>$params['accountId']]) >= $adventure['lucky_max']) {
+            $filter = ['store.type' => 'defultLuck'];
+        }
+
         $goods     = (new AdventureGoodsModel())->getAdventureGoods($filter);
         $luckGoods = [];
         foreach ($goods as $k => $v) {

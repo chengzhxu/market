@@ -84,39 +84,4 @@ class AdventureModel extends BaseModel
     }
 
 
-    public function addCouponConversionLog($params, $couponItem)
-    {
-        $db = DB::connection('db_conf');
-
-        try {
-            $db->beginTransaction();
-            $logRes = $db->table($this->logTableName)->insert($params);
-
-            $updateGoods    = "UPDATE {$this->goodsTableName} SET lucky_num = lucky_num - 1";
-            $updateGoods    .= " WHERE id = {$params['goods_id']}";
-            $updateGoods    .= " AND lucky_num > 0 LIMIT 1";
-            $updateGoodsRes = $db->update($updateGoods);
-
-            $updateCoupon    = "UPDATE {$this->couponTableName} SET status = 0";
-            $updateCoupon    .= " WHERE id = {$couponItem->id}";
-            $updateCouponRes = $db->update($updateCoupon);
-
-            if ($logRes && $updateGoodsRes && $updateCouponRes) {
-                $db->commit();
-
-                return TRUE;
-            } else {
-                $db->rollback();
-
-                return FALSE;
-            }
-
-        } catch (\Exception $e) {
-            Log::error($e->getMessage());
-            $db->rollBack();
-
-            return FALSE;
-        }
-
-    }
 }
