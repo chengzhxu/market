@@ -115,6 +115,10 @@ class MarketSignInUserModel extends BaseModel
             // 插入签到记录
             $recordModel->addData($recordDataParams);
 
+            // 更新缓存签到次数
+            $recordModel->delCacheSignDay($recordDataParams['user_id']);
+            $recordModel->countSignDay($recordDataParams['user_id']);
+
             // 更新奖品池
             $prizeRecord['remark'] = '签到赠送布谷花';
             if ($additional > 0) {
@@ -128,6 +132,8 @@ class MarketSignInUserModel extends BaseModel
 
             $db->commit();
         } catch (\Exception $e) {
+            // 清除缓存
+            (new MarketSignInRecordModel())->delCacheSignDay($recordDataParams['user_id']);
             Log::error(__FUNCTION__ . ':签到失败', ['msg' => $e->getMessage()]);
             $db->rollBack();
             return ToolsUtil::result(500, '签到失败：' . $e->getMessage());
