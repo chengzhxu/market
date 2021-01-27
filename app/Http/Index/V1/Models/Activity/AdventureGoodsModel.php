@@ -66,7 +66,7 @@ class AdventureGoodsModel extends BaseModel
     public function getAdventureGoodsList($filter = [], $fields = '', $page = 0, $pageSize = 0, $count = false)
     {
         if (!$fields) {
-            $fields = ['goods.*', 'store.title', 'store.type', 'adventure.title as adventureTitle'];
+            $fields = ['goods.*', 'store.title', 'store.type', 'adventure.title as adventureTitle', 'store.pic_url'];
         }
 
         if ($count) {
