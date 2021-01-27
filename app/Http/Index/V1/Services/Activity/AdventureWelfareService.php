@@ -51,7 +51,7 @@ class AdventureWelfareService
             'description' => '活动奖励',
             'title'       => '活动奖励',
             'money'       => $params['source_num'],
-            'uniqueId'    => $params['accountId'] . '-welfare-' . time(),
+            'uniqueId'    => $params['accountId'] . '-balance-' . time(),
         ];
 
         $res = (new MiddleService())->addMoneyReward($Reward);
@@ -66,7 +66,7 @@ class AdventureWelfareService
      */
     public function buguhua(array $params)
     {
-        $uniqueId = $params['accountId'] . '-welfare-buguhua-' . time();
+        $uniqueId = $params['accountId'] . '-buguhua-' . time();
 
         $minus = [
             'mobile'    => $params['mobile'],
@@ -115,14 +115,14 @@ class AdventureWelfareService
         $taskDetail = [
             'accountId' => $params['accountId'],
             'title'     => $params['title'],
-            'uniqueId'  => $params['accountId'] . '-welfare-youzanCoupon-' . $params['source_id'],
+            'uniqueId'  => $params['accountId'] . '-youzanCoupon-' . $params['source_id'] . '-' . time(),
             'url'       => $params['detail_url'],
             'status'    => 6
         ];
 
         (new MiddleService())->addTaskDetail($taskDetail);
 
-        return ['code' => 200];
+        return ['code' => 200, 'data' => ['coupon_code' => $params['source_id']]];
     }
 
     /**
@@ -140,8 +140,8 @@ class AdventureWelfareService
 
         $res = (new AdventureCouponModel())->updateDataKV(['id' => $couponItem->id, 'status' => 1], ['status' => 0]);
         if ($res) {
-            $url = config('yly.officetmpapp.host') . '/user-activity/#/coupon-use';
-            $uniqueId   = $params['accountId'] . '-welfare-othersCoupon-' . time();
+            $url        = config('yly.officetmpapp.host') . '/user-activity/#/coupon-use';
+            $uniqueId   = $params['accountId'] . '-othersCoupon-' . $couponItem->code . '-' . time();
             $taskDetail = [
                 'accountId' => $params['accountId'],
                 'title'     => $params['title'],
