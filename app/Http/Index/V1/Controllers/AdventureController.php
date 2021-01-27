@@ -54,10 +54,11 @@ class AdventureController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
-        $data                = $this->adventureService->item($params['adventureId']);
-        $data['residue_num'] = $this->adventureService->getUserResidueNum($params);
-        $data['material']    = $this->adventureService->materialItems($params);
+        $params['accountId']  = $this->request->ylyAuthUser['accountId'];
+        $data                 = $this->adventureService->item($params['adventureId']);
+        $data['residue_num']  = $this->adventureService->getUserResidueNum($params);
+        $data['material']     = $this->adventureService->materialItems($params);
+        $data['adventureUrl'] = $this->request->root()."/v1/adventure/index?adventureId={$params['adventureId']}";
 
         return $this->camelResponse($data);
     }
