@@ -11,6 +11,7 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\Activity\DapaiModel;
@@ -552,5 +553,27 @@ class ActivityService
         $item = $this->dapaiModel->getSubGoodsInfo($filter);
 
         return $item ? $item->id : 0;
+    }
+
+    /**
+     * 活动汇总
+     * @param $params
+     * @return array
+     */
+    public function activitySummary($params)
+    {
+        $subActivityItem = $this->dapaiModel->getSubActivity(['id' => $params['periodsId']]);
+        if (!$subActivityItem) {
+            return ToolsUtil::result(62015, '活动不存在');
+        }
+
+        // 查询正在进行中的活动
+        $activityNum     = $this->dapaiModel->activitySummary($params['periodsId']);
+        $userActivityNum = $this->dapaiModel->userActivitySummary($params['periodsId'], $params['userId']);
+
+        return ToolsUtil::result(200, '', [
+            'activityNum'     => $activityNum,
+            'userActivityNum' => $userActivityNum,
+        ]);
     }
 }
