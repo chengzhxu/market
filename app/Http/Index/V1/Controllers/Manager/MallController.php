@@ -211,7 +211,7 @@ class MallController extends ManagerBaseController
 
         $model  = new MallTagModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
-        $total  = $model->count($where);
+        $total  = $model->count();
         return $this->response([
             'list'     => $result,
             'page'     => $page,

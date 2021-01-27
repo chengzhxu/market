@@ -342,4 +342,19 @@ class MiddleService
 
         return $result['data'];
     }
+    /**
+     * 查询大牌运营列表
+     * @return array
+     */
+    public function selectOperateActivity()
+    {
+        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [],'get');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'] ?? $result;
+    }
 }

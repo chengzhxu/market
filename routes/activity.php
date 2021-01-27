@@ -26,6 +26,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middlew
     $router->get('/mobile/newcustomer/coupon', 'YlyNewCustomerContorller@getCouponInfo');
     $router->get('/mobile/newcustomer/marketsales', 'YlyNewCustomerContorller@kjnewCustomerRedirector');
     $router->post('/mobile/newcustomer/coupon/receive', 'YlyNewCustomerContorller@receiveCoupon');
+    $router->get('/mobile/activity/summary', 'YlydapaiController@activitySummary');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/market/v1'], function ($router) {
