@@ -564,6 +564,14 @@ class AdventureService
             }
         }
 
+        if ($adventureItem['sku_max'] > 0 && !empty($params['goodsId'])) {
+            $activityGoods = $this->activityGoodsItem(intval($params['goodsId']));
+            $totalLogCount = (new AdventureModel())->adventrueLogCount(['goods_id' => $activityGoods['id'], 'account_id' => $params['accountId'], 'store_goods_id' => $activityGoods['store_goods_id']]);
+            if ($totalLogCount >= $adventureItem['sku_max']) {
+                return ['data' => [], 'msg' => '已超过该商品参与次数上限,请持续关注', 'code' => 65002];
+            }
+        }
+
         if ( !empty($adventureItem['participant_setting'])) {
             $participantRes = $this->{$adventureItem['participant_setting']}($params);
 
@@ -625,13 +633,14 @@ class AdventureService
         $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
         $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
         $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
-        $logParams    = [
-            'adventure_id' => $adventureId,
-            'goods_id'     => $adventureRes,
-            'account_id'   => $params['accountId'],
-            'nickname'     => $params['nickname'],
-            'is_lucky'     => $goodsItem->type == 'defultLuck' ? 0 : 1,
-            'unique_id'    => $uniqueId,
+        $logParams = [
+            'adventure_id'   => $adventureId,
+            'goods_id'       => $adventureRes,
+            'account_id'     => $params['accountId'],
+            'nickname'       => $params['nickname'],
+            'is_lucky'       => $goodsItem->type == 'defultLuck' ? 0 : 1,
+            'unique_id'      => $uniqueId,
+            'store_goods_id' => $goodsItem->store_id
         ];
 
         if ($adventure['asset_expend_type'] == 1) {
@@ -763,12 +772,13 @@ class AdventureService
 
                 if ($sendWelfare['code'] == 200) {
                     $logParams = [
-                        'adventure_id' => $adventureId,
-                        'goods_id'     => $goodsItem->id,
-                        'account_id'   => $params['accountId'],
-                        'nickname'     => $params['nickname'],
-                        'is_lucky'     => 1,
-                        'unique_id'    => $uniqueId,
+                        'adventure_id'   => $adventureId,
+                        'goods_id'       => $goodsItem->id,
+                        'account_id'     => $params['accountId'],
+                        'nickname'       => $params['nickname'],
+                        'is_lucky'       => 1,
+                        'unique_id'      => $uniqueId,
+                        'store_goods_id' => $goodsItem->store_id
                     ];
                     !empty($sendWelfare['data']['coupon_code']) && $logParams['coupon_code'] = $sendWelfare['data']['coupon_code'];
 
