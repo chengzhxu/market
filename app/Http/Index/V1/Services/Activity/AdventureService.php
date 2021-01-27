@@ -156,9 +156,9 @@ class AdventureService
         $count = $model->count($filter);
 
         if ( !empty($params['is_mobile']) && !empty($items)) {
-             foreach ($items as &$v ){
-                 !empty($v->img_url)&&$v->pic_url = $v->img_url;
-             }
+            foreach ($items as &$v) {
+                !empty($v->img_url) && $v->pic_url = $v->img_url;
+            }
         }
 
         return [
@@ -432,7 +432,7 @@ class AdventureService
         $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
         $count = (new AdventureModel())->adventrueLogCount($filter);
 
-        foreach ($items as &$item){
+        foreach ($items as &$item) {
             $item->account_id = $item->account_id . '';
         }
 
@@ -607,14 +607,14 @@ class AdventureService
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
         $cacheKey  = 'market:luckyDrawNum:' . $adventureId . ':' . $params['accountId'];
         $isSpecial = 0;
-        Redis::incr($cacheKey);
+        $cacheNum  = Redis::incr($cacheKey);
 
-        if ($adventure['accelerated_num'] > 0 && $luckNum = Redis::get($cacheKey) > $adventure['accelerated_num']) {
+        if ($adventure['accelerated_num'] > 0 && $cacheNum > $adventure['accelerated_num']) {
             $filter    = ['adventure_id' => $adventureId, 'status' => 1, 'is_special' => 1];
             $isSpecial = 1;
         }
 
-        if ($adventure['lucky_max'] > 0 && (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'is_lucky' => 1,'account_id'=>$params['accountId']]) >= $adventure['lucky_max']) {
+        if ($adventure['lucky_max'] > 0 && (new AdventureModel())->adventrueLogCount(['adventure_id' => $adventureId, 'is_lucky' => 1, 'account_id' => $params['accountId']]) >= $adventure['lucky_max']) {
             $filter = ['store.type' => 'defultLuck'];
         }
 
@@ -633,7 +633,7 @@ class AdventureService
         $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
         $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
         $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
-        $logParams = [
+        $logParams    = [
             'adventure_id'   => $adventureId,
             'goods_id'       => $adventureRes,
             'account_id'     => $params['accountId'],
@@ -658,6 +658,12 @@ class AdventureService
 
             if ($userbuguhua['code'] == 200) {
 
+                $addRes = (new AdventureModel())->addPlayingLog($logParams);
+
+                if ( !$addRes) {
+                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
+                }
+
                 $taskDetail = [
                     'accountId'   => $params['accountId'],
                     'rewardType'  => 1,
@@ -668,12 +674,6 @@ class AdventureService
                 ];
 
                 (new MiddleService())->addTaskDetail($taskDetail);
-
-                $addRes = (new AdventureModel())->addPlayingLog($logParams);
-
-                if ( !$addRes) {
-                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65005];
-                }
 
                 $welfare = [
                     'accountId'       => $params['accountId'],

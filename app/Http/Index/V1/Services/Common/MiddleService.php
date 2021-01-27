@@ -12,7 +12,6 @@
 namespace App\Http\Index\V1\Services\Common;
 
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 
 class MiddleService
 {
