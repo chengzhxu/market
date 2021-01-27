@@ -20,6 +20,7 @@ class MarketingAssistantService
     {
         $filter = [];
 
+        !empty($params['status']) && $filter['tags.status'] = $params['status'];
         !empty($params['status']) && $filter['category.status'] = $params['status'];
 
         $items = (new MallTagModel())->getItems($filter);
