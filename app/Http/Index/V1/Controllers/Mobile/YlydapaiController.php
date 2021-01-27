@@ -321,4 +321,23 @@ class YlydapaiController extends BaseController
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
+
+    /**
+     * 活动汇总
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function activitySummary()
+    {
+        $params              = $this->request->input();
+        $params['userId']    = $this->userId;
+        $params['periodsId'] = $params['periodsId'] ?? 1;
+        $data                = $this->activityService->activitySummary($params);
+        $middle              = (new MiddleService())->selectOperateActivity();
+
+        return $this->response([
+            'activityNum'     => $data['data']['activityNum'],
+            'userActivityNum' => $data['data']['userActivityNum'],
+            'headerList'      => $middle,
+        ], '', 200);
+    }
 }

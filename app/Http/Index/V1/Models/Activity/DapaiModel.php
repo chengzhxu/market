@@ -365,4 +365,32 @@ class DapaiModel extends BaseModel
 
         return $item;
     }
+
+    /**
+     * 活动汇总
+     * @param $periodsId
+     * @return int
+     */
+    public function activitySummary($periodsId)
+    {
+        return DB::connection('db_conf')
+            ->table($this->subActivityGoodsTable)
+            ->where(['periods_id' => $periodsId, 'lottery_status' => 1])
+            ->count();
+    }
+
+    /**
+     * 用户参与活动汇总
+     * @param $periodsId
+     * @param $userId
+     * @return int
+     */
+    public function userActivitySummary($periodsId, $userId)
+    {
+        return DB::connection('db_conf')
+            ->table($this->subActivityGoodsTable . ' as goods')
+            ->join($this->attendUserTable . ' as user', 'goods.goods_id', '=', 'user.prizes_id')
+            ->where(['goods.periods_id' => $periodsId, 'goods.lottery_status' => 1, 'user.user_id' => $userId])
+            ->count();
+    }
 }
