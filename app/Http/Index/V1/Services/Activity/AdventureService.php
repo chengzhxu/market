@@ -172,6 +172,12 @@ class AdventureService
         $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
         $count = $model->count($filter);
 
+        if ( !empty($params['is_mobile']) && !empty($items)) {
+             foreach ($items as &$v ){
+                 !empty($v->img_url)&&$v->pic_url = $v->img_url;
+             }
+        }
+
         return [
             'list'     => $items,
             'count'    => $count,
