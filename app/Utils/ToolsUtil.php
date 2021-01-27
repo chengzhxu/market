@@ -246,6 +246,23 @@ class ToolsUtil
         $redis = Redis::connection();
         $redis->del($lockKey);
     }
+
+    /**
+     * 返回对应字段的数据集合
+     * @param $fields
+     * @param $params
+     * @return array
+     */
+    public static function getData($fields, $params)
+    {
+        $data = [];
+        foreach ($fields as $key) {
+            if (isset($params[$key])) {
+                $data[$key] = $params[$key];
+            }
+        }
+        return $data;
+    }
 }
 
 

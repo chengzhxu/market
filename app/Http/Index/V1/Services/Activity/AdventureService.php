@@ -111,30 +111,13 @@ class AdventureService
      */
     public function saveActivity(array $params)
     {
-
-        $insert = [
-            'title'             => $params['title'],
-            'description'       => $params['description'],
-            'type'              => $params['type'],
-            'start_time'        => $params['start_time'],
-            'end_time'          => $params['end_time'],
-            'rules_text'        => $params['rules_text'],
-            'status'            => $params['status'],
-            'asset_expend_type' => $params['asset_expend_type'],
-            'asset_expend'      => $params['asset_expend'],
+        $fields = [
+            'title', 'description', 'type', 'start_time', 'end_time', 'rules_text', 'status', 'asset_expend_type', 'asset_expend',
+            'pic_url', 'share_thumbimg', 'share_desc', 'participant_setting', 'initial_participate_num', 'initial_lucky_num', 'accelerated_num',
+            'days_max', 'total_max', 'lucky_max', 'sku_max'
         ];
 
-        !empty($params['pic_url']) && $insert['pic_url'] = $params['pic_url'];
-        !empty($params['share_thumbimg']) && $insert['share_thumbimg'] = $params['share_thumbimg'];
-        !empty($params['share_desc']) && $insert['share_desc'] = $params['share_desc'];
-        !empty($params['participant_setting']) && $insert['participant_setting'] = $params['participant_setting'];
-        !empty($params['initial_participate_num']) && $insert['initial_participate_num'] = $params['initial_participate_num'];
-        !empty($params['initial_lucky_num']) && $insert['initial_lucky_num'] = $params['initial_lucky_num'];
-        !empty($params['accelerated_num']) && $insert['accelerated_num'] = $params['accelerated_num'];
-        !empty($params['days_max']) && $insert['days_max'] = $params['days_max'];
-        !empty($params['total_max']) && $insert['total_max'] = $params['total_max'];
-        !empty($params['lucky_max']) && $insert['lucky_max'] = $params['lucky_max'];
-        !empty($params['sku_max']) && $insert['sku_max'] = $params['sku_max'];
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureModel())->updateDataKV(['id' => $params['adventure_id']], $insert);
 
@@ -448,6 +431,10 @@ class AdventureService
 
         $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
         $count = (new AdventureModel())->adventrueLogCount($filter);
+
+        foreach ($items as &$item){
+            $item->account_id = $item->account_id . '';
+        }
 
         return [
             'list'     => $items,
