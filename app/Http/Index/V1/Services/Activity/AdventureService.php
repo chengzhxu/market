@@ -309,17 +309,8 @@ class AdventureService
      */
     public function updateStoreGoods($params)
     {
-        $insert = [
-            'title'      => $params['title'],
-            'type'       => $params['type'],
-            'source_num' => $params['source_num'],
-            'detail_url' => $params['detail_url'],
-            'pic_url'    => $params['pic_url'],
-            'thum_url'   => $params['thum_url']
-        ];
-
-        !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
-        !empty($params['source_id']) && $insert['source_id'] = $params['source_id'];
+        $fields = ['title','type','source_num','detail_url','pic_url','thum_url','quantity','source_id'];
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $insert);
 
