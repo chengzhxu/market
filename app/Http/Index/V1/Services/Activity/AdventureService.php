@@ -145,6 +145,9 @@ class AdventureService
             }
 
             if ($adventure['type'] == 3 && !empty($params['is_mobile'])) {
+                if ($adventure['status'] != 1 || time() > strtotime($adventure['end_time']) || time() < strtotime($adventure['start_time'])) {
+                    return ['list' => [], 'count' => 0, 'page' => $page, 'pageSize' => $pageSize];
+                }
                 $filter[] = ['goods.end_time', '>', date("Y-m-d H:i:s")];
                 $sort     = ['start_time', 'asc'];
             }
@@ -164,7 +167,7 @@ class AdventureService
             ];
         }
 
-        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize,$sort);
+        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize, $sort);
         $count = $model->count($filter);
 
         if ( !empty($params['is_mobile']) && !empty($items)) {
@@ -309,7 +312,7 @@ class AdventureService
      */
     public function updateStoreGoods($params)
     {
-        $fields = ['title','type','source_num','detail_url','pic_url','thum_url','quantity','source_id'];
+        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
         $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $insert);
