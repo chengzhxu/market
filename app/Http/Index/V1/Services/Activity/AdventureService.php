@@ -132,15 +132,27 @@ class AdventureService
      */
     public function activityGoodsItems(array $params)
     {
-        $filter = [];
+        $filter   = [];
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+        $sort     = ['sort', 'desc'];
 
-        !empty($params['adventureId']) && $filter['adventure_id'] = $params['adventureId'];
+        if ( !empty($params['adventureId'])) {
+            $filter[]  = ['goods.adventure_id', '=', $params['adventureId']];
+            $adventure = $this->item($params['adventureId']);
+            if (empty($adventure)) {
+                return ['list' => [], 'count' => 0, 'page' => $page, 'pageSize' => $pageSize];
+            }
+
+            if ($adventure['type'] == 3 && !empty($params['is_mobile'])) {
+                $filter[] = ['goods.end_time', '>', date("Y-m-d H:i:s")];
+                $sort     = ['start_time', 'asc'];
+            }
+        }
+
         if (isset($params['status']) && $params['status'] >= 0) {
             $filter[] = ['goods.status', '=', $params['status']];
         }
-
-        $page     = isset($params['page']) ? intval($params['page']) : 1;
-        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
         $model  = new AdventureGoodsModel();
         $fields = '';
@@ -152,7 +164,7 @@ class AdventureService
             ];
         }
 
-        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize);
+        $items = $model->getAdventureGoods($filter, $fields, $page, $pageSize,$sort);
         $count = $model->count($filter);
 
         if ( !empty($params['is_mobile']) && !empty($items)) {
