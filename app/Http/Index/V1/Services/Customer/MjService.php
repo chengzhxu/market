@@ -47,7 +47,7 @@ class MjService
         ];
 
         $curlResult = httpPostJson($url, $params, $header, $timeOut);
-
+        Log::info('MjService', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
         if (empty($curlResult)) {
             Log::error('调用美赞臣接口错误', ['url' => $url, 'params' => $params, 'res' => $curlResult]);
 
@@ -77,19 +77,15 @@ class MjService
         ];
 
         $result                 = $this->request($newCustomerUrl, $newCustomerParams);
-        $result['is_register']  = 2;
-        $result['new_customer'] = 1;
+        $result['is_register']  = 1;
+        $result['new_customer'] = 2;
 
-        if ($result['err_code'] != 200) {
-            $result['new_customer'] = 2;
+        if ($result['status'] == 101) {
+            $result['new_customer'] = 1;
         }
 
-        if ($result['status'] == 102 || $result['status'] == 103) {
-            $result['new_customer'] = 2;
-        }
-
-        if ($result['status'] == 101 || $result['status'] == 103) {
-            $result['is_register'] = 1;
+        if ($result['status'] == 100 || $result['status'] == 102) {
+            $result['is_register'] = 2;
         }
 
         if ($result['is_register'] != 1) {
