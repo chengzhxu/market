@@ -256,6 +256,10 @@ class AdventureService
             $used             = $model->stockSummary($value->id); // 已被用户领取的奖品
             $value->used      = $used;
             $value->available = $value->quantity - $used; // 剩余的库存
+
+            if ($value->type === 'balance') {
+                $value->source_num = $value->source_num / 100;
+            }
         }
 
         return [
@@ -286,16 +290,12 @@ class AdventureService
      */
     public function addStoreGoods($params)
     {
-        $insert = [
-            'title'      => $params['title'],
-            'type'       => $params['type'],
-            'source_num' => $params['source_num'],
-            'pic_url'    => $params['pic_url'],
-            'thum_url'   => $params['thum_url']
-        ];
+        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
+        $insert = ToolsUtil::getData($fields, $params);
 
-        !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
-        !empty($params['source_id']) && $insert['source_id'] = $params['source_id'];
+        if ($insert['type'] === 'balance') {
+            $insert['source_num'] = $insert['source_num'] * 100;
+        }
 
         (new AdventureStoreModel())->addData($insert);
 
@@ -309,10 +309,10 @@ class AdventureService
      */
     public function updateStoreGoods($params)
     {
-        $fields = ['title','type','source_num','detail_url','pic_url','thum_url','quantity','source_id'];
-        $insert = ToolsUtil::getData($fields, $params);
+        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
+        $data   = ToolsUtil::getData($fields, $params);
 
-        (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $insert);
+        (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $data);
 
         return [];
     }
