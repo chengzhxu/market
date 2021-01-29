@@ -416,10 +416,12 @@ if ( !function_exists('confusedNickname')) {
 
     function confusedNickname($name, $str = '*')
     {
-        if (mb_strlen($name, 'UTF-8') > 1) {
-            $name = mb_substr($name, 0, 1) . str_repeat($str, (mb_strlen($name, 'UTF-8') - 1)).mb_substr($name, -1, 1, 'utf-8');;
-        } else {
-            $name = $name . $str;
+        $strLen = mb_strlen($name, 'UTF-8');
+
+        if ($strLen >= 3) {
+            $name = mb_substr($name, 0, 1, 'utf-8').str_repeat($str, 2).mb_substr($name, 3, 10, 'utf-8');;
+        } else if($strLen == 2){
+            $name = mb_substr($name, 0, 1, 'utf-8').$str;
         }
 
         return $name;
