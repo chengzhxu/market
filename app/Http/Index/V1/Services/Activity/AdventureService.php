@@ -60,10 +60,16 @@ class AdventureService
      * 活动详情
      * @param $id
      * @return array|mixed
+     * @throws \Exception
      */
     public function item($id)
     {
         $item = (new AdventureModel())->first(['id' => $id]);
+
+        $item->activityUrl = '';
+        if($item->type == 1){
+            $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
+        }
 
         return $item ? object2array($item) : [];
     }
@@ -207,9 +213,7 @@ class AdventureService
     {
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key) {
-            !empty($params[$key]) && $insert[$key] = $params[$key];
-        }
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureGoodsModel())->addData($insert);
 
@@ -223,12 +227,9 @@ class AdventureService
      */
     public function updateActivityGoods($params)
     {
-        $insert = [];
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key) {
-            !empty($params[$key]) && $insert[$key] = $params[$key];
-        }
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureGoodsModel())->updateDataKV(['id' => $params['id']], $insert);
 
@@ -259,6 +260,10 @@ class AdventureService
             $used             = $model->stockSummary($value->id); // 已被用户领取的奖品
             $value->used      = $used;
             $value->available = $value->quantity - $used; // 剩余的库存
+
+            if ($value->type === 'balance') {
+                $value->source_num = $value->source_num / 100;
+            }
         }
 
         return [
@@ -289,16 +294,12 @@ class AdventureService
      */
     public function addStoreGoods($params)
     {
-        $insert = [
-            'title'      => $params['title'],
-            'type'       => $params['type'],
-            'source_num' => $params['source_num'],
-            'pic_url'    => $params['pic_url'],
-            'thum_url'   => $params['thum_url']
-        ];
+        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
+        $insert = ToolsUtil::getData($fields, $params);
 
-        !empty($params['quantity']) && $insert['quantity'] = $params['quantity'];
-        !empty($params['source_id']) && $insert['source_id'] = $params['source_id'];
+        if ($insert['type'] === 'balance') {
+            $insert['source_num'] = $insert['source_num'] * 100;
+        }
 
         (new AdventureStoreModel())->addData($insert);
 
@@ -313,9 +314,10 @@ class AdventureService
     public function updateStoreGoods($params)
     {
         $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
-        $insert = ToolsUtil::getData($fields, $params);
 
-        (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $insert);
+        $data   = ToolsUtil::getData($fields, $params);
+
+        (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $data);
 
         return [];
     }
