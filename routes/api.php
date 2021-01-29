@@ -10,6 +10,10 @@ $router->get('/', function () use ($router) {
     ];
 });
 
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
+    $router->get('/test', 'TestController@index');
+});
+
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询新客

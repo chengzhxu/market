@@ -7,10 +7,8 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Support\Facades\Log;
-
 
 class TestController extends BaseController
 {
@@ -25,11 +23,14 @@ class TestController extends BaseController
         //     "babyStatus" => 2,
         //     "babybirth"  => "2017/12/28"
         // ];
-        $date = '2020-1-10';
+//        $date = '2020-1-10';
+//        dump($data);exit;
         foreach ($data as $key => $val) {
-            $d                = rand(1, 5);
-            $date             = date('Y-m-d', strtotime("+$d day", strtotime($date)));
-            $val['babybirth'] = $date;
+//            $d                = rand(1, 5);
+//            $date             = date('Y-m-d', strtotime("+$d day", strtotime($date)));
+//            $val['babybirth'] = $date;
+            $val['babybirth'] = date('Y-m-d',strtotime($val['babybirth']));
+
             $result           = httpPostJson($url, $val, $header);
             Log::info(($key + 1) . '>>>>>>>>>' . $val['mobile'], ['result' => $result, 'val' => $val]);
         }
@@ -42,8 +43,14 @@ class TestController extends BaseController
     public function content()
     {
         $content = "
-19977175893	无	2
-19994579302	无	2
+13012999311	小鱼	2020/6/7	2
+13197715820	湘湘	2020/6/1	2
+13437656182	娟姐姐	2020/7/2	2
+15006356631	胖胖	2020/5/26	2
+15270700897	健康幸福	2020/4/26	2
+15602626138	吖连	2020/7/23	2
+18379745439	快乐	2020/6/28	2
+18759825110	娟	2020/11/6	2
 ";
 
         $content = str_replace(['	', "\r\n", "\n"], [',', ';', ';'], $content);
@@ -53,12 +60,13 @@ class TestController extends BaseController
             if (empty($value)) continue;
             $info  = explode(',', $value);
             $arr[] = [
-                'mobile'     => $info[0] ?? null,
-                'nickname'   => $info[1] ?? null,
-                // 'babybirth'  => $info[2] ?? null,
-                'babyStatus' => $info[2] ?? null
+                'mobile'     => $info[0] ?? NULL,
+                'nickname'   => $info[1] ?? NULL,
+                'babybirth'  => $info[2] ?? NULL,
+                'babyStatus' => $info[3] ?? NULL
             ];
         }
+
         return $arr;
     }
 }
