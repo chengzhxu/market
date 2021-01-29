@@ -353,27 +353,31 @@ class ActivityService
         }
 
         $goods = $this->dapaiModel->prizesItem(['id' => $item->prizes_id]);
-        if (empty($item->promocard_id)) {
+        if ( !empty($goods->detail_url)) {
+            $url = $goods->detail_url;
+        } else {
+            if (empty($item->promocard_id)) {
 
-            $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $goods->couponid]);
+                $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $goods->couponid]);
 
-            if (empty($data)) {
-                return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
+                if (empty($data)) {
+                    return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
+                }
+
+                $res = json_decode($data, TRUE);
+                if ($res['success'] != 'true' || $res['code'] != '200') {
+                    return ['code' => 62031, 'msg' => '您的中奖记录已过期,请参与其他抽奖活动吧', 'data' => []];
+                }
+
+                $this->dapaiModel->updateDataKV(['id' => $item->id], ['promocard_id' => $res['data']['promocard']['promocard_id']],
+                    'market.market_activity_winning_log');
             }
 
-            $res = json_decode($data, TRUE);
-            if ($res['success'] != 'true' || $res['code'] != '200') {
-                return ['code' => 62031, 'msg' => '您的中奖记录已过期,请参与其他抽奖活动吧', 'data' => []];
-            }
-
-            $this->dapaiModel->updateDataKV(['id' => $item->id], ['promocard_id' => $res['data']['promocard']['promocard_id']],
-                'market.market_activity_winning_log');
+            $kdt_id      = config('yly.youzan.kdtId');
+            $billgoodurl = (new YouZanService())->youzanTradeBillGoodUrlGet($goods->goods_id);
+            $billgoodurl = json_decode($billgoodurl, TRUE);
+            $url         = !empty($billgoodurl['data']['url']) ? $billgoodurl['data']['url'] . "&kdt_id={$kdt_id}" : '';
         }
-
-        $kdt_id      = config('yly.youzan.kdtId');
-        $billgoodurl = (new YouZanService())->youzanTradeBillGoodUrlGet($goods->goods_id);
-        $billgoodurl = json_decode($billgoodurl, TRUE);
-        $url         = !empty($billgoodurl['data']['url']) ? $billgoodurl['data']['url'] . "&kdt_id={$kdt_id}" : '';
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['saveOrderUrl' => $url]];
 
