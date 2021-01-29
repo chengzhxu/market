@@ -207,9 +207,7 @@ class AdventureService
     {
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key) {
-            !empty($params[$key]) && $insert[$key] = $params[$key];
-        }
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureGoodsModel())->addData($insert);
 
@@ -223,12 +221,9 @@ class AdventureService
      */
     public function updateActivityGoods($params)
     {
-        $insert = [];
         $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
 
-        foreach ($fields as $key) {
-            !empty($params[$key]) && $insert[$key] = $params[$key];
-        }
+        $insert = ToolsUtil::getData($fields, $params);
 
         (new AdventureGoodsModel())->updateDataKV(['id' => $params['id']], $insert);
 
