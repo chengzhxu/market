@@ -52,7 +52,7 @@ class Actuator
         $params['data']['actuatorAuthUser']   = $authUser;
         $params['data']['actuatorSourceCode'] = $sourceCode;
         $params['data']['actuatorSource']     = $params['source'];
-        Log::debug('test signIn >>>>>>>>', $params);
+//        Log::debug('test signIn >>>>>>>>', $params);
         return $class->{$method}($params['data']);
     }
 
