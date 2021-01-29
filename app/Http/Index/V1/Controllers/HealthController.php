@@ -35,8 +35,11 @@ class HealthController extends BaseController
         return $this->response([], 200);
     }
 
-    public function buguXueyuan(){
-        return redirect("https://mp.weixin.qq.com/mp/homepage?__biz=MzU5ODU5NzMxMg==&hid=2&sn=ec4485c991e282212246a5e628b85f2c&scene=18");
+    public function buguXueyuan()
+    {
+        $url = config('yly.buguXueyuan');
+
+        return redirect($url);
     }
 
 }
