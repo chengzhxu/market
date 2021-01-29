@@ -60,10 +60,16 @@ class AdventureService
      * 活动详情
      * @param $id
      * @return array|mixed
+     * @throws \Exception
      */
     public function item($id)
     {
         $item = (new AdventureModel())->first(['id' => $id]);
+
+        $item->activityUrl = '';
+        if($item->type == 1){
+            $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
+        }
 
         return $item ? object2array($item) : [];
     }
