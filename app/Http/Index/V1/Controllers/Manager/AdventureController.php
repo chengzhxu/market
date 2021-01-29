@@ -239,6 +239,10 @@ class AdventureController extends BaseController
 
         $data = $this->adventureService->storeGoodsItem($params['storeGoodsId']);
 
+        if($data && $data['type'] === 'balance'){
+            $data['source_num'] = $data['source_num'] / 100;
+        }
+
         return $this->camelResponse($data);
     }
 
@@ -358,7 +362,7 @@ class AdventureController extends BaseController
     public function updateCoupon($id)
     {
         $params = ToolsUtil::unCamelize($this->request->json()->all());
-        
+
         $valida = $this->validateCheck($params,
             ['batch_number' => 'required',
              'code'         => 'required',
