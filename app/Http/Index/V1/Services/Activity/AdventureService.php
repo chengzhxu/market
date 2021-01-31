@@ -641,7 +641,7 @@ class AdventureService
             'adventure_id'   => $adventureId,
             'goods_id'       => $adventureRes,
             'account_id'     => $params['accountId'],
-            'nickname'       => $params['nickname'],
+            'nickname'       => $params['nickname']??$buguhuaNum['nickName'],
             'is_lucky'       => $goodsItem->type == 'defultLuck' ? 0 : 1,
             'unique_id'      => $uniqueId,
             'store_goods_id' => $goodsItem->store_id
@@ -779,7 +779,7 @@ class AdventureService
                         'adventure_id'   => $adventureId,
                         'goods_id'       => $goodsItem->id,
                         'account_id'     => $params['accountId'],
-                        'nickname'       => $params['nickname'],
+                        'nickname'       => $params['nickname']??$buguhuaNum['nickName'],
                         'is_lucky'       => 1,
                         'unique_id'      => $uniqueId,
                         'store_goods_id' => $goodsItem->store_id
