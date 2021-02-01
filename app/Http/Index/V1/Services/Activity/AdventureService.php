@@ -644,7 +644,9 @@ class AdventureService
             return ['data' => [], 'msg' => '奖品已抽完,下次早点来哦', 'code' => 65004];
         }
 
-        $adventureRes = $luckGoods[mt_rand(0, count($luckGoods) - 1)];
+        $randNum = mt_rand(0, count($luckGoods) - 1);
+        $adventureRes = $luckGoods[$randNum];
+        Log::info('luckyDraw-randNum',[$params['accountId'],$luckGoods,$randNum,$adventureRes]);
         $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
         $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
         $logParams    = [
