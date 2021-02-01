@@ -315,6 +315,10 @@ class AdventureService
         $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
         $data   = ToolsUtil::getData($fields, $params);
 
+        if ($data['type'] === 'balance') {
+            $insert['source_num'] = $data['source_num'] * 100;
+        }
+
         (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $data);
 
         return [];
