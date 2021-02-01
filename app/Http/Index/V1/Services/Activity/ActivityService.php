@@ -572,8 +572,8 @@ class ActivityService
         $userActivityNum = $this->dapaiModel->userActivitySummary($params['periodsId'], $params['userId']);
 
         return ToolsUtil::result(200, '', [
-            'activityNum'     => $activityNum,
-            'userActivityNum' => $userActivityNum,
+            'activityNum'     => $activityNum, // 活动总数
+            'userActivityNum' => $activityNum - $userActivityNum, // 未参加活动数量
         ]);
     }
 }
