@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Controllers;
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\AdventureService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class AdventureController extends BaseController
 {
@@ -122,6 +123,14 @@ class AdventureController extends BaseController
             return $this->camelResponse([], '用户未登陆', 63001);
         }
         $user['nickname']    = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
+
+        if(empty($user['nickname'])){
+            $middleUser = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+            if(!empty($middleUser) && !empty($middleUser['nickName'])){
+                $user['nickname'] = $middleUser['nickName'];
+            }
+        }
+
         $params['accountId'] = $user['accountId'];
         $params['mobile']    = $user['phone'];
         $params['nickname']  = $user['nickname'];
