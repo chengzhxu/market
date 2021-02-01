@@ -66,9 +66,11 @@ class AdventureService
     {
         $item = (new AdventureModel())->first(['id' => $id]);
 
-        $item->activityUrl = '';
-        if($item->type == 1){
-            $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
+        if ($item) {
+            $item->activityUrl = '';
+            if ($item->type == 1) {
+                $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
+            }
         }
 
         return $item ? object2array($item) : [];
