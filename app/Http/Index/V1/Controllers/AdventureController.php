@@ -125,7 +125,7 @@ class AdventureController extends BaseController
         $user['nickname']    = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
 
         if(empty($user['nickname'])){
-            $middleUser = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+            $middleUser = (new MiddleService())->getMiddleUserByCache($user['accountId']);
             if(!empty($middleUser) && !empty($middleUser['nickName'])){
                 $user['nickname'] = $middleUser['nickName'];
             }
