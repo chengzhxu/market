@@ -50,7 +50,6 @@ class YlyweixinAuthenticate
         } else {
             $yly_token = $request->header('ylyAuth');
             empty($yly_token) && $yly_token = $request->header('yly_auth');
-            empty($yly_token) && $yly_token = $request->header('token');
             empty($yly_token) && $yly_token = $request->cookie('yly_auth');
             empty($yly_token) && $yly_token = $request->cookie('yly_token');
 
