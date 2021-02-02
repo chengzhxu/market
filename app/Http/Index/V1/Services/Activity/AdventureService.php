@@ -623,7 +623,7 @@ class AdventureService
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
         if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户积分不足，请加油获取哦~", 'code' => 65008];
+            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
@@ -755,7 +755,7 @@ class AdventureService
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
         if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户积分不足，请加油获取哦~", 'code' => 65008];
+            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
         }
 
         if ($goodsItem->asset_expend_type == 1) {
