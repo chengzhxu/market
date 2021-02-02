@@ -23,22 +23,28 @@ class AdventureModel extends BaseModel
     protected $couponTableName = 'market_adventure_coupon';
     protected $storeTableName = 'market_adventure_store';
 
-    public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0)
+    public function getAdventrueLog($filter = [], $fields = ['*'], $page = 0, $pageSize = 0, $isCount = TRUE)
     {
         $db = DB::connection('db_conf')
-            ->table($this->logTableName.' as log')
-            ->join($this->goodsTableName.' as goods','log.goods_id','=','goods.id')
-            ->join($this->storeTableName.' as store','store.id','=','goods.store_goods_id')
-            ->join($this->tableName.' as adventure','adventure.id','=','log.adventure_id')
-            ->where($filter)
-            ->select($fields)
-            ->orderBy('log.id', 'desc');
+            ->table($this->logTableName . ' as log')
+            ->join($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
+            ->join($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
+            ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
+            ->where($filter);
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
 
         if ($page > 0) {
             $db->forPage($page, $pageSize);
         }
 
-        return $db->get()->toArray();
+        return [
+            'count' => $count,
+            'data'  => $db->orderBy('log.id', 'desc')->get($fields)->toArray()
+        ];
     }
 
 

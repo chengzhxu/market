@@ -431,6 +431,15 @@ class AdventureService
         !empty($params['adventureId']) && $filter[] = ['log.adventure_id', '=', $params['adventureId']];
         !empty($params['accountId']) && $filter[] = ['log.account_id', '=', $params['accountId']];
         !empty($params['nickname']) && $filter[] = ['log.nickname', 'like', '%' . $params['nickname'] . '%'];
+
+        if (isset($params['adventureTitle']) && !empty($params['adventureTitle'])){
+            $filter[] = ['adventure.title', '=', $params['adventureTitle']];
+        }
+
+        if (isset($params['title']) && !empty($params['title'])){
+            $filter[] = ['store.title', '=', $params['title']];
+        }
+
         if (isset($params['isLucky']) && $params['isLucky'] >= 0) {
             $filter[] = ['log.is_lucky', '=', intval($params['isLucky'])];
         }
@@ -443,16 +452,15 @@ class AdventureService
             $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname', 'log.account_id'];
         }
 
-        $items = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
-        $count = (new AdventureModel())->adventrueLogCount($filter);
+        $result = (new AdventureModel())->getAdventrueLog($filter, $fields, $page, $pageSize);
 
-        foreach ($items as &$item) {
+        foreach ($result['data'] as &$item) {
             $item->account_id = $item->account_id . '';
         }
 
         return [
-            'list'     => $items,
-            'count'    => $count,
+            'list'     => $result['data'],
+            'count'    => $result['count'],
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
