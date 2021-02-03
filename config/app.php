@@ -110,7 +110,8 @@ return [
     'dingNotify' => [
         'token'       => env('DING_NOTIFY_TOKEN', '782713905cd96ed1b3d501636e1f39256e749ca988fec10eb3925da8c3510dfa'),
         'errorNotify' => false,
-        'oder_robot_token' => '39de73afb515d46c8394cb7c92483613ca6dbf98d0e7689c15ea52ca786ea632'
+        'oder_robot_token' => '39de73afb515d46c8394cb7c92483613ca6dbf98d0e7689c15ea52ca786ea632',
+        'yunying_robot_token' => env('YUNYING_ROBOT_TOKEN', '08b83fbc07681072ae29e0ef25f7e56ba6fc37ad3017056488052f89ff89aa30')
     ],
 
     'pushMsg' => [

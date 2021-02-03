@@ -108,7 +108,9 @@ class AdventureWelfareService
 
         if (empty($res) || !isset($res['code']) || $res['code'] != 200) {
             Log::debug('youzanCoupon', ['params' => $params, 'res' => $res]);
-
+            $msg = isset($res['message']) ? $res['message'] : '系统异常';
+            dingNotify("运营通知:\n有赞优惠券发放失败，请及时检查。\n优惠券ID：{$params['source_id']}\n失败原因:{$msg}"
+                ,config('app.dingNotify.yunying_robot_token'));
             return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
         }
 
