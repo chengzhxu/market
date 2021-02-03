@@ -375,7 +375,7 @@ class DapaiModel extends BaseModel
     {
         return DB::connection('db_conf')
             ->table($this->subActivityGoodsTable)
-            ->where(['periods_id' => $periodsId, 'lottery_status' => 1])
+            ->where(['periods_id' => $periodsId, 'status' => 1, 'lottery_status' => 1])
             ->count();
     }
 
@@ -390,7 +390,7 @@ class DapaiModel extends BaseModel
         return DB::connection('db_conf')
             ->table($this->subActivityGoodsTable . ' as goods')
             ->join($this->attendUserTable . ' as user', 'goods.goods_id', '=', 'user.prizes_id')
-            ->where(['goods.periods_id' => $periodsId, 'goods.lottery_status' => 1, 'user.user_id' => $userId])
+            ->where(['goods.periods_id' => $periodsId, 'goods.status' => 1, 'goods.lottery_status' => 1, 'user.user_id' => $userId])
             ->count();
     }
 }
