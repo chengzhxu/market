@@ -181,3 +181,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
 });
+
+
+/*************** 钉钉补学分流程接口 *************************/
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1'], function ($router) {
+    $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
+});
+
