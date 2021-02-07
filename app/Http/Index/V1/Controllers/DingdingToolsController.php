@@ -40,10 +40,11 @@ class DingdingToolsController extends BaseController
 
         $data = $service->getProcessinstancelist($params);
 
-        if (!empty($data)) {
+        if ( !empty($data)) {
             foreach ($data['list'] as $v) {
                 $item = $service->getProcessinstanceItem($v);
-                Log::info('getProcessinstance',$item);
+                $service->addProcessinstanceData($item);
+                Log::info('getProcessinstance', $item);
             }
         }
 

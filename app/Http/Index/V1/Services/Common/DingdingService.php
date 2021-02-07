@@ -105,14 +105,49 @@ class DingdingService
     public function getProcessinstanceItem($process_code)
     {
         $data = ['process_instance_id' => $process_code];
-        
+
         $url    = "/topapi/processinstance/get?access_token=" . $this->gettoken();
         $result = $this->request($url, $data);
+        $result = '{"errcode":0,"errmsg":"ok","process_instance":{"attached_process_instance_ids":[],"biz_action":"NONE","business_id":"202102031158000178454","cc_userids":["manager6746"],"create_time":"2021-02-03 11:58:18","finish_time":"2021-02-03 11:58:23","form_component_values":[{"component_type":"DDSelectField","ext_value":"{\"label\":\"专属用户咨询\",\"key\":\"option_0\"}","id":"DDSelectField_1I6HJWC00RTS0","name":"补学分类型","value":"专属用户咨询"},{"component_type":"DDDateField","id":"DDDateField_1QCELCMTKZR40","name":"补录学分日期","value":"2021-02-03"},{"component_type":"TextField","id":"TextField_IEN34VRFQKO0","name":"医生手机号","value":"13956234527"},{"component_type":"TextField","id":"TextField_1ZOEEJ60RZMO0","name":"医生姓名","value":"程小东"},{"component_type":"TextField","id":"TextField_ZYNGK33V5TS0","name":"订单号","value":"null"},{"component_type":"TextField","id":"TextField_1G0WWZYPWFI80","name":"消费者手机号","value":"null"},{"component_type":"DDAttachment","id":"DDAttachment_KNLFAENVM800","name":"附件","value":"null"},{"component_type":"TextareaField","id":"TextareaField_HI67YAMM5L40","name":"备注","value":"null"}],"operation_records":[{"date":"2021-02-03 11:58:17","operation_result":"NONE","operation_type":"START_PROCESS_INSTANCE","userid":"manager6746"},{"date":"2021-02-03 11:58:22","operation_result":"AGREE","operation_type":"EXECUTE_TASK_NORMAL","userid":"manager6746"},{"date":"2021-02-03 11:58:22","operation_result":"NONE","operation_type":"PROCESS_CC","remark":"","userid":"manager6746"}],"originator_dept_id":"-1","originator_dept_name":"翎医技术部测试","originator_userid":"manager6746","result":"agree","status":"COMPLETED","tasks":[{"activity_id":"1918_5cd3","create_time":"2021-02-03 11:58:18","finish_time":"2021-02-03 11:58:23","task_result":"AGREE","task_status":"COMPLETED","taskid":"67369599408","url":"aflow.dingtalk.com?procInsId=77c9cdf3-d2c9-4ddc-a4fd-8b2d54007537&taskId=67369599408&businessId=202102031158000178454","userid":"manager6746"}],"title":"程洪涛提交的补学分流程"},"request_id":"lptkya4ubxb0"}';
         $result = json_decode($result, TRUE);
         if (empty($result) || $result['errcode'] != 0) {
             return [];
         }
 
         return $result;
+    }
+
+    /**
+     * 拆解钉钉审批流程数据入库
+     * @param $detailResponse
+     */
+    public function addProcessinstanceData($detailResponse)
+    {
+        $formComponentValues    = $detailResponse['process_instance']['form_component_values'];
+        $record                 = [];
+        $record['status']       = 1;
+        $record['ding_flow_id'] = '111';
+
+        $keyValues = [
+            'operation_type'  => '补学分类型',
+            'operation_date'  => '补录学分日期',
+            'owner_mobile'    => '医生手机号',
+            'owner_name'      => '医生姓名',
+            'order_sn'        => '订单号',
+            'consumer_mobile' => '消费者手机号'
+        ];
+
+        foreach ($formComponentValues as $val) {
+            if ($val['value'] === 'null') {
+                continue;
+            }
+
+            if ($key = array_search(trim($val['name']), $keyValues)) {
+                $record[$key] = trim($val['value']);
+            }
+        }
+
+        print_r($record);
+        exit;
     }
 }
