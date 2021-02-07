@@ -21,10 +21,7 @@ class DingdingService
 
     public function __construct($config = [])
     {
-        $this->config = !empty($config) ? $config : [
-            'appkey'    => 'dinggz15agiorr63fw72',
-            'appsecret' => 'YHGoXlg3y2ocbGf_6GQti6FLlWKR_2DUaMq15sjjAF1mOlKuoG-fffWAuJgBH58w'
-        ];
+        $this->config = !empty($config) ? $config : config('yly.DingdingConfig');
     }
 
 
@@ -82,6 +79,23 @@ class DingdingService
 
         if (empty($result)) return $result;
 
-        return \GuzzleHttp\json_decode($result, true);
+        return json_decode($result, true);
+    }
+
+
+    public function getProcessinstanceItem($params){
+
+        $data = [
+            'process_code' => $params['process_code'],
+            'start_time'   => $params['start_time'],
+            'cursor'       => $params['cursor']
+        ];
+
+        $url = "/topapi/processinstance/listids?access_token=".$this->gettoken();
+        $result = $this->request($url, $data);
+
+        if (empty($result)) return $result;
+
+        return json_decode($result, true);
     }
 }
