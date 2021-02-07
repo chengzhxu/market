@@ -54,15 +54,6 @@ class SignInService extends ActivityBase
 
         $data = $this->getSignInInfo($params);
 
-        // 查询奖品池中的奖品库存是否充足
-        $prizeData = (new MarketPrizesModel())->getDataById($data['market_sign_in_activities']->prize_id);
-        if (!$prizeData || $prizeData->status != MarketPrizesModel::STATUS_NORMAL) {
-            return $this->result(500, '签到的布谷花奖品已下架');
-        }
-        if ($prizeData->num <= MarketPrizesModel::PRIZE_MIN_NUM) {
-            return $this->result(500, '布谷花库存余额不足，请联系管理员');
-        }
-
         $recordData  = [
             'user_id'             => $data['user_id'],
             'sign_in_activity_id' => $data['market_sign_in_activities']->id,
@@ -71,10 +62,6 @@ class SignInService extends ActivityBase
             'source'              => $params['actuatorSource'],
         ];
         $signInModel = new MarketSignInUserModel();
-        $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
-        $rule        = json_decode($ruleData->rule, true);
-        $periodCount = $data['running_day']; // 连续签到天数
-        $buguhua     = $rule[$periodCount]['prize'];
 
         if ($data['check_sign_in'] == $signInModel::SIGN_IN_YES) {
             $recordModel          = new MarketSignInRecordModel();
@@ -85,21 +72,36 @@ class SignInService extends ActivityBase
                 'totalSignDay'  => $recordModel->countSignDay($data['user_id']),
                 'totalPrizeNum' => $recordModel->signPrizeNum($recordData, $recordData['sign_in_date'])
             ]);
-        } else {
-            $prizeRecord = [
-                'prize_id' => $data['market_sign_in_activities']->prize_id,
-                'source'   => $params['actuatorSource'],
-            ];
-            $userInfo    = [
-                'user_id' => $data['user_id'],
-                'mobile'  => $data['mobile'],
-                'source'  => $params['actuatorSource'],
-            ];
-
-            $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
-            $recordData['buguhua']                                = $additional > 0 ? $additional : $buguhua; // 存在额外赠送，使用额外赠送的布谷花
-            return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua, $additional);
         }
+
+        // 查询奖品池中的奖品库存是否充足
+        $prizeData = (new MarketPrizesModel())->getDataById($data['market_sign_in_activities']->prize_id);
+        if ( !$prizeData || $prizeData->status != MarketPrizesModel::STATUS_NORMAL) {
+            return $this->result(500, '签到的布谷花奖品已下架');
+        }
+        if ($prizeData->num <= MarketPrizesModel::PRIZE_MIN_NUM) {
+            return $this->result(500, '布谷花库存余额不足，请联系管理员');
+        }
+
+        $ruleData    = $data['market_sign_in_activities']->market_sign_in_rules;
+        $rule        = json_decode($ruleData->rule, TRUE);
+        $periodCount = $data['running_day']; // 连续签到天数
+        $buguhua     = $rule[$periodCount]['prize'];
+
+        $prizeRecord = [
+            'prize_id' => $data['market_sign_in_activities']->prize_id,
+            'source'   => $params['actuatorSource'],
+        ];
+        $userInfo    = [
+            'user_id' => $data['user_id'],
+            'mobile'  => $data['mobile'],
+            'source'  => $params['actuatorSource'],
+        ];
+
+        $data['market_sign_in_users']['market_sign_in_rules'] = $data['market_sign_in_activities']->market_sign_in_rules; // 活动规则
+        $recordData['buguhua']                                = $additional > 0 ? $additional : $buguhua; // 存在额外赠送，使用额外赠送的布谷花
+
+        return $signInModel->signIn($data['market_sign_in_users'], $recordData, $prizeRecord, $userInfo, $buguhua, $additional);
     }
 
     /**
