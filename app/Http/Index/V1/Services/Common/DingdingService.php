@@ -67,7 +67,7 @@ class DingdingService
         $result = $this->request('/gettoken', $params, 'get');
         $result = json_decode($result, TRUE);
         if ( !empty($result) && $result['errcode'] == 0) {
-            Redis::setex($cacheKey, 3600, $result);
+            Redis::setex($cacheKey, 3600, $result['access_token']);
         }
 
         return $result;
@@ -88,12 +88,13 @@ class DingdingService
 
         $url    = "/topapi/processinstance/listids?access_token=" . $this->gettoken();
         $result = $this->request($url, $data);
+        $result = '{"errcode":0,"errmsg":"ok","result":{"list":["77c9cdf3-d2c9-4ddc-a4fd-8b2d54007537","53de5db8-5900-466a-9f2c-acc2807f5b7c"]},"request_id":"4zlu3y040yxp"}';
         $result = json_decode($result, TRUE);
         if (empty($result) || $result['errcode'] != 0) {
             return [];
         }
 
-        return $result;
+        return $result['result'];
     }
 
     /**
@@ -101,9 +102,9 @@ class DingdingService
      * @param $params
      * @return array|bool|mixed|string
      */
-    public function getProcessinstanceItem($params)
+    public function getProcessinstanceItem($process_code)
     {
-        $data = ['process_instance_id' => $params['process_code']];
+        $data = ['process_instance_id' => $process_code];
         
         $url    = "/topapi/processinstance/get?access_token=" . $this->gettoken();
         $result = $this->request($url, $data);
