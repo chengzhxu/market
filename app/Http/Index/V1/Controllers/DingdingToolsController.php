@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Controllers;
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Common\DingdingService;
+use Illuminate\Support\Facades\Log;
 
 class DingdingToolsController extends BaseController
 {
@@ -31,8 +32,22 @@ class DingdingToolsController extends BaseController
     {
         $service = new DingdingService();
 
-        var_dump($service->gettoken());
-        exit;
+        $params = [
+            'process_code' => config('yly.DingdingConfig.process_code'),
+            'start_time'   => time() - 3600 * 24,
+            'cursor'       => 1
+        ];
+
+        $data = $service->getProcessinstancelist($params);
+
+        if (empty($data)) {
+            foreach ($data['list'] as $v) {
+                $item = $service->getProcessinstanceItem($v);
+                Log::info('getProcessinstance',$item);
+            }
+        }
+
+        return $this->camelResponse($data);
     }
 
     /**

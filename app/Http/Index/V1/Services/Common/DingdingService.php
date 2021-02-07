@@ -9,7 +9,6 @@
  * @since      Version 1.0.0
  */
 
-
 namespace App\Http\Index\V1\Services\Common;
 
 use Illuminate\Support\Facades\Log;
@@ -55,47 +54,64 @@ class DingdingService
 
     public function gettoken()
     {
+        $cacheKey = 'market:DingdingToken:' . $this->config['appkey'];
+        if (Redis::exists($cacheKey)) {
+            return Redis::get($cacheKey);
+        }
+
         $params = [
             'appkey'    => $this->config['appkey'],
             'appsecret' => $this->config['appsecret']
         ];
 
-        $result = $this->request('/gettoken', $params,'get');
+        $result = $this->request('/gettoken', $params, 'get');
+        $result = json_decode($result, TRUE);
+        if ( !empty($result) && $result['errcode'] == 0) {
+            Redis::setex($cacheKey, 3600, $result);
+        }
 
         return $result;
     }
 
-
-    public function getProcessinstancelist($params){
-
+    /**
+     * 获取审批实例ID列表
+     * @param $params
+     * @return array|bool|mixed|string
+     */
+    public function getProcessinstancelist($params)
+    {
         $data = [
             'process_code' => $params['process_code'],
             'start_time'   => $params['start_time'],
             'cursor'       => $params['cursor']
         ];
 
-        $url = "/topapi/processinstance/listids?access_token=".$this->gettoken();
+        $url    = "/topapi/processinstance/listids?access_token=" . $this->gettoken();
         $result = $this->request($url, $data);
+        $result = json_decode($result, TRUE);
+        if (empty($result) || $result['errcode'] != 0) {
+            return [];
+        }
 
-        if (empty($result)) return $result;
-
-        return json_decode($result, true);
+        return $result;
     }
 
-
-    public function getProcessinstanceItem($params){
-
-        $data = [
-            'process_code' => $params['process_code'],
-            'start_time'   => $params['start_time'],
-            'cursor'       => $params['cursor']
-        ];
-
-        $url = "/topapi/processinstance/listids?access_token=".$this->gettoken();
+    /**
+     * 获取审批实例详情
+     * @param $params
+     * @return array|bool|mixed|string
+     */
+    public function getProcessinstanceItem($params)
+    {
+        $data = ['process_instance_id' => $params['process_code']];
+        
+        $url    = "/topapi/processinstance/get?access_token=" . $this->gettoken();
         $result = $this->request($url, $data);
+        $result = json_decode($result, TRUE);
+        if (empty($result) || $result['errcode'] != 0) {
+            return [];
+        }
 
-        if (empty($result)) return $result;
-
-        return json_decode($result, true);
+        return $result;
     }
 }

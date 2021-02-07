@@ -79,6 +79,7 @@ return [
 
     'DingdingConfig' => [
         'appkey'    => env('DINGDINGCONFIG_APPKEY', 'dinggz15agiorr63fw72'),
-        'appsecret' => env('DINGDINGCONFIG_APPSECRET', 'YHGoXlg3y2ocbGf_6GQti6FLlWKR_2DUaMq15sjjAF1mOlKuoG-fffWAuJgBH58w')
+        'appsecret' => env('DINGDINGCONFIG_APPSECRET', 'YHGoXlg3y2ocbGf_6GQti6FLlWKR_2DUaMq15sjjAF1mOlKuoG-fffWAuJgBH58w'),
+        'process_code' => env('DINGDINGCONFIG_PROCESS_CODE','PROC-696F95EA-5001-4BFE-A9B8-2D684226F607')
     ]
 ];
