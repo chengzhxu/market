@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Controllers;
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Common\DingdingService;
+use App\Http\Index\V1\Services\Asset\DingdingTaskService;
 use Illuminate\Support\Facades\Log;
 
 class DingdingToolsController extends BaseController
@@ -43,7 +44,7 @@ class DingdingToolsController extends BaseController
         if ( !empty($data)) {
             foreach ($data['list'] as $v) {
                 $item = $service->getProcessinstanceItem($v);
-                $service->addProcessinstanceData($item);
+                (new DingdingTaskService())->addProcessinstanceData($item);
                 Log::info('getProcessinstance', $item);
             }
         }
