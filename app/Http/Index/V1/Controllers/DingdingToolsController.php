@@ -20,10 +20,12 @@ use Illuminate\Support\Facades\Log;
 class DingdingToolsController extends BaseController
 {
     private $request;
+    private $dingdingTaskService;
 
-    public function __construct(Request $Request)
+    public function __construct(Request $Request, DingdingTaskService $dingdingTaskService)
     {
-        $this->request = $Request;
+        $this->request             = $Request;
+        $this->dingdingTaskService = $dingdingTaskService;
     }
 
     /**
@@ -35,7 +37,7 @@ class DingdingToolsController extends BaseController
 
         $params = [
             'process_code' => config('yly.DingdingConfig.process_code'),
-            'start_time'   => time() - 3600 * 24,
+            'start_time'   => strtotime("-1 week") * 1000,
             'cursor'       => 1
         ];
 
@@ -44,13 +46,21 @@ class DingdingToolsController extends BaseController
         if ( !empty($data)) {
             foreach ($data['list'] as $v) {
                 $item = $service->getProcessinstanceItem($v);
-                (new DingdingTaskService())->addProcessinstanceData($item);
+                $this->dingdingTaskService->addProcessinstanceData($item);
                 Log::info('getProcessinstance', $item);
             }
         }
 
         return $this->camelResponse($data);
     }
+
+    public function processItems()
+    {
+        $data = $this->dingdingTaskService->getProcessItems();
+
+        return $this->camelResponse($data);
+    }
+
 
     /**
      * 后台发放学分接口

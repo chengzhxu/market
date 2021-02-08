@@ -20,7 +20,7 @@ class DingdingTaskService
 
     /**
      * 拆解钉钉审批流程数据入库
-     * @param $detailResponse
+     * @params $detailResponse
      */
     public function addProcessinstanceData($detailResponse)
     {
@@ -52,5 +52,12 @@ class DingdingTaskService
         $res = (new DingdingModel())->addDataGetId($record);
 
         return $res;
+    }
+
+    public function getProcessItems()
+    {
+        $items = (new DingdingModel())->search();
+
+        return $items;
     }
 }
