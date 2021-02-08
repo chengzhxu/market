@@ -71,7 +71,7 @@ class DingdingService
             Redis::setex($cacheKey, 3600, $result['access_token']);
         }
 
-        return $result;
+        return $result['access_token'];
     }
 
     /**
