@@ -83,4 +83,25 @@ class DingdingTaskService
             'pageSize' => $pageSize,
         ];
     }
+
+
+    public function takeCredits_createOrder()
+    {
+
+    }
+
+    public function takeCredits_appConsulting()
+    {
+
+    }
+
+    public function takeCredits_appRecruit()
+    {
+
+    }
+
+    public function takeCredits_others()
+    {
+
+    }
 }

@@ -128,7 +128,7 @@ class MiddleService
 
     /**
      * 通过account_id 查询用户信息
-     * @param $accountId
+     * @params $accountId
      * @return array|bool|string
      */
     public function getMiddleUserByMobile($mobile)
@@ -342,6 +342,7 @@ class MiddleService
 
         return $result['data'];
     }
+
     /**
      * 查询大牌运营列表
      * @return array
