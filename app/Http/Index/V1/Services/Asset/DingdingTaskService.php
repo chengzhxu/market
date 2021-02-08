@@ -24,10 +24,17 @@ class DingdingTaskService
      */
     public function addProcessinstanceData($detailResponse)
     {
-        $formComponentValues  = $detailResponse['process_instance']['form_component_values'];
+        $operation_type = [
+            'createOrder'   => '商城下单',
+            'appConsulting' => '专属用户咨询',
+            'appRecruit'    => '邀请用户注册',
+            'others'        => '其他'
+        ];
+
         $record               = [];
         $record['status']     = 1;
-        $record['process_id'] = '77c9cdf3-d2c9-4ddc-a4fd-8b2d54007537';
+        $record['process_id'] = $detailResponse['process_instance']['business_id'];
+        $formComponentValues  = $detailResponse['process_instance']['form_component_values'];
 
         $keyValues = [
             'operation_type'  => '补学分类型',
@@ -45,7 +52,11 @@ class DingdingTaskService
             }
 
             if ($key = array_search(trim($val['name']), $keyValues)) {
-                $record[$key] = trim($val['value']);
+                if ($key == 'operation_type') {
+                    $record[$key] = array_search($val['value'], $operation_type);
+                } else {
+                    $record[$key] = trim($val['value']);
+                }
             }
         }
 
@@ -54,10 +65,22 @@ class DingdingTaskService
         return $res;
     }
 
-    public function getProcessItems()
+    public function getProcessItems($params)
     {
-        $items = (new DingdingModel())->search();
+        $filter = [];
 
-        return $items;
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $model = new DingdingModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
     }
 }

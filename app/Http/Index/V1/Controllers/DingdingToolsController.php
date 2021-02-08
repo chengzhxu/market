@@ -56,7 +56,8 @@ class DingdingToolsController extends BaseController
 
     public function processItems()
     {
-        $data = $this->dingdingTaskService->getProcessItems();
+        $params = $this->request->input();
+        $data   = $this->dingdingTaskService->getProcessItems($params);
 
         return $this->camelResponse($data);
     }
