@@ -14,6 +14,11 @@ namespace App\Http\Index\V1\Services\Asset;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
 use App\Http\Index\V1\Models\Asset\DingdingModel;
+use App\Http\Index\V1\Models\DoctorModel;
+use App\Http\Index\V1\Models\NhcpbModel;
+use App\Http\Index\V1\Services\YouZanService;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class DingdingTaskService
 {
@@ -65,7 +70,14 @@ class DingdingTaskService
         return $res;
     }
 
-    public function getProcessItems($params)
+    public function processItem($id)
+    {
+        $item = (new DingdingModel())->first(['id' => $id]);
+
+        return $item ? object2array($item) : [];
+    }
+
+    public function processItems($params)
     {
         $filter = [];
 
@@ -84,24 +96,115 @@ class DingdingTaskService
         ];
     }
 
-
-    public function takeCredits_createOrder()
+    /**
+     * 补发订单学分
+     *
+     * @params $params
+     * @return array
+     */
+    public function takeCredits_createOrder($params)
     {
+        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        }
 
+        if (empty($owner = $this->getOwnerByMobile($params))) {
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+        }
+
+        $orderData = json_decode((new YouZanService())->youzanOrderInfo($params['order_sn']), TRUE);
+        if ($orderData['code'] != 200) {
+            return ['data' => [], 'msg' => '获取有赞订单失败', 'code' => 62003];
+        }
+
+        $xuefenParams = [
+            'account_id' => $owner['account_id'],
+            'module'     => 'app',
+            'remark'     => "钉钉流程补发学分",
+            'orderno'    => $params['order_sn']
+        ];
+
+        $success = 0;
+        foreach ($orderData['data']['full_order_info']['orders'] as $key => $value) {
+            $goods = (new MiddleService)->getMarketSalesGoodsItem($value['item_id']);
+            Log::info('getGoodsDetail:', $goods);
+            if ($goods) {
+                if ($owner['mchid'] == 'hcp') {
+                    $xuefenParams['score']    = $goods['hcpScore'];
+                    $xuefenParams['store_id'] = 33;
+                } else {
+                    $xuefenParams['score']    = $goods['xiaobScore'];
+                    $xuefenParams['store_id'] = 48;
+                }
+
+                $xuefenParams['operator'] = $value['oid'];
+                
+                $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+                if ( !empty($res)) {
+                    $success++;
+                }
+            }
+        }
+
+        if ($success == 0) {
+            return ['data' => [], 'msg' => '学分添加失败,', 'code' => 62004];
+        }
+
+        return ['data' => [], 'msg' => 'success,', 'code' => 200];
     }
 
+    /**
+     * 补发专属用户咨询学分
+     * @params $params
+     * @return array
+     */
     public function takeCredits_appConsulting()
     {
+        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        }
 
+        if (empty($owner = $this->getOwnerByMobile($params))) {
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+        }
     }
 
     public function takeCredits_appRecruit()
     {
+        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        }
 
+        if (empty($owner = $this->getOwnerByMobile($params))) {
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+        }
     }
 
     public function takeCredits_others()
     {
+        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        }
 
+        if (empty($owner = $this->getOwnerByMobile($params))) {
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+        }
+    }
+
+    private function getOwnerByMobile($params)
+    {
+        $owner = (new DoctorModel())->findDoctor(['mobile' => $params['owner_mobile']], ['account_id']);
+
+        if ( !empty($owner)) {
+            return ['mchid' => 'hcp', 'account_id' => $owner->account_id];
+        }
+
+        $owner = (new NhcpbModel())->queryProfessionalInfo(['xbinfo.mobile' => $params['owner_mobile']]);
+        if ( !empty($owner)) {
+            return ['mchid' => 'hcpb', 'account_id' => $owner->account_id];
+        }
+
+        return [];
     }
 }

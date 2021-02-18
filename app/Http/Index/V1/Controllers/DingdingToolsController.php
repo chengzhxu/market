@@ -57,7 +57,7 @@ class DingdingToolsController extends BaseController
     public function processItems()
     {
         $params = $this->request->input();
-        $data   = $this->dingdingTaskService->getProcessItems($params);
+        $data   = $this->dingdingTaskService->processItems($params);
 
         return $this->camelResponse($data);
     }
@@ -68,7 +68,26 @@ class DingdingToolsController extends BaseController
      */
     public function sendCredits()
     {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['id' => 'int|required']
+        );
 
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 40014);
+        }
+
+        $item = $this->dingdingTaskService->processItem($params['id']);
+        if (empty($item)) {
+            return $this->camelResponse([], '数据不存在', 40015);
+        }
+
+        if ( !method_exists($this->dingdingTaskService, 'takeCredits_'.$item['operation_type']) ) {
+            return $this->camelResponse([], 'takeCredits_'.$item['operation_type'], 40016);
+        }
+
+        $res = $this->dingdingTaskService->{'takeCredits_'.$item['operation_type']}($item);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
 

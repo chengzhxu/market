@@ -99,7 +99,7 @@ class DingdingService
 
     /**
      * 获取审批实例详情
-     * @param $params
+     * @params $params
      * @return array|bool|mixed|string
      */
     public function getProcessinstanceItem($process_code)

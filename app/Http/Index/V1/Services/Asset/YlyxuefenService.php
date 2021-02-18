@@ -27,15 +27,16 @@ class YlyxuefenService
     {
         $data = [
             'key'        => 'yly_consumer',
-            'nonce_str'  => rand(10000, 99999),
+            'nonce_str'  => randomKeys(6),
             'account_id' => $params['account_id'],
             'store_id'   => $params['store_id'],
             'score'      => $params['score'],
             'module'     => $params['module'],
             'orderno'    => $params['orderno'],
-            'remark'     => $params['remark'],
-            'operator'   => $params['operator'],
+            'remark'     => $params['remark']
         ];
+
+        !empty($params['operator']) &&  $data['operator']= $params['operator'];
         
         $config = config("app.ylyJiFen");
 

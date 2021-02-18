@@ -187,5 +187,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1'], function ($router) {
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
     $router->get('/process/list', 'DingdingToolsController@processItems');
+    $router->post('/process/send', 'DingdingToolsController@sendCredits');
 });
 
