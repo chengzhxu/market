@@ -47,7 +47,6 @@ class DingdingToolsController extends BaseController
             foreach ($data['list'] as $v) {
                 $item = $service->getProcessinstanceItem($v);
                 $this->dingdingTaskService->addProcessinstanceData($item);
-                Log::info('getProcessinstance', $item);
             }
         }
 
@@ -81,11 +80,15 @@ class DingdingToolsController extends BaseController
             return $this->camelResponse([], '数据不存在', 40015);
         }
 
-        if ( !method_exists($this->dingdingTaskService, 'takeCredits_'.$item['operation_type']) ) {
-            return $this->camelResponse([], 'takeCredits_'.$item['operation_type'], 40016);
+        if ( !method_exists($this->dingdingTaskService, 'takeCredits_' . $item['operation_type'])) {
+            return $this->camelResponse([], 'takeCredits_' . $item['operation_type'], 40016);
         }
 
-        $res = $this->dingdingTaskService->{'takeCredits_'.$item['operation_type']}($item);
+        $res = $this->dingdingTaskService->{'takeCredits_' . $item['operation_type']}($item);
+
+        if ( !empty($res) && $res['code'] == 200) {
+            $this->dingdingTaskService->saveData(['id' => $params['id']], ['status' => 2]);
+        }
 
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }

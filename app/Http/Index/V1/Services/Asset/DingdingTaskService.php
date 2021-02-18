@@ -19,6 +19,7 @@ use App\Http\Index\V1\Models\NhcpbModel;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Models\RenRenModel;
 
 class DingdingTaskService
 {
@@ -32,7 +33,7 @@ class DingdingTaskService
         $operation_type = [
             'createOrder'   => '商城下单',
             'appConsulting' => '专属用户咨询',
-            'appRecruit'    => '邀请用户注册',
+            'appRecruit'    => '邀请布谷用户注册',
             'others'        => '其他'
         ];
 
@@ -44,6 +45,7 @@ class DingdingTaskService
         $keyValues = [
             'operation_type'  => '补学分类型',
             'operation_date'  => '补录学分日期',
+            'operation_num'   => '壹学分',
             'owner_mobile'    => '医生手机号',
             'owner_name'      => '医生姓名',
             'order_sn'        => '订单号',
@@ -75,6 +77,11 @@ class DingdingTaskService
         $item = (new DingdingModel())->first(['id' => $id]);
 
         return $item ? object2array($item) : [];
+    }
+
+    public function saveData($filter, $data)
+    {
+        (new DingdingModel())->updateDataKV($filter, $data);
     }
 
     public function processItems($params)
@@ -138,7 +145,7 @@ class DingdingTaskService
                 }
 
                 $xuefenParams['operator'] = $value['oid'];
-                
+
                 $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
                 if ( !empty($res)) {
@@ -159,39 +166,131 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function takeCredits_appConsulting()
+    public function takeCredits_appConsulting($params)
     {
-        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
+        if (empty($params) || empty($params['operation_date']) || empty($params['owner_mobile']) || empty($params['consumer_mobile'])) {
             return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
         }
 
         if (empty($owner = $this->getOwnerByMobile($params))) {
             return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
         }
+
+        $consumer = json_decode((new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']), TRUE);
+
+        if (empty($consumer['code']) || empty($consumer['data']['id'])) {
+            return ['data' => [], 'msg' => '用户不存在', 'code' => 62003];
+        }
+
+        $date         = date('Ymd', strtotime($params['operation_date']));
+        $jifenCode    = 61;
+        $xuefenParams = [
+            'account_id' => $owner['account_id'],
+            'module'     => 'app',
+            'remark'     => "钉钉流程补发学分",
+            'store_id'   => $jifenCode,
+            'consumerid' => $consumer['data']['id'],
+            'uniqueId'   => $owner['account_id'] . '-' . $consumer['data']['id'] . '-' . $jifenCode . '-' . $date,
+        ];
+
+        $jifenType             = (new RenRenModel())->getScoreBytype(['code' => $jifenCode]);
+        $xuefenParams['score'] = $jifenType->jifen_value;
+
+        $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+        if (empty($res)) {
+            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62004];
+        }
+
+        return ['data' => [], 'msg' => 'success', 'code' => 200];
     }
 
-    public function takeCredits_appRecruit()
+
+    /**
+     * 补发邀请用户注册学分
+     * @params $params
+     * @return array
+     */
+    public function takeCredits_appRecruit($params)
     {
-        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
-            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        if (empty($params) || empty($params['operation_date']) || empty($params['owner_mobile']) || empty($params['consumer_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62005];
         }
 
         if (empty($owner = $this->getOwnerByMobile($params))) {
-            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62006];
         }
+
+        $consumer = json_decode((new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']), TRUE);
+
+        if (empty($consumer['code']) || empty($consumer['data']['id'])) {
+            return ['data' => [], 'msg' => '用户不存在', 'code' => 62007];
+        }
+
+        $date         = date('Ymd', strtotime($params['operation_date']));
+        $jifenCode    = 65;
+        $xuefenParams = [
+            'account_id' => $owner['account_id'],
+            'module'     => 'app',
+            'remark'     => "钉钉流程补发学分",
+            'store_id'   => $jifenCode,
+            'consumerid' => $consumer['data']['id'],
+            'uniqueId'   => $owner['account_id'] . '-' . $consumer['data']['id'] . '-' . $jifenCode . '-' . $date,
+        ];
+
+        $jifenType             = (new RenRenModel())->getScoreBytype(['code' => $jifenCode]);
+        $xuefenParams['score'] = $jifenType->jifen_value;
+
+        $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+        if (empty($res)) {
+            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62008];
+        }
+
+        return ['data' => [], 'msg' => 'success', 'code' => 200];
+
     }
 
-    public function takeCredits_others()
+    /**
+     * 补发其他类型学分
+     * @params $params
+     * @return array
+     */
+    public function takeCredits_others($params)
     {
-        if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
-            return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
+        if (empty($params) || empty($params['operation_num']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
         }
 
         if (empty($owner = $this->getOwnerByMobile($params))) {
-            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62010];
         }
+
+        $jifenCode    = 68;
+        $xuefenParams = [
+            'account_id' => $owner['account_id'],
+            'module'     => 'app',
+            'remark'     => "钉钉流程补发学分",
+            'store_id'   => $jifenCode,
+            'uniqueId'   => $params['process_id']
+        ];
+
+        $xuefenParams['score'] = intval($params['operation_num']);
+
+        $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+        if (empty($res)) {
+            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62008];
+        }
+
+        return ['data' => [], 'msg' => 'success', 'code' => 200];
     }
 
+    /**
+     * 查询学分归属人信息
+     * @param $params
+     * @return array
+     */
     private function getOwnerByMobile($params)
     {
         $owner = (new DoctorModel())->findDoctor(['mobile' => $params['owner_mobile']], ['account_id']);

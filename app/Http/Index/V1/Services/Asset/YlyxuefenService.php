@@ -32,12 +32,14 @@ class YlyxuefenService
             'store_id'   => $params['store_id'],
             'score'      => $params['score'],
             'module'     => $params['module'],
-            'orderno'    => $params['orderno'],
             'remark'     => $params['remark']
         ];
 
         !empty($params['operator']) &&  $data['operator']= $params['operator'];
-        
+        !empty($params['orderno']) &&  $data['orderno']= $params['orderno'];
+        !empty($params['uniqueId']) &&  $data['uniqueId']= $params['uniqueId'];
+        !empty($params['consumerid']) &&  $data['consumerid']= $params['consumerid'];
+
         $config = config("app.ylyJiFen");
 
         $data['sign'] = $this->xueFenSign($data, $config['keySecret']['yly_consumer']);
@@ -46,6 +48,7 @@ class YlyxuefenService
 
         if (empty($res['code']) || $res['code'] != 200) {
             Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
+            return [];
         }
 
         return $res;

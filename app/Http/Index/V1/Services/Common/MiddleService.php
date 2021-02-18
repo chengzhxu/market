@@ -349,7 +349,7 @@ class MiddleService
      */
     public function selectOperateActivity()
     {
-        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [],'get');
+        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [], 'get');
 
         $result = json_decode($result, TRUE);
         if ( !$result) {
@@ -357,5 +357,19 @@ class MiddleService
         }
 
         return $result['data'] ?? $result;
+    }
+
+
+    public function checkTakeCredits()
+    {
+        $data   = [];
+        $result = $this->request('/yly-user/v1/score/check', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result) {
+            return [];
+        }
+
+        return $result['data'];
     }
 }
