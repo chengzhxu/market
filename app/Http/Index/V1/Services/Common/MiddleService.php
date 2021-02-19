@@ -359,17 +359,47 @@ class MiddleService
         return $result['data'] ?? $result;
     }
 
-
-    public function checkTakeCredits()
+    /**
+     * 检验是否符合添加学分条件
+     *
+     * @return array
+     */
+    public function checkTakeCredits($params)
     {
-        $data   = [];
+        $data = [
+            'scoreType'         => $params['code'],
+            'consumerAccountId' => $params['consumerid'],
+            'createDate'        => $params['date'],
+            'doctorAccountId'   => $params['doc_account_id'],
+        ];
+
         $result = $this->request('/yly-user/v1/score/check', $data);
 
         $result = json_decode($result, TRUE);
-        if ( !$result) {
-            return [];
+        if ( !$result || $result['code'] != 200 || $result['data']['vaildResult'] == 'false') {
+            return FALSE;
         }
 
-        return $result['data'];
+        return TRUE;
+    }
+
+    public function sendTakeCreditsLog($params)
+    {
+        $data = [
+            'scoreType'         => $params['code'],
+            'consumerAccountId' => $params['consumerid'],
+            'createDate'        => $params['date'],
+            'doctorAccountId'   => $params['doc_account_id'],
+        ];
+
+        $result = $this->request('/yly-user/v1/score/reissueScore', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+
+            return FALSE;
+        }
+
+        return TRUE;
     }
 }

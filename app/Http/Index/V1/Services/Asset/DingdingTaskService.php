@@ -30,17 +30,22 @@ class DingdingTaskService
      */
     public function addProcessinstanceData($detailResponse)
     {
+        $record               = [];
+        $record['status']     = 1;
+        $record['process_id'] = $detailResponse['process_instance']['business_id'];
+        $formComponentValues  = $detailResponse['process_instance']['form_component_values'];
+
+        $item = (new DingdingModel())->first(['process_id' => $detailResponse['process_instance']['business_id']]);
+        if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED') {
+            return "";
+        }
+
         $operation_type = [
             'createOrder'   => '商城下单',
             'appConsulting' => '专属用户咨询',
             'appRecruit'    => '邀请布谷用户注册',
             'others'        => '其他'
         ];
-
-        $record               = [];
-        $record['status']     = 1;
-        $record['process_id'] = $detailResponse['process_instance']['business_id'];
-        $formComponentValues  = $detailResponse['process_instance']['form_component_values'];
 
         $keyValues = [
             'operation_type'  => '补学分类型',
@@ -88,6 +93,8 @@ class DingdingTaskService
     {
         $filter = [];
 
+        !empty($params['status']) && $filter['status'] = $params['status'];
+        !empty($params['operationType']) && $filter['operation_type'] = $params['operationType'];
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
@@ -182,8 +189,19 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '用户不存在', 'code' => 62003];
         }
 
-        $date         = date('Ymd', strtotime($params['operation_date']));
-        $jifenCode    = 61;
+        $jifenCode = 61;
+        $date      = date('Ymd', strtotime($params['operation_date']));
+        $check     = [
+            'code'           => $jifenCode,
+            'doc_account_id' => $owner['account_id'],
+            'consumerid'     => $consumer['data']['id'],
+            'date'           => $date,
+        ];
+
+        if ((new MiddleService())->checkTakeCredits($check)) {
+            return ['data' => [], 'msg' => '不符合发放学分条件', 'code' => 62003];
+        };
+
         $xuefenParams = [
             'account_id' => $owner['account_id'],
             'module'     => 'app',
@@ -227,8 +245,20 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '用户不存在', 'code' => 62007];
         }
 
-        $date         = date('Ymd', strtotime($params['operation_date']));
-        $jifenCode    = 65;
+        $date      = date('Ymd', strtotime($params['operation_date']));
+        $jifenCode = 65;
+
+        $check = [
+            'code'           => $jifenCode,
+            'doc_account_id' => $owner['account_id'],
+            'consumerid'     => $consumer['data']['id'],
+            'date'           => $date,
+        ];
+
+        if ((new MiddleService())->checkTakeCredits($check)) {
+            return ['data' => [], 'msg' => '不符合发放学分条件', 'code' => 62007];
+        };
+
         $xuefenParams = [
             'account_id' => $owner['account_id'],
             'module'     => 'app',
@@ -266,7 +296,7 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62010];
         }
 
-        $jifenCode    = 68;
+        $jifenCode    = 27;
         $xuefenParams = [
             'account_id' => $owner['account_id'],
             'module'     => 'app',

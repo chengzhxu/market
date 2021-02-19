@@ -174,6 +174,11 @@ $router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' =>
     $router->get('/mall/tag','MallController@getTags');
 });
 
+$router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/market/v2'], function ($router) {
+    // 标签
+    $router->get('/mall/tag','MallController@getTags');
+});
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/query/member/mj', 'NewCustomerController@queryMjNewCustomer');
 });
@@ -184,9 +189,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 
 /*************** 钉钉补学分流程接口 *************************/
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
-    $router->get('/process/list', 'DingdingToolsController@processItems');
+    $router->get('/process/list', 'DingdingToolsController@getDeductProcessItems');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 });
 

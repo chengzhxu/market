@@ -53,7 +53,11 @@ class DingdingToolsController extends BaseController
         return $this->camelResponse($data);
     }
 
-    public function processItems()
+    /**
+     * 获取待补发学分列表数据
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getProcessItems()
     {
         $params = $this->request->input();
         $data   = $this->dingdingTaskService->processItems($params);
@@ -81,7 +85,7 @@ class DingdingToolsController extends BaseController
         }
 
         if ( !method_exists($this->dingdingTaskService, 'takeCredits_' . $item['operation_type'])) {
-            return $this->camelResponse([], 'takeCredits_' . $item['operation_type'], 40016);
+            return $this->camelResponse([], 'takeCredits_' . $item['operation_type'] . '方法不存在', 40016);
         }
 
         $res = $this->dingdingTaskService->{'takeCredits_' . $item['operation_type']}($item);
@@ -94,4 +98,34 @@ class DingdingToolsController extends BaseController
     }
 
 
+    /**
+     * 获取待扣除学分列表数据
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getDeductProcessItems()
+    {
+        $params = $this->request->input();
+        $data   = $this->dingdingTaskService->processItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 后台扣除学分
+     */
+    public function deductCredits()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['id' => 'int|required']
+        );
+        
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 40014);
+        }
+
+        $item = $this->dingdingTaskService->processItem($params['id']);
+        if (empty($item)) {
+            return $this->camelResponse([], '数据不存在', 40015);
+        }
+    }
 }
