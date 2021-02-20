@@ -31,11 +31,20 @@ class RenRenModel extends BaseModel
             ->toArray();
     }
 
-    public function getScoreBytype($filter)
+    public function getScoretype($filter)
     {
         return DB::connection('db_conf')
             ->table('we888.yly_credits_jifen_type')
             ->where($filter)
             ->first();
     }
+
+    public function getScoreLog($filter)
+    {
+        return DB::connection('db_conf')
+            ->table('we888.ims_mc_credit101_record')
+            ->where($filter)
+            ->first();
+    }
+
 }

@@ -164,6 +164,10 @@ class DingdingTaskService
                     $xuefenParams['store_id'] = 48;
                 }
 
+                if ($xuefenParams['score'] == 0) {
+                    continue;
+                }
+
                 $xuefenParams['operator'] = $value['oid'];
 
                 $res = (new YlyxuefenService())->addXuefen($xuefenParams);
@@ -208,7 +212,7 @@ class DingdingTaskService
             'code'           => $jifenCode,
             'doc_account_id' => $owner['account_id'],
             'consumerid'     => $consumer['data']['id'],
-            'date'           => $date,
+            'date'           => $params['operation_date']
         ];
 
         if ((new MiddleService())->checkTakeCredits($check)) {
@@ -224,7 +228,7 @@ class DingdingTaskService
             'uniqueId'   => $owner['account_id'] . '-' . $consumer['data']['id'] . '-' . $jifenCode . '-' . $date,
         ];
 
-        $jifenType             = (new RenRenModel())->getScoreBytype(['code' => $jifenCode]);
+        $jifenType             = (new RenRenModel())->getScoretype(['code' => $jifenCode]);
         $xuefenParams['score'] = $jifenType->jifen_value;
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
@@ -232,6 +236,8 @@ class DingdingTaskService
         if ($res['code'] != 200) {
             return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
         }
+
+        (new MiddleService())->sendTakeCreditsLog($check);
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
     }
@@ -265,7 +271,7 @@ class DingdingTaskService
             'code'           => $jifenCode,
             'doc_account_id' => $owner['account_id'],
             'consumerid'     => $consumer['data']['id'],
-            'date'           => $date,
+            'date'           => $params['operation_date'],
         ];
 
         if ((new MiddleService())->checkTakeCredits($check)) {
@@ -281,7 +287,7 @@ class DingdingTaskService
             'uniqueId'   => $owner['account_id'] . '-' . $consumer['data']['id'] . '-' . $jifenCode . '-' . $date,
         ];
 
-        $jifenType             = (new RenRenModel())->getScoreBytype(['code' => $jifenCode]);
+        $jifenType             = (new RenRenModel())->getScoretype(['code' => $jifenCode]);
         $xuefenParams['score'] = $jifenType->jifen_value;
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
@@ -289,6 +295,8 @@ class DingdingTaskService
         if ($res['code'] != 200) {
             return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
         }
+
+        (new MiddleService())->sendTakeCreditsLog($check);
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
 

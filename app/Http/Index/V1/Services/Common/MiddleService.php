@@ -377,6 +377,7 @@ class MiddleService
 
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200 || $result['data']['vaildResult'] == 'false') {
+            Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
             return FALSE;
         }
 
@@ -396,7 +397,7 @@ class MiddleService
 
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {
-
+            Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
             return FALSE;
         }
 
