@@ -36,7 +36,7 @@ class DingdingToolsController extends BaseController
         $service = new DingdingService();
 
         $params = [
-            'process_code' => config('yly.DingdingConfig.process_code'),
+            'process_code' => config('yly.DingdingConfig.process_code_takecredits'),
             'start_time'   => strtotime("-1 week") * 1000,
             'cursor'       => 1
         ];
@@ -44,11 +44,16 @@ class DingdingToolsController extends BaseController
         $data = $service->getProcessinstancelist($params);
 
         if ( !empty($data)) {
-            foreach ($data['list'] as $v) {
-                $item = $service->getProcessinstanceItem($v);
-                $this->dingdingTaskService->addProcessinstanceData($item);
+            foreach ($data['list'] as $code) {
+                if ($this->dingdingTaskService->processItem(['process_code' => $code])) {
+                    continue;
+                }
+                $item = $service->getProcessinstanceItem($code);
+                $this->dingdingTaskService->addProcessinstanceData($item, $code);
             }
         }
+
+        $this->getDeductProcessItems();
 
         return $this->camelResponse($data);
     }
@@ -61,6 +66,26 @@ class DingdingToolsController extends BaseController
     {
         $params = $this->request->input();
         $data   = $this->dingdingTaskService->processItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 获取审批实例详情
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getProcessItem()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['id' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 40014);
+        }
+
+        $data   = $this->dingdingTaskService->info($params);
 
         return $this->camelResponse($data);
     }
@@ -79,16 +104,17 @@ class DingdingToolsController extends BaseController
             return $this->camelResponse([], $valida, 40014);
         }
 
-        $item = $this->dingdingTaskService->processItem($params['id']);
+        $item = $this->dingdingTaskService->processItem(['id' => $params['id']]);
         if (empty($item)) {
             return $this->camelResponse([], '数据不存在', 40015);
         }
 
-        if ( !method_exists($this->dingdingTaskService, 'takeCredits_' . $item['operation_type'])) {
-            return $this->camelResponse([], 'takeCredits_' . $item['operation_type'] . '方法不存在', 40016);
+        if ( !method_exists($this->dingdingTaskService, $item['operation_type'])) {
+            return $this->camelResponse([], $item['operation_type'] . '方法不存在', 40016);
         }
 
-        $res = $this->dingdingTaskService->{'takeCredits_' . $item['operation_type']}($item);
+        !empty($params['diytime']) && $item['diytime'] = $params['diytime'];
+        $res = $this->dingdingTaskService->{$item['operation_type']}($item);
 
         if ( !empty($res) && $res['code'] == 200) {
             $this->dingdingTaskService->saveData(['id' => $params['id']], ['status' => 2]);
@@ -104,28 +130,27 @@ class DingdingToolsController extends BaseController
      */
     public function getDeductProcessItems()
     {
-        $params = $this->request->input();
-        $data   = $this->dingdingTaskService->processItems($params);
+        $service = new DingdingService();
 
-        return $this->camelResponse($data);
-    }
+        $params = [
+            'process_code' => config('yly.DingdingConfig.process_code_deductcredits'),
+            'start_time'   => strtotime("-1 week") * 1000,
+            'cursor'       => 1
+        ];
 
-    /**
-     * 后台扣除学分
-     */
-    public function deductCredits()
-    {
-        $valida = $this->validateCheck($params = $this->request->json()->all(),
-            ['id' => 'int|required']
-        );
-        
-        if ($valida !== TRUE) {
-            return $this->camelResponse([], $valida, 40014);
+        $data = $service->getProcessinstancelist($params);
+
+        if ( !empty($data)) {
+            foreach ($data['list'] as $code) {
+                if ($this->dingdingTaskService->processItem(['process_code' => $code])) {
+                    continue;
+                }
+                $item                   = $service->getProcessinstanceItem($code);
+                $item['operation_type'] = 'deductCredits';
+                $this->dingdingTaskService->addProcessinstanceData($item, $code);
+            }
         }
 
-        $item = $this->dingdingTaskService->processItem($params['id']);
-        if (empty($item)) {
-            return $this->camelResponse([], '数据不存在', 40015);
-        }
     }
+
 }

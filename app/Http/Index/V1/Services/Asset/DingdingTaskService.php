@@ -28,12 +28,16 @@ class DingdingTaskService
      * 拆解钉钉审批流程数据入库
      * @params $detailResponse
      */
-    public function addProcessinstanceData($detailResponse)
+    public function addProcessinstanceData($detailResponse, $process_code)
     {
-        $record               = [];
-        $record['status']     = 1;
-        $record['process_id'] = $detailResponse['process_instance']['business_id'];
-        $formComponentValues  = $detailResponse['process_instance']['form_component_values'];
+        $record                      = [];
+        $record['status']            = 1;
+        $record['process_id']        = $detailResponse['process_instance']['business_id'];
+        $record['originator_userid'] = $detailResponse['process_instance']['originator_userid'];
+        $record['process_code']      = $process_code;
+        $formComponentValues         = $detailResponse['process_instance']['form_component_values'];
+
+        !empty($detailResponse['operation_type']) && $record['operation_type'] = $detailResponse['operation_type'];
 
         $item = (new DingdingModel())->first(['process_id' => $detailResponse['process_instance']['business_id']]);
         if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED') {
@@ -77,11 +81,20 @@ class DingdingTaskService
         return $res;
     }
 
-    public function processItem($id)
+    public function processItem($filter)
     {
-        $item = (new DingdingModel())->first(['id' => $id]);
+        $item = (new DingdingModel())->first($filter);
 
         return $item ? object2array($item) : [];
+    }
+
+    public function info($params)
+    {
+        $item = (new DingdingModel())->first(['id' => $params['id']]);
+
+        $item->effectiveStartTime = $this->getXufeneffectiveStartTime($item->operation_type);
+
+        return $item;
     }
 
     public function saveData($filter, $data)
@@ -116,7 +129,7 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function takeCredits_createOrder($params)
+    public function createOrder($params)
     {
         if (empty($params) || empty($params['order_sn']) || empty($params['owner_mobile'])) {
             return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
@@ -155,7 +168,7 @@ class DingdingTaskService
 
                 $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
-                if ( !empty($res)) {
+                if ($res['code'] == 200) {
                     $success++;
                 }
             }
@@ -173,7 +186,7 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function takeCredits_appConsulting($params)
+    public function appConsulting($params)
     {
         if (empty($params) || empty($params['operation_date']) || empty($params['owner_mobile']) || empty($params['consumer_mobile'])) {
             return ['data' => [], 'msg' => '参数错误', 'code' => 62001];
@@ -216,8 +229,8 @@ class DingdingTaskService
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
-        if (empty($res)) {
-            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62004];
+        if ($res['code'] != 200) {
+            return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
         }
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
@@ -229,7 +242,7 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function takeCredits_appRecruit($params)
+    public function appRecruit($params)
     {
         if (empty($params) || empty($params['operation_date']) || empty($params['owner_mobile']) || empty($params['consumer_mobile'])) {
             return ['data' => [], 'msg' => '参数错误', 'code' => 62005];
@@ -273,8 +286,8 @@ class DingdingTaskService
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
-        if (empty($res)) {
-            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62008];
+        if ($res['code'] != 200) {
+            return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
         }
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
@@ -286,7 +299,7 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function takeCredits_others($params)
+    public function others($params)
     {
         if (empty($params) || empty($params['operation_num']) || empty($params['owner_mobile'])) {
             return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
@@ -302,15 +315,51 @@ class DingdingTaskService
             'module'     => 'app',
             'remark'     => "钉钉流程补发学分",
             'store_id'   => $jifenCode,
-            'uniqueId'   => $params['process_id']
+            'uniqueId'   => $params['process_id'],
+            'score'      => abs($params['operation_num']),
         ];
 
-        $xuefenParams['score'] = intval($params['operation_num']);
-
+        !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
-        if (empty($res)) {
-            return ['data' => [], 'msg' => '学分添加失败', 'code' => 62008];
+        if ($res['code'] != 200) {
+            return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
+        }
+
+        return ['data' => [], 'msg' => 'success', 'code' => 200];
+    }
+
+    /**
+     * 扣除用户学分
+     * @params $params
+     * @return array
+     */
+    public function deductCredits($params)
+    {
+        if (empty($params) || empty($params['operation_num']) || empty($params['owner_mobile'])) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
+        }
+
+        if (empty($owner = $this->getOwnerByMobile($params))) {
+            return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62010];
+        }
+
+        $jifenCode    = 27;
+        $xuefenParams = [
+            'account_id' => $owner['account_id'],
+            'module'     => 'app',
+            'remark'     => "钉钉流程扣除学分",
+            'store_id'   => $jifenCode,
+            'uniqueId'   => $params['process_id'],
+            'score'      => abs($params['operation_num']),
+        ];
+
+        !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
+
+        $res = (new YlyxuefenService())->addXuefen($xuefenParams, 0);
+
+        if ($res['code'] != 200) {
+            return ['data' => [], 'msg' => $res['msg'], 'code' => 62004];
         }
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
@@ -336,4 +385,15 @@ class DingdingTaskService
 
         return [];
     }
+
+    private function getXufeneffectiveStartTime($type)
+    {
+        switch ($type) {
+            case 'deductCredits':
+                return date("Y-m-d H:i:s");
+            default:
+                return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
+        }
+    }
+
 }

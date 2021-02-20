@@ -23,7 +23,7 @@ class YlyxuefenService
      * @param array $params
      * @return void
      */
-    public function addXuefen($params)
+    public function addXuefen($params, $isAdd = 1)
     {
         $data = [
             'key'        => 'yly_consumer',
@@ -35,20 +35,26 @@ class YlyxuefenService
             'remark'     => $params['remark']
         ];
 
-        !empty($params['operator']) &&  $data['operator']= $params['operator'];
-        !empty($params['orderno']) &&  $data['orderno']= $params['orderno'];
-        !empty($params['uniqueId']) &&  $data['uniqueId']= $params['uniqueId'];
-        !empty($params['consumerid']) &&  $data['consumerid']= $params['consumerid'];
+        !empty($params['operator']) && $data['operator'] = $params['operator'];
+        !empty($params['orderno']) && $data['orderno'] = $params['orderno'];
+        !empty($params['uniqueId']) && $data['uniqueId'] = $params['uniqueId'];
+        !empty($params['consumerid']) && $data['consumerid'] = $params['consumerid'];
+        !empty($params['effectiveStartTime']) && $data['effectiveStartTime'] = $params['effectiveStartTime'];
 
         $config = config("app.ylyJiFen");
 
         $data['sign'] = $this->xueFenSign($data, $config['keySecret']['yly_consumer']);
-        $resJson      = httpPostJson($config['host'] . $config['storeRecord'], $data);
+        $url          = $isAdd == 1 ? $config['host'] . $config['storeRecord'] : $config['host'] . $config['refundRecord'];
+        $resJson      = httpPostJson($url, $data);
         $res          = json_decode($resJson, TRUE);
 
-        if (empty($res['code']) || $res['code'] != 200) {
+        if(empty($res) || empty($res['code'])){
             Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
-            return [];
+            return ['code' => 400, 'msg' => '请求学分服务失败'];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
         }
 
         return $res;

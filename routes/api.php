@@ -186,7 +186,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 /*************** 钉钉补学分流程接口 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
-    $router->get('/process/list', 'DingdingToolsController@getDeductProcessItems');
+    $router->get('/processinstance/deduct', 'DingdingToolsController@getDeductProcessItems');
+    $router->get('/process/list', 'DingdingToolsController@getProcessItems');
+    $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 });
 
