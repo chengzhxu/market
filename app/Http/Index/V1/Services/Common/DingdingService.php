@@ -116,4 +116,25 @@ class DingdingService
         return $result;
     }
 
+
+    /**
+     * 通过UserId获取用户信息
+     * @params $params
+     * @return array|bool|mixed|string
+     */
+    public function getUserItem($userId)
+    {
+        $data = ['userid' => $userId];
+
+        $url    = "/topapi/v2/user/get?access_token=" . $this->gettoken();
+        $result = $this->request($url, $data);
+
+        $result = json_decode($result, TRUE);
+        if (empty($result) || $result['errcode'] != 0) {
+            return [];
+        }
+
+        return $result['result'];
+    }
+
 }

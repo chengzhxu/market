@@ -19,6 +19,7 @@ use App\Http\Index\V1\Models\NhcpbModel;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Models\RenRenModel;
 
 class DingdingTaskService
@@ -43,6 +44,9 @@ class DingdingTaskService
         if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED') {
             return "";
         }
+
+        $createUser = (new DingdingService())->getUserItem($record['originator_userid']);
+        !empty($createUser) && $record['originator_name'] = $createUser['name'];
 
         $operation_type = [
             'createOrder'   => '商城下单',
