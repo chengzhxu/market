@@ -81,9 +81,10 @@ class MarketingAssistantService
      * @param $filter
      * @return array
      */
-    public function getFenxiaoGoos(array $filter)
+    public function getFenxiaoGoos(array $filter, $user = [])
     {
         $redisKey = 'market:fxGoods:' . md5(json_encode($filter));
+        !empty($user['accountId']) && $redisKey .= $user['accountId'];
 
         if (Redis::exists($redisKey)) {
             return json_decode(Redis::get($redisKey), TRUE);
@@ -105,7 +106,7 @@ class MarketingAssistantService
         }
 
         Redis::setex($redisKey, 600, json_encode($items['data']));
-        
+
         return $items['data'];
     }
 

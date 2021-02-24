@@ -59,7 +59,7 @@ class MallController extends BaseController
         }
 
         $agentRole = !empty($params['agentRole']) ? $params['agentRole'] : 'HCP';
-        $list      = (new MarketingAssistantService())->getFenxiaoGoos($filter);
+        $list      = (new MarketingAssistantService())->getFenxiaoGoos($filter,$user);
         
         $result = [
             'page'     => $page,
