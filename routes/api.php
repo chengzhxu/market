@@ -118,12 +118,12 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->put('/mall/banner/{id}','MallController@bannerSave');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/market/v1'], function ($router) {
     // 活动入口
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/market/v1'], function ($router) {
     // 活动入口
     $router->post('/activity/new/sign_in', 'ActivityController@signIn');
 });
