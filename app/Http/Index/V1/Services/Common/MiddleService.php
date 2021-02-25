@@ -128,7 +128,7 @@ class MiddleService
 
     /**
      * 通过account_id 查询用户信息
-     * @param $accountId
+     * @params $accountId
      * @return array|bool|string
      */
     public function getMiddleUserByMobile($mobile)
@@ -342,13 +342,14 @@ class MiddleService
 
         return $result['data'];
     }
+
     /**
      * 查询大牌运营列表
      * @return array
      */
     public function selectOperateActivity()
     {
-        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [],'get');
+        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [], 'get');
 
         $result = json_decode($result, TRUE);
         if ( !$result) {
@@ -356,5 +357,50 @@ class MiddleService
         }
 
         return $result['data'] ?? $result;
+    }
+
+    /**
+     * 检验是否符合添加学分条件
+     *
+     * @return array
+     */
+    public function checkTakeCredits($params)
+    {
+        $data = [
+            'scoreType'         => $params['code'],
+            'consumerAccountId' => $params['consumerid'],
+            'createDate'        => $params['date'],
+            'doctorAccountId'   => $params['doc_account_id'],
+        ];
+
+        $result = $this->request('/yly-user/v1/score/check', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200 || $result['data']['vaildResult'] == 'false') {
+            Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+    public function sendTakeCreditsLog($params)
+    {
+        $data = [
+            'scoreType'         => $params['code'],
+            'consumerAccountId' => $params['consumerid'],
+            'createDate'        => $params['date'],
+            'doctorAccountId'   => $params['doc_account_id'],
+        ];
+
+        $result = $this->request('/yly-user/v1/score/reissueScore', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
+            return FALSE;
+        }
+
+        return TRUE;
     }
 }
