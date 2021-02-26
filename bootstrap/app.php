@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__.'/../vendor/autoload.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 (new Laravel\Lumen\Bootstrap\LoadEnvironmentVariables(
     dirname(__DIR__)
@@ -25,7 +25,6 @@ $app->withFacades();
 $app->configure('app');
 $app->configure('database');
 $app->configure('yly');
-
 
 // $app->withEloquent();
 
@@ -66,12 +65,13 @@ $app->singleton(
 // ]);
 
 $app->routeMiddleware([
-    'auth' => App\Http\Base\Middleware\Authenticate::class,
-    'ylygw' => App\Http\Base\Middleware\YlygwAuthenticate::class,
-    'Ylyweixin' => App\Http\Base\Middleware\YlyweixinAuthenticate::class,
-    'Ylymanager' => App\Http\Base\Middleware\YlymanagerAuthenticate::class,
-    'signAuth' => App\Http\Base\Middleware\SignMiddleware::class,
+    'auth'         => App\Http\Base\Middleware\Authenticate::class,
+    'ylygw'        => App\Http\Base\Middleware\YlygwAuthenticate::class,
+    'Ylyweixin'    => App\Http\Base\Middleware\YlyweixinAuthenticate::class,
+    'Ylymanager'   => App\Http\Base\Middleware\YlymanagerAuthenticate::class,
+    'signAuth'     => App\Http\Base\Middleware\SignMiddleware::class,
     'MiddleManger' => App\Http\Base\Middleware\MiddleManagerAuthenticate::class,
+    'h5'           => App\Http\Base\Middleware\H5Middleware::class,
 ]);
 
 /*
@@ -104,8 +104,9 @@ $app->register(Illuminate\Redis\RedisServiceProvider::class);
 $app->router->group([
     'namespace' => 'App\Http\Controllers',
 ], function ($router) {
-    require __DIR__.'/../routes/api.php';
-    require __DIR__.'/../routes/activity.php';
+    require __DIR__ . '/../routes/api.php';
+    require __DIR__ . '/../routes/activity.php';
+    require __DIR__ . '/../routes/h5.php';
 });
 
 return $app;
