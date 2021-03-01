@@ -398,7 +398,7 @@ class DingdingTaskService
     {
         switch ($type) {
             case 'deductCredits':
-                return date("Y-m-d H:i:s");
+                return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
             default:
                 return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
         }
