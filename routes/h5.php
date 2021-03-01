@@ -51,5 +51,7 @@ $router->group([
     'prefix'     => '/v1/h5',
     'middleware' => ['MiddleManger']
 ], function () use ($router) {
-    $router->get('/manager/get/list', 'ManagerController@getList');
+    $router->get('/manager/get/list', 'ManagerController@getPageList');
+    $router->post('/manager/remove', 'ManagerController@removePage');
+    $router->get('/manager/get/tpl/list', 'ManagerController@getTplPageList');
 });

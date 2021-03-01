@@ -25,7 +25,8 @@ class MarketH5Page extends BaseModel
             $result = $this->addData($params);
         } else {
             $result = $this->updateData([
-                ['id', $data->id]
+                ['id', $data->id],
+                ['is_delete', 0]
             ], $params);
         }
 
