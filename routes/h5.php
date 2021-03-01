@@ -43,3 +43,13 @@ $router->group([
     $router->get('/mobile/get', 'PageController@getInfo');
 });
 
+/**
+ * 后台管理
+ */
+$router->group([
+    'namespace'  => '\App\Http\Index\V1\Controllers\H5Editor',
+    'prefix'     => '/v1/h5',
+    'middleware' => ['MiddleManger']
+], function () use ($router) {
+    $router->get('/manager/get/list', 'ManagerController@getList');
+});

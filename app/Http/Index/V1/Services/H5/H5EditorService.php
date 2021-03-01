@@ -59,10 +59,10 @@ class H5EditorService
      * @return array
      * @throws \Exception
      */
-    public function getH5List($where, $columns = ['*'])
+    public function getH5ListAll($where, $columns = ['*'])
     {
         $list = [];
-        $data = (new MarketH5Page())->getListAll($where);
+        $data = (new MarketH5Page())->getListAll($where, $columns);
         if ($data) {
             foreach ($data as $key => $value) {
                 $pageConfig = json_decode($value->page_config, TRUE);
@@ -74,5 +74,45 @@ class H5EditorService
         }
 
         return $list;
+    }
+
+    /**
+     * 获取我的H5列表
+     * @param $params
+     * @param array $columns
+     * @return array
+     * @throws \Exception
+     */
+    public function getH5List($params, $columns = ['*'])
+    {
+        $list  = [];
+        $where = [];
+        $model = new MarketH5Page();
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        if (isset($params['tid']) && !empty($params['tid'])) {
+            $where['tid'] = $params['tid'];
+        }
+
+        $data = $model->search($where);
+        if ($data) {
+            foreach ($data as $key => $value) {
+                $pageConfig = json_decode($value->page_config, TRUE);
+                $list[]     = [
+                    'tid'        => $value->tid,
+                    'title'      => $pageConfig['title'] ?? [],
+                    'createTime' => $value->create_time,
+                ];
+            }
+        }
+
+        return [
+            'list'     => $list,
+            'count'    => $model->count($where),
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
     }
 }

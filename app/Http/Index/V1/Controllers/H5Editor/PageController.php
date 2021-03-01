@@ -42,7 +42,7 @@ class PageController extends BaseController
      */
     public function getList(Request $request)
     {
-        return $this->response((new H5EditorService())->getH5List([
+        return $this->response((new H5EditorService())->getH5ListAll([
             'user_id' => $request->saberUser['user_id']
         ]));
     }
