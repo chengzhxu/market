@@ -4,9 +4,58 @@ namespace App\Http\Index\V1\Services\H5;
 
 use App\Http\Index\V1\Models\H5\MarketH5Page;
 use App\Http\Index\V1\Models\H5\MarketH5TplPage;
+use Illuminate\Support\Facades\Redis;
 
 class H5EditorService
 {
+    /**
+     * 获取读取数据的key
+     * @param $tid
+     * @return string
+     */
+    public function redisH5PageKey($tid)
+    {
+        return 'market:h5:page:' . $tid;
+    }
+
+    /**
+     * 读取缓存数据
+     * @param $tid
+     * @return mixed
+     */
+    public function getRedisH5Page($tid)
+    {
+        if ( !Redis::exists($this->redisH5PageKey($tid))) {
+            return [];
+        }
+
+        $result = Redis::get($this->redisH5PageKey($tid));
+
+        return $result ? json_decode($result, TRUE) : [];
+    }
+
+    /**
+     * 存储缓存key
+     * @param $tid
+     * @param $data
+     * @param int $ttl
+     * @return mixed
+     */
+    public function setRedisH5Page($tid, $data, $ttl = 3600)
+    {
+        return Redis::setex($this->redisH5PageKey($tid), $ttl, json_encode($data));
+    }
+
+    /**
+     * 删除缓存key
+     * @param $tid
+     * @return mixed
+     */
+    public function delRedisH5Page($tid)
+    {
+        return Redis::del($this->redisH5PageKey($tid));
+    }
+
     /**
      * 获取H5页面
      * @param $where
@@ -16,19 +65,52 @@ class H5EditorService
      */
     public function getH5Data($where, $columns = ['*'])
     {
-        $where['is_delete'] = 0;
+        $result = $this->getRedisH5Page($where['tid']);
+        if (empty($result)) {
+            $where['is_delete'] = 0;
 
-        $result = (new MarketH5Page())->first($where, $columns);
-        if ($result) {
-            if (isset($result->pageConfig) && !empty($result->pageConfig)) {
-                $result->pageConfig = json_decode($result->pageConfig, TRUE);
+            $result = (new MarketH5Page())->first($where, $columns);
+            if ($result) {
+                if (isset($result->pageConfig) && !empty($result->pageConfig)) {
+                    $result->pageConfig = json_decode($result->pageConfig, TRUE);
+                }
+                if (isset($result->tpl) && !empty($result->tpl)) {
+                    $result->tpl = json_decode($result->tpl, TRUE);
+                }
             }
-            if (isset($result->tpl) && !empty($result->tpl)) {
-                $result->tpl = json_decode($result->tpl, TRUE);
-            }
+            $this->setRedisH5Page($where['tid'], $result);
         }
 
         return $result ?? [];
+    }
+
+    /**
+     * 保存数据
+     * @param $params
+     * @return int
+     * @throws \Exception
+     */
+    public function saveH5Data($params)
+    {
+        $model = new MarketH5Page();
+        $data  = $model->first([
+            'user_id' => $params['user_id'],
+            'tid'     => $params['tid']
+        ]);
+
+        if ( !$data) {
+            $result = $model->addData($params);
+        } else {
+            $result = $model->updateData([
+                ['id', $data->id],
+                ['is_delete', 0]
+            ], $params);
+        }
+
+        // 清空缓存
+        $this->delRedisH5Page($params['tid']);
+
+        return $result;
     }
 
     /**

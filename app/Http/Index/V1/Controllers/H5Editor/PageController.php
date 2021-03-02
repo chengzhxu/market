@@ -68,7 +68,7 @@ class PageController extends BaseController
         $params['tpl']         = json_encode($params['tpl']);
         unset($params['pageConfig']);
 
-        (new MarketH5Page())->saveData($params);
+        (new H5EditorService())->saveH5Data($params);
 
         return $this->response(['tid' => $params['tid']]);
     }
