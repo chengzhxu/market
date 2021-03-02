@@ -159,8 +159,10 @@ class PageController extends BaseController
     {
         $params = $this->validate($request, [
             'tid'     => 'required|string',
-            'content' => 'required|string',
+            'content' => 'array',
         ]);
+
+        $params['content'] = json_encode($params['content']);
 
         $result = (new MarketH5Form())->addData($params);
 
