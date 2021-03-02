@@ -41,7 +41,7 @@ class DingdingTaskService
         !empty($detailResponse['operation_type']) && $record['operation_type'] = $detailResponse['operation_type'];
 
         $item = (new DingdingModel())->first(['process_id' => $detailResponse['process_instance']['business_id']]);
-        if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED') {
+        if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED'|| $detailResponse['process_instance']['result'] != 'agree') {
             return "";
         }
 
@@ -402,7 +402,7 @@ class DingdingTaskService
     {
         switch ($type) {
             case 'deductCredits':
-                return date("Y-m-d H:i:s");
+                return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
             default:
                 return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
         }

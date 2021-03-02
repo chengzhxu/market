@@ -91,21 +91,13 @@ class MiddleService
      */
     public function getMarketSalesGoods(array $params)
     {
-        $page_num  = !empty($params['page_num']) ? intval($params['page_num']) : 1;
-        $page_size = !empty($params['page_size']) ? intval($params['page_size']) : 10;
-
-        $filter = [
-            'current' => $page_num,
-            'size'    => $page_size,
-        ];
-
-        $result = $this->request('/yly-goods/v1/goods/list', $filter);
+        $result = $this->request('/yly-goods/v1/goods/list', $params);
         $result = json_decode($result, TRUE);
-        if ( !$result) {
+        if (empty($result) || $result['code'] != 200) {
             return [];
         }
 
-        return $result['data'];
+        return $result;
     }
 
     /**
@@ -378,6 +370,7 @@ class MiddleService
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200 || $result['data']['vaildResult'] == 'false') {
             Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
+
             return FALSE;
         }
 
@@ -398,6 +391,7 @@ class MiddleService
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {
             Log::debug('checkTakeCredits', ['params' => $data, 'res' => $result]);
+
             return FALSE;
         }
 

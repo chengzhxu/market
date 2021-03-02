@@ -29,7 +29,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middlew
     $router->get('/mobile/activity/summary', 'YlydapaiController@activitySummary');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/market/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
     $router->get('/mobile/app/buguhua', 'YlyappAssetController@getBuguhua');
     $router->post('/mobile/app/buguhua', 'YlyappAssetController@presentBuguhua');
 });
