@@ -163,7 +163,7 @@ class MsgController extends BaseController
             $url = getHost().'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['prizesId'];
             $content=[
                 'toUserAccountId' => $param['toUserAccountId'],
-                'content'         => "{$param['data']['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可0元下单领取。\n\n中奖结果:\n{$url}",
+                'content'         => "{$param['data']['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
             ];
 
             $res = (new MsgService())->appMsgDiycontent($content);

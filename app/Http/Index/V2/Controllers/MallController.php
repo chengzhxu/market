@@ -19,17 +19,85 @@ class MallController extends BaseController
 {
     public function getTags(Request $request)
     {
-        $params   = $this->validate($request, [
+        $params = $this->validate($request, [
             'tagId'  => 'int',
             'name'   => 'string|max:255',
             'status' => 'int|in:1,2'
         ]);
-        $where    = [];
 
+        $where           = [];
         $where['status'] = !empty($params['status']) ? $params['status'] : 1;
-
-        $data = (new MarketingAssistantService())->getMalltags($where);
+        $user            = $request->ylyAuthUser;
+        $data            = (new MarketingAssistantService())->getMalltags($where, $user);
 
         return $this->camelResponse($data);
     }
+
+
+    public function fxGooosList(Request $request)
+    {
+        $user = $request->ylyAuthUser;
+
+        $params   = $request->input();
+        $page     = !empty($params['page']) ? intval($params['page']) : 1;
+        $pageSize = !empty($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $filter = [
+            'current' => $page,
+            'size'    => $pageSize,
+        ];
+
+        !empty($params['title']) && $filter['title'] = trim($params['title']);
+
+        if (isset($params['tagId'])) {
+            if ($params['tagId'] > 0) {
+                $filter['itemTagsInfo'] = intval($params['tagId']);
+            } else if ($params['tagId'] == '00000' && !empty($user['accountId'])) {
+                $recommendGoods = (new MarketingAssistantService())->getMyRecommend(['accountId' => $user['accountId']]);
+                !empty($recommendGoods) && $filter['itemIdList'] = $recommendGoods;
+            }
+        }
+
+        $agentRole = !empty($params['agentRole']) ? $params['agentRole'] : 'HCP';
+        $list      = (new MarketingAssistantService())->getFenxiaoGoos($filter,$user);
+        
+        $result = [
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'list'     => [],
+            'total'    => 0
+        ];
+
+        if ($list) {
+            foreach ($list['records'] as &$v) {
+                $agentRole == 'XiaoB' && $v['hcpScore'] = $v['xiaobScore'];
+            }
+
+            $result['list']  = $list['records'];
+            $result['total'] = $list['total'];
+        }
+
+        return $this->camelResponse($result);
+    }
+
+
+    public function introduceGoodsLog(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->json()->all(),
+            [
+                'docAccountId' => 'int|required',
+                'itemId'       => 'int|required',
+                'source'       => 'required'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        (new MarketingAssistantService())->createRecommendLog($params);
+
+        return $this->camelResponse([]);
+    }
+
 }

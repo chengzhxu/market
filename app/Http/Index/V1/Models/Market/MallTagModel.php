@@ -40,4 +40,39 @@ class MallTagModel extends BaseModel
             ->where($where)
             ->count($columns);
     }
+
+    public function addRecommendLog($data, $table, $databaseWrite = '')
+    {
+        return $this->DBConnWrite($databaseWrite)
+            ->table($table)
+            ->insertGetId($data);
+    }
+
+    public function save($filter, $field, $value = 1, $table = 'market_mall_recommend_analyse')
+    {
+        return DB::connection('db_conf')
+            ->table($table)->where($filter)->increment($field, $value);
+    }
+
+    public function getRecommendanalyseItem($filter, $columns = ['*'])
+    {
+        return DB::connection('db_conf')
+            ->table('market_mall_recommend_analyse')
+            ->where($filter)
+            ->first($columns);
+    }
+
+    public function getAnalyseItems($filter = [], $page = 0, $pageSize = 0, $fields = ['*'])
+    {
+        $db = DB::connection('db_conf')
+            ->table('market_mall_recommend_analyse')
+            ->where($filter)
+            ->orderBy('id', 'desc');
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->get($fields)->toArray();
+    }
 }
