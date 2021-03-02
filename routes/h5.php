@@ -41,6 +41,7 @@ $router->group([
     'middleware' => ['h5']
 ], function () use ($router) {
     $router->get('/mobile/get', 'PageController@getInfo');
+    $router->post('/save/form', 'PageController@saveForm');
 });
 
 /**

@@ -3,6 +3,7 @@
 namespace App\Http\Index\V1\Controllers\H5Editor;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Models\H5\MarketH5Form;
 use App\Http\Index\V1\Models\H5\MarketH5Page;
 use App\Http\Index\V1\Models\H5\MarketH5TplCategory;
 use App\Http\Index\V1\Models\H5\MarketH5TplPage;
@@ -146,5 +147,23 @@ class PageController extends BaseController
         }
 
         return $this->response(['tid' => $params['tid']]);
+    }
+
+    /**
+     * 保存表单数据
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function saveForm(Request $request)
+    {
+        $params = $this->validate($request, [
+            'tid'     => 'required|string',
+            'content' => 'required|string',
+        ]);
+
+        $result = (new MarketH5Form())->addData($params);
+
+        return $this->response($result);
     }
 }
