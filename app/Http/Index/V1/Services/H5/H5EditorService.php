@@ -179,6 +179,7 @@ class H5EditorService
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
         $where['is_delete'] = 0;
+        $where['user_id']   = $params['user_id'];
 
         if (isset($params['tid']) && !empty($params['tid'])) {
             $where['tid'] = $params['tid'];
@@ -206,7 +207,7 @@ class H5EditorService
     }
 
     /**
-     * 获取我的H5模板列表
+     * 获取H5模板列表
      * @param $params
      * @param array $columns
      * @return array

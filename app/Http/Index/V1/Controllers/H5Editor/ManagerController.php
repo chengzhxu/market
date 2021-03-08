@@ -44,7 +44,7 @@ class ManagerController extends BaseController
     }
 
     /**
-     * 获取我的H5列表
+     * 获取H5模板列表
      * @param Request $request
      * @return \App\Http\Base\Controllers\json
      * @throws \Illuminate\Validation\ValidationException
@@ -55,8 +55,6 @@ class ManagerController extends BaseController
             'tid' => ''
         ]);
 
-        $params['user_id'] = $request->saberUser['user_id'];
-
-        return $this->response((new H5EditorService())->getH5List($params));
+        return $this->response((new H5EditorService())->getH5TplList($params));
     }
 }
