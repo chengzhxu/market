@@ -315,4 +315,22 @@ class BaseModel
 
         return $db->get($columns);
     }
+
+    /**
+     * 获取所有列数据
+     * @param $where
+     * @param array $columns
+     * @param string $table
+     * @param string $databaseWrite
+     * @return mixed
+     * @throws \Exception
+     */
+    public function getListAll($where, $columns = ['*'], $table = '', $databaseWrite = '')
+    {
+        return $this->DBConnWrite($databaseWrite)
+            ->table($this->table($table))
+            ->where($where)
+            ->orderBy('id', 'desc')
+            ->get($columns);
+    }
 }
