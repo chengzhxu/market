@@ -134,11 +134,6 @@ class CustomerBase
             $responseYouZan     = json_decode($responseYouZanJson, true);
         }
 
-        /** 人人商城接口暂未调整，暂时关闭人人商城同步功能
-        $responseRenRenJson = (new RenRenService())->syncNewCustomerToRenRen($mobile, $isNewCustomer);
-        $responseRenRen     = json_decode($responseRenRenJson, true);
-        */
-
         if (
             !empty($responseYouZanFansId['code']) &&
             !empty($responseYouZan['code']) &&
