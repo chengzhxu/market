@@ -36,7 +36,7 @@ class OrderPartner
 
         if($hasMjGoods == 1){
             if($order['orderStatus'] == 1 && $mjService->MjDtcFengkong($order['ordeSn'])){
-                return $mjService->pushOrder($order['ordeSn']);
+                return $mjService->pushOrder($order['ordeSn'],$order);
             }elseif ($order['orderStatus'] == 2){
                 return $mjService->pushRefundOrder($order['refundOrder']);
             }

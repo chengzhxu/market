@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCloudShopModel;
+use App\Http\Index\V1\Models\ConsumerModel;
 
 class MjOrderService
 {
@@ -29,7 +30,7 @@ class MjOrderService
      * 同步下单数据到美赞臣代理商
      *
      */
-    public function pushOrder($orderSn)
+    public function pushOrder($orderSn,$eventParams = [])
     {
         $miGoods = $this->getMjConnectGoods();
 
@@ -37,8 +38,15 @@ class MjOrderService
         if ($orderData['code'] != 200) {
             return ['data' => [], 'code' => 200, 'msg' => '获取有赞订单失败'];
         }
+
         $orderPromotion = $orderData['data']['order_promotion'];
-        $orderData = $orderData['data']['full_order_info'];
+        $orderData      = $orderData['data']['full_order_info'];
+        $userMobile     = '';
+
+        if(!isset($orderData['buyer_info']['buyer_phone']) && !empty($eventParams['unionid'])){
+            $consumer = (new ConsumerModel())->findConsumer(['unionid' => $eventParams['unionid']], ['mobile']);
+            !empty($consumer->mobile) && $userMobile= $consumer->mobile;
+        }
 
         $order_info = [
             'tid'               => $orderSn,
@@ -46,7 +54,7 @@ class MjOrderService
             'pay_status'        => 2,
             'delivery_term'     => 1,
             'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
-            'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : '',
+            'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : $userMobile,
             'receiver_mobile'   => $orderData['address_info']['receiver_tel'],
             'receiver_name'     => $orderData['address_info']['receiver_name'],
             'receiver_province' => $orderData['address_info']['delivery_province'],
