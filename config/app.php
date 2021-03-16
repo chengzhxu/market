@@ -116,6 +116,7 @@ return [
 
     'pushMsg' => [
         'host' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
+        'outernet_host' => env('ZHONG_TAI.OUTERNET_HOST', 'https://d-ylygw.doctopia.com.cn'),
         'auth' => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
         'uploadBucket' => env('ZHONG_TAI.UPLOD_BUCKET', 'ylyoss-dev-app'),
         'uploadType' => "1",

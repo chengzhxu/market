@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 class NewCustomerLogModel extends BaseModel
 {
     private $table = 'market.market_newcustomer_log';
+    protected $tableName = 'market.market_newcustomer_register_log';
 
     public function addLog($data)
     {

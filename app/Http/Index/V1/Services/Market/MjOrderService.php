@@ -16,6 +16,7 @@ use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCloudShopModel;
 use App\Http\Index\V1\Models\ConsumerModel;
+use App\Http\Index\V1\Models\Market\NewCustomerLogModel;
 
 class MjOrderService
 {
@@ -43,9 +44,26 @@ class MjOrderService
         $orderData      = $orderData['data']['full_order_info'];
         $userMobile     = '';
 
-        if(!isset($orderData['buyer_info']['buyer_phone']) && !empty($eventParams['unionid'])){
-            $consumer = (new ConsumerModel())->findConsumer(['unionid' => $eventParams['unionid']], ['mobile']);
-            !empty($consumer->mobile) && $userMobile= $consumer->mobile;
+        if ( !empty($eventParams['unionid'])) {
+
+            if ( !isset($orderData['buyer_info']['buyer_phone'])) {
+                $consumer = (new ConsumerModel())->findConsumer(['unionid' => $eventParams['unionid']], ['mobile']);
+                !empty($consumer->mobile) && $userMobile = $consumer->mobile;
+            } else {
+                $log = (new  NewCustomerLogModel())->first(['mobile' => $orderData['buyer_info']['buyer_phone'], 'type' => 1], ['mobile']);
+
+                if ( !empty($log)) {
+                    $userMobile = $log->mobile;
+                } else {
+                    $consumer = (new ConsumerModel())->findConsumer(['unionid' => $eventParams['unionid']], ['mobile']);
+                    !empty($consumer->mobile) && $userMobile = $consumer->mobile;
+                }
+            }
+
+        } else {
+            if (isset($orderData['buyer_info']['buyer_phone'])) {
+                $userMobile = $orderData['buyer_info']['buyer_phone'];
+            }
         }
 
         $order_info = [
@@ -54,7 +72,7 @@ class MjOrderService
             'pay_status'        => 2,
             'delivery_term'     => 1,
             'buyer_nick'        => $orderData['buyer_info']['fans_nickname'],
-            'buyer_mobile'      => isset($orderData['buyer_info']['buyer_phone']) ? $orderData['buyer_info']['buyer_phone'] : $userMobile,
+            'buyer_mobile'      => $userMobile,
             'receiver_mobile'   => $orderData['address_info']['receiver_tel'],
             'receiver_name'     => $orderData['address_info']['receiver_name'],
             'receiver_province' => $orderData['address_info']['delivery_province'],
