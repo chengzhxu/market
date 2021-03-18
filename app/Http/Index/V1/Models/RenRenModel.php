@@ -44,6 +44,7 @@ class RenRenModel extends BaseModel
         return DB::connection('db_conf')
             ->table('we888.ims_mc_credit101_record')
             ->where($filter)
+            ->orderBy('id','DESC')
             ->first();
     }
 

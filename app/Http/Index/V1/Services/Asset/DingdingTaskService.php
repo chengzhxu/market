@@ -41,7 +41,7 @@ class DingdingTaskService
         !empty($detailResponse['operation_type']) && $record['operation_type'] = $detailResponse['operation_type'];
 
         $item = (new DingdingModel())->first(['process_id' => $detailResponse['process_instance']['business_id']]);
-        if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED'|| $detailResponse['process_instance']['result'] != 'agree') {
+        if ( !empty($item) || $detailResponse['process_instance']['status'] != 'COMPLETED' || $detailResponse['process_instance']['result'] != 'agree') {
             return "";
         }
 
@@ -148,6 +148,10 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '获取有赞订单失败', 'code' => 62003];
         }
 
+        if ($orderData['data']['full_order_info']['order_info']['refund_state'] != 0) {
+            return ['data' => [], 'msg' => '已退款订单不允许加学分', 'code' => 62003];
+        }
+
         $xuefenParams = [
             'account_id' => $owner['account_id'],
             'module'     => 'app',
@@ -157,29 +161,97 @@ class DingdingTaskService
 
         $success = 0;
         foreach ($orderData['data']['full_order_info']['orders'] as $key => $value) {
-            $goods = (new MiddleService)->getMarketSalesGoodsItem($value['item_id']);
-            Log::info('getGoodsDetail:', $goods);
-            if ($goods) {
-                if ($owner['mchid'] == 'hcp') {
-                    $xuefenParams['score']    = $goods['hcpScore'];
-                    $xuefenParams['store_id'] = 33;
-                } else {
-                    $xuefenParams['score']    = $goods['xiaobScore'];
-                    $xuefenParams['store_id'] = 48;
-                }
 
-                if ($xuefenParams['score'] == 0) {
+            $filter = [
+                'orderno'  => $params['order_sn'],
+                'operator' => $value['oid'],
+            ];
+
+            $jifenLog = (new RenRenModel())->getScoreLog($filter);
+
+            if ( !empty($jifenLog)) {
+                if ($jifenLog->account_id == $owner['account_id']) {
                     continue;
                 }
 
-                $xuefenParams['operator'] = $value['oid'];
+                if ($jifenLog->num > 0) {
 
-                $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+                    $minusParams = [
+                        'account_id' => $jifenLog->account_id,
+                        'store_id'   => $jifenLog->store_id,
+                        'module'     => $jifenLog->module,
+                        'remark'     => "钉钉流程补发学分因学分已发放则先回收",
+                        'orderno'    => $params['order_sn'],
+                        'operator'   => $jifenLog->operator,
+                        'score'      => $jifenLog->num
+                    ];
 
-                if ($res['code'] == 200) {
-                    $success++;
+                    $res = (new YlyxuefenService())->addXuefen($minusParams, 0);
+
+                    if ($res['code'] == 200) {
+                        $addParams = [
+                            'account_id' => $owner['account_id'],
+                            'store_id'   => $jifenLog->store_id,
+                            'module'     => $jifenLog->module,
+                            'remark'     => "钉钉流程补发学分",
+                            'orderno'    => $params['order_sn'],
+                            'operator'   => $jifenLog->operator,
+                            'score'      => abs($jifenLog->num)
+                        ];
+
+                        $res = (new YlyxuefenService())->addXuefen($addParams);
+
+                        if ($res['code'] == 200) {
+                            $success++;
+                        }
+                    }
+
+                } else {
+
+                    $addParams = [
+                        'account_id' => $owner['account_id'],
+                        'store_id'   => $jifenLog->store_id,
+                        'module'     => $jifenLog->module,
+                        'remark'     => "钉钉流程补发学分",
+                        'orderno'    => $params['order_sn'],
+                        'operator'   => $jifenLog->operator,
+                        'score'      => abs($jifenLog->num)
+                    ];
+
+                    $res = (new YlyxuefenService())->addXuefen($addParams);
+
+                    if ($res['code'] == 200) {
+                        $success++;
+                    }
+
+                }
+
+            } else {
+                $goods = (new MiddleService)->getMarketSalesGoodsItem($value['item_id']);
+                Log::info('getGoodsDetail:', $goods);
+                if ($goods) {
+                    if ($owner['mchid'] == 'hcp') {
+                        $xuefenParams['score']    = $goods['hcpScore'];
+                        $xuefenParams['store_id'] = 33;
+                    } else {
+                        $xuefenParams['score']    = $goods['xiaobScore'];
+                        $xuefenParams['store_id'] = 48;
+                    }
+
+                    if ($xuefenParams['score'] == 0) {
+                        continue;
+                    }
+
+                    $xuefenParams['operator'] = $value['oid'];
+
+                    $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+                    if ($res['code'] == 200) {
+                        $success++;
+                    }
                 }
             }
+
         }
 
         if ($success == 0) {
