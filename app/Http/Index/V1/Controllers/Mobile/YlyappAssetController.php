@@ -32,7 +32,6 @@ class YlyappAssetController extends BaseController
 
         $params['mobile']    = $Request->ylyAuthUser['phone'];
         $params['user_role'] = $this->role[$Request->ylyAuthUser['identity']];
-        Log::info($Request->url(), $params);
         $data = (new BuguhuaService())->getBuguhua($params);
 
         return $this->response($data['data'], $data['msg'], $data['code']);
