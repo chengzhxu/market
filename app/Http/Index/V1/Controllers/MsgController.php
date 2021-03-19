@@ -45,29 +45,7 @@ class MsgController extends BaseController
      */
     public function app()
     {
-        $data = [
-            'access_token'  => "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5hbnRfaWQiOiIwMDAwMDAiLCJ1c2VyX25hbWUiOiJhZG1pbiIsInJlYWxfbmFtZSI6IueuoeeQhuWRmCIsImF2YXRhciI6IiIsImF1dGhvcml0aWVzIjpbImFkbWluaXN0cmF0b3IiXSwiY2xpZW50X2lkIjoic2FiZXIiLCJyb2xlX25hbWUiOiJhZG1pbmlzdHJhdG9yIiwibGljZW5zZSI6InBvd2VyZWQgYnkgYmxhZGV4IiwidXNlcl9pZCI6IjExMjM1OTg4MjE3Mzg2NzUyMDEiLCJyb2xlX2lkIjoiMTEyMzU5ODgxNjczODY3NTIwMSIsInNjb3BlIjpbImFsbCJdLCJuaWNrX25hbWUiOiLnrqHnkIblkZgiLCJleHAiOjE2MTA0NDY1MTUsImRlcHRfaWQiOiIxMTIzNTk4ODEzNzM4Njc1MjAxIiwianRpIjoiZjU0ZTY3NTYtODhmOC00OGM0LTlkNTEtMDE2ODA2NDg1OTJhIiwiYWNjb3VudCI6ImFkbWluIn0.r9GzQ8LgJncPlPzQCg5oSdjegz6pOJGRjVCR8DIkzh4",
-            'account'       => "admin",
-            'avatar'        => "",
-            'client_id'     => "saber",
-            'dept_id'       => "1123598813738675201",
-            'expires_in'    => 3600,
-            'jti'           => "f54e6756-88f8-48c4-9d51-01680648592a",
-            'license'       => "powered by bladex",
-            'nick_name'     => "管理员",
-            'real_name'     => "管理员",
-            'refresh_token' => "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZW5hbnRfaWQiOiIwMDAwMDAiLCJ1c2VyX25hbWUiOiJhZG1pbiIsInJlYWxfbmFtZSI6IueuoeeQhuWRmCIsImF2YXRhciI6IiIsImF1dGhvcml0aWVzIjpbImFkbWluaXN0cmF0b3IiXSwiY2xpZW50X2lkIjoic2FiZXIiLCJyb2xlX25hbWUiOiJhZG1pbmlzdHJhdG9yIiwibGljZW5zZSI6InBvd2VyZWQgYnkgYmxhZGV4IiwidXNlcl9pZCI6IjExMjM1OTg4MjE3Mzg2NzUyMDEiLCJyb2xlX2lkIjoiMTEyMzU5ODgxNjczODY3NTIwMSIsInNjb3BlIjpbImFsbCJdLCJuaWNrX25hbWUiOiLnrqHnkIblkZgiLCJhdGkiOiJmNTRlNjc1Ni04OGY4LTQ4YzQtOWQ1MS0wMTY4MDY0ODU5MmEiLCJleHAiOjE2MTEwNDc3MTUsImRlcHRfaWQiOiIxMTIzNTk4ODEzNzM4Njc1MjAxIiwianRpIjoiNjYyNzMxYzEtZmFiZS00NWFmLTkzMzctYTkwZTQ2YmFlY2U5IiwiYWNjb3VudCI6ImFkbWluIn0.HQjYAl1qLfiSktxX5FTzdOcR3X768x-pSBeywR7fRew",
-            'role_id'       => "1123598816738675201",
-            'role_name'     => "administrator",
-            'scope'         => "all",
-            'tenant_id'     => "000000",
-            'token_type'    => "bearer",
-            'user_id'       => "1123598821738675201",
-            'user_name'     => "admin"
-        ];
-
-        return json_encode($data);
-        //return $this->response($data);
+        return $this->response();
     }
 
     /**
