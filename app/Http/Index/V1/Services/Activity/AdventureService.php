@@ -559,6 +559,14 @@ class AdventureService
      */
     public function adventure($adventureId, $params)
     {
+        $cacheKey  = 'market:luckyDrawNum' . $adventureId . ':' . $params['accountId'];
+
+        if(!Redis::setnx($cacheKey,1)){
+            return ['data' => [], 'msg' => '请求太快了,请稍后再试哦', 'code' => 66005];
+        }else{
+            Redis::expire($cacheKey,2);
+        }
+
         $adventureItem = $this->item($adventureId);
 
         if (empty($adventureItem) || $adventureItem['status'] != 1 || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
