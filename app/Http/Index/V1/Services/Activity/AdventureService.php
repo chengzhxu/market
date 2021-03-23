@@ -308,7 +308,7 @@ class AdventureService
             $couponInfo = (new YouZanService())->youzanCouponDetail($insert['source_id'], FALSE);
 
             if (isset($couponInfo['data']['stock_qty'])) {
-                if (intval($couponInfo['data']['stock_qty']) < $insert['source_num']) {
+                if (intval($couponInfo['data']['stock_qty']) < $insert['quantity']) {
                     return ['code' => 66007, 'msg' => '有赞优惠券库存不足，请检查数据', 'data' => []];
                 }
             }
@@ -344,7 +344,7 @@ class AdventureService
             $couponInfo = (new YouZanService())->youzanCouponDetail($item['source_id'], FALSE);
 
             if (isset($couponInfo['data']['stock_qty'])) {
-                if (intval($couponInfo['data']['stock_qty']) < $data['source_num']) {
+                if (intval($couponInfo['data']['stock_qty']) < $data['quantity']) {
                     return ['code' => 66009, 'msg' => '有赞优惠券库存不足，请检查数据', 'data' => []];
                 }
             }else{
