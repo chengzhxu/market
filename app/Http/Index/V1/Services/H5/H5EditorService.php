@@ -25,13 +25,9 @@ class H5EditorService
      */
     public function getRedisH5Page($tid)
     {
-        if ( !Redis::exists($this->redisH5PageKey($tid))) {
-            return [];
-        }
-
         $result = Redis::get($this->redisH5PageKey($tid));
 
-        return $result ? json_decode($result, TRUE) : [];
+        return $result;
     }
 
     /**
@@ -65,19 +61,16 @@ class H5EditorService
      */
     public function getH5Data($where, $columns = ['*'])
     {
-        $result = $this->getRedisH5Page($where['tid']);
-        if (empty($result)) {
-            $where['is_delete'] = 0;
+        if ( !empty($cache = $this->getRedisH5Page($where['tid']))) {
+            return json_decode($cache);
+        }
 
-            $result = (new MarketH5Page())->first($where, $columns);
-            if ($result) {
-                if (isset($result->pageConfig) && !empty($result->pageConfig)) {
-                    $result->pageConfig = json_decode($result->pageConfig, TRUE);
-                }
-                if (isset($result->tpl) && !empty($result->tpl)) {
-                    $result->tpl = json_decode($result->tpl, TRUE);
-                }
-            }
+        $where['is_delete'] = 0;
+
+        $result = (new MarketH5Page())->first($where, $columns);
+        if ( !empty($result)) {
+            $result->pageConfig = json_decode($result->pageConfig, TRUE);
+            $result->tpl        = json_decode($result->tpl, TRUE);
             $this->setRedisH5Page($where['tid'], $result);
         }
 
