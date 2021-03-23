@@ -266,9 +266,9 @@ class AdventureController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $this->adventureService->addStoreGoods($params);
+        $res = $this->adventureService->addStoreGoods($params);
 
-        return $this->camelResponse();
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -294,9 +294,9 @@ class AdventureController extends BaseController
         }
 
         $params['id'] = $id;
-        $this->adventureService->updateStoreGoods($params);
+        $res = $this->adventureService->updateStoreGoods($params);
 
-        return $this->camelResponse();
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
 

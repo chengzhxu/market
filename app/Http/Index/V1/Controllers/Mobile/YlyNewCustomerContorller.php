@@ -88,7 +88,8 @@ class YlyNewCustomerContorller extends BaseController
 
         $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
 
-        $couponDetail = json_decode((new YouZanService())->youzanCouponDetail($goods['couponId']), TRUE);
+        $couponDetail = (new YouZanService())->youzanCouponDetail($goods['couponId']);
+        $denominations = isset($couponDetail['data']['denominations']) ? $couponDetail['data']['denominations'] / 100 : 0;
         $filter       = ['coupon_id' => $goods['couponId']];
         if ($this->isMicroMessenger) {
             if (isset($this->request->ylyAuthUser['phone'])) {
@@ -112,7 +113,7 @@ class YlyNewCustomerContorller extends BaseController
             'detailUrl'        => $goods['detailUrl'],
             'newCustomerPrice' => $goods['newCustomerPrice'],
             'originPrice'      => $goods['price'],
-            'denominations'    => sprintf("%.2f", $couponDetail['data']['denominations'] / 100)
+            'denominations'    => sprintf("%.2f", $denominations)
         ];
 
         return $this->response($responseData);

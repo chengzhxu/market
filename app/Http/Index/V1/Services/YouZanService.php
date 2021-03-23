@@ -385,11 +385,11 @@ class YouZanService
      * @params $tagName
      * @return array|bool|string
      */
-    public function youzanCouponDetail($couponId)
+    public function youzanCouponDetail($couponId, $useCache = TRUE)
     {
         $cacheKey = 'market:youzanCouponDetail:' . $couponId;
-        if (Redis::exists($cacheKey)) {
-            return Redis::get($cacheKey);
+        if (Redis::exists($cacheKey) && $useCache) {
+            return json_decode(Redis::get($cacheKey),TRUE);
         }
 
         $yzParams = [
@@ -404,10 +404,12 @@ class YouZanService
         $result = httpPostJson($this->config['url'], $yzParams);
         $data   = json_decode($result, TRUE);
 
-        if ( !empty($data) && $data['code'] == 200) {
+        if ( !empty($data) && isset($data['code']) && $data['code'] == 200) {
             Redis::setex($cacheKey, 3600, $result);
+        }else{
+            return [];
         }
 
-        return $result;
+        return $data;
     }
 }

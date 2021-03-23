@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Models\Activity\AdventureMaterialModel;
+use App\Http\Index\V1\Services\YouZanService;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\AdventureModel;
@@ -303,9 +304,19 @@ class AdventureService
             $insert['source_num'] = $insert['source_num'] * 100;
         }
 
+        if ($insert['type'] === 'youzanCoupon' && !empty($insert['source_id'])) {
+            $couponInfo = (new YouZanService())->youzanCouponDetail($insert['source_id'], FALSE);
+
+            if (isset($couponInfo['data']['stock_qty'])) {
+                if (intval($couponInfo['data']['stock_qty']) < $insert['source_num']) {
+                    return ['code' => 66007, 'msg' => '有赞优惠券库存不足，请检查数据', 'data' => []];
+                }
+            }
+        }
+
         (new AdventureStoreModel())->addData($insert);
 
-        return [];
+        return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
 
     /**
@@ -323,9 +334,27 @@ class AdventureService
             $data['source_num'] = $data['source_num'] * 100;
         }
 
+        $item = $this->storeGoodsItem($params['id']);
+
+        if(!$item){
+            return ['code' => 66008, 'msg' => '商品不存在', 'data' => []];
+        }
+
+        if($item['type'] === 'youzanCoupon'){
+            $couponInfo = (new YouZanService())->youzanCouponDetail($item['source_id'], FALSE);
+
+            if (isset($couponInfo['data']['stock_qty'])) {
+                if (intval($couponInfo['data']['stock_qty']) < $data['source_num']) {
+                    return ['code' => 66009, 'msg' => '有赞优惠券库存不足，请检查数据', 'data' => []];
+                }
+            }else{
+                return ['code' => 66010, 'msg' => '有赞优惠券不存在，请检查数据', 'data' => []];
+            }
+        }
+
         (new AdventureStoreModel())->updateDataKV(['id' => $params['id']], $data);
 
-        return [];
+        return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
 
 
