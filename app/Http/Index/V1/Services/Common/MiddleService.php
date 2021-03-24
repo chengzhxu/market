@@ -377,6 +377,11 @@ class MiddleService
         return TRUE;
     }
 
+    /**
+     * 发送学分添加记录到中台
+     * @param $params
+     * @return bool
+     */
     public function sendTakeCreditsLog($params)
     {
         $data = [
@@ -397,4 +402,41 @@ class MiddleService
 
         return TRUE;
     }
+
+    /**
+     * push 事件到中台
+     *
+     * @param array $eventData 消息内容
+     * @param string $eventCategory 一级分类
+     * @param string $eventType 详细分类
+     * @param int $version 版本
+     * @param string $eventSource 来源
+     * @return bool
+     */
+    public function pushEvent(array $eventData, $eventCategory, $eventType, $version = 1, $eventSource = 'market')
+    {
+        $event = [
+            'eventData'     => $eventData,
+            'eventCategory' => $eventCategory,
+            'eventType'     => $eventType,
+            'eventVersion'  => $version,
+            'eventTime'     => date('Y-m-d H:i:s'),
+            'signature'     => md5(json_encode($eventData)),
+            'eventSource'   => $eventSource
+        ];
+
+        $result = $this->request('/yly-push/v1/event/publish', $event);
+
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('pushEvent', ['params' => $event, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+
+    }
+
 }
