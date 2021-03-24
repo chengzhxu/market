@@ -13,6 +13,7 @@ use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
+use App\Http\Index\V1\Services\YouZanService;
 
 class MallController extends ManagerBaseController
 {
@@ -296,4 +297,120 @@ class MallController extends ManagerBaseController
 
         return $this->response([], '保存失败', 500);
     }
+
+    /**
+     * 获取有赞在售商品
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getYZgoods(Request $request)
+    {
+        $params   = $request->input();
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $filter['page_no']   = $page;
+        $filter['page_size'] = $pageSize;
+
+        if ( !empty($params['title'])) {
+            $filter['q'] = trim($params['title']);
+        }
+
+        $data = (new YouZanService())->getYouzanGoodsList($filter);
+
+        $res = [
+            'list'     => $data['items'],
+            'count'    => $data['count'],
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 添加商品分组
+     */
+    public function storeCLWO(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->json()->all(),
+            [
+                'itemId' => 'int|required',
+                'type'   => 'required',
+                'title'  => 'required'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        (new MarketingAssistantService())->createGoodsGroup($params);
+
+        return $this->camelResponse();
+    }
+
+
+    /**
+     * 修改商品分组
+     */
+    public function updateCLWO(Request $request)
+    {
+        $params = $this->validate($request, [
+            'id'       => 'required|int',
+            'type'     => 'string',
+            'isDelete' => 'int'
+        ]);
+
+        $data = (new MarketingAssistantService())->saveGoodsGroup($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 获取商品分组列表
+     */
+    public function CLWOItems(Request $request)
+    {
+        $params = $request->input();
+        $data   = (new MarketingAssistantService())->getGoodsGroupItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 获取商品分组详情
+     */
+    public function CLWOItem(Request $request)
+    {
+        $params = $this->validate($request, [
+            'id' => 'required|int'
+        ]);
+
+        $data = (new MarketingAssistantService())->getGoodsGroupItem($params['id']);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 查询优惠券/码活动列表
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function getCouponList(Request $request)
+    {
+        $params = $this->validate($request, [
+            'page_no'    => 'int|min:1',
+            'page_size'  => 'int|min:1,max:100',
+            'group_type' => '',
+            'status'     => '',
+        ]);
+
+        $data = (new YouZanService())->getCouponList($params);
+
+        return $this->camelResponse($data);
+    }
+
+
 }
