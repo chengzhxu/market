@@ -5,7 +5,6 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Market\OrderXueFen;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 

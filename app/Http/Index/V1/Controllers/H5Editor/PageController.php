@@ -32,7 +32,7 @@ class PageController extends BaseController
 
         $data = (new H5EditorService())->getH5Data($where, ['page_config as pageConfig', 'tpl']);
 
-        return $this->response($data ?? []);
+        return $this->response($data);
     }
 
     /**

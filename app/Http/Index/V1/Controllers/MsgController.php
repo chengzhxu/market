@@ -2,7 +2,6 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -18,20 +17,21 @@ class MsgController extends BaseController
     public function wechatTemplate(Request $request)
     {
         $param = $request->input();
-        $keys = array_keys($param);
-        if (!empty(array_diff(['templateId', 'appId', 'toUser', 'data'], $keys))) {
+        $keys  = array_keys($param);
+        if ( !empty(array_diff(['templateId', 'appId', 'toUser', 'data'], $keys))) {
             return $this->response([], '参数不全', 3007001);
         }
 
         $res = (new MsgService())->wechatTemplate([
             'templateId' => $param['templateId'],
-            'appId' => $param['appId'],
-            'toUser' => $param['toUser'],
-            'data' => $param['data']
+            'appId'      => $param['appId'],
+            'toUser'     => $param['toUser'],
+            'data'       => $param['data']
         ]);
 
         if (empty($res['code']) || $res['code'] != 200) {
             $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
+
             return $this->response([], $msg, 3007002);
         }
 
@@ -72,6 +72,7 @@ class MsgController extends BaseController
 
         if (empty($res['code']) || $res['code'] != 200) {
             $msg = !empty($res['msg']) ? $res['msg'] : '发送失败';
+
             return $this->response([], $msg, 3007002);
         }
 
@@ -90,21 +91,21 @@ class MsgController extends BaseController
         }
 
         $msg = '';
-        if (!empty($param['toUser'])) {
+        if ( !empty($param['toUser'])) {
             $res = (new MsgService())->wechatTemplateDapai($param);
             if (empty($res['code']) || $res['code'] != 200) {
                 $msg = !empty($res['msg']) ? $res['msg'] : '发送模板消息失败。';
             }
         }
 
-        if (!empty($param['toUserAccountId'])) {
+        if ( !empty($param['toUserAccountId'])) {
             $res = (new MsgService())->appDapai($param);
             if (empty($res['code']) || $res['code'] != 200) {
                 $msg .= !empty($res['msg']) ? $res['msg'] : '发送app消息失败。';
             }
         }
 
-        if (!empty($msg)) {
+        if ( !empty($msg)) {
             return $this->response([], $msg, 3007003);
         }
 
@@ -129,17 +130,17 @@ class MsgController extends BaseController
         }
 
         $msg = '';
-        if (!empty($param['toUser'])) {
-            $res = (new MsgService())->wechatTemplateDapai($param,153);
+        if ( !empty($param['toUser'])) {
+            $res = (new MsgService())->wechatTemplateDapai($param, 153);
             if (empty($res['code']) || $res['code'] != 200) {
                 $msg = !empty($res['msg']) ? $res['msg'] : '发送模板消息失败。';
             }
         }
 
-        if (!empty($param['toUserAccountId'])) {
+        if ( !empty($param['toUserAccountId'])) {
 
-            $url = getHost().'/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['prizesId'];
-            $content=[
+            $url     = getHost() . '/v1/mobile/dapai/mywinres?periodsId=' . $param['periodsId'] . '&prizesId=' . $param['prizesId'];
+            $content = [
                 'toUserAccountId' => $param['toUserAccountId'],
                 'content'         => "{$param['data']['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
             ];
@@ -150,7 +151,7 @@ class MsgController extends BaseController
             }
         }
 
-        if (!empty($msg)) {
+        if ( !empty($msg)) {
             return $this->response([], $msg, 3007003);
         }
 
