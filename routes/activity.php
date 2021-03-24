@@ -75,6 +75,13 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     //活动日志接口
     $router->get('/adventure/log', 'AdventureController@adventrueLog');
 
+    //合作方商品配置
+    $router->get('/goodsgroup', 'MallController@CLWOItems');
+    $router->get('/goodsgroup/info', 'MallController@CLWOItem');
+    $router->post('/goodsgroup/create', 'MallController@storeCLWO');
+    $router->post('/goodsgroup/save', 'MallController@updateCLWO');
+    $router->get('/yzgoods', 'MallController@getYZgoods');
+    $router->get('/coupon/search', 'MallController@getCouponList');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
