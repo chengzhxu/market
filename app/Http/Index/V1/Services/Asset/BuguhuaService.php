@@ -55,7 +55,7 @@ class BuguhuaService
         $event = [
             'accountType' => 'mobile',
             'accountId'   => (string)$params['mobile'],
-            'flowerCount' => (int)$params['num'],
+            'flowerCount' => (string)$params['num'],
             'finishTime'  => date('Y-m-d H:i:s'),
         ];
 
@@ -98,7 +98,7 @@ class BuguhuaService
         $event = [
             'accountType' => 'mobile',
             'accountId'   => (string)$params['mobile'],
-            'flowerCount' => (int)$params['num'],
+            'flowerCount' => (string)$params['num'],
             'finishTime'  => date('Y-m-d H:i:s'),
         ];
 
