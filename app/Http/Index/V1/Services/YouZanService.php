@@ -412,4 +412,61 @@ class YouZanService
 
         return $data;
     }
+
+    /**
+     * 获取有赞在售商品列表
+     * @param $params
+     * @return mixed|string
+     */
+    public function getYouzanGoodsList($params)
+    {
+
+        $yzParams = [
+            'apiName'    => 'youzan.items.onsale.get',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => $params
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || empty($result['data']['items'])) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     *（分页查询）查询优惠券/码活动列表
+     * https://doc.youzanyun.com/detail/API/0/159
+     * @param array $params
+     * @return array
+     */
+    public function getCouponList($params)
+    {
+
+        $yzParams = [
+            'apiName'    => 'youzan.ump.coupon.search',
+            'apiVersion' => '3.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => [
+                "page_no"    => $params['page_no'] ?? 1,
+                "group_type" => $params['group_type'] ?? 'PROMOCARD',
+                "status"     => $params['status'] ?? '',
+                "page_size"  => $params['page_size'] ?? 10,
+            ]
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result)) {
+            Log::info('YouZanService', ['params' => $yzParams, 'result' => $result]);
+            return [];
+        }
+
+        return $result['data'];
+    }
 }

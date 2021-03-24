@@ -13,11 +13,18 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
+use App\Http\Index\V1\Models\Market\GoodsGroupModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 
 class MarketingAssistantService
 {
+    /**
+     * 获取分类导航
+     * @param array $params
+     * @param array $user
+     * @return array
+     */
     public function getMalltags(array $params, $user = [])
     {
         $filter = [];
@@ -53,6 +60,11 @@ class MarketingAssistantService
         return array_values($data);
     }
 
+    /**
+     * 获取二级分类列表
+     * @param array $params
+     * @return array
+     */
     public function getTagItems(array $params)
     {
         $filter = [];
@@ -110,6 +122,11 @@ class MarketingAssistantService
         return $items['data'];
     }
 
+    /**
+     * 记录最近推荐商品
+     * @param array $params
+     * @return array
+     */
     public function createRecommendLog(array $params)
     {
         $data = [
@@ -136,6 +153,11 @@ class MarketingAssistantService
         return [];
     }
 
+    /**
+     * 获取我的最近推荐
+     * @param array $params
+     * @return array
+     */
     public function getMyRecommend(array $params)
     {
         $filter = [
@@ -153,5 +175,81 @@ class MarketingAssistantService
         }
 
         return $goodsList;
+    }
+
+    /**
+     * 获取壹零医自定义商品分组
+     * @param array $filter
+     * @return array
+     */
+    public function getYlyGoodsGroup($filter = [])
+    {
+        //@TODO 等后台做好之后添加缓存
+        if (empty($filter)) {
+            $filter = ['is_delete' => 0];
+        }
+
+        $data = (new GoodsGroupModel())->getItems($filter);
+
+        if (empty($data)) {
+            return [];
+        }
+
+        $goods = [];
+        foreach ($data as $v) {
+            $goods[$v->item_id] = $v->type;
+        }
+
+        return $goods;
+    }
+
+    public function getGoodsGroupItems($params)
+    {
+        $filter = [];
+
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
+        !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
+        !empty($params['itemId']) && $filter[] = ['item_id', '=', $params['itemId']];
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $model = new GoodsGroupModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
+    public function getGoodsGroupItem($id)
+    {
+        return (new GoodsGroupModel())->first(['id' => $id]);
+    }
+
+    public function createGoodsGroup($params)
+    {
+        $data = [
+            'type'    => $params['type'],
+            'title'   => $params['title'],
+            'item_id' => $params['itemId']
+        ];
+        isset($params['itemId']) && $data['is_newcustomer'] = intval($params['isNewcustomer']);
+
+        return (new GoodsGroupModel())->addData($data);
+    }
+
+    public function saveGoodsGroup($params)
+    {
+        $data = [
+            'type'      => $params['type'],
+            'is_delete' => $params['isDelete'],
+        ];
+
+        return (new GoodsGroupModel())->updateDataKV(['id' => $params['id']], $data);
     }
 }

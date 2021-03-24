@@ -194,3 +194,19 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 });
 
+/*************** 医学检测对接 *************************/
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
+    $router->get('/medical/orders','MedicalController@myOrders');
+    $router->post('/medical/appoint','MedicalController@appoint');
+    $router->post('/medical/cancel','MedicalController@cancel');
+    $router->get('/medical/report','MedicalController@report');
+    $router->post('/medical/logistics','MedicalController@Logistics');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1/manager'], function ($router) {
+    $router->get('/medical/orders','MedicalController@orders');
+    $router->get('/medical/order/info','MedicalController@orderInfo');
+    $router->post('/medical/order/save','MedicalController@saveOrder');
+    $router->post('/medical/cancel','MedicalController@cancel');
+    $router->get('/medical/report','MedicalController@report');
+});

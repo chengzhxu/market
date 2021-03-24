@@ -52,6 +52,15 @@ class BuguhuaService
             return ['code' => 62002, 'msg' => ''];
         };
 
+        $event = [
+            'accountType' => 'mobile',
+            'accountId'   => (string)$params['mobile'],
+            'flowerCount' => (int)$params['num'],
+            'finishTime'  => date('Y-m-d H:i:s'),
+        ];
+
+        (new MiddleService())->pushEvent($event, 'ASSET', 'ADD_FLOWER');
+
         return ['code' => 200, 'msg' => 'success'];
     }
 
@@ -85,6 +94,15 @@ class BuguhuaService
         if ( !$this->buguhuaModel->updateBuguhua($data)) {
             return ['code' => 62003, 'msg' => ''];
         };
+
+        $event = [
+            'accountType' => 'mobile',
+            'accountId'   => (string)$params['mobile'],
+            'flowerCount' => (int)$params['num'],
+            'finishTime'  => date('Y-m-d H:i:s'),
+        ];
+
+        (new MiddleService())->pushEvent($event, 'ASSET', 'USE_FLOWER');
 
         return ['code' => 200, 'msg' => 'success'];
     }
@@ -129,17 +147,17 @@ class BuguhuaService
 
         $item = $this->buguhuaModel->getUserBuguhua(['mobile' => $params['mobile'], 'user_role' => $params['user_role']]);
 
-        if(!$item || $item->total_num < $params['num']){
+        if ( !$item || $item->total_num < $params['num']) {
             return ['code' => 62001, 'msg' => '用户布谷花不足'];
         }
 
         $presenter = [
-            'mobile'    => $params['mobile'],
-            'origin'    => 2,
-            'scenario'  => 5,
-            'num'       => abs($params['num']) * -1,
-            'unique_id' => randomKeys() . time(),
-            'user_role' => $params['user_role'],
+            'mobile'          => $params['mobile'],
+            'origin'          => 2,
+            'scenario'        => 5,
+            'num'             => abs($params['num']) * -1,
+            'unique_id'       => randomKeys() . time(),
+            'user_role'       => $params['user_role'],
             'received_mobile' => $middleUser['data']['phone']
         ];
 
@@ -160,8 +178,8 @@ class BuguhuaService
 
         $sendFlower = [
             'flowerAccount' => $params['num'],
-            'fromAccount'   => $params['account_id'].'_consumer',
-            'toAccount'     => $params['recipientsId'].'_doctor'
+            'fromAccount'   => $params['account_id'] . '_consumer',
+            'toAccount'     => $params['recipientsId'] . '_doctor'
         ];
 
         $middleService->sendFlower($sendFlower);

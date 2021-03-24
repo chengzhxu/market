@@ -7,13 +7,13 @@
 
 namespace App\Http\Index\V1\Controllers\Manager;
 
-
 use App\Http\Index\V1\Models\Market\MallBannerModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
+use App\Http\Index\V1\Services\YouZanService;
 
 class MallController extends ManagerBaseController
 {
@@ -32,11 +32,11 @@ class MallController extends ManagerBaseController
             'categoryId' => 'int'
         ]);
 
-        $params['page'] = $request->get('page', 1);
+        $params['page']     = $request->get('page', 1);
         $params['pageSize'] = $request->get('page_size', 10);
 
-        $service  = new MarketingAssistantService();
-        $data  = $service->getTagItems($params);
+        $service = new MarketingAssistantService();
+        $data    = $service->getTagItems($params);
 
         return $this->response($data);
     }
@@ -69,6 +69,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -94,6 +95,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
 
@@ -121,6 +123,7 @@ class MallController extends ManagerBaseController
         $model  = new MallBannerModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count($where);
+
         return $this->response([
             'list' => $result,
             'page' => [
@@ -161,6 +164,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -185,6 +189,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
 
@@ -212,6 +217,7 @@ class MallController extends ManagerBaseController
         $model  = new MallTagModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count();
+
         return $this->response([
             'list'     => $result,
             'page'     => $page,
@@ -237,7 +243,7 @@ class MallController extends ManagerBaseController
         ]);
 
         $model = new MallTagCategoryModel();
-        $data = $model->getItems($params);
+        $data  = $model->getItems($params);
 
         return $this->response($data);
     }
@@ -252,15 +258,16 @@ class MallController extends ManagerBaseController
     public function storeCategory(Request $request)
     {
         $params = $this->validate($request, [
-            'title'   => 'required|max:50',
-            'status' =>  'int|in:1,2,3',
-            'sort'   =>  'required|int',
+            'title'  => 'required|max:50',
+            'status' => 'int|in:1,2,3',
+            'sort'   => 'required|int',
         ]);
         $result = (new MallTagCategoryModel())->addData(ToolsUtil::unCamelize($params));
 
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -270,23 +277,140 @@ class MallController extends ManagerBaseController
     public function updateCategory(Request $request)
     {
         $params = $this->validate($request, [
-            'title'   => 'required|max:50',
-            'status' =>  'required|int|in:1,2,3',
-            'sort'   =>  'required|int',
-            'id'     =>  'required|int',
+            'title'  => 'required|max:50',
+            'status' => 'required|int|in:1,2,3',
+            'sort'   => 'required|int',
+            'id'     => 'required|int',
         ]);
 
         $data = [
-            'title'  => $params['title'],
-            'status' => $params['status'],
-            'sort'   => $params['sort'],
-            'update_time'   => date("Y-m-d H:i:s"),
+            'title'       => $params['title'],
+            'status'      => $params['status'],
+            'sort'        => $params['sort'],
+            'update_time' => date("Y-m-d H:i:s"),
         ];
 
         $result = (new MallTagCategoryModel())->updateData([['id', $params['id']]], $data);
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
+
+    /**
+     * 获取有赞在售商品
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getYZgoods(Request $request)
+    {
+        $params   = $request->input();
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $filter['page_no']   = $page;
+        $filter['page_size'] = $pageSize;
+
+        if ( !empty($params['title'])) {
+            $filter['q'] = trim($params['title']);
+        }
+
+        $data = (new YouZanService())->getYouzanGoodsList($filter);
+
+        $res = [
+            'list'     => $data['items'],
+            'count'    => $data['count'],
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 添加商品分组
+     */
+    public function storeCLWO(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->json()->all(),
+            [
+                'itemId' => 'int|required',
+                'type'   => 'required',
+                'title'  => 'required'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        (new MarketingAssistantService())->createGoodsGroup($params);
+
+        return $this->camelResponse();
+    }
+
+
+    /**
+     * 修改商品分组
+     */
+    public function updateCLWO(Request $request)
+    {
+        $params = $this->validate($request, [
+            'id'       => 'required|int',
+            'type'     => 'string',
+            'isDelete' => 'int'
+        ]);
+
+        $data = (new MarketingAssistantService())->saveGoodsGroup($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 获取商品分组列表
+     */
+    public function CLWOItems(Request $request)
+    {
+        $params = $request->input();
+        $data   = (new MarketingAssistantService())->getGoodsGroupItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 获取商品分组详情
+     */
+    public function CLWOItem(Request $request)
+    {
+        $params = $this->validate($request, [
+            'id' => 'required|int'
+        ]);
+
+        $data = (new MarketingAssistantService())->getGoodsGroupItem($params['id']);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 查询优惠券/码活动列表
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function getCouponList(Request $request)
+    {
+        $params = $this->validate($request, [
+            'page_no'    => 'int|min:1',
+            'page_size'  => 'int|min:1,max:100',
+            'group_type' => '',
+            'status'     => '',
+        ]);
+
+        $data = (new YouZanService())->getCouponList($params);
+
+        return $this->camelResponse($data);
+    }
+
+
 }
