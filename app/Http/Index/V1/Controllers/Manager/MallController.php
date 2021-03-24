@@ -7,7 +7,6 @@
 
 namespace App\Http\Index\V1\Controllers\Manager;
 
-
 use App\Http\Index\V1\Models\Market\MallBannerModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
@@ -32,11 +31,11 @@ class MallController extends ManagerBaseController
             'categoryId' => 'int'
         ]);
 
-        $params['page'] = $request->get('page', 1);
+        $params['page']     = $request->get('page', 1);
         $params['pageSize'] = $request->get('page_size', 10);
 
-        $service  = new MarketingAssistantService();
-        $data  = $service->getTagItems($params);
+        $service = new MarketingAssistantService();
+        $data    = $service->getTagItems($params);
 
         return $this->response($data);
     }
@@ -69,6 +68,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -94,6 +94,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
 
@@ -121,6 +122,7 @@ class MallController extends ManagerBaseController
         $model  = new MallBannerModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count($where);
+
         return $this->response([
             'list' => $result,
             'page' => [
@@ -161,6 +163,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -185,6 +188,7 @@ class MallController extends ManagerBaseController
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
 
@@ -212,6 +216,7 @@ class MallController extends ManagerBaseController
         $model  = new MallTagModel();
         $result = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'sort');
         $total  = $model->count();
+
         return $this->response([
             'list'     => $result,
             'page'     => $page,
@@ -237,7 +242,7 @@ class MallController extends ManagerBaseController
         ]);
 
         $model = new MallTagCategoryModel();
-        $data = $model->getItems($params);
+        $data  = $model->getItems($params);
 
         return $this->response($data);
     }
@@ -252,15 +257,16 @@ class MallController extends ManagerBaseController
     public function storeCategory(Request $request)
     {
         $params = $this->validate($request, [
-            'title'   => 'required|max:50',
-            'status' =>  'int|in:1,2,3',
-            'sort'   =>  'required|int',
+            'title'  => 'required|max:50',
+            'status' => 'int|in:1,2,3',
+            'sort'   => 'required|int',
         ]);
         $result = (new MallTagCategoryModel())->addData(ToolsUtil::unCamelize($params));
 
         if ($result) {
             return $this->response();
         }
+
         return $this->response($params, '添加失败', 500);
     }
 
@@ -270,23 +276,24 @@ class MallController extends ManagerBaseController
     public function updateCategory(Request $request)
     {
         $params = $this->validate($request, [
-            'title'   => 'required|max:50',
-            'status' =>  'required|int|in:1,2,3',
-            'sort'   =>  'required|int',
-            'id'     =>  'required|int',
+            'title'  => 'required|max:50',
+            'status' => 'required|int|in:1,2,3',
+            'sort'   => 'required|int',
+            'id'     => 'required|int',
         ]);
 
         $data = [
-            'title'  => $params['title'],
-            'status' => $params['status'],
-            'sort'   => $params['sort'],
-            'update_time'   => date("Y-m-d H:i:s"),
+            'title'       => $params['title'],
+            'status'      => $params['status'],
+            'sort'        => $params['sort'],
+            'update_time' => date("Y-m-d H:i:s"),
         ];
 
         $result = (new MallTagCategoryModel())->updateData([['id', $params['id']]], $data);
         if ($result) {
             return $this->response();
         }
+
         return $this->response([], '保存失败', 500);
     }
 }
