@@ -16,6 +16,7 @@ use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\Asset\PrivilegeService;
 use App\Http\Index\V1\Services\YouZanService;
 
 class AdventureWelfareService
@@ -110,7 +111,8 @@ class AdventureWelfareService
             Log::debug('youzanCoupon', ['params' => $params, 'res' => $res]);
             $msg = isset($res['message']) ? $res['message'] : '系统异常,请联系管理员';
             dingNotify("运营通知: 有赞优惠券发放失败，请及时检查。\n优惠券ID：{$params['source_id']}\n失败原因: {$msg}"
-                ,config('app.dingNotify.yunying_robot_token'));
+                , config('app.dingNotify.yunying_robot_token'));
+
             return ['code' => 62030, 'msg' => '奖品优惠券发放失败', 'data' => []];
         }
 
@@ -158,6 +160,28 @@ class AdventureWelfareService
         }
 
         return ['code' => 62156];
+    }
+
+    /**
+     * 发放权益卡
+     * @param array $params
+     * @return array
+     */
+    public function privilege(array $params)
+    {
+        $uniqueId = $params['accountId'] . '-adventure-privilege-' . time();
+
+        $minus = [
+            'account_id' => $params['accountId'],
+            'origin'     => 1,
+            'scenario'   => 1,
+            'num'        => $params['source_num'],
+            'uniqueId'   => $uniqueId,
+        ];
+
+        (new PrivilegeService())->addPrivilege($minus);
+
+        return ['code' => 200];
     }
 
     /**
