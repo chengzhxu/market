@@ -27,8 +27,8 @@ class AdventureModel extends BaseModel
     {
         $db = DB::connection('db_conf')
             ->table($this->logTableName . ' as log')
-            ->join($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
-            ->join($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
+            ->leftJoin($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
+            ->leftJoin($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
             ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
             ->where($filter);
 
@@ -51,7 +51,7 @@ class AdventureModel extends BaseModel
     public function adventrueLogCount($where = [], $columns = '*', $table = '', $databaseWrite = '')
     {
         return $this->DBConn($databaseWrite)
-            ->table($this->logTableName.' as log')
+            ->table($this->logTableName . ' as log')
             ->where($where)
             ->count($columns);
     }
@@ -90,4 +90,120 @@ class AdventureModel extends BaseModel
     }
 
 
+    public function insertDiyData($data, $tableName = 'market_adventrue_log')
+    {
+        return DB::connection('db_conf')->table($tableName)->insertGetId($data);
+    }
+
+    /**
+     * 获取参与用户
+     * @param $filter
+     * @return array
+     */
+    public function getRowIds($filter, $tableName = 'market_adventrue_log')
+    {
+        return DB::connection('db_conf')
+            ->table($tableName)
+            ->where($filter)
+            ->pluck('id')
+            ->toArray();
+    }
+
+    /**
+     * 获取详情
+     * @param $filter
+     * @param string $tableName
+     * @param array $fields
+     * @return \Illuminate\Database\Eloquent\Model|null|object|static
+     */
+    public function getItem($filter, $tableName = 'market_adventrue_log', $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+            ->table($tableName)
+            ->where($filter)
+            ->select($fields)
+            ->first();
+    }
+
+    public function saveData($filter, $data, $tableName = 'market_adventrue_log')
+    {
+        return DB::connection('db_conf')
+            ->table($tableName)
+            ->where($filter)
+            ->update($data);
+    }
+
+    public function saveWinningStatus($logId, $data)
+    {
+        $db = DB::connection('db_conf');
+
+        try {
+            $db->beginTransaction();
+            $logRes = $db->table($this->logTableName)->where(['id' => $logId])->update($data);
+
+            $updateGoods = "UPDATE {$this->goodsTableName} SET lucky_num = lucky_num - 1";
+            $updateGoods .= " WHERE id = {$data['goods_id']}";
+            $updateGoods .= " AND lucky_num > 0 LIMIT 1";
+
+            $updateGoodsRes = $db->update($updateGoods);
+
+            if ($logRes && $updateGoodsRes) {
+                $db->commit();
+
+                return TRUE;
+            } else {
+                $db->rollback();
+
+                return FALSE;
+            }
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            $db->rollBack();
+
+            return FALSE;
+        }
+    }
+
+    public function searchMyadventureLog($filter, $fields = ['*'], $page = 0, $pageSize = 0)
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->tableName . ' as adventure')
+            ->join($this->logTableName . ' as log', 'adventure.id', '=', 'log.adventure_id')
+            ->where($filter);
+        $db->groupBy('adventure.id');
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->orderBy('adventure.id', 'desc')->get($fields)->toArray();
+
+    }
+
+    public function attendLogs($fields, $filter, $whereIn = [])
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->logTableName . ' as log')
+            ->leftJoin($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
+            ->leftJoin($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
+            ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
+            ->where($filter);
+
+        if (!empty($whereIn)) {
+            $db->whereIn($whereIn[0], $whereIn[1]);
+        }
+
+        return $db->orderBy('log.id', 'desc')->get($fields)->toArray();
+    }
+
+    /**
+     * 获取用户相关的大牌活动记录
+     */
+    public function dapaiAdventures($account_id)
+    {
+        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$account_id} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+
+        return DB::connection('db_conf')->select($sql);
+    }
 }

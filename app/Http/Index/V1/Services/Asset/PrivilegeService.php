@@ -110,7 +110,7 @@ class PrivilegeService
             return ['code' => 200, 'msg' => '用户暂未获得权益卡', 'data' => ['totalNum' => 0]];
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => $item];
+        return ['code' => 200, 'msg' => 'success', 'data' => ['totalNum' => $item->total_num]];
     }
 
 }

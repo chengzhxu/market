@@ -122,19 +122,22 @@ class AdventureController extends BaseController
         if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
             return $this->camelResponse([], '用户未登陆', 63001);
         }
-        $user['nickname']    = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
+        $user['nickname'] = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
 
-        if(empty($user['nickname'])){
+        if (empty($user['nickname']) || empty($user['headimgurl'])) {
             $middleUser = (new MiddleService())->getMiddleUserByCache($user['accountId']);
-            if(!empty($middleUser) && !empty($middleUser['nickName'])){
-                $user['nickname'] = $middleUser['nickName'];
+            if ( !empty($middleUser) && !empty($middleUser['nickName'])) {
+                $user['nickname']   = $middleUser['nickName'];
+                $user['headimgurl'] = $middleUser['avatar'];
             }
         }
 
-        $params['accountId'] = $user['accountId'];
-        $params['mobile']    = $user['phone'];
-        $params['nickname']  = $user['nickname'];
-        $res                 = $this->adventureService->adventure(intval($params['adventureId']), $params);
+        $params['accountId']  = $user['accountId'];
+        $params['mobile']     = $user['phone'];
+        $params['nickname']   = $user['nickname'];
+        $params['headimgurl'] = !empty($user['headimgurl']) ? $user['headimgurl'] : '';
+
+        $res = $this->adventureService->adventure(intval($params['adventureId']), $params);
 
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
@@ -227,5 +230,176 @@ class AdventureController extends BaseController
         return $this->camelResponse($data);
     }
 
+    /**
+     * 我的抽奖码
+     */
+    public function mySpecialno()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'adventureId'
+        );
 
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $data = $this->adventureService->specialno($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 大牌已参与的活动
+     */
+    public function dapaiAttendLog()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'type'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $user                = $this->request->ylyAuthUser;
+        $params['accountId'] = $user['accountId'];
+        $data                = $this->adventureService->AttendLog($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 大牌未参与的活动
+     */
+    public function dapainotAttendLog()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'type'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $user                = $this->request->ylyAuthUser;
+        $params['accountId'] = $user['accountId'];
+        $data                = $this->adventureService->notAttendLog($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 用户主动领取奖励
+     */
+    public function receiveAward()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['id' => 'required|int']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $user                = $this->request->ylyAuthUser;
+        $params['accountId'] = $user['accountId'];
+        $res                 = $this->adventureService->receiveLottery($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 根据活动类型获取所有活动
+     */
+    public function adventureList()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'type'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $user                = $this->request->ylyAuthUser;
+        $params['accountId'] = $user['accountId'];
+        $params['is_mobile'] = 1;
+        $res                 = $this->adventureService->getItems($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 全局弹幕
+     */
+    public function getBarrage()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'type'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $res = $this->adventureService->barrage($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 大牌首页
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function dapaiIndex()
+    {
+        $params = $this->request->input();
+
+        $params['user'] = $this->request->ylyAuthUser;
+
+        $res = $this->adventureService->dapaiIndexData($params);
+
+        return $this->camelResponse($res);
+    }
+
+    public function dapaiItem()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['adventureId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description'];
+        $data                = $this->adventureService->item($params['adventureId'], $fields);
+
+        if ( !empty($data)) {
+            $params['luckType']  = 1;
+            $data['attendUsers'] = $this->adventureService->adventureUsers($params);
+        }
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 开奖 XXL JOB 调度
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function lottery()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            'type'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $res = $this->adventureService->adventureLottery($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
 }

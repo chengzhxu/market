@@ -67,6 +67,16 @@ class AdventureWelfareService
      */
     public function buguhua(array $params)
     {
+        if ( !empty($params['accountId'] && empty($params['mobile']))) {
+            $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+
+            if (empty($user) || empty($user['phone'])) {
+                return ['code' => 62074, 'msg' => '未获取到用户手机号'];
+            }
+
+            $params['mobile'] = $user['phone'];
+        }
+
         $uniqueId = $params['accountId'] . '-buguhua-' . time();
 
         $minus = [
@@ -104,6 +114,16 @@ class AdventureWelfareService
      */
     public function youzanCoupon(array $params)
     {
+        if ( !empty($params['accountId'] && empty($params['mobile']))) {
+            $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+
+            if (empty($user) || empty($user['phone'])) {
+                return ['code' => 62074, 'msg' => '未获取到用户手机号'];
+            }
+
+            $params['mobile'] = $user['phone'];
+        }
+
         $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['source_id']]);
         $res  = json_decode($data, TRUE);
 
