@@ -17,6 +17,7 @@ use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Models\Activity\DapaiModel;
 use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class ActivityService
 {
@@ -130,6 +131,14 @@ class ActivityService
 
             $buguhuaService->minusBuguhua($minus);
             $this->dapaiModel->increment(['id' => $goods->id], 'attend_users');
+
+            (new MiddleService())->pushEvent([
+                'accountType' => 'mobile',
+                'accountId'   => (string)$params['mobile'],
+                'lotteryId'   => (string)$goods->id,
+                'finishTime'  => date('Y-m-d H:i:s'),
+            ], 'ACTIVITY', 'FINISH_LOTTERY');
+
         }
 
         return ['code' => 200, 'msg' => "参与成功\n {$goods->lottery_time}开奖", 'data' => []];
@@ -567,7 +576,7 @@ class ActivityService
     public function activitySummary($params)
     {
         $subActivityItem = $this->dapaiModel->getSubActivity(['id' => $params['periodsId']]);
-        if (!$subActivityItem) {
+        if ( !$subActivityItem) {
             return ToolsUtil::result(62015, '活动不存在');
         }
 
