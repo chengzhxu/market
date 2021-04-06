@@ -115,6 +115,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //好友助力接口
     $router->post('adventure/assistance', 'AdventureController@assistance');
     //免费拿接口
+    $router->post('adventure/dapai/convertibility', 'AdventureController@dapaiConvertibility');
 
 });
 
