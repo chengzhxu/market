@@ -15,6 +15,7 @@ use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\AdventureService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use Illuminate\Support\Facades\Redis;
 
 class AdventureController extends BaseController
 {
@@ -362,6 +363,10 @@ class AdventureController extends BaseController
         return $this->camelResponse($res);
     }
 
+    /**
+     * 大牌活动详情
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function dapaiItem()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
@@ -382,6 +387,34 @@ class AdventureController extends BaseController
         }
 
         return $this->camelResponse($data);
+    }
+
+    /**
+     * 好友助力接口
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function assistance()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['adventureId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $data = $this->adventureService->item($params['adventureId']);
+
+        if (empty($data)) {
+            return $this->camelResponse([], '活动不存在', 40010);
+        }
+
+        $expire   = strtotime($data['end_time']) - time();
+        $user     = $this->request->ylyAuthUser;
+        $cacheKey = 'market:adventureassistance:' . $params['adventureId'] . ':' . $user['accountId'];
+        Redis::setex($cacheKey, $expire, 1);
+
+        return $this->camelResponse();
     }
 
     /**
