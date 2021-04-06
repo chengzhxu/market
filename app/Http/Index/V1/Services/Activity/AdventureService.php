@@ -1029,7 +1029,8 @@ class AdventureService
                 continue;
             }
 
-            $adventureId    = $v->id;
+            $adventureId = $v->id;
+            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
             $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
             $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
             if (empty($adventureGoods)) {
@@ -1065,7 +1066,7 @@ class AdventureService
                 }
             }
 
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
+            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
         }
 
         return ['data' => [], 'msg' => "success", 'code' => 200];
@@ -1245,6 +1246,7 @@ class AdventureService
 
         $result['adventuresNum'] = $num;
         $result['absentNum']     = $num - count($myadventureLog);
+        $result['lotteryCode']   = '864134';
         $result['headerList']    = (new MiddleService())->selectOperateActivity();
 
         return $result;
