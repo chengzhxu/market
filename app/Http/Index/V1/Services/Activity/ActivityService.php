@@ -134,7 +134,7 @@ class ActivityService
 
             (new MiddleService())->pushEvent([
                 'accountType' => 'mobile',
-                'accountId'   => (string)$params['mobile'],
+                'accountId'   => (string)$user->mobile,
                 'lotteryId'   => (string)$goods->id,
                 'finishTime'  => date('Y-m-d H:i:s'),
             ], 'ACTIVITY', 'FINISH_LOTTERY');
