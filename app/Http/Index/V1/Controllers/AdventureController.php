@@ -418,6 +418,45 @@ class AdventureController extends BaseController
     }
 
     /**
+     * 大牌免费拿
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function dapaiConvertibility()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['adventureId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $user = $this->request->ylyAuthUser;
+        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
+            return $this->camelResponse([], '用户未登陆', 63001);
+        }
+        $user['nickname'] = (isset($user['nickName']) && !empty($user['nickName'])) ? $user['nickName'] : ($user['nickname'] ?? '');
+
+        if (empty($user['nickname']) || empty($user['headimgurl'])) {
+            $middleUser = (new MiddleService())->getMiddleUserByCache($user['accountId']);
+            if ( !empty($middleUser) && !empty($middleUser['nickName'])) {
+                $user['nickname']   = $middleUser['nickName'];
+                $user['headimgurl'] = $middleUser['avatar'];
+            }
+        }
+
+        $params['accountId']  = $user['accountId'];
+        $params['mobile']     = $user['phone'];
+        $params['nickname']   = $user['nickname'];
+        $params['headimgurl'] = !empty($user['headimgurl']) ? $user['headimgurl'] : '';
+
+        $res = $this->adventureService->dapaiConversion($params['adventureId'], $params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+
+    }
+
+    /**
      * 开奖 XXL JOB 调度
      * @return \Illuminate\Http\JsonResponse
      */
