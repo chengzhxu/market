@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Models\Activity\AdventureMaterialModel;
+use App\Http\Index\V1\Services\Asset\PrivilegeService;
 use App\Http\Index\V1\Services\YouZanService;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
@@ -24,11 +25,23 @@ use App\Http\Index\V1\Services\Asset\BuguhuaService;
 use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\Activity\MarketSignInRecordModel;
 use App\Http\Index\V1\Models\Activity\ActivityUserModel;
+use App\Http\Index\V1\Services\MsgService;
 
 class AdventureService
 {
-    const CHECK_ASSET_FUNC = [1 => 'checkBuguhua', 2 => 'checkBalance'];
-    const START_ACTIVITY_METHOD = [1 => 'luckyDraw', 2 => 'luckyDraw', 3 => 'conversion'];
+    const CHECK_ASSET_FUNC = [
+        1 => 'checkBuguhua',
+        2 => 'checkBalance',
+        3 => 'checkPrivilege',
+        4 => 'checkAssistance'
+    ];
+
+    const START_ACTIVITY_METHOD = [
+        1 => 'luckyDraw',
+        2 => 'luckyDraw',
+        3 => 'conversion',
+        4 => 'dapaiDraw',
+    ];
 
     /**
      * 活动列表
@@ -38,15 +51,22 @@ class AdventureService
     public function getItems(array $params)
     {
         $filter = [];
-
+        $fields = ['*'];
         !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
         !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
+        !empty($params['runLottery']) && $filter[] = ['run_lottery', '=', $params['runLottery']];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
+        if ( !empty($params['is_mobile'])) {
+            $fields = ['id', 'title', 'pic_url', 'run_lottery', 'asset_expend',
+                'initial_participate_num', 'asset_expend_type', 'initial_lucky_num'
+            ];
+        }
+
         $model = new AdventureModel();
-        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id', $fields);
         $count = $model->count($filter);
 
         return [
@@ -60,12 +80,13 @@ class AdventureService
     /**
      * 活动详情
      * @param $id
+     * @param $fields
      * @return array|mixed
      * @throws \Exception
      */
-    public function item($id)
+    public function item($id, $fields = ['*'])
     {
-        $item = (new AdventureModel())->first(['id' => $id]);
+        $item = (new AdventureModel())->first(['id' => $id], $fields);
 
         if ($item) {
             $item->activityUrl = '';
@@ -214,7 +235,7 @@ class AdventureService
      */
     public function addActivityGoods($params)
     {
-        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time', 'is_convertibility'];
 
         $insert = ToolsUtil::getData($fields, $params);
 
@@ -230,7 +251,7 @@ class AdventureService
      */
     public function updateActivityGoods($params)
     {
-        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time'];
+        $fields = ['adventure_id', 'store_goods_id', 'status', 'sort', 'lucky_num', 'fictitious_num', 'lucky_level', 'is_special', 'img_url', 'probability', 'special_probability', 'start_time', 'end_time', 'asset_expend', 'asset_expend_type', 'waiting_time', 'is_convertibility'];
 
         $insert = ToolsUtil::getData($fields, $params);
 
@@ -326,9 +347,9 @@ class AdventureService
      */
     public function updateStoreGoods($params)
     {
-        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id'];
+        $fields = ['title', 'type', 'source_num', 'detail_url', 'pic_url', 'thum_url', 'quantity', 'source_id', 'piiic'];
 
-        $data   = ToolsUtil::getData($fields, $params);
+        $data = ToolsUtil::getData($fields, $params);
 
         if ($data['type'] === 'balance') {
             $data['source_num'] = $data['source_num'] * 100;
@@ -336,18 +357,18 @@ class AdventureService
 
         $item = $this->storeGoodsItem($params['id']);
 
-        if(!$item){
+        if ( !$item) {
             return ['code' => 66008, 'msg' => '商品不存在', 'data' => []];
         }
 
-        if($item['type'] === 'youzanCoupon'){
+        if ($item['type'] === 'youzanCoupon') {
             $couponInfo = (new YouZanService())->youzanCouponDetail($item['source_id'], FALSE);
 
             if (isset($couponInfo['data']['stock_qty'])) {
                 if (intval($couponInfo['data']['stock_qty']) < $data['quantity']) {
                     return ['code' => 66009, 'msg' => '有赞优惠券库存不足，请检查数据', 'data' => []];
                 }
-            }else{
+            } else {
                 return ['code' => 66010, 'msg' => '有赞优惠券不存在，请检查数据', 'data' => []];
             }
         }
@@ -461,11 +482,11 @@ class AdventureService
         !empty($params['accountId']) && $filter[] = ['log.account_id', '=', $params['accountId']];
         !empty($params['nickname']) && $filter[] = ['log.nickname', 'like', '%' . $params['nickname'] . '%'];
 
-        if (isset($params['adventureTitle']) && !empty($params['adventureTitle'])){
+        if (isset($params['adventureTitle']) && !empty($params['adventureTitle'])) {
             $filter[] = ['adventure.title', '=', $params['adventureTitle']];
         }
 
-        if (isset($params['title']) && !empty($params['title'])){
+        if (isset($params['title']) && !empty($params['title'])) {
             $filter[] = ['store.title', '=', $params['title']];
         }
 
@@ -538,7 +559,7 @@ class AdventureService
     }
 
     /**
-     * 优惠券列表
+     * 活动素材列表
      * @param array $params
      * @return array
      */
@@ -565,7 +586,7 @@ class AdventureService
 
 
     /**
-     * 优惠券列表
+     * 获取第三方券码详情
      * @param array $params
      * @return array
      */
@@ -583,17 +604,27 @@ class AdventureService
         return $goods;
     }
 
+    /***
+     * 获取活动参与记录详情
+     * @param $filter
+     * @return \Illuminate\Database\Eloquent\Model|null|object|static
+     */
+    public function adventureLogItem(array $filter)
+    {
+        return (new AdventureModel())->getItem($filter);
+    }
+
     /**
      * 参加活动
      */
     public function adventure($adventureId, $params)
     {
-        $cacheKey  = 'market:luckyDrawNum' . $adventureId . ':' . $params['accountId'];
+        $cacheKey = 'market:luckyDrawNum' . $adventureId . ':' . $params['accountId'];
 
-        if(!Redis::setnx($cacheKey,1)){
+        if ( !Redis::setnx($cacheKey, 1)) {
             return ['data' => [], 'msg' => '请求太快了,请稍后再试哦', 'code' => 66005];
-        }else{
-            Redis::expire($cacheKey,2);
+        } else {
+            Redis::expire($cacheKey, 2);
         }
 
         $adventureItem = $this->item($adventureId);
@@ -659,8 +690,9 @@ class AdventureService
         $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
-        if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
+
+        if ($buguhuaNum['code'] != 200) {
+            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65013];
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
@@ -689,12 +721,12 @@ class AdventureService
             return ['data' => [], 'msg' => '奖品已抽完,下次早点来哦', 'code' => 65004];
         }
 
-        $randNum = mt_rand(0, count($luckGoods) - 1);
+        $randNum      = mt_rand(0, count($luckGoods) - 1);
         $adventureRes = $luckGoods[$randNum];
-        Log::info('luckyDraw-randNum',[$params['accountId'],$luckGoods,$randNum,$adventureRes]);
-        $goodsItem    = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
-        $uniqueId     = $params['accountId'] . '-luckyDraw-' . time();
-        $logParams    = [
+        Log::info('luckyDraw-randNum', [$params['accountId'], $luckGoods, $randNum, $adventureRes]);
+        $goodsItem = (new AdventureGoodsModel())->getAdventureGoodsItem(['adventure_id' => $adventureId, 'goods.id' => $adventureRes]);
+        $uniqueId  = $params['accountId'] . '-luckyDraw-' . time();
+        $logParams = [
             'adventure_id'   => $adventureId,
             'goods_id'       => $adventureRes,
             'account_id'     => $params['accountId'],
@@ -707,7 +739,7 @@ class AdventureService
         if ($adventure['asset_expend_type'] == 1) {
 
             $minus = [
-                'mobile'    => $buguhuaNum['mobile'],
+                'mobile'    => $buguhuaNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $adventure['asset_expend'],
@@ -738,7 +770,7 @@ class AdventureService
 
                 $welfare = [
                     'accountId'       => $params['accountId'],
-                    'mobile'          => $buguhuaNum['mobile'],
+                    'mobile'          => $buguhuaNum['data']['mobile'],
                     'activityGoodsId' => $goodsItem->id,
                     'storeId'         => $goodsItem->store_id,
                     'adventureId'     => $adventureId,
@@ -791,14 +823,37 @@ class AdventureService
 
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
-        if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
+
+        if ($buguhuaNum['code'] != 200) {
+            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65008];
         }
 
+        $uniqueId = $params['accountId'] . '-conversion-' . time();
+
+        $logParams = [
+            'adventure_id'   => $adventureId,
+            'goods_id'       => $goodsItem->id,
+            'account_id'     => $params['accountId'],
+            'nickname'       => $params['nickname'],
+            'headimgurl'     => $params['headimgurl'],
+            'is_lucky'       => 1,
+            'unique_id'      => $uniqueId,
+            'store_goods_id' => $goodsItem->store_id,
+            'attend_way'     => $goodsItem->asset_expend_type
+        ];
+
+        $welfare = [
+            'accountId'       => $params['accountId'],
+            'mobile'          => $buguhuaNum['data']['mobile'],
+            'activityGoodsId' => $goodsItem->id,
+            'storeId'         => $goodsItem->store_id,
+            'adventureId'     => $adventureId,
+        ];
+
         if ($goodsItem->asset_expend_type == 1) {
-            $uniqueId = $params['accountId'] . '-conversion-' . time();
-            $minus    = [
-                'mobile'    => $buguhuaNum['mobile'],
+
+            $minus = [
+                'mobile'    => $buguhuaNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $goodsItem->asset_expend,
@@ -821,35 +876,404 @@ class AdventureService
 
                 (new MiddleService())->addTaskDetail($taskDetail);
 
-                $welfare = [
-                    'accountId'       => $params['accountId'],
-                    'mobile'          => $buguhuaNum['mobile'],
-                    'activityGoodsId' => $goodsItem->id,
-                    'storeId'         => $goodsItem->store_id,
-                    'adventureId'     => $adventureId,
-                ];
-
                 $sendWelfare = (new AdventureWelfareService())->handel($welfare);
 
                 if ($sendWelfare['code'] == 200) {
-                    $logParams = [
-                        'adventure_id'   => $adventureId,
-                        'goods_id'       => $goodsItem->id,
-                        'account_id'     => $params['accountId'],
-                        'nickname'       => $params['nickname'],
-                        'is_lucky'       => 1,
-                        'unique_id'      => $uniqueId,
-                        'store_goods_id' => $goodsItem->store_id
-                    ];
                     !empty($sendWelfare['data']['coupon_code']) && $logParams['coupon_code'] = $sendWelfare['data']['coupon_code'];
-
                     (new AdventureModel())->addPlayingLog($logParams);
                 }
 
             }
+
+        } else if ($goodsItem->asset_expend_type == 3) {
+
+            $minus = [
+                'account_id' => $params['accountId'],
+                'origin'     => 1,
+                'scenario'   => 2,
+                'num'        => $goodsItem->asset_expend,
+                'uniqueId'   => $uniqueId,
+            ];
+
+            $userPrivilege = (new PrivilegeService())->minusPrivilege($minus);
+
+            if ($userPrivilege['code'] == 200) {
+
+                $sendWelfare = (new AdventureWelfareService())->handel($welfare);
+
+                if ($sendWelfare['code'] == 200) {
+                    !empty($sendWelfare['data']['coupon_code']) && $logParams['coupon_code'] = $sendWelfare['data']['coupon_code'];
+                    (new AdventureModel())->addPlayingLog($logParams);
+                }
+
+            } else {
+                return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65015];
+            }
         }
 
         return ['data' => [], 'msg' => "兑换成功", 'code' => 200];
+    }
+
+
+    /**
+     * 大牌天天抽
+     * @param $adventureId
+     * @param $params
+     * @return array
+     */
+    private function dapaiDraw($adventureId, $params)
+    {
+        $filter = ['adventure_id' => $adventureId, 'attend_way' => $params['attend_way']];
+
+        if ($params['attend_way'] == 4 && (new AdventureModel())->adventrueLogCount($filter)) {
+            return ['data' => [], 'msg' => "您已参加过此类活动了,换其他参与发方式试试吧", 'code' => 65012];
+        }
+
+        $adventure  = $params['adventure_item'];
+        $checkAsset = [
+            'accountId'   => $params['accountId'],
+            'assetNum'    => $adventure['asset_expend'],
+            'adventureId' => $adventureId
+        ];
+
+        if ($params['attend_way'] == 3) {
+            $checkAsset['assetNum'] = intval($adventure['asset_expend'] / 2);
+        }
+
+        $assetNum = $this->{self::CHECK_ASSET_FUNC[$params['attend_way']]}($checkAsset);
+        if ($assetNum['code'] != 200) {
+            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => 65013];
+        }
+
+        $uniqueId  = $params['accountId'] . '-dapaiDraw-' . $adventure['id'] . $params['attend_way'];
+        $logParams = [
+            'adventure_id'   => $adventureId,
+            'account_id'     => $params['accountId'],
+            'nickname'       => $params['nickname'],
+            'headimgurl'     => $params['headimgurl'],
+            'unique_id'      => $uniqueId,
+            'attend_way'     => $params['attend_way'],
+            'receive_status' => 1,
+            'special_no'     => randomKeys(12, TRUE) . $params['attend_way']
+        ];
+
+        switch ($params['attend_way']) {
+            case 1:
+                $uniqueId .= time();
+                $minus    = [
+                    'mobile'    => $assetNum['data']['mobile'],
+                    'origin'    => 1,
+                    'scenario'  => 10,
+                    'num'       => $checkAsset['assetNum'],
+                    'uniqueId'  => $uniqueId,
+                    'user_role' => 3
+                ];
+
+                $userbuguhua = (new BuguhuaService())->minusBuguhua($minus);
+
+                if ($userbuguhua['code'] == 200) {
+                    $logParams['unique_id'] = $uniqueId;
+                    (new AdventureModel())->insertDiyData($logParams);
+
+                } else {
+                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65014];
+                }
+
+                break;
+            case 3:
+                $uniqueId .= time();
+                $minus    = [
+                    'account_id' => $params['accountId'],
+                    'origin'     => 1,
+                    'scenario'   => 1,
+                    'num'        => $checkAsset['assetNum'],
+                    'uniqueId'   => $uniqueId,
+                ];
+
+                $userPrivilege = (new PrivilegeService())->minusPrivilege($minus);
+
+                if ($userPrivilege['code'] == 200) {
+                    $logParams['unique_id'] = $uniqueId;
+                    (new AdventureModel())->insertDiyData($logParams);
+
+                } else {
+                    return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65015];
+                }
+
+                break;
+            case 4:
+
+                (new AdventureModel())->insertDiyData($logParams);
+
+                break;
+        }
+
+        return ['data' => [], 'msg' => "success", 'code' => 200];
+    }
+
+    /**
+     * 活动开奖,暂定按类型开奖,后期升级
+     */
+    public function adventureLottery()
+    {
+        $filter = [
+            ['type', '=', 4],
+            ['run_lottery', '=', 1],
+            ['end_time', '<', date('Y-m-d H:i:s')],
+        ];
+
+        $items = (new AdventureModel())->search($filter);
+
+        foreach ($items as $v) {
+            if (empty($v)) {
+                continue;
+            }
+
+            $adventureId = $v->id;
+            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
+            $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
+            $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
+            if (empty($adventureGoods)) {
+                continue;
+            }
+
+            $users = (new AdventureModel())->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0], ['id', 'account_id']);
+            if (empty($users)) {
+                continue;
+            }
+
+            shuffle($users);
+            shuffle($users);
+
+            foreach ($adventureGoods as $goods) {
+                if ($goods->lucky_num > 0) {
+                    $luckUser = array_slice($users, 0, $goods->lucky_num);
+                    if ( !empty($luckUser)) {
+                        foreach ($luckUser as $v) {
+                            $log = (new AdventureModel())->getItem(['id' => $v]);
+
+                            $saveData = [
+                                'goods_id'       => $goods->id,
+                                'store_goods_id' => $goods->store_goods_id,
+                                'is_lucky'       => 1,
+                            ];
+
+                            if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                                $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
+                            }
+                        }
+                    }
+                }
+            }
+
+            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
+        }
+
+        return ['data' => [], 'msg' => "success", 'code' => 200];
+    }
+
+    /**
+     * 领取奖励
+     * @param $params
+     * @return array
+     */
+    public function receiveLottery($params)
+    {
+        $log = $this->adventureLogItem(['id' => $params['id'], 'is_lucky' => 1, 'account_id' => $params['accountId']]);
+
+        if (empty($log)) {
+            return ['data' => [], 'msg' => '未查询到您的待领取记录', 'code' => 65019];
+        }
+
+        if ($log->receive_status != 1) {
+            return ['data' => [], 'msg' => '已领取该奖励，换一个试试呗', 'code' => 65020];
+        }
+
+        $welfare = [
+            'accountId'   => $log->account_id,
+            'storeId'     => $log->store_goods_id,
+            'adventureId' => $log->adventure_id,
+        ];
+
+        $wlefareRes = (new AdventureWelfareService())->handel($welfare);
+
+        if ($wlefareRes['code'] == 200) {
+            (new AdventureModel())->saveData(['id' => $log->id], ['receive_status' => 2]);
+
+            return ['data' => [], 'msg' => '领取成功', 'code' => 200];
+        }
+
+        return ['data' => [], 'msg' => '未查询到您的待领取记录，请稍后再试', 'code' => 65021];
+    }
+
+    /**
+     * 大牌免费拿
+     */
+    public function dapaiConversion($adventureId, $params)
+    {
+        $adventureItem = $this->item($adventureId);
+
+        if (empty($adventureItem) || $adventureItem['status'] != 1 || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
+            return ['data' => [], 'msg' => '活动已结束', 'code' => 65001];
+        }
+
+        $filter = ['adventure_id' => $adventureId, 'is_convertibility' => 1, 'status' => 1];
+        $goods  = (new AdventureModel())->getItem($filter, 'market_adventure_goods');
+
+        if (empty($goods)) {
+            return ['data' => [], 'msg' => '奖品已抢光,下次早点来哦', 'code' => 65002];
+        }
+
+        $params['goodsId']        = $goods->id;
+        $params['adventure_item'] = $adventureItem;
+
+        return $this->conversion($adventureId, $params);
+    }
+
+    /**
+     * 抽奖码
+     * @param $params
+     * @return mixed
+     */
+    public function specialno($params)
+    {
+        $filter = [
+            ['log.adventure_id', '=', $params['adventureId']]
+        ];
+
+        $fields = ['log.special_no', 'adventure.end_time'];
+        $result = (new AdventureModel())->getAdventrueLog($filter, $fields);
+
+        return $result['data'];
+    }
+
+    /**
+     * 我的活动参与记录
+     * @param $params
+     * @return array
+     */
+    public function attendLog($params)
+    {
+        $filter = [];
+
+        !empty($params['type']) && $filter[] = ['adventure.type', '=', $params['type']];
+        !empty($params['type']) && $filter[] = ['log.account_id', '=', $params['accountId']];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $fields = ['adventure.id', 'adventure.title', 'adventure.pic_url', 'adventure.end_time'];
+        $items  = (new AdventureModel())->searchMyadventureLog($filter, $fields, $page, $pageSize);
+
+        if (empty($items)) {
+            return [];
+        }
+
+        $ids    = [];
+        $result = [];
+        foreach ($items as $v) {
+            $ids[]          = $v->id;
+            $v->is_lucky    = 0;
+            $result[$v->id] = $v;
+        }
+        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level', 'log.receive_status'];
+        $logs   = (new AdventureModel())->attendLogs($fields, [], ['log.adventure_id', $ids]);
+
+        foreach ($logs as $log) {
+
+            if ($log->is_lucky == 1) {
+                $result[$log->id]->is_lucky = 1;
+            }
+
+            $result[$log->id]->attendLog[] = $log;
+        }
+
+        return $result;
+    }
+
+    /**
+     * 我的未参与记录
+     * @params $params
+     */
+    public function notAttendLog($params)
+    {
+        $items = (new AdventureModel())->dapaiAdventures($params['accountId']);
+        $data  = [];
+        foreach ($items as $v) {
+            if (is_null($v->logId)) {
+                $data[] = $v;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * 弹幕
+     * @param $params
+     * @return array
+     */
+    public function barrage($params)
+    {
+        $filter = [
+            ['adventure.type', '=', $params['type']]
+        ];
+
+        $fields = ['log.nickname', 'log.headimgurl', 'store.title as goods_title', 'adventure.title'];
+        $result = (new AdventureModel())->getAdventrueLog($filter, $fields, 1, 100, FALSE);
+
+        return $result;
+    }
+
+    /**
+     * 大牌首页集合数据
+     * @param $params
+     * @return array
+     */
+    public function dapaiIndexData($params)
+    {
+        $result           = [];
+        $result['notice'] = '天天抽大牌玩法全面升级，赶紧约上小伙伴们体验吧';
+
+        $buguhua              = (new BuguhuaService())->getBuguhua(['mobile' => $params['user']['phone'], 'user_role' => 3]);
+        $result['buguhua']    = $buguhua['data']['totalNum'];
+        $privileges           = (new PrivilegeService())->getPrivilege(['account_id' => $params['user']['accountId']]);
+        $result['privileges'] = $privileges['data']['totalNum'];
+
+        $filter         = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
+        $num            = (new AdventureModel())->count(['type' => 4, 'run_lottery' => 1]);
+        $myadventureLog = (new AdventureModel())->searchMyadventureLog($filter, ['adventure.id']);
+
+        $result['adventuresNum'] = $num;
+        $result['absentNum']     = $num - count($myadventureLog);
+        $result['lotteryCode']   = '864134';
+        $result['headerList']    = (new MiddleService())->selectOperateActivity();
+
+        return $result;
+    }
+
+    public function adventureUsers($params)
+    {
+        $fields = ['log.nickname', 'log.headimgurl'];
+        $filter = ['adventure.id' => $params['adventureId'], 'log.is_lucky' => $params['luckType']];
+        $logs   = (new AdventureModel())->attendLogs($fields, $filter);
+
+        return $logs;
+    }
+
+    /**
+     * 中奖通知
+     * @param $params
+     */
+    private function noticeLottery($params)
+    {
+        $url     = getHost() . '/v1/mobile/dapai/mywinres';
+        $content = [
+            'toUserAccountId' => $params['accountId'],
+            'content'         => "{$params['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
+        ];
+
+        (new MsgService())->appMsgDiycontent($content);
     }
 
     /**
@@ -858,20 +1282,25 @@ class AdventureService
     private function checkBuguhua($params)
     {
         if (empty($params['accountId']) || empty($params['assetNum'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
         if (empty($user) || empty($user['phone'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '您的布谷花数量不足，赶快去获取吧', 'data' => []];
         }
         $userbuguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
 
         if ($userbuguhua['data']['totalNum'] < $params['assetNum']) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '您的布谷花数量不足，赶快去获取吧', 'data' => []];
         }
 
-        return ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']];
+        return [
+            'code' => 200,
+            'msg'  => 'success',
+            'data' => ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']]
+        ];
+
     }
 
     /**
@@ -883,6 +1312,52 @@ class AdventureService
         return TRUE;
     }
 
+    /**
+     * 检查用户权益卡
+     */
+    private function checkPrivilege($params)
+    {
+        if (empty($params['accountId']) || empty($params['assetNum'])) {
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
+        }
+
+        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        if (empty($user) || empty($user['phone'])) {
+            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
+        }
+
+        $privilege = (new PrivilegeService())->getPrivilege(['account_id' => $params['accountId']]);
+
+        if ($privilege['data']['totalNum'] < $params['assetNum']) {
+            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
+        }
+
+        return [
+            'code' => 200,
+            'msg'  => 'success',
+            'data' => ['mobile' => $user['phone'], 'totalNum' => $privilege['data']['totalNum']]
+        ];
+    }
+
+    /**
+     * 检查用户助力次数
+     * @return bool
+     */
+    private function checkAssistance($params)
+    {
+        if (empty($params['accountId'])) {
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
+        }
+
+        $cacheKey = 'market:adventureassistance:' . $params['adventureId'] . ':' . $params['accountId'];
+        $res      = Redis::get($cacheKey);
+
+        if (empty($res)) {
+            return ['code' => 65022, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['accountId' => $params['accountId']]];
+    }
 
     /**
      * 扩展方法由活动字段[participant_setting]控制,校验参加活动权限
