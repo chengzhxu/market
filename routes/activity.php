@@ -112,6 +112,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('adventure/dapai/index', 'AdventureController@dapaiIndex');
     //大牌活动详情接口
     $router->get('adventure/dapai/item', 'AdventureController@dapaiItem');
+    //好友助力接口
+    $router->post('adventure/assistance', 'AdventureController@assistance');
+    //免费拿接口
 
 });
 

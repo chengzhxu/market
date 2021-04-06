@@ -690,8 +690,9 @@ class AdventureService
         $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
-        if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
+
+        if ($buguhuaNum['code'] != 200) {
+            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65013];
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
@@ -738,7 +739,7 @@ class AdventureService
         if ($adventure['asset_expend_type'] == 1) {
 
             $minus = [
-                'mobile'    => $buguhuaNum['mobile'],
+                'mobile'    => $buguhuaNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $adventure['asset_expend'],
@@ -769,7 +770,7 @@ class AdventureService
 
                 $welfare = [
                     'accountId'       => $params['accountId'],
-                    'mobile'          => $buguhuaNum['mobile'],
+                    'mobile'          => $buguhuaNum['data']['mobile'],
                     'activityGoodsId' => $goodsItem->id,
                     'storeId'         => $goodsItem->store_id,
                     'adventureId'     => $adventureId,
@@ -823,13 +824,13 @@ class AdventureService
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
         $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
         if ($buguhuaNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65008];
+            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65008];
         }
 
         if ($goodsItem->asset_expend_type == 1) {
             $uniqueId = $params['accountId'] . '-conversion-' . time();
             $minus    = [
-                'mobile'    => $buguhuaNum['mobile'],
+                'mobile'    => $buguhuaNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $goodsItem->asset_expend,
@@ -854,7 +855,7 @@ class AdventureService
 
                 $welfare = [
                     'accountId'       => $params['accountId'],
-                    'mobile'          => $buguhuaNum['mobile'],
+                    'mobile'          => $buguhuaNum['data']['mobile'],
                     'activityGoodsId' => $goodsItem->id,
                     'storeId'         => $goodsItem->store_id,
                     'adventureId'     => $adventureId,
@@ -899,10 +900,19 @@ class AdventureService
         }
 
         $adventure  = $params['adventure_item'];
-        $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
-        $assetNum   = $this->{self::CHECK_ASSET_FUNC[$params['attend_way']]}($checkAsset);
-        if ($assetNum === FALSE) {
-            return ['data' => [], 'msg' => "您的账户余额不足，请去任务花园获取吧~", 'code' => 65013];
+        $checkAsset = [
+            'accountId'   => $params['accountId'],
+            'assetNum'    => $adventure['asset_expend'],
+            'adventureId' => $adventureId
+        ];
+
+        if ($params['attend_way'] == 3) {
+            $checkAsset['assetNum'] = intval($adventure['asset_expend'] / 2);
+        }
+
+        $assetNum = $this->{self::CHECK_ASSET_FUNC[$params['attend_way']]}($checkAsset);
+        if ($assetNum['code'] != 200) {
+            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => 65013];
         }
 
         $uniqueId  = $params['accountId'] . '-dapaiDraw-' . $adventure['id'] . $params['attend_way'];
@@ -921,10 +931,10 @@ class AdventureService
             case 1:
                 $uniqueId .= time();
                 $minus    = [
-                    'mobile'    => $assetNum['mobile'],
+                    'mobile'    => $assetNum['data']['mobile'],
                     'origin'    => 1,
                     'scenario'  => 10,
-                    'num'       => $adventure['asset_expend'],
+                    'num'       => $checkAsset['assetNum'],
                     'uniqueId'  => $uniqueId,
                     'user_role' => 3
                 ];
@@ -946,7 +956,7 @@ class AdventureService
                     'account_id' => $params['accountId'],
                     'origin'     => 1,
                     'scenario'   => 1,
-                    'num'        => $adventure['asset_expend'],
+                    'num'        => $checkAsset['assetNum'],
                     'uniqueId'   => $uniqueId,
                 ];
 
@@ -1154,7 +1164,7 @@ class AdventureService
             ['adventure.type', '=', $params['type']]
         ];
 
-        $fields = ['log.nickname', 'store.title as goods_title', 'adventure.title'];
+        $fields = ['log.nickname', 'log.headimgurl', 'store.title as goods_title', 'adventure.title'];
         $result = (new AdventureModel())->getAdventrueLog($filter, $fields, 1, 100, FALSE);
 
         return $result;
@@ -1216,20 +1226,25 @@ class AdventureService
     private function checkBuguhua($params)
     {
         if (empty($params['accountId']) || empty($params['assetNum'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
         if (empty($user) || empty($user['phone'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '您的布谷花数量不足，赶快去获取吧', 'data' => []];
         }
         $userbuguhua = (new BuguhuaService())->getBuguhua(['mobile' => $user['phone'], 'user_role' => 3]);
 
         if ($userbuguhua['data']['totalNum'] < $params['assetNum']) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '您的布谷花数量不足，赶快去获取吧', 'data' => []];
         }
 
-        return ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']];
+        return [
+            'code' => 200,
+            'msg'  => 'success',
+            'data' => ['mobile' => $user['phone'], 'totalNum' => $userbuguhua['data']['totalNum']]
+        ];
+
     }
 
     /**
@@ -1247,30 +1262,45 @@ class AdventureService
     private function checkPrivilege($params)
     {
         if (empty($params['accountId']) || empty($params['assetNum'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
         if (empty($user) || empty($user['phone'])) {
-            return FALSE;
+            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
         }
 
         $privilege = (new PrivilegeService())->getPrivilege(['account_id' => $params['accountId']]);
 
-        if ($privilege['data']['total_num'] < $params['assetNum']) {
-            return FALSE;
+        if ($privilege['data']['totalNum'] < $params['assetNum']) {
+            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
         }
 
-        return ['mobile' => $user['phone'], 'totalNum' => $privilege['data']['totalNum']];
+        return [
+            'code' => 200,
+            'msg'  => '您的权益卡数量不足，赶快去获取吧',
+            'data' => ['mobile' => $user['phone'], 'totalNum' => $privilege['data']['totalNum']]
+        ];
     }
 
     /**
      * 检查用户助力次数
      * @return bool
      */
-    private function checkAssistance()
+    private function checkAssistance($params)
     {
-        return TRUE;
+        if (empty($params['accountId'])) {
+            return ['code' => 65021, 'msg' => '系统繁忙，请稍后再试', 'data' => []];
+        }
+
+        $cacheKey = 'market:adventureassistance:' . $params['adventureId'] . ':' . $params['accountId'];
+        $res      = Redis::get($cacheKey);
+
+        if (empty($res)) {
+            return ['code' => 65022, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['accountId' => $params['accountId']]];
     }
 
     /**
