@@ -70,7 +70,12 @@ class AdventureModel extends BaseModel
 
             $updateGoodsRes = $db->update($updateGoods);
 
-            if ($logRes && $updateGoodsRes) {
+            $updateAdventure = "UPDATE {$this->tableName} SET initial_participate_num = initial_participate_num + 1";
+            $updateAdventure .= " WHERE id = {$params['adventure_id']}";
+
+            $updateAdventureRes = $db->update($updateAdventure);
+
+            if ($logRes && $updateGoodsRes && $updateAdventureRes) {
                 $db->commit();
 
                 return TRUE;
@@ -190,7 +195,7 @@ class AdventureModel extends BaseModel
             ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
             ->where($filter);
 
-        if (!empty($whereIn)) {
+        if ( !empty($whereIn)) {
             $db->whereIn($whereIn[0], $whereIn[1]);
         }
 
