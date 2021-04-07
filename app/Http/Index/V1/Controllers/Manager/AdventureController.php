@@ -445,4 +445,22 @@ class AdventureController extends BaseController
 
         return $this->camelResponse($result['data'], $result['msg'], $result['code']);
     }
+
+    /**
+     * 添加幸运名单
+     */
+    public function appointedLuckUser()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            ['id' => 'int|required', 'goodsId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $res = $this->adventureService->addLuckUser($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
 }

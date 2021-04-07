@@ -1029,19 +1029,43 @@ class AdventureService
                 continue;
             }
 
-            $adventureId = $v->id;
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
+            $adventureId    = $v->id;
             $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
             $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
             if (empty($adventureGoods)) {
                 continue;
             }
 
-            $users = (new AdventureModel())->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0], ['id', 'account_id']);
+            $preferentialFilter = [
+                'adventure_id' => $adventureId,
+                'is_lucky'     => 0,
+                'preferential' => 1,
+            ];
+
+            $preferential = (new AdventureModel())->getRowIds($preferentialFilter);
+
+            if ( !empty($preferential)) {
+                foreach ($preferential as $v) {
+                    $log      = (new AdventureModel())->getItem(['id' => $v]);
+                    $saveData = [
+                        'goods_id'       => $log->goods_id,
+                        'store_goods_id' => $log->store_goods_id,
+                        'is_lucky'       => 1,
+                    ];
+
+                    if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                        $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
+                    }
+                }
+            }
+
+            $users = (new AdventureModel())->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
+
             if (empty($users)) {
                 continue;
             }
 
+            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
             shuffle($users);
             shuffle($users);
 
@@ -1259,6 +1283,24 @@ class AdventureService
         $logs   = (new AdventureModel())->attendLogs($fields, $filter);
 
         return $logs;
+    }
+
+    public function addLuckUser($params)
+    {
+        $logItem = $this->adventureLogItem(['id' => $params['id']]);
+        if (empty($logItem) || $logItem->is_lucky == 1) {
+            return ['code' => 65021, 'msg' => '无效的id', 'data' => []];
+        }
+
+        $goodsItem = $this->activityGoodsItem($params['goodsId']);
+        if (empty($goodsItem)) {
+            return ['code' => 65021, 'msg' => '无效的goodsId', 'data' => []];
+        }
+
+        $data = ['goods_id' => $goodsItem['id'], 'store_goods_id' => $goodsItem['store_goods_id'], 'preferential' => 1];
+        (new AdventureModel())->saveData(['id' => $params['id']], $data);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
 
     /**
