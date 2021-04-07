@@ -74,6 +74,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/adventure/material/save', 'AdventureController@updateMaterial');
     //活动日志接口
     $router->get('/adventure/log', 'AdventureController@adventrueLog');
+    //添加幸运名单
+    $router->post('/adventure/dapai/appointuser', 'AdventureController@appointedLuckUser');
 
     //合作方商品配置
     $router->get('/goodsgroup', 'MallController@CLWOItems');
