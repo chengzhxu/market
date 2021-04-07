@@ -1271,6 +1271,7 @@ class AdventureService
         $result['adventuresNum'] = $num;
         $result['absentNum']     = $num - count($myadventureLog);
         $result['lotteryCode']   = '864134';
+        $result['adventureId']   = 49;
         $result['headerList']    = (new MiddleService())->selectOperateActivity();
 
         return $result;
