@@ -248,7 +248,7 @@ class AdventureController extends BaseController
 
         $result               = [];
         $result['specialNos'] = $this->adventureService->specialno($params);
-        $result['statistics'] = $this->adventureService->dapaStatistics($params);
+        $result['statistics'] = $this->adventureService->adventureStatistics($params);
         $result['attendType'] = $this->adventureService->attendType($params);
 
         return $this->camelResponse($result);
@@ -390,6 +390,8 @@ class AdventureController extends BaseController
         $data = $this->adventureService->item($params['adventureId'], $fields);
 
         if ( !empty($data)) {
+            $data['attendNum'] = $this->adventureService->adventureStatistics($params);
+
             $params['page']      = 1;
             $params['pageSize']  = 4;
             $data['attendUsers'] = $this->adventureService->adventureUsers($params);
