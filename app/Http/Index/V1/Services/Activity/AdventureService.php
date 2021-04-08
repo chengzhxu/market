@@ -93,6 +93,10 @@ class AdventureService
             if (isset($item->type) && $item->type == 1) {
                 $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
             }
+
+            if (isset($item->type) && $item->type == 4) {
+                $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/hole/prize-detail?adventureId=' . $id;
+            }
         }
 
         return $item ? object2array($item) : [];
