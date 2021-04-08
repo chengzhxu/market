@@ -432,6 +432,10 @@ class AdventureController extends BaseController
         return $this->camelResponse();
     }
 
+    /**
+     * 获取分享素材
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getShareData()
     {
         $valida = $this->validateCheck($params = $this->request->input(),

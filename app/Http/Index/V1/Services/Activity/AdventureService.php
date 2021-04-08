@@ -1253,7 +1253,8 @@ class AdventureService
             $v->is_lucky    = 0;
             $result[$v->id] = $v;
         }
-        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level', 'log.receive_status'];
+        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
+            'log.receive_status','log.id as logId'];
         $logs   = (new AdventureModel())->attendLogs($fields, [], ['log.adventure_id', $ids]);
 
         foreach ($logs as $log) {
@@ -1321,15 +1322,18 @@ class AdventureService
         $privileges           = (new PrivilegeService())->getPrivilege(['account_id' => $params['user']['accountId']]);
         $result['privileges'] = $privileges['data']['totalNum'];
 
-        $filter         = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
-        $num            = (new AdventureModel())->count(['type' => 4, 'run_lottery' => 1]);
-        $myadventureLog = (new AdventureModel())->searchMyadventureLog($filter, ['adventure.id']);
+        $model            = new AdventureModel();
+        $filter           = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
+        $num              = $model->count(['type' => 4, 'run_lottery' => 1]);
+        $myadventureLog   = $model->searchMyadventureLog($filter, ['adventure.id']);
+        $lastAdventures   = $model->userlastAdventures($params['user']['accountId']);
+        $penultAdventures = $model->getpenultAdventures();
 
-        $result['adventuresNum'] = $num;
-        $result['absentNum']     = $num - count($myadventureLog);
-        $result['lotteryCode']   = '864134';
-        $result['adventureId']   = 49;
-        $result['headerList']    = (new MiddleService())->selectOperateActivity();
+        $result['adventuresNum']  = $num;
+        $result['absentNum']      = $num - count($myadventureLog);
+        $result['penultActivity'] = $penultAdventures;
+        $result['latestActivity'] = $lastAdventures;
+        $result['headerList']     = (new MiddleService())->selectOperateActivity();
 
         return $result;
     }
