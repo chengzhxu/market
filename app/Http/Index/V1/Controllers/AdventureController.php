@@ -446,6 +446,8 @@ class AdventureController extends BaseController
 
         $data = $this->adventureService->item($params['adventureId'], $fields);
 
+        $data['activityUrl'] = config('yly.officetmpapp.host') . '/user-activity/#/hole/prize-detail?adventureId=' . $params['adventureId'];
+
         return $this->camelResponse($data);
     }
 
