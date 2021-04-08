@@ -1171,6 +1171,17 @@ class AdventureService
         return $result['data'];
     }
 
+    public function dapaStatistics($params)
+    {
+        $filter = ['adventure_id' => $params['adventureId'], 'attend_way' => 4];
+
+        $res = [];
+
+        $res['assistanceAttendNum'] = (new AdventureModel())->adventrueLogCount($filter);
+
+        return $res;
+    }
+
     /**
      * 我的活动参与记录
      * @param $params
@@ -1212,7 +1223,11 @@ class AdventureService
             $result[$log->id]->attendLog[] = $log;
         }
 
-        return $result;
+        return [
+            'list'     => array_values($result),
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
     }
 
     /**
@@ -1326,7 +1341,7 @@ class AdventureService
         $filter = ['adventure_id' => $params['adventureId'], 'is_convertibility' => 1];
 
         return (new AdventureModel())->getItem($filter, 'market_adventure_goods');
-        
+
     }
 
     /**
