@@ -958,7 +958,7 @@ class AdventureService
             'unique_id'      => $uniqueId,
             'attend_way'     => $params['attendWay'],
             'receive_status' => 1,
-            'special_no'     => randomKeys(12, TRUE) . $params['attendWay']
+            'special_no'     => randomKeys(5, TRUE) . $params['attendWay']
         ];
 
         switch ($params['attendWay']) {
