@@ -500,7 +500,7 @@ class AdventureService
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
-        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle'];
+        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle','adventure.run_lottery'];
 
         if ( !empty($params['is_mobile'])) {
             $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname', 'log.account_id'];
