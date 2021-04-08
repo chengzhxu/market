@@ -1031,7 +1031,8 @@ class AdventureService
             ['end_time', '<', date('Y-m-d H:i:s')],
         ];
 
-        $items = (new AdventureModel())->search($filter);
+        $adventureModel = new AdventureModel();
+        $items = $adventureModel->search($filter);
 
         foreach ($items as $v) {
             if (empty($v)) {
@@ -1051,30 +1052,30 @@ class AdventureService
                 'preferential' => 1,
             ];
 
-            $preferential = (new AdventureModel())->getRowIds($preferentialFilter);
+            $preferential = $adventureModel->getRowIds($preferentialFilter);
 
             if ( !empty($preferential)) {
                 foreach ($preferential as $v) {
-                    $log      = (new AdventureModel())->getItem(['id' => $v]);
+                    $log      = $adventureModel->getItem(['id' => $v]);
                     $saveData = [
                         'goods_id'       => $log->goods_id,
                         'store_goods_id' => $log->store_goods_id,
                         'is_lucky'       => 1,
                     ];
 
-                    if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                    if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
                         $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                     }
                 }
             }
 
-            $users = (new AdventureModel())->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
+            $users = $adventureModel->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
 
             if (empty($users)) {
                 continue;
             }
 
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
+            $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
             shuffle($users);
             shuffle($users);
 
@@ -1083,7 +1084,7 @@ class AdventureService
                     $luckUser = array_slice($users, 0, $goods->lucky_num);
                     if ( !empty($luckUser)) {
                         foreach ($luckUser as $v) {
-                            $log = (new AdventureModel())->getItem(['id' => $v]);
+                            $log = $adventureModel->getItem(['id' => $v]);
 
                             $saveData = [
                                 'goods_id'       => $goods->id,
@@ -1091,7 +1092,7 @@ class AdventureService
                                 'is_lucky'       => 1,
                             ];
 
-                            if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                            if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
                                 unset($users[array_search($log->id,$users)]);
                                 $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                             }
@@ -1100,7 +1101,7 @@ class AdventureService
                 }
             }
 
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
+            $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
         }
 
         return ['data' => [], 'msg' => "success", 'code' => 200];
