@@ -432,6 +432,23 @@ class AdventureController extends BaseController
         return $this->camelResponse();
     }
 
+    public function getShareData()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['adventureId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $fields = ['id', 'title', 'share_thumbimg', 'share_desc', 'pic_url'];
+
+        $data = $this->adventureService->item($params['adventureId'], $fields);
+
+        return $this->camelResponse($data);
+    }
+
     /**
      * 大牌免费拿
      * @return \Illuminate\Http\JsonResponse

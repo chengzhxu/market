@@ -100,6 +100,11 @@ class AdventureModel extends BaseModel
         return DB::connection('db_conf')->table($tableName)->insertGetId($data);
     }
 
+    public function increment($column, $amount = 1, $tableName = 'market_adventures')
+    {
+        return DB::connection('db_conf')->table($tableName)->increment($column, $amount);
+    }
+
     /**
      * 获取参与用户
      * @param $filter
