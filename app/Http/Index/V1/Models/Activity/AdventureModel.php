@@ -186,7 +186,7 @@ class AdventureModel extends BaseModel
 
     }
 
-    public function attendLogs($fields, $filter, $whereIn = [])
+    public function attendLogs($fields, $filter, $whereIn = [], $page = 0, $pageSize = 0)
     {
         $db = DB::connection('db_conf')
             ->table($this->logTableName . ' as log')
@@ -197,6 +197,10 @@ class AdventureModel extends BaseModel
 
         if ( !empty($whereIn)) {
             $db->whereIn($whereIn[0], $whereIn[1]);
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
         }
 
         return $db->orderBy('log.id', 'desc')->get($fields)->toArray();

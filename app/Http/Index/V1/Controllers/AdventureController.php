@@ -378,12 +378,20 @@ class AdventureController extends BaseController
         }
 
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
-        $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description'];
-        $data                = $this->adventureService->item($params['adventureId'], $fields);
+        $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description',
+            'asset_expend', 'asset_expend_type','initial_participate_num'
+        ];
+
+        $data = $this->adventureService->item($params['adventureId'], $fields);
 
         if ( !empty($data)) {
-            $params['luckType']  = 1;
+            $params['page']      = 1;
+            $params['pageSize']  = 4;
             $data['attendUsers'] = $this->adventureService->adventureUsers($params);
+
+            $params['page']              = 0;
+            $data['luckUsers']           = $this->adventureService->luckUsers($params);
+            $data['convertibilityGoods'] = $this->adventureService->convertibilityGoods($params);
         }
 
         return $this->camelResponse($data);
