@@ -1277,15 +1277,63 @@ class AdventureService
         return $result;
     }
 
+    /**
+     * 获取参与用户
+     * @param $params
+     * @return array
+     */
     public function adventureUsers($params)
     {
         $fields = ['log.nickname', 'log.headimgurl'];
-        $filter = ['adventure.id' => $params['adventureId'], 'log.is_lucky' => $params['luckType']];
-        $logs   = (new AdventureModel())->attendLogs($fields, $filter);
+        $filter = ['adventure.id' => $params['adventureId']];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 0;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 0;
+
+        $logs = (new AdventureModel())->attendLogs($fields, $filter, [], $page, $pageSize);
 
         return $logs;
     }
 
+    /**
+     * 获取中奖用户
+     * @param $params
+     * @return array
+     */
+    public function luckUsers($params)
+    {
+        $fields = ['log.nickname', 'log.headimgurl', 'goods.lucky_level'];
+        $filter = ['log.is_lucky' => 1];
+        !empty($params['adventureId']) && $filter['adventure.id'] = $params['adventureId'];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 0;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 0;
+
+        $logs = (new AdventureModel())->attendLogs($fields, $filter, [], $page, $pageSize);
+
+        $data = [];
+        if ( !empty($logs)) {
+            foreach ($logs as $v) {
+                $data[$v->lucky_level][] = $v;
+            }
+        }
+
+        return $data;
+    }
+
+    public function convertibilityGoods($params)
+    {
+        $filter = ['adventure_id' => $params['adventureId'], 'is_convertibility' => 1];
+
+        return (new AdventureModel())->getItem($filter, 'market_adventure_goods');
+        
+    }
+
+    /**
+     * 添加幸运名单
+     * @param $params
+     * @return array
+     */
     public function addLuckUser($params)
     {
         $logItem = $this->adventureLogItem(['id' => $params['id']]);
