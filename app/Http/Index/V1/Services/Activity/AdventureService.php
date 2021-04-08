@@ -1092,6 +1092,7 @@ class AdventureService
                             ];
 
                             if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                                unset($users[array_search($log->id,$users)]);
                                 $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                             }
                         }
