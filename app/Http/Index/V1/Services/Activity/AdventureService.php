@@ -500,7 +500,7 @@ class AdventureService
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
-        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle','adventure.run_lottery'];
+        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle', 'adventure.run_lottery'];
 
         if ( !empty($params['is_mobile'])) {
             $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname', 'log.account_id'];
@@ -1032,7 +1032,7 @@ class AdventureService
         ];
 
         $adventureModel = new AdventureModel();
-        $items = $adventureModel->search($filter);
+        $items          = $adventureModel->search($filter);
 
         foreach ($items as $v) {
             if (empty($v)) {
@@ -1093,7 +1093,7 @@ class AdventureService
                             ];
 
                             if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
-                                unset($users[array_search($log->id,$users)]);
+                                unset($users[array_search($log->id, $users)]);
                                 $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                             }
                         }
@@ -1174,7 +1174,8 @@ class AdventureService
     {
         $filter = [
             ['log.adventure_id', '=', $params['adventureId']],
-            ['log.account_id', '=', $params['accountId']]
+            ['log.account_id', '=', $params['accountId']],
+            ['log.special_no', '<>', '']
         ];
 
         $fields = ['log.special_no', 'adventure.end_time'];
@@ -1256,7 +1257,8 @@ class AdventureService
             $result[$v->id] = $v;
         }
         $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
-            'log.receive_status','log.id as logId'];
+            'log.receive_status', 'log.id as logId'
+        ];
         $logs   = (new AdventureModel())->attendLogs($fields, [], ['log.adventure_id', $ids]);
 
         foreach ($logs as $log) {
@@ -1331,8 +1333,9 @@ class AdventureService
         $lastAdventures   = $model->userlastAdventures($params['user']['accountId']);
         $penultAdventures = $model->getpenultAdventures();
 
+        $absentNum                = $num - count($myadventureLog);
         $result['adventuresNum']  = $num;
-        $result['absentNum']      = $num - count($myadventureLog);
+        $result['absentNum']      = $absentNum > 0 ? $absentNum : 0;
         $result['penultActivity'] = $penultAdventures;
         $result['latestActivity'] = $lastAdventures;
         $result['headerList']     = (new MiddleService())->selectOperateActivity();
