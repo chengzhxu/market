@@ -244,9 +244,11 @@ class AdventureController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $data = $this->adventureService->specialno($params);
+        $result               = [];
+        $result['specialno']  = $this->adventureService->specialno($params);
+        $result['statistics'] = $this->adventureService->dapaStatistics($params);
 
-        return $this->camelResponse($data);
+        return $this->camelResponse($result);
     }
 
     /**
@@ -379,7 +381,7 @@ class AdventureController extends BaseController
 
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description',
-            'asset_expend', 'asset_expend_type','initial_participate_num'
+            'asset_expend', 'asset_expend_type', 'initial_participate_num'
         ];
 
         $data = $this->adventureService->item($params['adventureId'], $fields);
