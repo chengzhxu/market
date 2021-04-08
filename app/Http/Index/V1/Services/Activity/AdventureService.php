@@ -1181,7 +1181,7 @@ class AdventureService
      * @param $params
      * @return mixed
      */
-    public function dapaStatistics($params)
+    public function adventureStatistics($params)
     {
         $filter = ['adventure_id' => $params['adventureId'], 'account_id' => $params['accountId']];
 
@@ -1202,7 +1202,8 @@ class AdventureService
         $item = $this->item($params['adventureId']);
 
         $res = [
-            'checkAssistance' => $num > 0 ? FALSE : TRUE
+            'checkAssistance' => $num > 0 ? FALSE : TRUE,
+            'runLottery'      => $item['run_lottery']
         ];
 
         if ($item['asset_expend_type'] == 1) {

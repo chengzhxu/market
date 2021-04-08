@@ -103,7 +103,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //获取活动列表
     $router->get('adventure/list', 'AdventureController@adventureList');
     //我的抽奖码
-    $router->get('adventure/specialno', 'AdventureController@mySpecialno');
+    $router->get('adventure/dapai/specialno', 'AdventureController@mySpecialno');
     //获取大牌参与的活动
     $router->get('adventure/dapai/attendlog', 'AdventureController@dapaiAttendLog');
     //获取大牌未参加的活动
