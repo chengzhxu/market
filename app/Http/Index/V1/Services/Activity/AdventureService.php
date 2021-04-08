@@ -923,9 +923,13 @@ class AdventureService
      */
     private function dapaiDraw($adventureId, $params)
     {
-        $filter = ['adventure_id' => $adventureId, 'attend_way' => $params['attend_way']];
+        if (empty($params['attendWay'])) {
+            return ['data' => [], 'msg' => "请选择您要使用的抽奖方式", 'code' => 65016];
+        }
 
-        if ($params['attend_way'] == 4 && (new AdventureModel())->adventrueLogCount($filter)) {
+        $filter = ['adventure_id' => $adventureId, 'attend_way' => $params['attendWay']];
+
+        if ($params['attendWay'] == 4 && (new AdventureModel())->adventrueLogCount($filter)) {
             return ['data' => [], 'msg' => "您已参加过此类活动了,换其他参与发方式试试吧", 'code' => 65012];
         }
 
@@ -936,28 +940,28 @@ class AdventureService
             'adventureId' => $adventureId
         ];
 
-        if ($params['attend_way'] == 3) {
+        if ($params['attendWay'] == 3) {
             $checkAsset['assetNum'] = intval($adventure['asset_expend'] / 2);
         }
 
-        $assetNum = $this->{self::CHECK_ASSET_FUNC[$params['attend_way']]}($checkAsset);
+        $assetNum = $this->{self::CHECK_ASSET_FUNC[$params['attendWay']]}($checkAsset);
         if ($assetNum['code'] != 200) {
             return ['data' => [], 'msg' => $assetNum['msg'], 'code' => 65013];
         }
 
-        $uniqueId  = $params['accountId'] . '-dapaiDraw-' . $adventure['id'] . $params['attend_way'];
+        $uniqueId  = $params['accountId'] . '-dapaiDraw-' . $adventure['id'] . $params['attendWay'];
         $logParams = [
             'adventure_id'   => $adventureId,
             'account_id'     => $params['accountId'],
             'nickname'       => $params['nickname'],
             'headimgurl'     => $params['headimgurl'],
             'unique_id'      => $uniqueId,
-            'attend_way'     => $params['attend_way'],
+            'attend_way'     => $params['attendWay'],
             'receive_status' => 1,
-            'special_no'     => randomKeys(12, TRUE) . $params['attend_way']
+            'special_no'     => randomKeys(12, TRUE) . $params['attendWay']
         ];
 
-        switch ($params['attend_way']) {
+        switch ($params['attendWay']) {
             case 1:
                 $uniqueId .= time();
                 $minus    = [
