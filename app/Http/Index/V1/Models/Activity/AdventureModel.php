@@ -214,10 +214,33 @@ class AdventureModel extends BaseModel
     /**
      * 获取用户相关的大牌活动记录
      */
-    public function dapaiAdventures($account_id)
+    public function dapaiAdventures($accountId)
     {
-        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$account_id} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
 
         return DB::connection('db_conf')->select($sql);
+    }
+
+    /**
+     * 获取最新活动记录
+     * @param $accountId
+     * @return mixed
+     */
+    public function userlastAdventures($accountId)
+    {
+        $sql = "SELECT a.id as adventureId,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+
+        return DB::connection('db_conf')->selectOne($sql);
+    }
+
+    /**
+     * 上一期开奖数据
+     * @return mixed
+     */
+    public function getpenultAdventures($type = 4)
+    {
+        $sql = "SELECT a.id as adventureId,b.special_no FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.is_lucky = 1 WHERE a.type = {$type} and a.run_lottery = 3 ORDER BY a.id DESC, b.id DESC";
+
+        return DB::connection('db_conf')->selectOne($sql);
     }
 }
