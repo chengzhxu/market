@@ -269,7 +269,7 @@ class AdventureController extends BaseController
 
         $user                = $this->request->ylyAuthUser;
         $params['accountId'] = $user['accountId'];
-        $data                = $this->adventureService->AttendLog($params);
+        $data                = $this->adventureService->dapaiAttendLog($params);
 
         return $this->camelResponse($data);
     }
