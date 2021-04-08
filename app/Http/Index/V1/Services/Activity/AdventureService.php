@@ -500,7 +500,7 @@ class AdventureService
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
-        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle'];
+        $fields   = ['log.*', 'store.title', 'adventure.title as adventureTitle', 'adventure.run_lottery'];
 
         if ( !empty($params['is_mobile'])) {
             $fields = ['log.is_lucky', 'log.create_time', 'store.title', 'store.detail_url', 'log.nickname', 'log.account_id'];
@@ -1025,13 +1025,22 @@ class AdventureService
      */
     public function adventureLottery()
     {
+        $lockKey = 'market:adventure:adventureLottery';
+
+        if ( !Redis::setnx($lockKey, 1)) {
+            return ['data' => [], 'msg' => '正在开奖中，请稍后再试', 'code' => 400];
+        } else {
+            Redis::expire($lockKey, 50);
+        }
+
         $filter = [
             ['type', '=', 4],
             ['run_lottery', '=', 1],
             ['end_time', '<', date('Y-m-d H:i:s')],
         ];
 
-        $items = (new AdventureModel())->search($filter);
+        $adventureModel = new AdventureModel();
+        $items          = $adventureModel->search($filter);
 
         foreach ($items as $v) {
             if (empty($v)) {
@@ -1051,30 +1060,30 @@ class AdventureService
                 'preferential' => 1,
             ];
 
-            $preferential = (new AdventureModel())->getRowIds($preferentialFilter);
+            $preferential = $adventureModel->getRowIds($preferentialFilter);
 
             if ( !empty($preferential)) {
                 foreach ($preferential as $v) {
-                    $log      = (new AdventureModel())->getItem(['id' => $v]);
+                    $log      = $adventureModel->getItem(['id' => $v]);
                     $saveData = [
                         'goods_id'       => $log->goods_id,
                         'store_goods_id' => $log->store_goods_id,
                         'is_lucky'       => 1,
                     ];
 
-                    if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                    if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
                         $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                     }
                 }
             }
 
-            $users = (new AdventureModel())->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
+            $users = $adventureModel->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
 
             if (empty($users)) {
                 continue;
             }
 
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
+            $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 2], 'market_adventures');
             shuffle($users);
             shuffle($users);
 
@@ -1083,7 +1092,7 @@ class AdventureService
                     $luckUser = array_slice($users, 0, $goods->lucky_num);
                     if ( !empty($luckUser)) {
                         foreach ($luckUser as $v) {
-                            $log = (new AdventureModel())->getItem(['id' => $v]);
+                            $log = $adventureModel->getItem(['id' => $v]);
 
                             $saveData = [
                                 'goods_id'       => $goods->id,
@@ -1091,7 +1100,8 @@ class AdventureService
                                 'is_lucky'       => 1,
                             ];
 
-                            if ((new AdventureModel())->saveWinningStatus($log->id, $saveData)) {
+                            if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
+                                unset($users[array_search($log->id, $users)]);
                                 $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
                             }
                         }
@@ -1099,8 +1109,10 @@ class AdventureService
                 }
             }
 
-            (new AdventureModel())->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
+            $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
         }
+
+        Redis::del($lockKey);
 
         return ['data' => [], 'msg' => "success", 'code' => 200];
     }
@@ -1136,7 +1148,7 @@ class AdventureService
             return ['data' => [], 'msg' => '领取成功', 'code' => 200];
         }
 
-        return ['data' => [], 'msg' => '未查询到您的待领取记录，请稍后再试', 'code' => 65021];
+        return ['data' => [], 'msg' => '未查询到您的待领取记录，请稍后再试', 'code' => 65025];
     }
 
     /**
@@ -1172,7 +1184,8 @@ class AdventureService
     {
         $filter = [
             ['log.adventure_id', '=', $params['adventureId']],
-            ['log.account_id', '=', $params['accountId']]
+            ['log.account_id', '=', $params['accountId']],
+            ['log.special_no', '<>', '']
         ];
 
         $fields = ['log.special_no', 'adventure.end_time'];
@@ -1225,16 +1238,17 @@ class AdventureService
     }
 
     /**
-     * 我的活动参与记录
+     * 我的参与记录
      * @param $params
      * @return array
      */
-    public function attendLog($params)
+    public function dapaiAttendLog($params)
     {
         $filter = [];
 
-        !empty($params['type']) && $filter[] = ['adventure.type', '=', $params['type']];
-        !empty($params['type']) && $filter[] = ['log.account_id', '=', $params['accountId']];
+        $filter[] = ['adventure.type', '=', $params['type']];
+        $filter[] = ['log.account_id', '=', $params['accountId']];
+        $filter[] = ['log.special_no', '<>', ''];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -1253,8 +1267,10 @@ class AdventureService
             $v->is_lucky    = 0;
             $result[$v->id] = $v;
         }
-        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level', 'log.receive_status'];
-        $logs   = (new AdventureModel())->attendLogs($fields, [], ['log.adventure_id', $ids]);
+        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
+            'log.receive_status', 'log.id as logId'
+        ];
+        $logs   = (new AdventureModel())->attendLogs($fields, [['log.special_no', '<>', '']], ['log.adventure_id', $ids]);
 
         foreach ($logs as $log) {
 
@@ -1321,15 +1337,19 @@ class AdventureService
         $privileges           = (new PrivilegeService())->getPrivilege(['account_id' => $params['user']['accountId']]);
         $result['privileges'] = $privileges['data']['totalNum'];
 
-        $filter         = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
-        $num            = (new AdventureModel())->count(['type' => 4, 'run_lottery' => 1]);
-        $myadventureLog = (new AdventureModel())->searchMyadventureLog($filter, ['adventure.id']);
+        $model            = new AdventureModel();
+        $filter           = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
+        $num              = $model->count(['type' => 4, 'run_lottery' => 1]);
+        $myadventureLog   = $model->searchMyadventureLog($filter, ['adventure.id']);
+        $lastAdventures   = $model->userlastAdventures($params['user']['accountId']);
+        $penultAdventures = $model->getpenultAdventures();
 
-        $result['adventuresNum'] = $num;
-        $result['absentNum']     = $num - count($myadventureLog);
-        $result['lotteryCode']   = '864134';
-        $result['adventureId']   = 49;
-        $result['headerList']    = (new MiddleService())->selectOperateActivity();
+        $absentNum                = $num - count($myadventureLog);
+        $result['adventuresNum']  = $num;
+        $result['absentNum']      = $absentNum > 0 ? $absentNum : 0;
+        $result['penultActivity'] = $penultAdventures;
+        $result['latestActivity'] = $lastAdventures;
+        $result['headerList']     = (new MiddleService())->selectOperateActivity();
 
         return $result;
     }
@@ -1453,11 +1473,11 @@ class AdventureService
 
     /**
      * 检查用户余额是否充足
-     * @TODO 需要调用JAVA接口查询用户余额
+     * @TODO 需要调用JAVA接口查询用户余额，暂不开放
      */
     private function checkBalance($params)
     {
-        return TRUE;
+        return ['code' => 65021, 'msg' => '您的余额不足，试试其他方式参与吧', 'data' => []];
     }
 
     /**
@@ -1501,7 +1521,7 @@ class AdventureService
         $res      = Redis::get($cacheKey);
 
         if (empty($res)) {
-            return ['code' => 65022, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
+            return ['code' => 65021, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
         }
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['accountId' => $params['accountId']]];

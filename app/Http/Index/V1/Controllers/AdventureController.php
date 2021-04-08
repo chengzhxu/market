@@ -269,7 +269,7 @@ class AdventureController extends BaseController
 
         $user                = $this->request->ylyAuthUser;
         $params['accountId'] = $user['accountId'];
-        $data                = $this->adventureService->AttendLog($params);
+        $data                = $this->adventureService->dapaiAttendLog($params);
 
         return $this->camelResponse($data);
     }
@@ -432,6 +432,10 @@ class AdventureController extends BaseController
         return $this->camelResponse();
     }
 
+    /**
+     * 获取分享素材
+     * @return \Illuminate\Http\JsonResponse
+     */
     public function getShareData()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
