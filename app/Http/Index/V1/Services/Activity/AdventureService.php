@@ -90,7 +90,7 @@ class AdventureService
 
         if ($item) {
             $item->activityUrl = '';
-            if ($item->type == 1) {
+            if (isset($item->type) && $item->type == 1) {
                 $item->activityUrl = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $id;
             }
         }
@@ -978,6 +978,7 @@ class AdventureService
                 if ($userbuguhua['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
+                    (new AdventureModel())->increment('initial_participate_num');
 
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65014];
@@ -999,7 +1000,7 @@ class AdventureService
                 if ($userPrivilege['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
-
+                    (new AdventureModel())->increment('initial_participate_num');
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65015];
                 }
@@ -1008,7 +1009,7 @@ class AdventureService
             case 4:
 
                 (new AdventureModel())->insertDiyData($logParams);
-
+                (new AdventureModel())->increment('initial_participate_num');
                 break;
         }
 

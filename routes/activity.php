@@ -118,6 +118,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('adventure/assistance', 'AdventureController@assistance');
     //免费拿接口
     $router->post('adventure/dapai/convertibility', 'AdventureController@dapaiConvertibility');
+    //获取分享素材
+    $router->get('adventure/sharedata', 'AdventureController@getShareData');
 
 });
 
