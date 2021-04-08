@@ -1228,16 +1228,17 @@ class AdventureService
     }
 
     /**
-     * 我的活动参与记录
+     * 我的参与记录
      * @param $params
      * @return array
      */
-    public function attendLog($params)
+    public function dapaiAttendLog($params)
     {
         $filter = [];
 
-        !empty($params['type']) && $filter[] = ['adventure.type', '=', $params['type']];
-        !empty($params['type']) && $filter[] = ['log.account_id', '=', $params['accountId']];
+        $filter[] = ['adventure.type', '=', $params['type']];
+        $filter[] = ['log.account_id', '=', $params['accountId']];
+        $filter[] = ['log.special_no', '<>', ''];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -1259,7 +1260,7 @@ class AdventureService
         $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
             'log.receive_status', 'log.id as logId'
         ];
-        $logs   = (new AdventureModel())->attendLogs($fields, [], ['log.adventure_id', $ids]);
+        $logs   = (new AdventureModel())->attendLogs($fields, [['log.special_no', '<>', '']], ['log.adventure_id', $ids]);
 
         foreach ($logs as $log) {
 
