@@ -1162,7 +1162,8 @@ class AdventureService
     public function specialno($params)
     {
         $filter = [
-            ['log.adventure_id', '=', $params['adventureId']]
+            ['log.adventure_id', '=', $params['adventureId']],
+            ['log.account_id', '=', $params['accountId']]
         ];
 
         $fields = ['log.special_no', 'adventure.end_time'];
@@ -1171,13 +1172,44 @@ class AdventureService
         return $result['data'];
     }
 
+    /**
+     * 累计参与次数
+     * @param $params
+     * @return mixed
+     */
     public function dapaStatistics($params)
     {
-        $filter = ['adventure_id' => $params['adventureId'], 'attend_way' => 4];
+        $filter = ['adventure_id' => $params['adventureId'], 'account_id' => $params['accountId']];
 
-        $res = [];
+        return (new AdventureModel())->adventrueLogCount($filter);
+    }
 
-        $res['assistanceAttendNum'] = (new AdventureModel())->adventrueLogCount($filter);
+
+    /**
+     * 参与方式
+     * @param $params
+     * @return mixed
+     */
+    public function attendType($params)
+    {
+        $filter = ['adventure_id' => $params['adventureId'], 'attend_way' => 4, 'account_id' => $params['accountId']];
+        $num    = (new AdventureModel())->adventrueLogCount($filter);
+
+        $item = $this->item($params['adventureId']);
+
+        $res = [
+            'checkAssistance' => $num > 0 ? FALSE : TRUE
+        ];
+
+        if ($item['asset_expend_type'] == 1) {
+            $res['buguhuaNum']   = $item['asset_expend'];
+            $res['privilegeNum'] = intval($item['asset_expend'] / 2);
+        }
+
+        if ($item['asset_expend_type'] == 3) {
+            $res['buguhuaNum']   = $item['asset_expend'] * 2;
+            $res['privilegeNum'] = $item['asset_expend'];
+        }
 
         return $res;
     }
