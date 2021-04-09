@@ -194,14 +194,14 @@ class AdventureWelfareService
         $minus = [
             'account_id' => $params['accountId'],
             'origin'     => 1,
-            'scenario'   => 1,
+            'scenario'   => 2,
             'num'        => $params['source_num'],
             'uniqueId'   => $uniqueId,
         ];
 
-        (new PrivilegeService())->addPrivilege($minus);
+        $res = (new PrivilegeService())->addPrivilege($minus);
 
-        return ['code' => 200];
+        return $res;
     }
 
     /**
