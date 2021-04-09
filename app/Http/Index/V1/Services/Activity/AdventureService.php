@@ -1511,7 +1511,7 @@ class AdventureService
         $res      = Redis::get($cacheKey);
 
         if (empty($res)) {
-            return ['code' => 65022, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
+            return ['code' => 65021, 'msg' => '您还未邀请好友助力,赶快邀请吧', 'data' => []];
         }
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['accountId' => $params['accountId']]];
