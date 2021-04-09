@@ -1025,6 +1025,14 @@ class AdventureService
      */
     public function adventureLottery()
     {
+        $lockKey = 'market:adventure:adventureLottery';
+
+        if ( !Redis::setnx($lockKey, 1)) {
+            return ['data' => [], 'msg' => '正在开奖中，请稍后再试', 'code' => 400];
+        } else {
+            Redis::expire($lockKey, 50);
+        }
+
         $filter = [
             ['type', '=', 4],
             ['run_lottery', '=', 1],
@@ -1103,6 +1111,8 @@ class AdventureService
 
             $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
         }
+
+        Redis::del($lockKey);
 
         return ['data' => [], 'msg' => "success", 'code' => 200];
     }
@@ -1463,7 +1473,7 @@ class AdventureService
 
     /**
      * 检查用户余额是否充足
-     * @TODO 需要调用JAVA接口查询用户余额
+     * @TODO 需要调用JAVA接口查询用户余额，暂不开放
      */
     private function checkBalance($params)
     {
