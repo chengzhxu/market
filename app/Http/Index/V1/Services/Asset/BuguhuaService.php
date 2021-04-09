@@ -176,6 +176,13 @@ class BuguhuaService
             return ['code' => 62005, 'msg' => '赠送布谷花失败'];
         }
 
+        (new MiddleService())->pushEvent([
+            'accountType' => 'mobile',
+            'accountId'   => (string)$params['mobile'],
+            'flowerCount' => (string)$params['num'],
+            'finishTime'  => date('Y-m-d H:i:s'),
+        ], 'ASSET', 'USE_FLOWER');
+
         $sendFlower = [
             'flowerAccount' => $params['num'],
             'fromAccount'   => $params['account_id'] . '_consumer',
