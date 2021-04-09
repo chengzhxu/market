@@ -1138,7 +1138,7 @@ class AdventureService
             return ['data' => [], 'msg' => '领取成功', 'code' => 200];
         }
 
-        return ['data' => [], 'msg' => '未查询到您的待领取记录，请稍后再试', 'code' => 65021];
+        return ['data' => [], 'msg' => '未查询到您的待领取记录，请稍后再试', 'code' => 65025];
     }
 
     /**
@@ -1467,7 +1467,7 @@ class AdventureService
      */
     private function checkBalance($params)
     {
-        return TRUE;
+        return ['code' => 65021, 'msg' => '您的余额不足，试试其他方式参与吧', 'data' => []];
     }
 
     /**
