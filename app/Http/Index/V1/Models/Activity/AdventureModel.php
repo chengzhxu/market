@@ -100,9 +100,9 @@ class AdventureModel extends BaseModel
         return DB::connection('db_conf')->table($tableName)->insertGetId($data);
     }
 
-    public function increment($column, $amount = 1, $tableName = 'market_adventures')
+    public function increment($column, $filter = [], $amount = 1, $tableName = 'market_adventures')
     {
-        return DB::connection('db_conf')->table($tableName)->increment($column, $amount);
+        return DB::connection('db_conf')->table($tableName)->where($filter)->increment($column, $amount);
     }
 
     /**
@@ -242,5 +242,40 @@ class AdventureModel extends BaseModel
         $sql = "SELECT a.id as adventureId,b.special_no FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.is_lucky = 1 WHERE a.type = {$type} and a.run_lottery = 3 ORDER BY a.id DESC, b.id DESC";
 
         return DB::connection('db_conf')->selectOne($sql);
+    }
+
+    /**
+     * 获取去除的参与记录
+     * @param array $filter
+     * @param array $fields
+     * @param int $page
+     * @param int $pageSize
+     * @param bool $isCount
+     * @return array
+     */
+    public function getBarrage($filter = [], $fields = ['*'], $page = 0, $pageSize = 0, $isCount = TRUE)
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->logTableName . ' as log')
+            ->leftJoin($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
+            ->leftJoin($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
+            ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
+            ->where($filter);
+
+        $db->groupBy('log.account_id');
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return [
+            'count' => $count,
+            'data'  => $db->orderBy('log.id', 'desc')->get($fields)->toArray()
+        ];
     }
 }
