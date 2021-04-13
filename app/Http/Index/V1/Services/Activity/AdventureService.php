@@ -931,7 +931,7 @@ class AdventureService
             return ['data' => [], 'msg' => "请选择您要使用的抽奖方式", 'code' => 65016];
         }
 
-        $filter = ['adventure_id' => $adventureId, 'attend_way' => $params['attendWay']];
+        $filter = ['adventure_id' => $adventureId, 'attend_way' => $params['attendWay'], 'account_id' => $params['accountId']];
 
         if ($params['attendWay'] == 4 && (new AdventureModel())->adventrueLogCount($filter)) {
             return ['data' => [], 'msg' => "您已参加过此类活动了,换其他参与发方式试试吧", 'code' => 65012];
@@ -982,7 +982,7 @@ class AdventureService
                 if ($userbuguhua['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
-                    (new AdventureModel())->increment('initial_participate_num');
+                    (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
 
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65014];
@@ -1004,7 +1004,7 @@ class AdventureService
                 if ($userPrivilege['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
-                    (new AdventureModel())->increment('initial_participate_num');
+                    (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65015];
                 }
@@ -1013,7 +1013,7 @@ class AdventureService
             case 4:
 
                 (new AdventureModel())->insertDiyData($logParams);
-                (new AdventureModel())->increment('initial_participate_num');
+                (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
                 break;
         }
 
@@ -1317,7 +1317,7 @@ class AdventureService
         ];
 
         $fields = ['log.nickname', 'log.headimgurl', 'store.title as goods_title', 'adventure.title'];
-        $result = (new AdventureModel())->getAdventrueLog($filter, $fields, 1, 100, FALSE);
+        $result = (new AdventureModel())->getBarrage($filter, $fields, 1, 100, FALSE);
 
         return $result;
     }
