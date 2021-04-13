@@ -70,7 +70,12 @@ class AdventureModel extends BaseModel
 
             $updateGoodsRes = $db->update($updateGoods);
 
-            if ($logRes && $updateGoodsRes) {
+            $updateAdventure = "UPDATE {$this->tableName} SET initial_participate_num = initial_participate_num + 1";
+            $updateAdventure .= " WHERE id = {$params['adventure_id']}";
+
+            $updateAdventureRes = $db->update($updateAdventure);
+
+            if ($logRes && $updateGoodsRes && $updateAdventureRes) {
                 $db->commit();
 
                 return TRUE;
@@ -93,6 +98,11 @@ class AdventureModel extends BaseModel
     public function insertDiyData($data, $tableName = 'market_adventrue_log')
     {
         return DB::connection('db_conf')->table($tableName)->insertGetId($data);
+    }
+
+    public function increment($column, $amount = 1, $tableName = 'market_adventures')
+    {
+        return DB::connection('db_conf')->table($tableName)->increment($column, $amount);
     }
 
     /**
@@ -181,7 +191,7 @@ class AdventureModel extends BaseModel
 
     }
 
-    public function attendLogs($fields, $filter, $whereIn = [])
+    public function attendLogs($fields, $filter, $whereIn = [], $page = 0, $pageSize = 0)
     {
         $db = DB::connection('db_conf')
             ->table($this->logTableName . ' as log')
@@ -190,8 +200,12 @@ class AdventureModel extends BaseModel
             ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
             ->where($filter);
 
-        if (!empty($whereIn)) {
+        if ( !empty($whereIn)) {
             $db->whereIn($whereIn[0], $whereIn[1]);
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
         }
 
         return $db->orderBy('log.id', 'desc')->get($fields)->toArray();
@@ -200,10 +214,33 @@ class AdventureModel extends BaseModel
     /**
      * 获取用户相关的大牌活动记录
      */
-    public function dapaiAdventures($account_id)
+    public function dapaiAdventures($accountId)
     {
-        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$account_id} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
 
         return DB::connection('db_conf')->select($sql);
+    }
+
+    /**
+     * 获取最新活动记录
+     * @param $accountId
+     * @return mixed
+     */
+    public function userlastAdventures($accountId)
+    {
+        $sql = "SELECT a.id as adventureId,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+
+        return DB::connection('db_conf')->selectOne($sql);
+    }
+
+    /**
+     * 上一期开奖数据
+     * @return mixed
+     */
+    public function getpenultAdventures($type = 4)
+    {
+        $sql = "SELECT a.id as adventureId,b.special_no FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.is_lucky = 1 WHERE a.type = {$type} and a.run_lottery = 3 ORDER BY a.id DESC, b.id DESC";
+
+        return DB::connection('db_conf')->selectOne($sql);
     }
 }

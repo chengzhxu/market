@@ -74,6 +74,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/adventure/material/save', 'AdventureController@updateMaterial');
     //活动日志接口
     $router->get('/adventure/log', 'AdventureController@adventrueLog');
+    //添加幸运名单
+    $router->post('/adventure/dapai/appointuser', 'AdventureController@appointedLuckUser');
 
     //合作方商品配置
     $router->get('/goodsgroup', 'MallController@CLWOItems');
@@ -101,7 +103,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //获取活动列表
     $router->get('adventure/list', 'AdventureController@adventureList');
     //我的抽奖码
-    $router->get('adventure/specialno', 'AdventureController@mySpecialno');
+    $router->get('adventure/dapai/specialno', 'AdventureController@mySpecialno');
     //获取大牌参与的活动
     $router->get('adventure/dapai/attendlog', 'AdventureController@dapaiAttendLog');
     //获取大牌未参加的活动
@@ -116,6 +118,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('adventure/assistance', 'AdventureController@assistance');
     //免费拿接口
     $router->post('adventure/dapai/convertibility', 'AdventureController@dapaiConvertibility');
+    //获取分享素材
+    $router->get('adventure/sharedata', 'AdventureController@getShareData');
 
 });
 

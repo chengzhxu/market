@@ -243,10 +243,15 @@ class AdventureController extends BaseController
         if ($valida !== TRUE) {
             return $this->camelResponse([], $valida, 63001);
         }
+        $user                = $this->request->ylyAuthUser;
+        $params['accountId'] = $user['accountId'];
 
-        $data = $this->adventureService->specialno($params);
+        $result               = [];
+        $result['specialNos'] = $this->adventureService->specialno($params);
+        $result['statistics'] = $this->adventureService->adventureStatistics($params);
+        $result['attendType'] = $this->adventureService->attendType($params);
 
-        return $this->camelResponse($data);
+        return $this->camelResponse($result);
     }
 
     /**
@@ -264,7 +269,7 @@ class AdventureController extends BaseController
 
         $user                = $this->request->ylyAuthUser;
         $params['accountId'] = $user['accountId'];
-        $data                = $this->adventureService->AttendLog($params);
+        $data                = $this->adventureService->dapaiAttendLog($params);
 
         return $this->camelResponse($data);
     }
@@ -378,12 +383,22 @@ class AdventureController extends BaseController
         }
 
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
-        $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description'];
-        $data                = $this->adventureService->item($params['adventureId'], $fields);
+        $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description',
+            'asset_expend', 'asset_expend_type', 'initial_participate_num'
+        ];
+
+        $data = $this->adventureService->item($params['adventureId'], $fields);
 
         if ( !empty($data)) {
-            $params['luckType']  = 1;
+            $data['attendNum'] = $this->adventureService->adventureStatistics($params);
+
+            $params['page']      = 1;
+            $params['pageSize']  = 4;
             $data['attendUsers'] = $this->adventureService->adventureUsers($params);
+
+            $params['page']              = 0;
+            $data['luckUsers']           = $this->adventureService->luckUsers($params);
+            $data['convertibilityGoods'] = $this->adventureService->convertibilityGoods($params);
         }
 
         return $this->camelResponse($data);
@@ -415,6 +430,27 @@ class AdventureController extends BaseController
         Redis::setex($cacheKey, $expire, 1);
 
         return $this->camelResponse();
+    }
+
+    /**
+     * 获取分享素材
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getShareData()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['adventureId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+
+        $fields = ['id', 'title', 'share_thumbimg', 'share_desc', 'pic_url', 'type'];
+
+        $data = $this->adventureService->item($params['adventureId'], $fields);
+
+        return $this->camelResponse($data);
     }
 
     /**
