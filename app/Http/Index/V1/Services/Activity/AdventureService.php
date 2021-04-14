@@ -982,7 +982,7 @@ class AdventureService
                 if ($userbuguhua['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
-                    (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
+                    (new AdventureModel())->increment('initial_participate_num', ['id' => $adventureId]);
 
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65014];
@@ -1004,7 +1004,7 @@ class AdventureService
                 if ($userPrivilege['code'] == 200) {
                     $logParams['unique_id'] = $uniqueId;
                     (new AdventureModel())->insertDiyData($logParams);
-                    (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
+                    (new AdventureModel())->increment('initial_participate_num', ['id' => $adventureId]);
                 } else {
                     return ['data' => [], 'msg' => '系统繁忙,稍后再试吧', 'code' => 65015];
                 }
@@ -1013,7 +1013,7 @@ class AdventureService
             case 4:
 
                 (new AdventureModel())->insertDiyData($logParams);
-                (new AdventureModel())->increment('initial_participate_num', ['adventure_id' => $adventureId]);
+                (new AdventureModel())->increment('initial_participate_num', ['id' => $adventureId]);
                 break;
         }
 
