@@ -239,7 +239,7 @@ class AdventureModel extends BaseModel
      */
     public function getpenultAdventures($type = 4)
     {
-        $sql = "SELECT a.id as adventureId,b.special_no FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.is_lucky = 1 WHERE a.type = {$type} and a.run_lottery = 3 ORDER BY a.id DESC, b.id DESC";
+        $sql = "SELECT a.id as adventureId,b.special_no FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.is_lucky = 1 WHERE a.type = {$type} AND a.run_lottery = 3 AND b.special_no <> '' ORDER BY a.id DESC, b.id DESC LIMIT 1";
 
         return DB::connection('db_conf')->selectOne($sql);
     }
