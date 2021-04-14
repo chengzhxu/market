@@ -1217,7 +1217,11 @@ class AdventureService
      */
     public function adventureStatistics($params)
     {
-        $filter = ['adventure_id' => $params['adventureId'], 'is_lucky' => 0, 'account_id' => $params['accountId']];
+        $filter = [
+            ['adventure_id', '=', $params['adventureId']],
+            ['account_id', '=', $params['accountId']],
+            ['special_no', '<>', '']
+        ];
 
         return (new AdventureModel())->adventrueLogCount($filter);
     }
