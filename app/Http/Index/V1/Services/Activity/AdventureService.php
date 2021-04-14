@@ -95,7 +95,7 @@ class AdventureService
             }
 
             if (isset($item->type) && $item->type == 4) {
-                $item->activityUrl = getHost()  . '/v1/adventure/infoentrance?adventureId=' . $id;
+                $item->activityUrl = getHost() . '/v1/adventure/infoentrance?adventureId=' . $id;
             }
         }
 
@@ -1340,7 +1340,11 @@ class AdventureService
         $result['privileges'] = $privileges['data']['totalNum'];
 
         $model            = new AdventureModel();
-        $filter           = ['adventure.type' => 4, 'log.account_id' => $params['user']['accountId']];
+        $filter           = [
+            'adventure.type'        => 4,
+            'adventure.run_lottery' => 1,
+            'log.account_id'        => $params['user']['accountId']
+        ];
         $num              = $model->count(['type' => 4, 'run_lottery' => 1]);
         $myadventureLog   = $model->searchMyadventureLog($filter, ['adventure.id']);
         $lastAdventures   = $model->userlastAdventures($params['user']['accountId']);
