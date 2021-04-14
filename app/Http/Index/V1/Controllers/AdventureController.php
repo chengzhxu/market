@@ -390,7 +390,7 @@ class AdventureController extends BaseController
 
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description',
-            'asset_expend', 'asset_expend_type', 'initial_participate_num'
+            'asset_expend', 'asset_expend_type', 'initial_participate_num','run_lottery'
         ];
 
         $data = $this->adventureService->item($params['adventureId'], $fields);

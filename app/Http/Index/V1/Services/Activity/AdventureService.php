@@ -950,7 +950,7 @@ class AdventureService
 
         $assetNum = $this->{self::CHECK_ASSET_FUNC[$params['attendWay']]}($checkAsset);
         if ($assetNum['code'] != 200) {
-            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => 65013];
+            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
         }
 
         $uniqueId  = $params['accountId'] . '-dapaiDraw-' . $adventure['id'] . $params['attendWay'];
@@ -1167,6 +1167,14 @@ class AdventureService
 
         if (empty($goods)) {
             return ['data' => [], 'msg' => '奖品已抢光,下次早点来哦', 'code' => 65002];
+        }
+
+        if ($adventureItem['sku_max'] > 0) {
+            $totalLogCount = (new AdventureModel())->adventrueLogCount(['goods_id' => $goods->id, 'account_id' => $params['accountId'], 'adventure_id' => $adventureId]);
+
+            if ($totalLogCount >= $adventureItem['sku_max']) {
+                return ['data' => [], 'msg' => "已超过该商品参与次数上限,请持续关注", 'code' => 65002];
+            }
         }
 
         $params['goodsId']        = $goods->id;
@@ -1386,7 +1394,7 @@ class AdventureService
     public function luckUsers($params)
     {
         $fields = ['log.nickname', 'log.headimgurl', 'goods.lucky_level'];
-        $filter = ['log.is_lucky' => 1];
+        $filter = ['log.is_lucky' => 1, 'goods.is_convertibility' => 0];
         !empty($params['adventureId']) && $filter['adventure.id'] = $params['adventureId'];
 
         $page     = isset($params['page']) ? intval($params['page']) : 0;
@@ -1497,13 +1505,13 @@ class AdventureService
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
         if (empty($user) || empty($user['phone'])) {
-            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
+            return ['code' => 65021, 'msg' => '您的特权卡数量不足，赶快去获取吧', 'data' => []];
         }
 
         $privilege = (new PrivilegeService())->getPrivilege(['account_id' => $params['accountId']]);
 
         if ($privilege['data']['totalNum'] < $params['assetNum']) {
-            return ['code' => 65021, 'msg' => '您的权益卡数量不足，赶快去获取吧', 'data' => []];
+            return ['code' => 65021, 'msg' => '您的特权卡数量不足，赶快去获取吧', 'data' => []];
         }
 
         return [
