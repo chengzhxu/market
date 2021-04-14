@@ -37,7 +37,13 @@ class AdventureController extends BaseController
         $params      = $this->request->input();
         $adventureId = $params['adventureId'] ?? 1;
 
+        $item = $this->adventureService->item($adventureId);
+
         $url = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $adventureId;
+
+        if ( !empty($item) && $item['type'] == 4) {
+            $url = config('yly.officetmpapp.host') . '/user-activity/#/';
+        }
 
         return redirect($url);
     }
@@ -451,6 +457,22 @@ class AdventureController extends BaseController
         $data = $this->adventureService->item($params['adventureId'], $fields);
 
         return $this->camelResponse($data);
+    }
+
+    public function activityInfoEntrance()
+    {
+        $params      = $this->request->input();
+        $adventureId = $params['adventureId'] ?? 1;
+
+        $item = $this->adventureService->item($adventureId);
+
+        $url = config('yly.officetmpapp.host') . '/user-activity/#/luck-draw?adventureId=' . $adventureId;
+
+        if ( !empty($item) && $item['type'] == 4) {
+            $url = config('yly.officetmpapp.host') . '/user-activity/#/hole/prize-detail?adventureId=' . $adventureId;
+        }
+
+        return redirect($url);
     }
 
     /**
