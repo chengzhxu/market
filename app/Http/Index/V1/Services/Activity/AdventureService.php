@@ -1156,6 +1156,14 @@ class AdventureService
      */
     public function dapaiConversion($adventureId, $params)
     {
+        $cacheKey = 'market:dapaiConversion' . $adventureId . ':' . $params['accountId'];
+
+        if ( !Redis::setnx($cacheKey, 1)) {
+            return ['data' => [], 'msg' => '请求太快了,请稍后再试哦', 'code' => 66005];
+        } else {
+            Redis::expire($cacheKey, 2);
+        }
+
         $adventureItem = $this->item($adventureId);
 
         if (empty($adventureItem) || $adventureItem['status'] != 1 || time() > strtotime($adventureItem['end_time']) || time() < strtotime($adventureItem['start_time'])) {
@@ -1209,7 +1217,7 @@ class AdventureService
      */
     public function adventureStatistics($params)
     {
-        $filter = ['adventure_id' => $params['adventureId'], 'account_id' => $params['accountId']];
+        $filter = ['adventure_id' => $params['adventureId'], 'is_lucky' => 0, 'account_id' => $params['accountId']];
 
         return (new AdventureModel())->adventrueLogCount($filter);
     }
