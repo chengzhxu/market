@@ -90,6 +90,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
 
     $router->get('adventure/index', 'AdventureController@index');
+    $router->get('adventure/infoentrance', 'AdventureController@activityInfoEntrance');
     $router->get('adventure/info', 'AdventureController@activityInfo');
     $router->get('adventure/userinfo', 'AdventureController@getUserInfo');
     $router->get('adventure/log', 'AdventureController@getAdventrueLog');
