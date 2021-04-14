@@ -1270,7 +1270,9 @@ class AdventureService
         $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
             'log.receive_status', 'log.id as logId'
         ];
-        $logs   = (new AdventureModel())->attendLogs($fields, [['log.special_no', '<>', '']], ['log.adventure_id', $ids]);
+
+        $filter = [['log.special_no', '<>', ''], ['log.account_id', '=', $params['accountId']]];
+        $logs   = (new AdventureModel())->attendLogs($fields, $filter, ['log.adventure_id', $ids]);
 
         foreach ($logs as $log) {
 
