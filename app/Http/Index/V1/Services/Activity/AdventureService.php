@@ -95,7 +95,7 @@ class AdventureService
             }
 
             if (isset($item->type) && $item->type == 4) {
-                $item->activityUrl = getHost() . '/v1/adventure/infoentrance?adventureId=' . $id;
+                $item->activityUrl = env('APP_URL') . '/v1/adventure/infoentrance?adventureId=' . $id;
             }
         }
 
@@ -693,7 +693,7 @@ class AdventureService
     {
         $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
-        $assetNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
+        $assetNum   = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
 
         if ($assetNum['code'] != 200) {
             return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
@@ -826,7 +826,7 @@ class AdventureService
         }
 
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
-        $assetNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
+        $assetNum   = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
 
         if ($assetNum['code'] != 200) {
             return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
@@ -1049,7 +1049,7 @@ class AdventureService
             }
 
             $adventureId    = $v->id;
-            $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
+            $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0, 'is_convertibility' => 0];
             $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
             if (empty($adventureGoods)) {
                 $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
@@ -1074,7 +1074,11 @@ class AdventureService
                     ];
 
                     if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
-                        $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
+                        $this->noticeLottery([
+                            'accountId'   => $log->account_id,
+                            'nickname'    => $log->nickname,
+                            'adventureId' => $adventureId
+                        ]);
                     }
                 }
             }
@@ -1105,7 +1109,11 @@ class AdventureService
 
                             if ($adventureModel->saveWinningStatus($log->id, $saveData)) {
                                 unset($users[array_search($log->id, $users)]);
-                                $this->noticeLottery(['accountId' => $log->account_id, 'nickname' => $log->nickname]);
+                                $this->noticeLottery([
+                                    'accountId'   => $log->account_id,
+                                    'nickname'    => $log->nickname,
+                                    'adventureId' => $adventureId
+                                ]);
                             }
                         }
                     }
@@ -1341,8 +1349,11 @@ class AdventureService
             ['adventure.type', '=', $params['type']]
         ];
 
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 100;
+
         $fields = ['log.nickname', 'log.headimgurl', 'store.title as goods_title', 'adventure.title'];
-        $result = (new AdventureModel())->getBarrage($filter, $fields, 1, 100, FALSE);
+        $result = (new AdventureModel())->getBarrage($filter, $fields, $page, $pageSize, FALSE);
 
         return $result;
     }
@@ -1464,7 +1475,7 @@ class AdventureService
      */
     private function noticeLottery($params)
     {
-        $url     = getHost() . '/v1/adventure/index';
+        $url     = env('APP_URL') . '/v1/adventure/index?adventureId=' . $params['adventureId'];
         $content = [
             'toUserAccountId' => $params['accountId'],
             'content'         => "{$params['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
