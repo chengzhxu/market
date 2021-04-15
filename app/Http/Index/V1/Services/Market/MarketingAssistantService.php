@@ -61,6 +61,47 @@ class MarketingAssistantService
     }
 
     /**
+     * 获取分类导航
+     * @param array $params
+     * @param array $user
+     * @return array
+     */
+    public function getMalltagsV2(array $params, $user = [])
+    {
+        $filter = [];
+
+        !empty($params['status']) && $filter['tags.status'] = $params['status'];
+        !empty($params['status']) && $filter['category.status'] = $params['status'];
+
+        $items = (new MallTagModel())->getItems($filter);
+
+        $data = [];
+        if ( !empty($items)) {
+            foreach ($items as $v) {
+                $data[$v->category_id]['category_title'] = $v->title;
+                $data[$v->category_id]['tags'][]         = ['tagId' => $v->tag_id, 'tagName' => $v->name];
+                $data[$v->category_id]['category_id']    = $v->category_id;
+            }
+
+            if ( !empty($user) && !empty($user['accountId'])) {
+                $recommendGoods = (new MarketingAssistantService())->getMyRecommend(['accountId' => $user['accountId']]);
+                if ( !empty($recommendGoods)) {
+                    $recommend = [
+                        'category_title' => '最近推荐商品',
+                        'category_id'    => 0,
+                        'tags'           => [
+                            '00000' => '全部'
+                        ],
+                    ];
+                    array_unshift($data, $recommend);
+                }
+            }
+        }
+
+        return array_values($data);
+    }
+
+    /**
      * 获取二级分类列表
      * @param array $params
      * @return array

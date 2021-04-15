@@ -100,4 +100,25 @@ class MallController extends BaseController
         return $this->camelResponse([]);
     }
 
+    /**
+     * 二级分类接口升级
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getTagsList(Request $request)
+    {
+        $params = $this->validate($request, [
+            'tagId'  => 'int',
+            'name'   => 'string|max:255',
+            'status' => 'int|in:1,2'
+        ]);
+
+        $where           = [];
+        $where['status'] = !empty($params['status']) ? $params['status'] : 1;
+        $user            = $request->ylyAuthUser;
+        $data            = (new MarketingAssistantService())->getMalltagsV2($where, $user);
+
+        return $this->camelResponse($data);
+    }
+
 }
