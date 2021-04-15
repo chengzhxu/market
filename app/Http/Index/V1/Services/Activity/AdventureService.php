@@ -1052,6 +1052,7 @@ class AdventureService
             $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
             $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
             if (empty($adventureGoods)) {
+                $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
                 continue;
             }
 
@@ -1081,6 +1082,7 @@ class AdventureService
             $users = $adventureModel->getRowIds(['adventure_id' => $adventureId, 'is_lucky' => 0]);
 
             if (empty($users)) {
+                $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
                 continue;
             }
 
