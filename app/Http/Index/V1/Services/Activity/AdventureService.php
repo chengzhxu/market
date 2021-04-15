@@ -693,7 +693,7 @@ class AdventureService
     {
         $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
-        $assetNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
+        $assetNum   = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
 
         if ($assetNum['code'] != 200) {
             return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
@@ -826,7 +826,7 @@ class AdventureService
         }
 
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
-        $assetNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
+        $assetNum   = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
 
         if ($assetNum['code'] != 200) {
             return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
@@ -1049,7 +1049,7 @@ class AdventureService
             }
 
             $adventureId    = $v->id;
-            $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0];
+            $goodsFilter    = ['adventure_id' => $adventureId, 'is_special' => 0, 'is_convertibility' => 0];
             $adventureGoods = (new AdventureGoodsModel())->getAdventureGoods($goodsFilter, [], 0, 100, ['lucky_level', 'desc']);
             if (empty($adventureGoods)) {
                 $adventureModel->saveData(['id' => $adventureId], ['run_lottery' => 3], 'market_adventures');
@@ -1341,8 +1341,11 @@ class AdventureService
             ['adventure.type', '=', $params['type']]
         ];
 
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 100;
+
         $fields = ['log.nickname', 'log.headimgurl', 'store.title as goods_title', 'adventure.title'];
-        $result = (new AdventureModel())->getBarrage($filter, $fields, 1, 100, FALSE);
+        $result = (new AdventureModel())->getBarrage($filter, $fields, $page, $pageSize, FALSE);
 
         return $result;
     }

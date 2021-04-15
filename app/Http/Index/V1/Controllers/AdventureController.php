@@ -401,7 +401,8 @@ class AdventureController extends BaseController
 
             $params['page']      = 1;
             $params['pageSize']  = 4;
-            $data['attendUsers'] = $this->adventureService->adventureUsers($params);
+            $params['type']      = 4;
+            $data['attendUsers'] = $this->adventureService->barrage($params);
 
             $params['page']              = 0;
             $data['luckUsers']           = $this->adventureService->luckUsers($params);
@@ -455,7 +456,7 @@ class AdventureController extends BaseController
 
         $fields = ['id', 'title', 'share_thumbimg', 'share_desc', 'pic_url', 'type'];
 
-        $data = $this->adventureService->item($params['adventureId'], $fields);
+        $data = $this->adventureService->item(intval($params['adventureId']), $fields);
 
         return $this->camelResponse($data);
     }
