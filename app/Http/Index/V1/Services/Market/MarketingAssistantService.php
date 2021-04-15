@@ -90,8 +90,11 @@ class MarketingAssistantService
                         'category_title' => '最近推荐商品',
                         'category_id'    => 0,
                         'tags'           => [
-                            '00000' => '全部'
-                        ],
+                            [
+                                'tagId'   => '00000',
+                                'tagName' => '全部'
+                            ]
+                        ]
                     ];
                     array_unshift($data, $recommend);
                 }
