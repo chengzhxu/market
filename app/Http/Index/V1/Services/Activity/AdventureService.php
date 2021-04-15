@@ -1033,6 +1033,7 @@ class AdventureService
             Redis::expire($lockKey, 50);
         }
 
+        Log::info('adventureLotteryStart', ['date' => date("Y-m-d H:i:s")]);
         $filter = [
             ['type', '=', 4],
             ['run_lottery', '=', 1],
