@@ -401,8 +401,7 @@ class AdventureController extends BaseController
 
             $params['page']      = 1;
             $params['pageSize']  = 4;
-            $params['type']      = 4;
-            $data['attendUsers'] = $this->adventureService->barrage($params);
+            $data['attendUsers'] = $this->adventureService->adventureUsers($params);
 
             $params['page']              = 0;
             $data['luckUsers']           = $this->adventureService->luckUsers($params);
