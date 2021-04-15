@@ -693,10 +693,10 @@ class AdventureService
     {
         $adventure  = $params['adventure_item'];
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $adventure['asset_expend']];
-        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
+        $assetNum = $this->{self::CHECK_ASSET_FUNC[$adventure['asset_expend_type']]}($checkAsset);
 
-        if ($buguhuaNum['code'] != 200) {
-            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65013];
+        if ($assetNum['code'] != 200) {
+            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
         }
 
         $filter    = ['adventure_id' => $adventureId, 'status' => 1];
@@ -743,7 +743,7 @@ class AdventureService
         if ($adventure['asset_expend_type'] == 1) {
 
             $minus = [
-                'mobile'    => $buguhuaNum['data']['mobile'],
+                'mobile'    => $assetNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $adventure['asset_expend'],
@@ -774,7 +774,7 @@ class AdventureService
 
                 $welfare = [
                     'accountId'       => $params['accountId'],
-                    'mobile'          => $buguhuaNum['data']['mobile'],
+                    'mobile'          => $assetNum['data']['mobile'],
                     'activityGoodsId' => $goodsItem->id,
                     'storeId'         => $goodsItem->store_id,
                     'adventureId'     => $adventureId,
@@ -826,10 +826,10 @@ class AdventureService
         }
 
         $checkAsset = ['accountId' => $params['accountId'], 'assetNum' => $goodsItem->asset_expend];
-        $buguhuaNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
+        $assetNum = $this->{self::CHECK_ASSET_FUNC[$goodsItem->asset_expend_type]}($checkAsset);
 
-        if ($buguhuaNum['code'] != 200) {
-            return ['data' => [], 'msg' => $buguhuaNum['msg'], 'code' => 65008];
+        if ($assetNum['code'] != 200) {
+            return ['data' => [], 'msg' => $assetNum['msg'], 'code' => $assetNum['code']];
         }
 
         $uniqueId = $params['accountId'] . '-conversion-' . time();
@@ -848,7 +848,7 @@ class AdventureService
 
         $welfare = [
             'accountId'       => $params['accountId'],
-            'mobile'          => $buguhuaNum['data']['mobile'],
+            'mobile'          => $assetNum['data']['mobile'],
             'activityGoodsId' => $goodsItem->id,
             'storeId'         => $goodsItem->store_id,
             'adventureId'     => $adventureId,
@@ -857,7 +857,7 @@ class AdventureService
         if ($goodsItem->asset_expend_type == 1) {
 
             $minus = [
-                'mobile'    => $buguhuaNum['data']['mobile'],
+                'mobile'    => $assetNum['data']['mobile'],
                 'origin'    => 1,
                 'scenario'  => 10,
                 'num'       => $goodsItem->asset_expend,
@@ -1033,6 +1033,7 @@ class AdventureService
             Redis::expire($lockKey, 50);
         }
 
+        Log::info('adventureLotteryStart', ['date' => date("Y-m-d H:i:s")]);
         $filter = [
             ['type', '=', 4],
             ['run_lottery', '=', 1],

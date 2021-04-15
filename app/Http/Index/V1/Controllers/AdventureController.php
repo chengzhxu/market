@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\AdventureService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Log;
 
 class AdventureController extends BaseController
 {
@@ -390,7 +391,7 @@ class AdventureController extends BaseController
 
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $fields              = ['id', 'title', 'pic_url', 'type', 'end_time', 'rules_text', 'description',
-            'asset_expend', 'asset_expend_type', 'initial_participate_num','run_lottery'
+            'asset_expend', 'asset_expend_type', 'initial_participate_num', 'run_lottery'
         ];
 
         $data = $this->adventureService->item($params['adventureId'], $fields);
@@ -528,7 +529,10 @@ class AdventureController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
+        ini_set('max_execution_time', 300);
         $res = $this->adventureService->adventureLottery($params);
+
+        Log::info('adventureLotteryEnd', ['date' => date("Y-m-d H:i:s")]);
 
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
