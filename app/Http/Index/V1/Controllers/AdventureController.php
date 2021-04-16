@@ -334,10 +334,11 @@ class AdventureController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $user                = $this->request->ylyAuthUser;
-        $params['accountId'] = $user['accountId'];
-        $params['is_mobile'] = 1;
-        $res                 = $this->adventureService->getItems($params);
+        $user                 = $this->request->ylyAuthUser;
+        $params['accountId']  = $user['accountId'];
+        $params['is_mobile']  = 1;
+        $params['start_time'] = date("Y-m-d H:i:s");
+        $res                  = $this->adventureService->getItems($params);
 
         return $this->camelResponse($res);
     }
