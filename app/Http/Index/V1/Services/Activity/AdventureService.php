@@ -55,6 +55,7 @@ class AdventureService
         !empty($params['title']) && $filter[] = ['title', 'like', '%' . $params['title'] . '%'];
         !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
         !empty($params['runLottery']) && $filter[] = ['run_lottery', '=', $params['runLottery']];
+        !empty($params['start_time']) && $filter[] = ['start_time', '<', $params['start_time']];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
@@ -189,6 +190,10 @@ class AdventureService
 
         if (isset($params['status']) && $params['status'] >= 0) {
             $filter[] = ['goods.status', '=', $params['status']];
+        }
+
+        if (isset($params['isConvertibility'])) {
+            $filter[] = ['goods.is_convertibility', '=', $params['isConvertibility']];
         }
 
         $model  = new AdventureGoodsModel();
