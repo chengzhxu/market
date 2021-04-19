@@ -1140,6 +1140,14 @@ class AdventureService
      */
     public function receiveLottery($params)
     {
+        $cacheKey = 'market:receiveLottery' . $params['id'] . ':' . $params['accountId'];
+
+        if ( !Redis::setnx($cacheKey, 1)) {
+            return ['data' => [], 'msg' => '请求太快了,请稍后再试哦', 'code' => 66005];
+        } else {
+            Redis::expire($cacheKey, 1);
+        }
+
         $log = $this->adventureLogItem(['id' => $params['id'], 'is_lucky' => 1, 'account_id' => $params['accountId']]);
 
         if (empty($log)) {
