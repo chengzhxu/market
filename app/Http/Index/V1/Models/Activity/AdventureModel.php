@@ -216,7 +216,10 @@ class AdventureModel extends BaseModel
      */
     public function dapaiAdventures($accountId)
     {
-        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 GROUP BY a.id ORDER BY a.id DESC ";
+        $date = date("Y-m-d H:i:s");
+
+        $sql = "SELECT a.id,a.title,a.pic_url,a.end_time,b.id as logId,a.start_time FROM market.market_adventures a LEFT JOIN market.market_adventrue_log b ON a.id = b.adventure_id AND b.account_id = {$accountId} WHERE a.type = 4  AND a.run_lottery = 1 
+  AND a.start_time < '" . "{$date}" . "' GROUP BY a.id ORDER BY a.id DESC ";
 
         return DB::connection('db_conf')->select($sql);
     }
