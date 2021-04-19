@@ -1500,7 +1500,7 @@ class AdventureService
         $url     = env('APP_URL') . '/v1/adventure/index?adventureId=' . $params['adventureId'];
         $content = [
             'toUserAccountId' => $params['accountId'],
-            'content'         => "{$params['nickname']}恭喜您中奖啦!，\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
+            'content'         => "{$params['nickname']}恭喜您中奖啦!\n\n领取优惠券：进入商城，点击个人中心，弹框提示手机号授权处点击确认授权，返回至大牌天天抽，查看中奖记录，点击去领取填写收货信息即可下单领取。\n\n中奖结果:\n{$url}",
         ];
 
         (new MsgService())->appMsgDiycontent($content);
