@@ -1379,7 +1379,7 @@ class AdventureService
     public function dapaiIndexData($params)
     {
         $result           = [];
-        $result['notice'] = '天天抽大牌玩法全面升级，赶紧约上小伙伴们体验吧';
+        $result['notice'] = env('DAPAI_NOTICE');
 
         $buguhua              = (new BuguhuaService())->getBuguhua(['mobile' => $params['user']['phone'], 'user_role' => 3]);
         $result['buguhua']    = $buguhua['data']['totalNum'];
