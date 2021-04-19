@@ -1378,13 +1378,22 @@ class AdventureService
         $privileges           = (new PrivilegeService())->getPrivilege(['account_id' => $params['user']['accountId']]);
         $result['privileges'] = $privileges['data']['totalNum'];
 
-        $model            = new AdventureModel();
-        $filter           = [
-            'adventure.type'        => 4,
-            'adventure.run_lottery' => 1,
-            'log.account_id'        => $params['user']['accountId']
+        $model = new AdventureModel();
+
+        $date   = date("Y-m-d H:i:s");
+        $filter = [
+            ['adventure.type', '=', 4],
+            ['adventure.run_lottery', '=', 1],
+            ['adventure.start_time', '<', $date],
+            ['log.account_id', '=', $params['user']['accountId']]
         ];
-        $num              = $model->count(['type' => 4, 'run_lottery' => 1]);
+
+        $num = $model->count([
+            ['type', '=', 4],
+            ['run_lottery', '=', 1],
+            ['start_time', '<', $date]
+        ]);
+
         $myadventureLog   = $model->searchMyadventureLog($filter, ['adventure.id']);
         $lastAdventures   = $model->userlastAdventures($params['user']['accountId']);
         $penultAdventures = $model->getpenultAdventures();
