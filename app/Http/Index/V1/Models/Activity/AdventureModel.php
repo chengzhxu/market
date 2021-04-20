@@ -211,6 +211,21 @@ class AdventureModel extends BaseModel
         return $db->orderBy('log.id', 'desc')->get($fields)->toArray();
     }
 
+    public function attendLogItem($fields, $filter, $whereIn = [])
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->logTableName . ' as log')
+            ->leftJoin($this->goodsTableName . ' as goods', 'log.goods_id', '=', 'goods.id')
+            ->leftJoin($this->storeTableName . ' as store', 'store.id', '=', 'goods.store_goods_id')
+            ->join($this->tableName . ' as adventure', 'adventure.id', '=', 'log.adventure_id')
+            ->where($filter);
+
+        if ( !empty($whereIn)) {
+            $db->whereIn($whereIn[0], $whereIn[1]);
+        }
+
+        return $db->get($fields)->first();
+    }
     /**
      * 获取用户相关的大牌活动记录
      */

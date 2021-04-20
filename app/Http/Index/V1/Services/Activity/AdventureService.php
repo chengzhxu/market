@@ -1148,7 +1148,11 @@ class AdventureService
             Redis::expire($cacheKey, 1);
         }
 
-        $log = $this->adventureLogItem(['id' => $params['id'], 'is_lucky' => 1, 'account_id' => $params['accountId']]);
+        $fields = ['log.account_id', 'log.store_goods_id', 'log.adventure_id', 'store.type', 'adventure.end_time',
+            'log.receive_status'
+        ];
+        $filter = ['log.id' => $params['id'], 'log.is_lucky' => 1, 'log.account_id' => $params['accountId']];
+        $log    = (new AdventureModel())->attendLogItem($fields, $filter);
 
         if (empty($log)) {
             return ['data' => [], 'msg' => '未查询到您的待领取记录', 'code' => 65019];
@@ -1156,6 +1160,10 @@ class AdventureService
 
         if ($log->receive_status != 1) {
             return ['data' => [], 'msg' => '已领取该奖励，换一个试试呗', 'code' => 65020];
+        }
+
+        if ($log->type == 'youzanCoupon' && time() - strtotime($log->end_time) > 604800) {
+            return ['data' => [], 'msg' => '您的中奖记录已过期,请参与其他抽奖活动吧', 'code' => 65022];
         }
 
         $welfare = [
@@ -1311,7 +1319,7 @@ class AdventureService
             $v->is_lucky    = 0;
             $result[$v->id] = $v;
         }
-        $fields = ['store.title','store.detail_url', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
+        $fields = ['store.title', 'store.detail_url', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
             'log.receive_status', 'log.id as logId'
         ];
 
