@@ -1311,7 +1311,7 @@ class AdventureService
             $v->is_lucky    = 0;
             $result[$v->id] = $v;
         }
-        $fields = ['store.title', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
+        $fields = ['store.title','store.detail_url', 'log.special_no', 'log.is_lucky', 'adventure.id', 'goods.lucky_level',
             'log.receive_status', 'log.id as logId'
         ];
 
