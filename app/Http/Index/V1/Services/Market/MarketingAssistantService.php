@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Market;
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\GoodsGroupModel;
+use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 
@@ -296,4 +297,80 @@ class MarketingAssistantService
 
         return (new GoodsGroupModel())->updateDataKV(['id' => $params['id']], $data);
     }
+
+
+    /**
+     * 获取参与状态
+     * @param $params
+     * @return array $status 1.未参加 2.已参加 3.已结束
+     */
+    public function getRate($params)
+    {
+        if (empty($params['type']) || empty($params['accountId'])) {
+            return ['status' => 3];
+        }
+
+        $userPoster = (new PartnerQrcodeModel())->first([
+            'type'       => $params['type'],
+            'account_id' => $params['accountId'],
+        ]);
+
+        if ( !empty($userPoster)) {
+            return ['status' => 2];
+        }
+
+        $count = (new PartnerQrcodeModel())->count(['type' => $params['type'], 'account_id' => NULL]);
+
+        if ($count == 0) {
+            return ['status' => 3];
+        }
+
+        return ['status' => 1];
+    }
+
+
+    /**
+     * 获取喜宝招募海报
+     * @param $params
+     * @return array
+     */
+    public function getPosterUrl($params)
+    {
+        if (empty($params['type']) || empty($params['accountId'])) {
+            return [];
+        }
+
+        $userPoster = (new PartnerQrcodeModel())->first([
+            'type'       => $params['type'],
+            'account_id' => $params['accountId'],
+        ]);
+
+        if ( !empty($userPoster)) {
+            return ['posterUrl' => $userPoster->poster_url];
+        }
+
+        $filter = [
+            'type'       => $params['type'],
+            'account_id' => NULL,
+        ];
+
+        $item = (new PartnerQrcodeModel())->first($filter);
+
+        if (empty($item)) {
+            return [];
+        }
+
+        $picUrl = !empty($item->pic_url) ? $item->pic_url : 'https://appimg.doctopia.com.cn/xibaoqrcode/20210420/picUrl.jpg';
+        $qrCode = str_replace('https://appimg.doctopia.com.cn/', '', $item->qr_code) . '?x-oss-process=image/resize,p_44';
+        $qrCode = base64_encode($qrCode);
+
+        $posterUrl = $picUrl . '?x-oss-process=image/auto-orient,1/quality,q_90/format,jpg/watermark,image_' . $qrCode;
+        $posterUrl .= ',t_100,g_sw,x_144,y_57';
+
+        (new PartnerQrcodeModel())->updateDataKV(['id' => $item->id], ['account_id' => $params['accountId'], 'poster_url' => $posterUrl]);
+
+        return ['posterUrl' => $posterUrl];
+    }
+
+
 }
