@@ -1148,7 +1148,7 @@ class AdventureService
             Redis::expire($cacheKey, 1);
         }
 
-        $fields = ['log.account_id', 'log.store_goods_id', 'log.adventure_id', 'store.type', 'adventure.end_time',
+        $fields = ['log.id', 'log.account_id', 'log.store_goods_id', 'log.adventure_id', 'store.type', 'adventure.end_time',
             'log.receive_status'
         ];
         $filter = ['log.id' => $params['id'], 'log.is_lucky' => 1, 'log.account_id' => $params['accountId']];
