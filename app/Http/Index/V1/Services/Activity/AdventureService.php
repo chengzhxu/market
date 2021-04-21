@@ -1508,7 +1508,7 @@ class AdventureService
         $url     = env('APP_URL') . '/v1/adventure/index?adventureId=' . $params['adventureId'];
         $content = [
             'toUserAccountId' => $params['accountId'],
-            'content'         => "{$params['nickname']}恭喜您中奖啦!\n\n中奖结果:\n{$url}",
+            'content'         => "{$params['nickname']}恭喜您中奖啦!\n点击中奖结果领取奖品↓\n\n中奖结果:\n{$url}",
         ];
 
         (new MsgService())->appMsgDiycontent($content);
