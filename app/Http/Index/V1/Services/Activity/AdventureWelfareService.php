@@ -77,7 +77,7 @@ class AdventureWelfareService
             $params['mobile'] = $user['phone'];
         }
 
-        $uniqueId = $params['accountId'] . '-buguhua-' . time();
+        $uniqueId = $params['accountId'] . '-buguhua-' . getMicrotime();
 
         $minus = [
             'mobile'    => $params['mobile'],
@@ -104,7 +104,7 @@ class AdventureWelfareService
             (new MiddleService())->addTaskDetail($taskDetail);
         }
 
-        return ['code' => 200];
+        return ['code'=> $res['code']];
     }
 
     /**
