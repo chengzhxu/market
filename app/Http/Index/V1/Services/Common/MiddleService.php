@@ -439,4 +439,21 @@ class MiddleService
 
     }
 
+
+    /**
+     * 通过account_id 查询医生信息
+     * @param $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleDocInfo($accountId)
+    {
+        $result = $this->request('/yly-user/v1/doctorInfo/docdetail', ['accountId' => $accountId], 'get');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data'];
+    }
 }

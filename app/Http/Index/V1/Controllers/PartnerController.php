@@ -35,9 +35,9 @@ class PartnerController extends BaseController
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $params['mobile']    = $this->request->ylyAuthUser['phone'];
         $params['type']      = isset($params['type']) ? $params['type'] : 1;
-        $data                = (new MarketingAssistantService())->getPosterUrl($params);
+        $res                 = (new MarketingAssistantService())->getPosterUrl($params);
 
-        return $this->camelResponse($data);
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -49,9 +49,9 @@ class PartnerController extends BaseController
         $params              = $this->request->input();
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         $params['type']      = isset($params['type']) ? $params['type'] : 1;
-        $data                = (new MarketingAssistantService())->getRate($params);
+        $res                 = (new MarketingAssistantService())->getRate($params);
 
-        return $this->camelResponse($data);
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
