@@ -74,6 +74,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/adventure/material/save', 'AdventureController@updateMaterial');
     //活动日志接口
     $router->get('/adventure/log', 'AdventureController@adventrueLog');
+    //添加幸运名单
+    $router->post('/adventure/dapai/appointuser', 'AdventureController@appointedLuckUser');
 
     //合作方商品配置
     $router->get('/goodsgroup', 'MallController@CLWOItems');
@@ -84,16 +86,41 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/coupon/search', 'MallController@getCouponList');
 });
 
+//移动端活动接口
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
-    //移动端活动接口
+
     $router->get('adventure/index', 'AdventureController@index');
+    $router->get('adventure/infoentrance', 'AdventureController@activityInfoEntrance');
     $router->get('adventure/info', 'AdventureController@activityInfo');
     $router->get('adventure/userinfo', 'AdventureController@getUserInfo');
     $router->get('adventure/log', 'AdventureController@getAdventrueLog');
     $router->get('adventure/broadcastlog', 'AdventureController@getBroadcastLog');
     $router->get('adventure/goods', 'AdventureController@getGoodsItems');
+    //参加活动
     $router->post('adventure/play', 'AdventureController@playing');
     $router->get('adventure/mycouponinfo', 'AdventureController@myCouponInfo');
+    //领取奖励
+    $router->post('adventure/receiveaward', 'AdventureController@receiveAward');
+    //获取活动列表
+    $router->get('adventure/list', 'AdventureController@adventureList');
+    //我的抽奖码
+    $router->get('adventure/dapai/specialno', 'AdventureController@mySpecialno');
+    //获取大牌参与的活动
+    $router->get('adventure/dapai/attendlog', 'AdventureController@dapaiAttendLog');
+    //获取大牌未参加的活动
+    $router->get('adventure/dapai/notattendlog', 'AdventureController@dapainotAttendLog');
+    //获取滚动弹幕
+    $router->get('adventure/barrage', 'AdventureController@getBarrage');
+    //大牌首页数据接口
+    $router->get('adventure/dapai/index', 'AdventureController@dapaiIndex');
+    //大牌活动详情接口
+    $router->get('adventure/dapai/item', 'AdventureController@dapaiItem');
+    //好友助力接口
+    $router->post('adventure/assistance', 'AdventureController@assistance');
+    //免费拿接口
+    $router->post('adventure/dapai/convertibility', 'AdventureController@dapaiConvertibility');
+    //获取分享素材
+    $router->get('adventure/sharedata', 'AdventureController@getShareData');
 
 });
 
@@ -102,6 +129,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/adventure/info', 'AdventureController@activityInfo');
     $router->get('/adventure/goods', 'AdventureController@getGoodsItems');
     $router->post('/adventure/panicbuying', 'AdventureController@panicBuying');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
+    //定时开奖
+    $router->post('adventure/lottery', 'AdventureController@lottery');
 });
 
 
