@@ -307,7 +307,7 @@ class MarketingAssistantService
     public function getRate($params)
     {
         if (empty($params['type']) || empty($params['accountId'])) {
-            return ['status' => 3];
+            return ['data' => ['status' => 3], 'code' => 76001, 'msg' => '参数错误'];
         }
 
         $userPoster = (new PartnerQrcodeModel())->first([
@@ -316,16 +316,16 @@ class MarketingAssistantService
         ]);
 
         if ( !empty($userPoster)) {
-            return ['status' => 2];
+            return ['data' => ['status' => 2], 'code' => 200, 'msg' => 'success'];
         }
 
         $count = (new PartnerQrcodeModel())->count(['type' => $params['type'], 'account_id' => NULL]);
 
         if ($count == 0) {
-            return ['status' => 3];
+            return ['data' => ['status' => 3], 'code' => 200, 'msg' => '活动已结束'];
         }
-
-        return ['status' => 1];
+        
+        return ['data' => ['status' => 1], 'code' => 200, 'msg' => 'success'];
     }
 
 
