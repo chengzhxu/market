@@ -324,7 +324,7 @@ class MarketingAssistantService
         if ($count == 0) {
             return ['data' => ['status' => 3], 'code' => 200, 'msg' => '活动已结束'];
         }
-        
+
         return ['data' => ['status' => 1], 'code' => 200, 'msg' => 'success'];
     }
 
@@ -337,7 +337,13 @@ class MarketingAssistantService
     public function getPosterUrl($params)
     {
         if (empty($params['type']) || empty($params['accountId'])) {
-            return [];
+            return ['data' => [], 'code' => 76002, 'msg' => '暂无可用海报资源'];
+        }
+
+        $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
         $userPoster = (new PartnerQrcodeModel())->first([
@@ -346,7 +352,7 @@ class MarketingAssistantService
         ]);
 
         if ( !empty($userPoster)) {
-            return ['posterUrl' => $userPoster->poster_url];
+            return ['data' => ['posterUrl' => $userPoster->poster_url], 'code' => 200, 'msg' => 'success'];
         }
 
         $filter = [
@@ -357,7 +363,7 @@ class MarketingAssistantService
         $item = (new PartnerQrcodeModel())->first($filter);
 
         if (empty($item)) {
-            return [];
+            return ['data' => [], 'code' => 76004, 'msg' => '暂无可用海报资源'];
         }
 
         $picUrl = !empty($item->pic_url) ? $item->pic_url : 'https://appimg.doctopia.com.cn/xibaoqrcode/20210420/picUrl.jpg';
@@ -376,7 +382,7 @@ class MarketingAssistantService
 
         (new PartnerQrcodeModel())->updateDataKV(['id' => $item->id], $data);
 
-        return ['posterUrl' => $posterUrl];
+        return ['data' => ['posterUrl' => $posterUrl], 'code' => 200, 'msg' => 'success'];
     }
 
 
