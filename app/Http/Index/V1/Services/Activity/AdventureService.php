@@ -61,7 +61,7 @@ class AdventureService
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['id', 'title', 'pic_url', 'run_lottery', 'asset_expend',
+            $fields = ['id', 'title', 'pic_url', 'run_lottery', 'asset_expend','share_thumbimg',
                 'initial_participate_num', 'asset_expend_type', 'initial_lucky_num'
             ];
         }
