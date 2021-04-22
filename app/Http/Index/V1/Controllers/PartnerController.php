@@ -33,13 +33,17 @@ class PartnerController extends BaseController
     {
         $params              = $this->request->input();
         $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $params['mobile']    = $this->request->ylyAuthUser['phone'];
         $params['type']      = isset($params['type']) ? $params['type'] : 1;
         $data                = (new MarketingAssistantService())->getPosterUrl($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
-
+    /**
+     * 查询参与状态
+     * @return \App\Http\Base\Controllers\json
+     */
     public function getAttendStatus()
     {
         $params              = $this->request->input();
@@ -47,7 +51,21 @@ class PartnerController extends BaseController
         $params['type']      = isset($params['type']) ? $params['type'] : 1;
         $data                = (new MarketingAssistantService())->getRate($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
+
+    /**
+     * 获取获取二维码列表
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getQrcodeList()
+    {
+        $params = $this->request->input();
+
+        $data = (new MarketingAssistantService())->qrcodeItems($params);
+
+        return $this->camelResponse($data);
+    }
+
 
 }
