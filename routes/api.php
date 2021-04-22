@@ -193,6 +193,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/process/list', 'DingdingToolsController@getProcessItems');
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
+
+    $router->get('/mall/partnerqrcode','PartnerController@getQrcodeList');
 });
 
 /*************** 医学检测对接 *************************/

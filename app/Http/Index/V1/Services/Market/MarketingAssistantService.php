@@ -367,10 +367,45 @@ class MarketingAssistantService
         $posterUrl = $picUrl . '?x-oss-process=image/auto-orient,1/quality,q_90/format,jpg/watermark,image_' . $qrCode;
         $posterUrl .= ',t_100,g_sw,x_144,y_57';
 
-        (new PartnerQrcodeModel())->updateDataKV(['id' => $item->id], ['account_id' => $params['accountId'], 'poster_url' => $posterUrl]);
+        $data = [
+            'account_id'  => $params['accountId'],
+            'mobile'      => $params['mobile'],
+            'poster_url'  => $posterUrl,
+            'attend_time' => date("Y-m-d H:i:s"),
+        ];
+
+        (new PartnerQrcodeModel())->updateDataKV(['id' => $item->id], $data);
 
         return ['posterUrl' => $posterUrl];
     }
 
+
+    public function qrcodeItems($params)
+    {
+        $filter = [];
+
+        !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
+        !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $model = new PartnerQrcodeModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'update_time');
+        $count = $model->count($filter);
+
+        if ( !empty($items)) {
+            foreach ($items as &$item) {
+                $item->account_id = (string)$item->account_id;
+            }
+        }
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
 
 }
