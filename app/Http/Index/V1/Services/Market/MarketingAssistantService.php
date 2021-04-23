@@ -397,7 +397,7 @@ class MarketingAssistantService
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
         $model = new PartnerQrcodeModel();
-        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'update_time');
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'attend_time');
         $count = $model->count($filter);
 
         if ( !empty($items)) {
