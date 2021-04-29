@@ -193,10 +193,18 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/process/list', 'DingdingToolsController@getProcessItems');
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
+
+    $router->get('/mall/partnerqrcode','PartnerController@getQrcodeList');
 });
 
 /*************** 医学检测对接 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
+
+    //获取喜宝招募海报
+    $router->get('/mall/posterurl','PartnerController@getQrcodePoster');
+    //查询参与状态
+    $router->get('/mall/attendstatus','PartnerController@getAttendStatus');
+
     $router->get('/medical/orders','MedicalController@myOrders');
     $router->post('/medical/appoint','MedicalController@appoint');
     $router->post('/medical/cancel','MedicalController@cancel');

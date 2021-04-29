@@ -1,0 +1,71 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  PartnerController.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/4/20 18:02
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Controllers;
+
+use App\Http\Base\Controllers\BaseController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\Market\MarketingAssistantService;
+
+class PartnerController extends BaseController
+{
+    private $request;
+
+    public function __construct(Request $Request)
+    {
+        $this->request = $Request;
+    }
+
+    /**
+     * 获取海报图片
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getQrcodePoster()
+    {
+        $params              = $this->request->input();
+        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $params['mobile']    = $this->request->ylyAuthUser['phone'];
+        $params['type']      = isset($params['type']) ? $params['type'] : 1;
+        $res                 = (new MarketingAssistantService())->getPosterUrl($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 查询参与状态
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getAttendStatus()
+    {
+        $params              = $this->request->input();
+        $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $params['type']      = isset($params['type']) ? $params['type'] : 1;
+        $res                 = (new MarketingAssistantService())->getRate($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 获取获取二维码列表
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getQrcodeList()
+    {
+        $params = $this->request->input();
+
+        $data = (new MarketingAssistantService())->qrcodeItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+
+}

@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Market;
 use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\GoodsGroupModel;
+use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 
@@ -296,4 +297,121 @@ class MarketingAssistantService
 
         return (new GoodsGroupModel())->updateDataKV(['id' => $params['id']], $data);
     }
+
+
+    /**
+     * 获取参与状态
+     * @param $params
+     * @return array $status 1.未参加 2.已参加 3.已结束
+     */
+    public function getRate($params)
+    {
+        if (empty($params['type']) || empty($params['accountId'])) {
+            return ['data' => ['status' => 3], 'code' => 76001, 'msg' => '参数错误'];
+        }
+
+        $userPoster = (new PartnerQrcodeModel())->first([
+            'type'       => $params['type'],
+            'account_id' => $params['accountId'],
+        ]);
+
+        if ( !empty($userPoster)) {
+            return ['data' => ['status' => 2], 'code' => 200, 'msg' => 'success'];
+        }
+
+        $count = (new PartnerQrcodeModel())->count(['type' => $params['type'], 'account_id' => NULL]);
+
+        if ($count == 0) {
+            return ['data' => ['status' => 3], 'code' => 200, 'msg' => '活动已结束'];
+        }
+
+        return ['data' => ['status' => 1], 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 获取喜宝招募海报
+     * @param $params
+     * @return array
+     */
+    public function getPosterUrl($params)
+    {
+        if (empty($params['type']) || empty($params['accountId'])) {
+            return ['data' => [], 'code' => 76002, 'msg' => '暂无可用海报资源'];
+        }
+
+        $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+        }
+
+        $userPoster = (new PartnerQrcodeModel())->first([
+            'type'       => $params['type'],
+            'account_id' => $params['accountId'],
+        ]);
+
+        if ( !empty($userPoster)) {
+            return ['data' => ['posterUrl' => $userPoster->poster_url], 'code' => 200, 'msg' => 'success'];
+        }
+
+        $filter = [
+            'type'       => $params['type'],
+            'account_id' => NULL,
+        ];
+
+        $item = (new PartnerQrcodeModel())->first($filter);
+
+        if (empty($item)) {
+            return ['data' => [], 'code' => 76004, 'msg' => '暂无可用海报资源'];
+        }
+
+        $picUrl = !empty($item->pic_url) ? $item->pic_url : 'https://appimg.doctopia.com.cn/xibaoqrcode/20210420/picUrl.jpg';
+        $qrCode = str_replace('https://appimg.doctopia.com.cn/', '', $item->qr_code) . '?x-oss-process=image/resize,p_44';
+        $qrCode = base64_encode($qrCode);
+
+        $posterUrl = $picUrl . '?x-oss-process=image/auto-orient,1/quality,q_90/format,jpg/watermark,image_' . $qrCode;
+        $posterUrl .= ',t_100,g_sw,x_144,y_57';
+
+        $data = [
+            'account_id'  => $params['accountId'],
+            'mobile'      => $params['mobile'],
+            'poster_url'  => $posterUrl,
+            'attend_time' => date("Y-m-d H:i:s"),
+        ];
+
+        (new PartnerQrcodeModel())->updateDataKV(['id' => $item->id], $data);
+
+        return ['data' => ['posterUrl' => $posterUrl], 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    public function qrcodeItems($params)
+    {
+        $filter = [];
+
+        !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
+        !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $model = new PartnerQrcodeModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'attend_time');
+        $count = $model->count($filter);
+
+        if ( !empty($items)) {
+            foreach ($items as &$item) {
+                $item->account_id = (string)$item->account_id;
+            }
+        }
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
 }
