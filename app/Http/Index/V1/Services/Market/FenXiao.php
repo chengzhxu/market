@@ -29,27 +29,29 @@ class FenXiao extends Base
         ) {
             $msg = '分销关系参数不全';
             Log::error(['data' => $data, 'msg' => $msg]);
+
             return [
                 'code' => 3000301,
-                'msg' => $msg
+                'msg'  => $msg
             ];
         }
 
         if ($data['commissionType'] == 1) {
             $data['commissionShop'] = '';
-            $data['commissionId'] = '';
+            $data['commissionId']   = '';
         }
 
-        if (!empty($data['agentRole'])) {
+        if ( !empty($data['agentRole'])) {
             $agentRole = $data['agentRole'];
         } else {
             $consumerRoles = $this->getAgentRole($data['fromAccountId']);
             if (empty($consumerRoles)) {
                 $msg = '分销人未认证';
                 Log::error(['data' => $data, 'msg' => $msg]);
+
                 return [
                     'code' => 3000303,
-                    'msg' => $msg
+                    'msg'  => $msg
                 ];
             }
 
@@ -60,42 +62,43 @@ class FenXiao extends Base
         if ($this->getAttentionWhiteList($data['fromAccountId'])) {
             $msg = '白名单分销人';
             Log::info(['data' => $data, 'msg' => $msg]);
+
             return [
                 'code' => 200,
                 'data' => [],
-                'msg' => $msg
+                'msg'  => $msg
             ];
         }
 
         $dataFenXiao = [
-            'account_id' => isset($data['accountId']) ? $data['accountId'] : '',
-            'unionid' => isset($data['unionid']) ? $data['unionid'] : '',
+            'account_id'      => isset($data['accountId']) ? $data['accountId'] : '',
+            'unionid'         => isset($data['unionid']) ? $data['unionid'] : '',
             'from_account_id' => $data['fromAccountId'],
-            'agent_role' => $agentRole,
-            'source_code' => isset($data['sourceCode']) ? $data['sourceCode'] : '',
+            'agent_role'      => $agentRole,
+            'source_code'     => isset($data['sourceCode']) ? $data['sourceCode'] : '',
             'commission_type' => $data['commissionType'],
             'commission_shop' => isset($data['commissionShop']) ? $data['commissionShop'] : '',
-            'commission_id' => isset($data['commissionId']) ? $data['commissionId'] : '',
+            'commission_id'   => isset($data['commissionId']) ? $data['commissionId'] : '',
             'commission_time' => $data['commissionTime'],
-            'remark' => isset($data['remark']) ? $data['remark'] : ''
+            'remark'          => isset($data['remark']) ? $data['remark'] : ''
         ];
 
         //保存日志表
-        $id = (new MarketCommissionLogModel())->addDataGetId($dataFenXiao);
+        $id                    = (new MarketCommissionLogModel())->addDataGetId($dataFenXiao);
         $dataFenXiao['log_id'] = $id;
 
         //更新关联表
         $marketCommissionsModel = new MarketCommissionsModel();
-        $where = [
+        $where                  = [
             ['commission_type', '=', $data['commissionType']],
         ];
 
         $whereUser = [];
-        if (!empty($data['accountId'])) {
+        if ( !empty($data['accountId'])) {
             $whereUser['account_id'] = $data['accountId'];
         }
 
-        if (!empty($data['unionid'])) {
+        if ( !empty($data['unionid'])) {
             $whereUser['unionid'] = $data['unionid'];
         }
 
@@ -114,12 +117,13 @@ class FenXiao extends Base
         } else {
             try {
                 $marketCommissionsModel->updateDataKV(['id' => $commission->id], $dataFenXiao);
-            } catch(\Exception $e) {
+            } catch (\Exception $e) {
                 $msg = '更新分销关系失败';
                 Log::error(['data' => $data, 'msg' => $e->getMessage(), 'notice' => $msg]);
+
                 return [
                     'code' => 3000302,
-                    'msg' => $msg
+                    'msg'  => $msg
                 ];
             }
         }
@@ -138,7 +142,7 @@ class FenXiao extends Base
             return Redis::get($redisKey);
         }
 
-        $res = (new DoctorModel())->checkAttentionWhiteList(['account_id' => $accountId,'is_delete'=> 0]);
+        $res = (new DoctorModel())->checkAttentionWhiteList(['account_id' => $accountId, 'is_delete' => 0]);
         $val = !empty($res) ? 1 : 0;
 
         Redis::setex($redisKey, 3600, $val);
