@@ -50,11 +50,11 @@ class DingdingTaskService
         !empty($createUser) && $record['originator_name'] = $createUser['name'];
 
         $operation_type = [
-            'createOrder'       => '商城下单',
-            'appConsulting'     => '专属用户咨询',
-            'appRecruit'        => '邀请布谷用户注册',
-            'others'            => '其他',
-            'batch_add_credits' => '批量添加学分'
+            'createOrder'     => '商城下单',
+            'appConsulting'   => '专属用户咨询',
+            'appRecruit'      => '邀请布谷用户注册',
+            'others'          => '其他',
+            'batchAddCredits' => '批量添加学分'
         ];
 
         $keyValues = [
