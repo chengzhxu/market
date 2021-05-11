@@ -27,12 +27,12 @@ class InstalledVersions
 private static $installed = array (
   'root' => 
   array (
-    'pretty_version' => 'dev-master',
-    'version' => 'dev-master',
+    'pretty_version' => 'dev-develop',
+    'version' => 'dev-develop',
     'aliases' => 
     array (
     ),
-    'reference' => 'bdd4886f2337ee4e5182e1f085716636b79f984d',
+    'reference' => '66ba5b291c6945cbf524a6c6322108a676b631f5',
     'name' => 'laravel/lumen',
   ),
   'versions' => 
@@ -375,12 +375,12 @@ private static $installed = array (
     ),
     'laravel/lumen' => 
     array (
-      'pretty_version' => 'dev-master',
-      'version' => 'dev-master',
+      'pretty_version' => 'dev-develop',
+      'version' => 'dev-develop',
       'aliases' => 
       array (
       ),
-      'reference' => 'bdd4886f2337ee4e5182e1f085716636b79f984d',
+      'reference' => '66ba5b291c6945cbf524a6c6322108a676b631f5',
     ),
     'laravel/lumen-framework' => 
     array (
@@ -692,8 +692,8 @@ private static $installed = array (
     array (
       'provided' => 
       array (
-        0 => '1.0',
-        1 => '1.0.0',
+        0 => '1.0.0',
+        1 => '1.0',
       ),
     ),
     'psr/simple-cache' => 
