@@ -455,13 +455,16 @@ class DingdingTaskService
         $err_mobile_arr = [];   //无效手机号
         $err_arr        = [];          //更新失败手机号
         $err_msg        = '';          //错误信息
+        $fail_arr       = [];      //失败数据
         foreach ($credits_arr as $key => $val) {
             $mobile = isset($val['mobile']) ? $val['mobile'] : '';   //医生手机号
             $num    = isset($val['num']) ? $val['num'] : '';            //操作积分
             if ( !$mobile || !$num || !is_numeric($num)) {
+                $fail_arr[] = $val;
                 continue;
             }
             if (empty($owner = $this->getOwnerByMobile($params))) {
+                $fail_arr[]       = $val;
                 $err_mobile_arr[] = $mobile;
                 continue;
             }
@@ -472,7 +475,8 @@ class DingdingTaskService
             !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
             $res = (new YlyxuefenService())->addXuefen($xuefenParams);
             if ($res['code'] != 200) {
-                $err_arr[] = $mobile . ":" . $res['msg'];
+                $fail_arr[] = $val;
+                $err_arr[]  = $mobile . ":" . $res['msg'];
             }
         }
         if ($err_mobile_arr) {
@@ -483,6 +487,8 @@ class DingdingTaskService
         }
 
         if ($err_msg) {
+            $this->saveData(['id' => $params['id']], ['credits_result_json' => json_encode(['fail_info' => $fail_arr])]);
+
             return ['data' => [], 'msg' => $err_msg, 'code' => 62010];
         }
 
