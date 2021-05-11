@@ -11,16 +11,17 @@
 
 namespace App\Http\Index\V1\Services\Asset;
 
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
 use App\Http\Index\V1\Models\Asset\DingdingModel;
 use App\Http\Index\V1\Models\DoctorModel;
 use App\Http\Index\V1\Models\NhcpbModel;
 use App\Http\Index\V1\Services\YouZanService;
-use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Models\RenRenModel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class DingdingTaskService
 {
@@ -49,10 +50,11 @@ class DingdingTaskService
         !empty($createUser) && $record['originator_name'] = $createUser['name'];
 
         $operation_type = [
-            'createOrder'   => '商城下单',
-            'appConsulting' => '专属用户咨询',
-            'appRecruit'    => '邀请布谷用户注册',
-            'others'        => '其他'
+            'createOrder'       => '商城下单',
+            'appConsulting'     => '专属用户咨询',
+            'appRecruit'        => '邀请布谷用户注册',
+            'others'            => '其他',
+            'batch_add_credits' => '批量添加学分'
         ];
 
         $keyValues = [
@@ -63,6 +65,7 @@ class DingdingTaskService
             'owner_name'      => '医生姓名',
             'order_sn'        => '订单号',
             'consumer_mobile' => '消费者手机号',
+            'credits_json'    => '附件',
             'remark'          => '备注'
         ];
 
@@ -74,6 +77,23 @@ class DingdingTaskService
             if ($key = array_search(trim($val['name']), $keyValues)) {
                 if ($key == 'operation_type') {
                     $record[$key] = array_search($val['value'], $operation_type);
+                } else if ($key == 'credits_json') {     // 解析学分附件
+                    $fileArr     = json_decode($val['value']);
+                    $fileVal     = (is_array($fileArr) && count($fileArr) > 0) ? $fileArr[0] : [];
+                    $fileType    = $fileVal ? $fileVal->fileType : '';    // 文件类型
+                    $fileName    = ($fileVal && $fileVal->fileName) ? $fileVal->fileName : time() . '.' . $fileType;    // 文件名称
+                    $fileId      = $fileVal ? $fileVal->fileId : 0;       // 附件ID - 钉盘
+                    $file_result = (new DingdingService())->getFile($process_code, $fileId);
+
+                    if (isset($file_result['download_uri']) && !empty($file_result['download_uri']) && $fileName) {
+                        $file_result = $this->getCreditsFileContent($file_result['download_uri'], $fileName);
+                        if ($file_result) {
+                            $record[$key]            = json_encode($file_result);
+                            $record['owner_mobile']  = isset($file_result[0]['mobile']) ? $file_result[0]['mobile'] : '';
+                            $record['operation_num'] = isset($file_result[0]['num']) ? $file_result[0]['num'] : '';
+                            $record['owner_name']    = isset($file_result[0]['name']) ? $file_result[0]['name'] : '';
+                        }
+                    }
                 } else {
                     $record[$key] = trim($val['value']);
                 }
@@ -414,6 +434,62 @@ class DingdingTaskService
     }
 
     /**
+     * 批量补学分
+     * @params $params
+     * @return array
+     */
+    public function batch_add_credits($params)
+    {
+        $credits_arr = isset($params['credits_json']) ? json_decode($params['credits_json'], TRUE) : [];
+        if ( !is_array($credits_arr) || count($credits_arr) == 0) {
+            return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
+        }
+
+        $jifenCode      = 27;
+        $xuefenParams   = [
+            'module'   => 'app',
+            'remark'   => '钉钉流程批量补发学分',
+            'store_id' => $jifenCode,
+//            'uniqueId' => $params['process_id']
+        ];
+        $err_mobile_arr = [];   //无效手机号
+        $err_arr        = [];          //更新失败手机号
+        $err_msg        = '';          //错误信息
+        foreach ($credits_arr as $key => $val) {
+            $mobile = isset($val['mobile']) ? $val['mobile'] : '';   //医生手机号
+            $num    = isset($val['num']) ? $val['num'] : '';            //操作积分
+            if ( !$mobile || !$num || !is_numeric($num)) {
+                continue;
+            }
+            if (empty($owner = $this->getOwnerByMobile($params))) {
+                $err_mobile_arr[] = $mobile;
+                continue;
+            }
+            $xuefenParams['account_id'] = $owner['account_id'];
+            $xuefenParams['score']      = abs($num);
+            $xuefenParams['uniqueId']   = $params['process_id'] . time() . $key;
+
+            !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
+            $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+            if ($res['code'] != 200) {
+                $err_arr[] = $mobile . ":" . $res['msg'];
+            }
+        }
+        if ($err_mobile_arr) {
+            $err_msg .= '【' . implode(',', $err_mobile_arr) . '】未找到学分归属人，请检查附件！';
+        }
+        if ($err_arr) {
+            $err_msg .= '【' . implode(';', $err_arr) . '】补学分失败，请联系管理员！';
+        }
+
+        if ($err_msg) {
+            return ['data' => [], 'msg' => $err_msg, 'code' => 62010];
+        }
+
+        return ['data' => [], 'msg' => 'success', 'code' => 200];
+    }
+
+    /**
      * 扣除用户学分
      * @params $params
      * @return array
@@ -478,6 +554,71 @@ class DingdingTaskService
             default:
                 return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
         }
+    }
+
+
+    /**
+     * 解析补学分申请附件 - 钉盘url下载
+     * @params $url
+     * @params $file_name
+     * @returns array
+     */
+    private function getCreditsFileContent($url = '', $file_name = '')
+    {
+        $result = [];
+
+        if ($url && $file_name) {
+            // 存储文件路径
+            $file_path  = storage_path() . '/ding_file/';
+            $file_local = $file_path . time() . '_' . $file_name;
+            if ( !file_exists($file_path)) {
+                mkdir($file_path, 0777);
+                @chmod($file_path, 0777);
+            }
+
+            $fileContents = file_get_contents($url);
+            file_put_contents($file_local, $fileContents);
+
+            $objPHPExcel = IOFactory::load($file_local);
+
+            //获取sheet表格数目
+            $sheetCount = $objPHPExcel->getSheetCount();
+
+            //默认选中sheet0表
+            $objPHPExcel->setActiveSheetIndex(0);
+
+            //获取表格行数
+            $rowCount = $objPHPExcel->getActiveSheet()->getHighestRow();
+
+            //获取表格列数
+            $columnCount = $objPHPExcel->getActiveSheet()->getHighestColumn();
+
+            // 文件格式
+            $colValues = [
+                'A' => 'mobile',
+                'B' => 'name',
+                'C' => 'num'
+            ];
+
+            /* 循环读取每个单元格的数据 */
+            for ($row = 1; $row <= $rowCount; $row++) {
+                $dataArr = [];
+                for ($column = 'A'; $column <= $columnCount; $column++) {
+                    $colVal = $objPHPExcel->getActiveSheet()->getCell($column . $row)->getValue();
+                    if ($row == 1 && $column == 'A' && !is_numeric($colVal)) {
+                        break;
+                    }
+                    $key           = $colValues[$column];
+                    $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : $colVal;
+                }
+
+                if ($dataArr) {
+                    $result[] = $dataArr;
+                }
+            }
+        }
+
+        return $result;
     }
 
 }

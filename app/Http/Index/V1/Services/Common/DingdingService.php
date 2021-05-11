@@ -137,4 +137,32 @@ class DingdingService
         return $result['result'];
     }
 
+    /**
+     * 获取审批附件
+     *
+     */
+    public function getFile($process_instance_id = 0, $file_id = 0)
+    {
+        if ($process_instance_id && $file_id) {
+            $data = [
+                'request' => [
+                    'process_instance_id' => $process_instance_id,
+                    'file_id'             => $file_id
+                ]
+            ];
+
+            $url    = "/topapi/processinstance/file/url/get?access_token=" . $this->gettoken();
+            $result = $this->request($url, $data);
+
+            $result = json_decode($result, TRUE);
+            if (empty($result) || $result['errcode'] != 0) {
+                return [];
+            }
+
+            return $result['result'];
+        }
+
+        return [];
+    }
+
 }

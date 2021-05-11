@@ -23,7 +23,7 @@ use SwooleTW\Http\Concerns\InteractsWithWebsocket;
 use Symfony\Component\Console\Output\ConsoleOutput;
 use SwooleTW\Http\Concerns\InteractsWithSwooleQueue;
 use SwooleTW\Http\Concerns\InteractsWithSwooleTable;
-use Symfony\Component\Debug\Exception\FatalThrowableError;
+use Symfony\Component\ErrorHandler\Error\FatalError;
 
 /**
  * Class Manager
@@ -204,7 +204,7 @@ class Manager
 
         $this->resetOnRequest();
         $sandbox = $this->app->make(Sandbox::class);
-        $handleStatic = $this->container->make('config')->get('swoole_http.handle_static_files', true);
+        $handleStatic = $this->container->make('config')->get('swoole_http.server.handle_static_files', true);
         $publicPath = $this->container->make('config')->get('swoole_http.server.public_path', base_path('public'));
 
         try {
@@ -353,7 +353,7 @@ class Manager
     protected function setProcessName($process)
     {
         // MacOS doesn't support modifying process name.
-        if (OS::is(OS::MAC_OS) || $this->isInTesting()) {
+        if (OS::is(OS::MAC_OS, OS::CYGWIN) || $this->isInTesting()) {
             return;
         }
         $serverName = 'swoole_http_server';
@@ -411,7 +411,22 @@ class Manager
     protected function normalizeException(Throwable $e)
     {
         if (! $e instanceof Exception) {
-            $e = new FatalThrowableError($e);
+            if ($e instanceof \ParseError) {
+                $severity = E_PARSE;
+            } elseif ($e instanceof \TypeError) {
+                $severity = E_RECOVERABLE_ERROR;
+            } else {
+                $severity = E_ERROR;
+            }
+
+            $error = [
+                'type' => $severity,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ];
+
+            $e = new FatalError($e->getMessage(), $e->getCode(), $error, null, true, $e->getTrace());
         }
 
         return $e;
