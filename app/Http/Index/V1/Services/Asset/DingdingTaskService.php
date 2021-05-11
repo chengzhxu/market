@@ -438,7 +438,7 @@ class DingdingTaskService
      * @params $params
      * @return array
      */
-    public function batch_add_credits($params)
+    public function batchAddCredits($params)
     {
         $credits_arr = isset($params['credits_json']) ? json_decode($params['credits_json'], TRUE) : [];
         if ( !is_array($credits_arr) || count($credits_arr) == 0) {
