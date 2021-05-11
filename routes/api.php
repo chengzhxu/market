@@ -137,7 +137,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 });
 
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/commission/blacklist', 'CommissionController@blacklist');
     $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
     $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
