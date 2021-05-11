@@ -21,6 +21,7 @@ use App\Http\Index\V1\Services\YouZanService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Models\RenRenModel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class DingdingTaskService
 {
@@ -578,7 +579,7 @@ class DingdingTaskService
             $fileContents = file_get_contents($url);
             file_put_contents($file_local, $fileContents);
 
-            $objPHPExcel = \PHPExcel_IOFactory::load($file_local);
+            $objPHPExcel = IOFactory::load($file_local);
 
             //获取sheet表格数目
             $sheetCount = $objPHPExcel->getSheetCount();
