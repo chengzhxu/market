@@ -11,9 +11,10 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use Illuminate\Http\Request;
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Market\FenXiao;
 
 class MallController extends BaseController
 {
@@ -31,13 +32,14 @@ class MallController extends BaseController
         $params = $this->validate($this->request, [
             'itemId'    => 'int|required',
             'accountId' => 'int|required',
-            'type'      => 'required'
+            'type'      => 'required',
+            'targetUrl' => 'string'
         ]);
 
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
 
         if ($params['type'] == 'shoping') {
-            $url = $this->request->root().'/v1/mall/skipshoping';
+            $url = $this->request->root() . '/v1/mall/skipshoping?' . http_build_query($params);
         }
 
         $data = ['link' => $url];
@@ -48,24 +50,31 @@ class MallController extends BaseController
     public function skipShoping()
     {
         $params = $this->request->input();
+        $user   = $this->request->ylyAuthUser;
 
-        if ( !empty($params['account_id']) && !empty($this->wxuser)) {
-            $agent = [
-                'account_id' => $params['account_id'],
-                'agentRole'  => empty($params['agentRole']) ? 'HCP' : $params['agentRole'],
+        if ( !empty($params['accountId']) && ( !empty($user['accountId']) || !empty($user['unionid']))) {
+
+            $commissionData = [
+                'unionid'        => $user['unionid'],
+                'fromAccountId'  => $params['accountId'],
+                'commissionType' => 1,
+                'commissionTime' => date("Y-m-d H:i:s")
             ];
+
+            (new FenXiao())->save($commissionData);
         }
 
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
+
         if ( !empty($params['itemId'])) {
-            $goods = (new MarketService())->getGoodsDetail($params);
+            $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
             !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
 
             if (intval($goods['newCustomerPrice']) > 0 && !empty($goods['couponId'])) {
                 $url = config('market_host') . "/v1/mobile/newcustomer/marketsales?itemId=" . $goods['itemId'];
             }
         }
-
+        
         return redirect($url);
     }
 
