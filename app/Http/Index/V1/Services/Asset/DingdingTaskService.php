@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Asset;
 
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
 use App\Http\Index\V1\Models\Asset\DingdingModel;
@@ -22,6 +23,7 @@ use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Models\RenRenModel;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class DingdingTaskService
 {
@@ -440,56 +442,82 @@ class DingdingTaskService
      */
     public function batchAddCredits($params)
     {
-        $credits_arr = isset($params['credits_json']) ? json_decode($params['credits_json'], TRUE) : [];
-        if ( !is_array($credits_arr) || count($credits_arr) == 0) {
-            return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
-        }
-
-        $jifenCode      = 27;
-        $xuefenParams   = [
-            'module'   => 'app',
-            'remark'   => '钉钉流程批量补发学分',
-            'store_id' => $jifenCode,
-//            'uniqueId' => $params['process_id']
-        ];
-        $err_mobile_arr = [];   //无效手机号
-        $err_arr        = [];          //更新失败手机号
-        $err_msg        = '';          //错误信息
-        $fail_arr       = [];      //失败数据
-        foreach ($credits_arr as $key => $val) {
-            $mobile = isset($val['mobile']) ? $val['mobile'] : '';   //医生手机号
-            $num    = isset($val['num']) ? $val['num'] : '';            //操作积分
-            if ( !$mobile || !$num || !is_numeric($num)) {
-                $fail_arr[] = $val;
-                continue;
+        DB::beginTransaction();
+        try {
+            $credits_arr = isset($params['credits_json']) ? json_decode($params['credits_json'], TRUE) : [];
+            if ( !is_array($credits_arr) || count($credits_arr) == 0 || !isset($params['id'])) {
+                return ['data' => [], 'msg' => '参数错误', 'code' => 62009];
             }
-            if (empty($owner = $this->getOwnerByMobile($params))) {
-                $fail_arr[]       = $val;
-                $err_mobile_arr[] = $mobile;
-                continue;
+
+            if ($params['status'] == 2) {     //已处理的数据
+                return ['data' => [], 'msg' => '已处理的数据，请勿重复提交', 'code' => 62013];
             }
-            $xuefenParams['account_id'] = $owner['account_id'];
-            $xuefenParams['score']      = abs($num);
-            $xuefenParams['uniqueId']   = $params['process_id'] . time() . $key;
 
-            !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
-            $res = (new YlyxuefenService())->addXuefen($xuefenParams);
-            if ($res['code'] != 200) {
-                $fail_arr[] = $val;
-                $err_arr[]  = $mobile . ":" . $res['msg'];
+            //因批量处理时间较长，防止同一补学分请求重复提交 - HARD做法
+            $s_key = 'batch_add_credits_' . $params['id'];
+            if ($this->checkBatchAddCredits($s_key)) {
+                return ['data' => [], 'msg' => '正在处理，请勿重复请求！', 'code' => 62011];
             }
-        }
-        if ($err_mobile_arr) {
-            $err_msg .= '【' . implode(',', $err_mobile_arr) . '】未找到学分归属人，请检查附件！';
-        }
-        if ($err_arr) {
-            $err_msg .= '【' . implode(';', $err_arr) . '】补学分失败，请联系管理员！';
-        }
+            session_write_close();    //防止下次请求被挂起
 
-        if ($err_msg) {
-            $this->saveData(['id' => $params['id']], ['credits_result_json' => json_encode(['fail_info' => $fail_arr])]);
+            DB::table('market_dingding_processinstance')->where(['id' => $params['id']])->lockForUpdate()->first();   //阻塞
 
-            return ['data' => [], 'msg' => $err_msg, 'code' => 62010];
+            $jifenCode      = 27;
+            $xuefenParams   = [
+                'module'   => 'app',
+                'remark'   => '钉钉流程批量补发学分',
+                'store_id' => $jifenCode,
+            ];
+            $err_mobile_arr = [];   //无效手机号
+            $err_arr        = [];          //更新失败手机号
+            $err_msg        = '';          //错误信息
+            $fail_arr       = [];      //失败数据
+            foreach ($credits_arr as $key => $val) {
+                $mobile         = isset($val['mobile']) ? $val['mobile'] : '';   //医生手机号
+                $num            = isset($val['num']) ? $val['num'] : '';            //操作积分
+                $effective_time = isset($val['effectiveStartTime']) ? $val['effectiveStartTime'] : '';            //生效时间
+                if ( !$mobile || !$num || !is_numeric($num)) {
+                    $fail_arr[] = $val;
+                    continue;
+                }
+                if (empty($owner = $this->getOwnerByMobile($params))) {
+                    $fail_arr[]       = $val;
+                    $err_mobile_arr[] = $mobile;
+                    continue;
+                }
+                $xuefenParams['account_id'] = $owner['account_id'];
+                $xuefenParams['score']      = abs($num);
+                $xuefenParams['uniqueId']   = $params['process_id'] . $key;
+
+                $effective_time && $xuefenParams['effectiveStartTime'] = $effective_time;
+                $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+                if ($res['code'] != 200) {
+                    $fail_arr[] = $val;
+                    $err_arr[]  = $mobile . ":" . $res['msg'];
+                }
+            }
+            if ($err_mobile_arr) {
+                $err_msg .= '【' . implode(',', $err_mobile_arr) . '】未找到学分归属人，请检查附件！';
+            }
+            if ($err_arr) {
+                $err_msg .= '【' . implode(';', $err_arr) . '】补学分失败，请联系管理员！';
+            }
+            if ( !isset($_SESSION)) {
+                session_start();
+            }
+            unset($_SESSION[$s_key]);    //清除补学分请求记录
+
+            if ($err_msg) {
+                $this->saveData(['id' => $params['id']], ['credits_result_json' => json_encode(['fail_info' => $fail_arr])]);
+
+                return ['data' => [], 'msg' => $err_msg, 'code' => 62010];
+            }
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['data' => [], 'msg' => $e->getMessage(), 'code' => 62012];
         }
 
         return ['data' => [], 'msg' => 'success', 'code' => 200];
@@ -603,7 +631,8 @@ class DingdingTaskService
             $colValues = [
                 'A' => 'mobile',
                 'B' => 'name',
-                'C' => 'num'
+                'C' => 'num',
+                'D' => 'effectiveStartTime'
             ];
 
             /* 循环读取每个单元格的数据 */
@@ -613,6 +642,10 @@ class DingdingTaskService
                     $colVal = $objPHPExcel->getActiveSheet()->getCell($column . $row)->getValue();
                     if ($row == 1 && $column == 'A' && !is_numeric($colVal)) {
                         break;
+                    }
+                    if (isset($colValues[$column]) && $colValues[$column] == 'effectiveStartTime') {         //生效时间
+                        $toTimestamp = Date::excelToTimestamp($colVal);
+                        $colVal      = date('Y-m-d H:i:s', $toTimestamp - (8 * 3600));    //excel 为格林威治时间，与本地时间差8小时
                     }
                     $key           = $colValues[$column];
                     $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : $colVal;
@@ -625,6 +658,34 @@ class DingdingTaskService
         }
 
         return $result;
+    }
+
+    /**
+     * 判断批量补学分重复请求 - session记录处理 - HARD
+     * @params $session_key
+     * @return bool
+     */
+    private function checkBatchAddCredits($session_key = '')
+    {
+        if ( !$session_key) {
+            return FALSE;
+        }
+        if ( !isset($_SESSION)) {
+            session_start();
+        }
+        $expire_time = time() + 60;     //过期时间 - 1分钟
+        if (empty($_SESSION[$session_key])) {
+            $_SESSION[$session_key] = $expire_time;
+
+            return FALSE;
+        }
+        if ($_SESSION[$session_key] < time()) {      //过期
+            $_SESSION[$session_key] = $expire_time;
+
+            return FALSE;
+        }
+
+        return TRUE;
     }
 
 }
