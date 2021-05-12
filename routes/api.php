@@ -204,6 +204,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/mall/posterurl','PartnerController@getQrcodePoster');
     //查询参与状态
     $router->get('/mall/attendstatus','PartnerController@getAttendStatus');
+    //获取商品分享链接
+    $router->get('/mall/sharematerial','MallController@getShareMaterial');
+    //商城跳板
+    $router->get('/mall/skipshoping','MallController@skipShoping');
 
     $router->get('/medical/orders','MedicalController@myOrders');
     $router->post('/medical/appoint','MedicalController@appoint');
