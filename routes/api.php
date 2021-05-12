@@ -60,7 +60,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/i
     $router->get('/health/buguXueyuan', 'HealthController@buguXueyuan');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1/manager'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1/manager'], function ($router) {
     // 添加签到活动
     $router->post('/activity/sign_in', 'ManagerSignInController@create');
     // 编辑签到活动
@@ -137,7 +137,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 });
 
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/commission/blacklist', 'CommissionController@blacklist');
     $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
     $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
