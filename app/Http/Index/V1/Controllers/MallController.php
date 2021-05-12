@@ -39,7 +39,7 @@ class MallController extends BaseController
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
 
         if ($params['type'] == 'shoping') {
-            $url = $this->request->root() . '/v1/mall/skipshoping?' . http_build_query($params);
+            $url = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
         }
 
         $data = ['link' => $url];
