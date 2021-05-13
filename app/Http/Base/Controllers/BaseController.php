@@ -28,9 +28,9 @@ class BaseController extends Controller
     public function response($data = [] , $msg = 'success', $code = 200)
     {
         return response()->json([
-            'code'      => $code,
+            'code'      => $code ? $code : 200,
             'data'      => $data,
-            'msg'       => $msg,
+            'msg'       => $msg ? $msg : 'success',
             'timestamp' => time()
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
@@ -43,9 +43,9 @@ class BaseController extends Controller
         }
 
         return response()->json([
-            'code'      => $code,
+            'code'      => $code ? $code : 200,
             'data'      => $data,
-            'msg'       => $msg,
+            'msg'       => $msg ? $msg : 'success',
             'timestamp' => time()
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }

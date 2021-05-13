@@ -134,7 +134,7 @@ class WechatController extends BaseController
         }
 
         $data = (new WechatService())->addRule($param);
-        return $this->response($data);
+        return $this->response($data, Q($data, 'msg'), Q($data, 'code'));
     }
 
     public function updateRule(Request $request)
@@ -148,7 +148,7 @@ class WechatController extends BaseController
         }
         $param = $request->input();
         $data = (new WechatService())->updateRule($param);
-        return $this->response($data);
+        return $this->response($data, Q($data, 'msg'), Q($data, 'code'));
     }
 
     public function updateRuleStatus(Request $request)
@@ -169,7 +169,7 @@ class WechatController extends BaseController
     {
         $param = $request->input();
         $data = (new WechatService())->getRules($param);
-        return $this->response($data);
+        return $this->camelResponse($data, Q($data, 'msg'), Q($data, 'code'));
     }
 
 }
