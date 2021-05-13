@@ -12,15 +12,15 @@
 namespace App\Http\Index\V1\Services\Asset;
 
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\MarketCouponReceiveLogModel;
 use App\Http\Index\V1\Models\Asset\DingdingModel;
 use App\Http\Index\V1\Models\DoctorModel;
 use App\Http\Index\V1\Models\NhcpbModel;
 use App\Http\Index\V1\Services\YouZanService;
-use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Models\RenRenModel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class DingdingTaskService
 {
@@ -49,10 +49,11 @@ class DingdingTaskService
         !empty($createUser) && $record['originator_name'] = $createUser['name'];
 
         $operation_type = [
-            'createOrder'   => '商城下单',
-            'appConsulting' => '专属用户咨询',
-            'appRecruit'    => '邀请布谷用户注册',
-            'others'        => '其他'
+            'createOrder'     => '商城下单',
+            'appConsulting'   => '专属用户咨询',
+            'appRecruit'      => '邀请布谷用户注册',
+            'others'          => '其他',
+            'batchAddCredits' => '批量添加学分'
         ];
 
         $keyValues = [
@@ -63,9 +64,11 @@ class DingdingTaskService
             'owner_name'      => '医生姓名',
             'order_sn'        => '订单号',
             'consumer_mobile' => '消费者手机号',
+            'credits_json'    => '附件',
             'remark'          => '备注'
         ];
 
+        $file_result = [];   // 批量导入使用
         foreach ($formComponentValues as $val) {
             if ($val['value'] === 'null') {
                 continue;
@@ -74,15 +77,42 @@ class DingdingTaskService
             if ($key = array_search(trim($val['name']), $keyValues)) {
                 if ($key == 'operation_type') {
                     $record[$key] = array_search($val['value'], $operation_type);
+                } else if ($key == 'credits_json') {     // 解析学分附件
+                    $fileArr     = json_decode($val['value']);
+                    $fileVal     = (is_array($fileArr) && count($fileArr) > 0) ? $fileArr[0] : [];
+                    $fileType    = $fileVal ? $fileVal->fileType : '';    // 文件类型
+                    $fileName    = ($fileVal && $fileVal->fileName) ? $fileVal->fileName : time() . '.' . $fileType;    // 文件名称
+                    $fileId      = $fileVal ? $fileVal->fileId : 0;       // 附件ID - 钉盘
+                    $file_result = (new DingdingService())->getFile($process_code, $fileId);
+
+                    if (isset($file_result['download_uri']) && !empty($file_result['download_uri']) && $fileName) {
+                        $file_result = $this->getCreditsFileContent($file_result['download_uri'], $fileName);
+                    }
                 } else {
                     $record[$key] = trim($val['value']);
                 }
             }
         }
 
-        $res = (new DingdingModel())->addDataGetId($record);
+        if ($file_result) {       //批量操作
+            $record_arr = [];
+            foreach ($file_result as $_v) {
+                $arr                  = $record;
+                $arr['owner_mobile']  = isset($_v['mobile']) ? $_v['mobile'] : '';
+                $arr['operation_num'] = isset($_v['num']) ? $_v['num'] : 0;
+                $arr['owner_name']    = isset($_v['name']) ? $_v['name'] : '';
 
-        return $res;
+                $record_arr[] = $arr;
+            }
+
+            return (new DingdingModel())->addData($record_arr);
+        } else {   //单条操作
+            return (new DingdingModel())->addDataGetId($record);
+        }
+//
+//        $res = (new DingdingModel())->addDataGetId($record);
+//
+//        return $res;
     }
 
     public function processItem($filter)
@@ -414,6 +444,17 @@ class DingdingTaskService
     }
 
     /**
+     * 批量补学分
+     * @params $params
+     * @return array
+     */
+    public function batchAddCredits($params)
+    {
+
+        return $this->others($params);
+    }
+
+    /**
      * 扣除用户学分
      * @params $params
      * @return array
@@ -478,6 +519,76 @@ class DingdingTaskService
             default:
                 return date("Y-m-15 00:00:00", strtotime("+1 month", strtotime("first day of")));
         }
+    }
+
+
+    /**
+     * 解析补学分申请附件 - 钉盘url下载
+     * @params $url
+     * @params $file_name
+     * @returns array
+     */
+    private function getCreditsFileContent($url = '', $file_name = '')
+    {
+        $result = [];
+
+        if ($url && $file_name) {
+            // 存储文件路径
+            $file_path  = storage_path() . '/ding_file/';
+            $file_local = $file_path . time() . '_' . $file_name;
+            if ( !file_exists($file_path)) {
+                mkdir($file_path, 0777);
+                @chmod($file_path, 0777);
+            }
+
+            $fileContents = file_get_contents($url);
+            file_put_contents($file_local, $fileContents);
+
+            $objPHPExcel = IOFactory::load($file_local);
+
+            //获取sheet表格数目
+            $sheetCount = $objPHPExcel->getSheetCount();
+
+            //默认选中sheet0表
+            $objPHPExcel->setActiveSheetIndex(0);
+
+            //获取表格行数
+            $rowCount = $objPHPExcel->getActiveSheet()->getHighestRow();
+
+            //获取表格列数
+            $columnCount = $objPHPExcel->getActiveSheet()->getHighestColumn();
+
+            // 文件格式
+            $colValues = [
+                'A' => 'mobile',
+                'B' => 'name',
+                'C' => 'num',
+                'D' => 'effectiveStartTime'
+            ];
+
+            /* 循环读取每个单元格的数据 */
+            for ($row = 1; $row <= $rowCount; $row++) {
+                $dataArr = [];
+                for ($column = 'A'; $column <= $columnCount; $column++) {
+                    $colVal = $objPHPExcel->getActiveSheet()->getCell($column . $row)->getValue();
+                    if ($row == 1 && $column == 'A' && !is_numeric($colVal)) {
+                        break;
+                    }
+                    if (isset($colValues[$column]) && $colValues[$column] == 'effectiveStartTime') {         //生效时间
+                        $toTimestamp = Date::excelToTimestamp($colVal);
+                        $colVal      = date('Y-m-d H:i:s', $toTimestamp - (8 * 3600));    //excel 为格林威治时间，与本地时间差8小时
+                    }
+                    $key           = $colValues[$column];
+                    $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : $colVal;
+                }
+
+                if ($dataArr) {
+                    $result[] = $dataArr;
+                }
+            }
+        }
+
+        return $result;
     }
 
 }
