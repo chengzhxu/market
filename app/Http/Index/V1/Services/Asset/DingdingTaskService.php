@@ -101,7 +101,7 @@ class DingdingTaskService
                 $arr['owner_mobile']  = isset($_v['mobile']) ? $_v['mobile'] : '';
                 $arr['operation_num'] = isset($_v['num']) ? $_v['num'] : 0;
                 $arr['owner_name']    = isset($_v['name']) ? $_v['name'] : '';
-                $arr['process_id'] = Q($record, 'process_id') . '_' . $_k;
+                $arr['process_id']    = Q($record, 'process_id') . '_' . $_k;
 
                 $record_arr[] = $arr;
             }
