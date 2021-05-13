@@ -36,12 +36,7 @@ class MallController extends BaseController
             'targetUrl' => 'string'
         ]);
 
-        $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
-
-        if ($params['type'] == 'shoping') {
-            $url = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
-        }
-
+        $url  = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
         $data = ['link' => $url];
 
         return $this->response($data);
@@ -68,13 +63,18 @@ class MallController extends BaseController
 
         if ( !empty($params['itemId'])) {
             $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
-            !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
 
-            if (intval($goods['newCustomerPrice']) > 0 && !empty($goods['couponId'])) {
-                $url = config('market_host') . "/v1/mobile/newcustomer/marketsales?itemId=" . $goods['itemId'];
+            if ( !empty($goods)) {
+                !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
+
+                if (intval($goods['newCustomerPrice']) > 0 && !empty($goods['couponId'])) {
+                    $url = config('market_host') . "/v1/mobile/newcustomer/marketsales?itemId=" . $goods['itemId'];
+                }
             }
+        } else if ( !empty($params['targetUrl'])) {
+            $url = $params['targetUrl'];
         }
-        
+
         return redirect($url);
     }
 
