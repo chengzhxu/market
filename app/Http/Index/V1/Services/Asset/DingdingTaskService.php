@@ -598,10 +598,13 @@ class DingdingTaskService
                 'E' => 'remark'
             ];
 
+            $colKeys  = array_keys($colValues);
+            $last_key = end($colKeys);
+
             /* 循环读取每个单元格的数据 */
             for ($row = 1; $row <= $rowCount; $row++) {
                 $dataArr = [];
-                for ($column = 'A'; $column <= $columnCount; $column++) {
+                for ($column = 'A'; $column <= $last_key; $column++) {
                     $colVal = $objPHPExcel->getActiveSheet()->getCell($column . $row)->getValue();
                     if ($row == 1 && $column == 'A' && !is_numeric($colVal)) {
                         break;
