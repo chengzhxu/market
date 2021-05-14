@@ -46,7 +46,7 @@ class DingdingToolsController extends BaseController
 
         $params = [
             'process_code' => config('yly.DingdingConfig.process_code_takecredits'),
-            'start_time'   => strtotime("-1 week") * 1000,
+            'start_time'   => strtotime("-1 day") * 1000,
             'cursor'       => 1
         ];
 
