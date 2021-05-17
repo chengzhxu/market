@@ -57,15 +57,16 @@ class DingdingTaskService
         ];
 
         $keyValues = [
-            'operation_type'  => '补学分类型',
-            'operation_date'  => '补录学分日期',
-            'operation_num'   => '壹学分',
-            'owner_mobile'    => '医生手机号',
-            'owner_name'      => '医生姓名',
-            'order_sn'        => '订单号',
-            'consumer_mobile' => '消费者手机号',
-            'credits_json'    => '附件',
-            'remark'          => '备注'
+            'operation_type'       => '补学分类型',
+            'operation_date'       => '补录学分日期',
+            'operation_num'        => '壹学分',
+            'owner_mobile'         => '医生手机号',
+            'owner_name'           => '医生姓名',
+            'order_sn'             => '订单号',
+            'consumer_mobile'      => '消费者手机号',
+            'credits_json'         => '附件',
+            'effective_start_time' => '学分生效时间',
+            'remark'               => '备注'
         ];
 
         $file_result = [];   // 批量导入使用
@@ -101,14 +102,42 @@ class DingdingTaskService
                 $arr['owner_mobile']  = isset($_v['mobile']) ? $_v['mobile'] : '';
                 $arr['operation_num'] = isset($_v['num']) ? $_v['num'] : 0;
                 $arr['owner_name']    = isset($_v['name']) ? $_v['name'] : '';
-                $arr['process_id']    = Q($record, 'process_id') . '_' . $_k;
+                if (isset($_v['remark'])) {
+                    $arr['remark'] = $_v['remark'];
+                }
+                $arr['effective_start_time'] = isset($_v['effectiveStartTime']) ? $_v['effectiveStartTime'] : '';
+                $arr['process_id']           = Q($record, 'process_id') . '_' . $_k;
 
                 $record_arr[] = $arr;
             }
 
-            return (new DingdingModel())->addData($record_arr);
+            $record_res = (new DingdingModel())->addData($record_arr);
+            if ($record_res) {    // 操作成功 - 主动审批
+                $operation_type = Q($record, 'operation_type') ? $record['operation_type'] : 'others';
+                foreach ($record_arr as $_arr) {
+                    $status = 2;
+                    $res    = $this->{$operation_type}($_arr);
+                    if (Q($res, 'code') !== 200) {    // 失败     status = 3
+                        $status = 3;
+                    }
+                    $this->saveData(['process_id' => $_arr['process_id']], ['status' => $status]);
+                }
+            }
+
+            return $record_res;
         } else {   //单条操作
-            return (new DingdingModel())->addDataGetId($record);
+            $new_id = (new DingdingModel())->addDataGetId($record);
+            if ($new_id) {      // 主动审批
+                $operation_type = Q($record, 'operation_type') ? $record['operation_type'] : 'others';
+                $status         = 2;
+                $res            = $this->{$operation_type}($record);
+                if (Q($res, 'code') !== 200) {    // 失败     status = 3
+                    $status = 3;
+                }
+                $this->saveData(['id' => $new_id], ['status' => $status]);
+            }
+
+            return $new_id;
         }
 //
 //        $res = (new DingdingModel())->addDataGetId($record);
@@ -426,12 +455,13 @@ class DingdingTaskService
 
         $jifenCode    = 27;
         $xuefenParams = [
-            'account_id' => $owner['account_id'],
-            'module'     => 'app',
-            'remark'     => "钉钉流程补发学分",
-            'store_id'   => $jifenCode,
-            'uniqueId'   => $params['process_id'],
-            'score'      => abs($params['operation_num']),
+            'account_id'         => $owner['account_id'],
+            'module'             => 'app',
+            'remark'             => Q($params, 'remark') ? Q($params, 'remark') : "钉钉流程补发学分",
+            'store_id'           => $jifenCode,
+            'uniqueId'           => $params['process_id'],
+            'score'              => abs($params['operation_num']),
+            'effectiveStartTime' => Q($params, 'effective_start_time')
         ];
 
         !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
@@ -564,13 +594,17 @@ class DingdingTaskService
                 'A' => 'mobile',
                 'B' => 'name',
                 'C' => 'num',
-                'D' => 'effectiveStartTime'
+                'D' => 'effectiveStartTime',
+                'E' => 'remark'
             ];
+
+            $colKeys  = array_keys($colValues);
+            $last_key = end($colKeys);
 
             /* 循环读取每个单元格的数据 */
             for ($row = 1; $row <= $rowCount; $row++) {
                 $dataArr = [];
-                for ($column = 'A'; $column <= $columnCount; $column++) {
+                for ($column = 'A'; $column <= $last_key; $column++) {
                     $colVal = $objPHPExcel->getActiveSheet()->getCell($column . $row)->getValue();
                     if ($row == 1 && $column == 'A' && !is_numeric($colVal)) {
                         break;

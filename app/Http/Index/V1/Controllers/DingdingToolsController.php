@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Common\DingdingService;
 use App\Http\Index\V1\Services\Asset\DingdingTaskService;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class DingdingToolsController extends BaseController
 {
@@ -33,11 +34,19 @@ class DingdingToolsController extends BaseController
      */
     public function getProcessinstance()
     {
+        $lockKey = 'market:Dingding:getProcessinstance';
+
+        if ( !Redis::setnx($lockKey, 1)) {
+            return $this->camelResponse([], '正在审批，请稍后重试', '510001');
+        } else {
+            Redis::expire($lockKey, 50);
+        }
+
         $service = new DingdingService();
 
         $params = [
             'process_code' => config('yly.DingdingConfig.process_code_takecredits'),
-            'start_time'   => strtotime("-1 week") * 1000,
+            'start_time'   => strtotime("-1 day") * 1000,
             'cursor'       => 1
         ];
 
@@ -54,6 +63,8 @@ class DingdingToolsController extends BaseController
         }
 
         $this->getDeductProcessItems();
+
+        Redis::del($lockKey);
 
         return $this->camelResponse($data);
     }
@@ -85,7 +96,7 @@ class DingdingToolsController extends BaseController
             return $this->camelResponse([], $valida, 40014);
         }
 
-        $data   = $this->dingdingTaskService->info($params);
+        $data = $this->dingdingTaskService->info($params);
 
         return $this->camelResponse($data);
     }

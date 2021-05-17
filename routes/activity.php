@@ -134,6 +134,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     //定时开奖
     $router->post('adventure/lottery', 'AdventureController@lottery');
+    $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
 });
 
 
