@@ -392,6 +392,7 @@ class MarketingAssistantService
 
         !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
+        !empty($params['code']) && $filter[] = ['qr_code', 'like', '%'.$params['code'].'.jpeg'];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
