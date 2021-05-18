@@ -71,7 +71,8 @@ class DingdingTaskService
 
         $file_result = [];   // 批量导入使用
         foreach ($formComponentValues as $val) {
-            if ($val['value'] === 'null') {
+            if ($val['value'] === 'null' || !isset($val['name'])) {
+                
                 continue;
             }
 
