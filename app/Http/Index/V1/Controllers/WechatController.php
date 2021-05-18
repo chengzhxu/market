@@ -173,34 +173,75 @@ class WechatController extends BaseController
         return $this->response($data);
     }
 
-    public function updateRule(Request $request)
-    {
-        $param  = $request->input();
-        $fields = ['pushTitle', 'tmsgContent', 'wechatCode', 'userId', 'createBy'];
-        foreach ($fields as $field) {
-            if ( !isset($param[$field])) {
-                return $this->response(['code' => 310102, 'msg' => $field . '必填']);
-            }
-        }
-        $param = $request->input();
-        $data  = (new WechatService())->updateRule($param);
 
-        return $this->response($data);
+    /**
+     * 获取指定活动信息
+     * @param Response
+     *
+     */
+    public function getRuleById(Request $request)
+    {
+        $params = $request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'tempId' => 'int|required'
+            ]
+        );
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 310102);
+        }
+
+        $result = (new WechatService())->getRuleById($params['tempId']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
     }
 
+    /**
+     * 更新活动内容
+     * @param Request
+     */
+    public function updateRule(Request $request)
+    {
+        $params = $request->json()->all() ? $request->json()->all() : $request->input();
+        $valida = $this->validateCheck($params,
+            [
+                'ruleId'      => 'int|required',
+                'pushTitle'   => 'required',
+                'pushContent' => 'required',
+                'wechatCode'  => 'int|required',
+                'isClose'     => 'int|required',
+                'userId'      => ''
+            ]
+        );
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 310102);
+        }
+
+        $result = (new WechatService())->updateRule($params);
+
+        return $this->response($result, $result['msg'], $result['code']);
+    }
+
+    /**
+     * 更新活动状态
+     */
     public function updateRuleStatus(Request $request)
     {
-        $param  = $request->input();
-        $fields = ['userId', 'createBy'];
-        foreach ($fields as $field) {
-            if ( !isset($param[$field])) {
-                return $this->response(['code' => 310102, 'msg' => $field . '必填']);
-            }
+        $params = $request->json()->all() ? $request->json()->all() : $request->input();
+        $valida = $this->validateCheck($params,
+            [
+                'ruleId'  => 'int|required',
+                'isClose' => 'int|required',
+            ]
+        );
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 310102);
         }
-        $param = $request->input();
-        $data  = (new WechatService())->updateRuleStatus($param);
 
-        return $this->response($data);
+        $result = (new WechatService())->updateRuleStatus($params);
+
+        return $this->response($result, $result['msg'], $result['code']);
     }
 
     public function getRules(Request $request)
@@ -211,4 +252,26 @@ class WechatController extends BaseController
         return $this->camelResponse($data);
     }
 
+
+    /**
+     * 生成微信二维码
+     * @param Request $request
+     */
+    public function createQrcode(Request $request)
+    {
+        $params = $request->json()->all() ? $request->json()->all() : $request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'ruleId' => 'int|required'
+            ]
+        );
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 310102);
+        }
+
+        $result = (new WechatService())->createQrcode($params['ruleId']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
+    }
 }

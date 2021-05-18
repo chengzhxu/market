@@ -48,6 +48,19 @@ class WechatTemplateModel extends BaseModel
             ->toArray();
     }
 
+    public function getRuleById($id = 0, $fields = ['*'])
+    {
+        if ( !$id) {
+            return [];
+        }
+
+        return DB::connection('db_conf')
+            ->table($this->table)
+            ->select($fields)
+            ->where('id', $id)
+            ->first();
+    }
+
     public function getMsgList($where, $page = 1, $pageSize = 10, $fields = ['*'])
     {
         $db = DB::connection('db_conf')
@@ -81,6 +94,14 @@ class WechatTemplateModel extends BaseModel
             ->update($data);
     }
 
+    public function updateRule($where, $data)
+    {
+        return DB::connection('db_conf')
+            ->table($this->table)
+            ->where($where)
+            ->update($data);
+    }
+
     public function getRules($where, $page, $pageSize, $fields)
     {
         $db = DB::connection('db_conf')
@@ -92,6 +113,19 @@ class WechatTemplateModel extends BaseModel
         }
 
         return $db->orderBy('pt.id', 'desc')->forPage($page, $pageSize)->get()->toArray();
+    }
+
+    public function getRule($where, $fields)
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->templateTable . ' as pt')
+            ->leftJoin($this->table . ' as pr', 'pr.temp_id', '=', 'pt.id')
+            ->select($fields);
+        if ( !empty($where)) {
+            $db->where($where);
+        }
+
+        return $db->first();
     }
 
     public function getRulesNum($where)

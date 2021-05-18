@@ -43,6 +43,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->post('/wechat/rules/status/update', 'WechatController@updateRuleStatus');
     //查询活动二维码规则
     $router->get('/wechat/rules/query', 'WechatController@getRules');
+    //获取指定活动二维码
+    $router->get('/wechat/rules/get_rule_by_id', 'WechatController@getRuleById');
+    //获取活动生成的二维码
+    $router->get('/wechat/rules/get_qrcode', 'WechatController@createQrcode');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {

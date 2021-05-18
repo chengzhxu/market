@@ -17,6 +17,8 @@ class WechatService extends BaseService
 {
     public $wechats;
 
+    private $push_msg_prefix = 'pushmsg';
+
     public function __construct()
     {
         $this->wechats = [
@@ -43,16 +45,31 @@ class WechatService extends BaseService
         }
 
         $scenePres = [];
+        $sceneArr  = [];
+        $prefix    = '';
         if ( !empty($param['eventKey'])) {
-            $scenePres[] = explode("_", $param['eventKey'])[0];
+            $sceneArr = explode("_", $param['eventKey']);
+            $prefix   = $scenePres[] = $sceneArr[0];
         }
 
         $wechatTemplateModel = new WechatTemplateModel();
-        $rules               = $wechatTemplateModel->getPushRules([
+        $where               = [
             'msg_type'         => 'event',
             'wechat_origin_id' => $param['originId'],
             'wechat_event'     => $eventsValue[$param['event']],
-        ], $scenePres);
+        ];
+        if ($prefix == $this->push_msg_prefix) {    // 微信活动推送消息
+            $ruleId = end($sceneArr);    // 规则ID
+            if (is_numeric($ruleId)) {
+                $where     = ['id' => $ruleId];
+                $scenePres = [];
+            } else {
+                Log::error(['param' => $param, 'msg' => '解析场景规则失败']);
+
+                return 'myself';
+            }
+        }
+        $rules = $wechatTemplateModel->getPushRules($where, $scenePres);
 
         $rule = [];
         //推送规则只匹配一条，模板可以多条
@@ -332,54 +349,115 @@ class WechatService extends BaseService
             return ['code' => '310001', 'msg' => $msg];
         }
 
-        $scenePattern        = '5_';
+        $scenePattern        = $this->push_msg_prefix . '_scene_ptr_';
         $wechatTemplateModel = new WechatTemplateModel();
-        if (isset($param['userId']) && !empty($param['userId'])) {
-            $scenePattern .= $param['userId'];
-            $rule         = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
-            if ( !empty($rule)) {
-                return $this->updateRule($param);
+//        if (isset($param['userId']) && !empty($param['userId'])) {
+//            $scenePattern .= $param['userId'];
+//            $rule         = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
+//            if ( !empty($rule)) {
+//                return $this->updateRule($param);
+//            }
+//        } else {
+//            $scenePattern .= time();
+//        }
+
+        try {
+            $pushContent  = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['pushContent']);
+            $templateData = [
+                'msg_title'   => $param['pushTitle'],
+                'msg_content' => $pushContent,
+                'msg_type'    => 1,
+                'update_user' => Q($param, 'UserId'),
+                'is_delete'   => $param['isClose']
+            ];
+
+            $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
+
+//        if (isset($param['activitySource']) && !empty($param['activitySource'])) {
+//            $scenePattern .= '_' . $param['activitySource'];
+//        } else {
+//            $scenePattern .= '_' . $tempId;
+//        }
+
+            $wechat   = $this->wechats[$param['wechatCode']];
+            $ruleData = [
+                'wechat_origin_id'   => $wechat['wechat_origin_id'],
+                'wechat_app_id'      => $wechat['wechat_app_id'],
+                'origin_from'        => $wechat['origin_from'],
+                'msg_type'           => 'event',
+                'scene_pre'          => 5,
+                //'scene_pattern'      => $scenePattern,
+                'match_priority'     => 10,
+                'wechat_event'       => 3,
+                'temp_id'            => $tempId,
+                'remark'             => $param['pushTitle'],
+                'is_delete'          => Q($param, 'isClose') ? $param['isClose'] : 0,
+                'get_param_function' => Q($param, 'activitySource') ? 'activityParam' : ''
+            ];
+
+            $ruleId = $wechatTemplateModel->addDataGetId($ruleData, $wechatTemplateModel->table, 'db_conf');
+            if ( !$ruleId) {
+                return ['code' => 310002, 'msg' => '写入规则失败'];
             }
-        } else {
-            $scenePattern .= time();
+            $scenePattern .= $ruleId;
+            $wechatTemplateModel->updateRule(['id' => $ruleId], ['scene_pattern' => $scenePattern]);
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => 310005, 'msg' => $e->getMessage()];
         }
-
-        $pushContent  = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['pushContent']);
-        $templateData = [
-            'msg_title'   => $param['pushTitle'],
-            'msg_content' => $pushContent,
-            'msg_type'    => 1,
-            'update_user' => Q($param, 'UserId'),
-            'is_delete'   => $param['isClose']
-        ];
-
-        $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
-
-        if (isset($param['activitySource']) && !empty($param['activitySource'])) {
-            $scenePattern .= '_' . $param['activitySource'];
-        } else {
-            $scenePattern .= '_' . $tempId;
-        }
-
-        $wechat   = $this->wechats[$param['wechatCode']];
-        $ruleData = [
-            'wechat_origin_id'   => $wechat['wechat_origin_id'],
-            'wechat_app_id'      => $wechat['wechat_app_id'],
-            'origin_from'        => $wechat['origin_from'],
-            'msg_type'           => 'event',
-            'scene_pre'          => 5,
-            'scene_pattern'      => $scenePattern,
-            'match_priority'     => 10,
-            'wechat_event'       => 3,
-            'temp_id'            => $tempId,
-            'remark'             => $param['pushTitle'],
-            'is_delete'          => Q($param, 'isClose') ? $param['isClose'] : 0,
-            'get_param_function' => Q($param, 'activitySource') ? 'activityParam' : ''
-        ];
-
-        $wechatTemplateModel->addDataGetId($ruleData, $wechatTemplateModel->table, 'db_conf');
 
         return ['code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 获取指定活动信息
+     * @param int $tempId
+     *
+     * @return array
+     */
+    public function getRuleById($tempId = 0)
+    {
+        if ( !$tempId) {
+            return ['code' => 610001, 'msg' => '参数传入失败', 'data' => []];
+        }
+        $result              = [];
+        $wechatTemplateModel = new WechatTemplateModel();
+        try {
+            $fields = ['pt.id as tempId', 'pt.msg_title as pushTitle', 'pt.is_delete as isClose', 'pt.msg_content as pushContent', 'pr.id as ruleId', 'pr.origin_from'];
+            $result = $wechatTemplateModel->getRule(['pt.id' => $tempId], $fields);
+            if ($result) {
+                $result               = json_decode(json_encode($result), TRUE);
+                $wechatCode           = $this->getWechatCodeByOriginFrom($result['origin_from']);
+                $result['wechatCode'] = $wechatCode;
+            }
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => 610010, 'msg' => $e->getMessage(), 'data' => []];
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => $result];
+    }
+
+    /**
+     * 获取 wechatCode
+     * @param string $origin_from
+     *
+     * @return int
+     */
+    private function getWechatCodeByOriginFrom($origin_from = '')
+    {
+        if ($origin_from) {
+            foreach ($this->wechats as $_key => $_val) {
+                if ($_val['origin_from'] == $origin_from) {
+                    return $_key;
+                }
+            }
+        }
+
+        return 0;
     }
 
     public function updateRule($param)
@@ -391,80 +469,68 @@ class WechatService extends BaseService
             return ['code' => '310001', 'msg' => $msg];
         }
 
-        $scenePattern        = '5_' . $param['userId'];
-        $wechatTemplateModel = new WechatTemplateModel();
-        $rule                = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
+        try {
+            $wechatTemplateModel = new WechatTemplateModel();
+            $rule                = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, ['id' => $param['ruleId']], ['*'], 'db_conf');
 
-        if (empty($rule)) {
-            $msg = '未查到配置';
-            Log::error(['msg' => $msg, 'param' => $param]);
+            if ( !$rule) {
+                $msg = '未查到配置';
+                Log::error(['msg' => $msg, 'param' => $param]);
 
-            return $this->addRule($param);
+                return ['code' => '310002', 'msg' => $msg];
+            }
+            $pushContent  = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['pushContent']);
+            $templateData = [
+                'msg_title'   => $param['pushTitle'],
+                'msg_content' => $pushContent,
+                'msg_type'    => 1,
+                'update_user' => Q($param, 'UserId'),
+                'is_delete'   => $param['isClose']
+            ];
+            $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
+
+            $wechat   = $this->wechats[$param['wechatCode']];
+            $ruleData = [
+                'wechat_origin_id'   => $wechat['wechat_origin_id'],
+                'wechat_app_id'      => $wechat['wechat_app_id'],
+                'origin_from'        => $wechat['origin_from'],
+                'remark'             => $param['pushTitle'],
+                'is_delete'          => Q($param, 'isClose') ? $param['isClose'] : 0,
+                'get_param_function' => Q($param, 'activitySource') ? 'activityParam' : ''
+            ];
+
+            $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
+        } catch (\Exception $e) {
+            Log::error(['msg' => $e->getMessage(), 'param' => $param]);
+
+            return ['code' => 310010, 'msg' => $e->getMessage()];
         }
 
-        $tmsgContent  = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['tmsgContent']);
-        $templateData = [
-            'msg_title'   => $param['pushTitle'],
-            'msg_content' => $tmsgContent,
-            'update_user' => $param['createBy'],
-            'is_delete'   => $param['isDelete']
-        ];
-
-        $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
-
-        if ( !empty($param['activitySource'])) {
-            $scenePattern = '5_' . $param['userId'] . '_' . $param['activitySource'];
-        }
-        $wechat   = $this->wechats[$param['wechatCode']];
-        $ruleData = [
-            'wechat_origin_id'   => $wechat['wechat_origin_id'],
-            'wechat_app_id'      => $wechat['wechat_app_id'],
-            'origin_from'        => $wechat['origin_from'],
-            'scene_pattern'      => $scenePattern,
-            'remark'             => $param['pushTitle'],
-            'is_delete'          => $param['isDelete'],
-            'get_param_function' => !empty($param['activitySource']) ? 'activityParam' : ''
-        ];
-
-        $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
-
-        return ['code' => 200];
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     public function updateRuleStatus($param)
     {
-        $scenePattern        = '5_' . $param['userId'];
-        $wechatTemplateModel = new WechatTemplateModel();
-        $rule                = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
+        try {
+            $wechatTemplateModel = new WechatTemplateModel();
+            $rule                = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, ['id' => $param['ruleId']], ['*'], 'db_conf');
 
-        if (empty($rule)) {
-            $msg = '未查到配置';
-            Log::error(['msg' => $msg, 'param' => $param]);
+            if ( !$rule) {
+                $msg = '未查到配置';
+                Log::error(['msg' => $msg, 'param' => $param]);
 
-            return $this->addRule($param);
+                return ['code' => '310002', 'msg' => $msg];
+            }
+            $set = ['is_delete' => intval($param['isClose'])];
+            $wechatTemplateModel->updateData([['id', $rule->temp_id]], $set, $wechatTemplateModel->templateTable, 'db_conf');
+            $wechatTemplateModel->updateData([['id', $rule->id]], $set, $wechatTemplateModel->table, 'db_conf');
+        } catch (\Exception $e) {
+            Log::error(['msg' => $e->getMessage(), 'param' => $param]);
+
+            return ['code' => 310010, 'msg' => $e->getMessage()];
         }
 
-        $templateData = [
-            'is_delete' => $param['isDelete']
-        ];
-
-        if ( !empty($param['createBy'])) {
-            $templateData['update_user'] = $param['createBy'];
-        }
-
-        $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
-
-        if ( !empty($param['activitySource'])) {
-            $scenePattern = '5_' . $param['userId'] . '_' . $param['activitySource'];
-        }
-
-        $ruleData = [
-            'is_delete' => $param['isDelete'],
-        ];
-
-        $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
-
-        return ['code' => 200];
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     public function getRules($param)
@@ -481,30 +547,30 @@ class WechatService extends BaseService
         $page                = isset($param['page']) ? $param['page'] : 1;
         $pageSize            = isset($param['pageSize']) ? $param['pageSize'] : 10;
         $userCount           = 0;
-        $fields              = ['pt.msg_title as pushTitle', 'pt.create_time as createTime', 'pt.is_delete as isClose', 'pt.msg_content as pushContent', 'pr.origin_from', 'pr.scene_pattern', 'pt.update_user'];
+        $fields              = ['pt.id as tempId', 'pt.msg_title as pushTitle', 'pt.create_time as createTime', 'pt.is_delete as isClose', 'pt.msg_content as pushContent', 'pr.id as ruleId', 'pr.origin_from', 'pr.scene_pattern', 'pt.update_user'];
         $wechatTemplateModel = new WechatTemplateModel();
         $list                = $wechatTemplateModel->getRules($where, $page, $pageSize, $fields);
         if ($list) {
-            $userCount       = $wechatTemplateModel->getRulesNum($where);
-            $users           = [];
-            $doctors         = [];
-            $updateUsers     = [];
-            $userList        = [];
+            $userCount = $wechatTemplateModel->getRulesNum($where);
+//            $users           = [];
+            $doctors = [];
+//            $updateUsers     = [];
+//            $userList        = [];
             $doctorList      = [];
             $updateUsersList = [];
             $scenePatterns   = array_column($list, 'scene_pattern');
-            foreach ($scenePatterns as $scenePattern) {
-                $parts = explode("_", $scenePattern);
-                if ( !empty($parts[1])) {
-                    $users[] = $parts[1];
-                }
+//            foreach ($scenePatterns as $scenePattern) {
+//                $parts = explode("_", $scenePattern);
+//                if ( !empty($parts[1])) {
+//                    $users[] = $parts[1];
+//                }
+//
+//                if ( !empty($parts[2])) {
+//                    $doctors[] = $parts[2];
+//                }
+//            }
 
-                if ( !empty($parts[2])) {
-                    $doctors[] = $parts[2];
-                }
-            }
-
-            $updateUsers = array_column($list, 'update_user');
+//            $updateUsers = array_column($list, 'update_user');
 
 //            if (!empty($users)) {
 //                $userList = $wechatTemplateModel->getUsers(
@@ -518,70 +584,70 @@ class WechatService extends BaseService
 //                $userList = array_column($userList, null, 'userId');
 //            }
 
-            if ( !empty($doctors)) {
-                $doctorList = $wechatTemplateModel->getUsers(
-                    't_wx_doctor_info',
-                    'id',
-                    $doctors,
-                    ['id as doctorId', 'account_id', 'real_name as realName'],
-                    'ylydatabase'
-                );
+//            if ( !empty($doctors)) {
+//                $doctorList = $wechatTemplateModel->getUsers(
+//                    't_wx_doctor_info',
+//                    'id',
+//                    $doctors,
+//                    ['id as doctorId', 'account_id', 'real_name as realName'],
+//                    'ylydatabase'
+//                );
+//
+//                $doctorList = array_column($doctorList, NULL, 'doctorId');
+//            }
+//
+//            if ( !empty($updateUsers)) {
+//                $updateUsersList = $wechatTemplateModel->getUsers(
+//                    'sys_user',
+//                    'user_id',
+//                    $updateUsers,
+//                    ['user_id', 'user_nickname as userName'],
+//                    'ylydatabase'
+//                );
+//
+//                $updateUsersList = array_column($updateUsersList, NULL, 'user_id');
+//            }
 
-                $doctorList = array_column($doctorList, NULL, 'doctorId');
-            }
-
-            if ( !empty($updateUsers)) {
-                $updateUsersList = $wechatTemplateModel->getUsers(
-                    'sys_user',
-                    'user_id',
-                    $updateUsers,
-                    ['user_id', 'user_nickname as userName'],
-                    'ylydatabase'
-                );
-
-                $updateUsersList = array_column($updateUsersList, NULL, 'user_id');
-            }
-
-            foreach ($list as $k => $v) {
-                $list[$k] = (array)$v;
-                $parts    = explode("_", $v->scene_pattern);
-//                if (!empty($parts[1]) && !empty($userList[$parts[1]])) {
-//                    $list[$k] = array_merge($list[$k], (array)$userList[$parts[1]]);
+//            foreach ($list as $k => $v) {
+//                $list[$k] = (array)$v;
+//                $parts    = explode("_", $v->scene_pattern);
+////                if (!empty($parts[1]) && !empty($userList[$parts[1]])) {
+////                    $list[$k] = array_merge($list[$k], (array)$userList[$parts[1]]);
+////                } else {
+////                    unset($list[$k]);
+////                    continue;
+////                }
+//
+//                if ( !empty($parts[2]) && !empty($doctorList[$parts[2]])) {
+//                    $list[$k] = array_merge($list[$k], (array)$doctorList[$parts[2]]);
 //                } else {
-//                    unset($list[$k]);
-//                    continue;
+//                    $doctorPart = [
+//                        'doctorId' => 0,
+//                        'realName' => '',
+//                    ];
+//
+//                    $list[$k] = array_merge($list[$k], $doctorPart);
 //                }
-
-                if ( !empty($parts[2]) && !empty($doctorList[$parts[2]])) {
-                    $list[$k] = array_merge($list[$k], (array)$doctorList[$parts[2]]);
-                } else {
-                    $doctorPart = [
-                        'doctorId' => 0,
-                        'realName' => '',
-                    ];
-
-                    $list[$k] = array_merge($list[$k], $doctorPart);
-                }
-
-                if ( !empty($parts[1]) && !empty($updateUsersList[$v->update_user])) {
-                    $list[$k]['userName'] = ($updateUsersList[$v->update_user])->userName;
-                } else {
-                    $list[$k]['userName'] = '';
-                }
-
-                if ($v->origin_from == 'consumer') {
-                    $list[$k]['activityType']    = 1;
-                    $list[$k]['activityContent'] = '医生端101医护端';
-                } else if ($v->origin_from == 'hcp') {
-                    $list[$k]['activityType']    = 2;
-                    $list[$k]['activityContent'] = '医生端101';
-                } else {
-                    $list[$k]['activityType']    = '';
-                    $list[$k]['activityContent'] = '';
-                }
-
-                $list[$k]['pushType'] = 13;
-            }
+//
+//                if ( !empty($parts[1]) && !empty($updateUsersList[$v->update_user])) {
+//                    $list[$k]['userName'] = ($updateUsersList[$v->update_user])->userName;
+//                } else {
+//                    $list[$k]['userName'] = '';
+//                }
+//
+//                if ($v->origin_from == 'consumer') {
+//                    $list[$k]['activityType']    = 1;
+//                    $list[$k]['activityContent'] = '医生端101医护端';
+//                } else if ($v->origin_from == 'hcp') {
+//                    $list[$k]['activityType']    = 2;
+//                    $list[$k]['activityContent'] = '医生端101';
+//                } else {
+//                    $list[$k]['activityType']    = '';
+//                    $list[$k]['activityContent'] = '';
+//                }
+//
+//                $list[$k]['pushType'] = 13;
+//            }
         }
 
         return [
@@ -599,7 +665,7 @@ class WechatService extends BaseService
      * @param int $type
      * @param string $env
      *
-     * @return string
+     * @return array
      */
     public function getTempContent($type = 1, $env = 'test')
     {
@@ -633,5 +699,54 @@ class WechatService extends BaseService
         }
 
         return ['code' => $code, 'msg' => $msg, 'data' => ['content' => $tempContent]];
+    }
+
+
+    /**
+     * 生成活动微信二维码
+     * @param int $ruleId 活动规则ID
+     *
+     * @return array
+     */
+    public function createQrcode($ruleId = 0)
+    {
+        if ( !$ruleId) {
+            return ['code' => '510001', 'msg' => '参数错误', 'data' => ['qrcodeUrl' => '']];
+        }
+
+        $code      = 200;
+        $msg       = 'success';
+        $qrcodeUrl = '';
+        try {
+            $pushRule    = (new WechatTemplateModel())->getRuleById($ruleId);
+            $origin_from = $pushRule ? $pushRule->origin_from : '';    // 类型
+            $appId       = '';
+            $accessToken = '';
+            switch ($origin_from) {
+                case 'hcp':    // doctor
+                    $appId = config('app.wxAppId.doctor');
+                    break;
+                case 'consumer':   // consumer
+                    $appId = config('app.wxAppId.consumer');
+                    break;
+            }
+            if ($appId) {
+                $accessToken = $this->getWxAccessToken($appId);     // 获取 accessToken
+            }
+            if ($accessToken) {       // 获得微信带参临时二维码
+                $sceneVal    = $pushRule->scene_pattern;
+                $appId       = config('app.wxAppId.consumer');
+                $accessToken = $this->getWxAccessToken($appId);
+                $expSec      = 30 * 86400;
+                $qrcodeUrl   = $this->getWechatQrcodeUrl($accessToken, $sceneVal, TRUE, $expSec);
+            }
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            $code = 510001;
+            $msg  = $e->getMessage();
+        }
+
+        return ['code' => $code, 'msg' => $msg, 'data' => ['qrcodeUrl' => $qrcodeUrl]];
     }
 }
