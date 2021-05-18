@@ -735,8 +735,7 @@ class WechatService extends BaseService
             }
             if ($accessToken) {       // 获得微信带参临时二维码
                 $sceneVal    = $pushRule->scene_pattern;
-                $appId       = config('app.wxAppId.consumer');
-                $accessToken = $this->getWxAccessToken($appId);
+                $accessToken = $accessToken;
                 $expSec      = 30 * 86400;
                 $qrcodeUrl   = $this->getWechatQrcodeUrl($accessToken, $sceneVal, TRUE, $expSec);
             }
