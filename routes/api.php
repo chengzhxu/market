@@ -14,7 +14,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->get('/test', 'TestController@index');
 });
 
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询新客
     $router->post('/new-customer/sync/{type}', 'NewCustomerController@sync');
@@ -34,6 +33,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     //修改pc佣金
     $router->post('/pc-commission/update', 'PcCommissionController@updateCommission');
 
+    //获取活动二维码消息模板内容
+    $router->get('/wechat/rules/get_temp_content', 'WechatController@getTempContent');
     //添加后台配置活动二维码
     $router->post('/wechat/rules', 'WechatController@addRule');
     //修改后台配置活动二维码
@@ -42,6 +43,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->post('/wechat/rules/status/update', 'WechatController@updateRuleStatus');
     //查询活动二维码规则
     $router->get('/wechat/rules/query', 'WechatController@getRules');
+    //获取指定活动二维码
+    $router->get('/wechat/rules/get_rule_by_id', 'WechatController@getRuleById');
+    //获取活动生成的二维码
+    $router->get('/wechat/rules/get_qrcode', 'WechatController@createQrcode');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['ylygw'], 'prefix' => '/v1'], function ($router) {
@@ -103,19 +108,19 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 
     // 商城三合一
     /* 商品分类标签 */
-    $router->get('/mall/tag','MallController@tagSearch');
-    $router->get('/mall/tag/{id}','MallController@tagDetail');
-    $router->post('/mall/tag','MallController@tagCreate');
-    $router->put('/mall/tag/{id}','MallController@tagSave');
-    $router->get('/tag/category','MallController@getTagsCategory');
-    $router->post('/mall/tag/category','MallController@storeCategory');
-    $router->post('/mall/category/save','MallController@updateCategory');
+    $router->get('/mall/tag', 'MallController@tagSearch');
+    $router->get('/mall/tag/{id}', 'MallController@tagDetail');
+    $router->post('/mall/tag', 'MallController@tagCreate');
+    $router->put('/mall/tag/{id}', 'MallController@tagSave');
+    $router->get('/tag/category', 'MallController@getTagsCategory');
+    $router->post('/mall/tag/category', 'MallController@storeCategory');
+    $router->post('/mall/category/save', 'MallController@updateCategory');
 
     /* 商品列表banner */
-    $router->get('/mall/banner','MallController@bannerSearch');
-    $router->get('/mall/banner/{id}','MallController@bannerDetail');
-    $router->post('/mall/banner','MallController@bannerCreate');
-    $router->put('/mall/banner/{id}','MallController@bannerSave');
+    $router->get('/mall/banner', 'MallController@bannerSearch');
+    $router->get('/mall/banner/{id}', 'MallController@bannerDetail');
+    $router->post('/mall/banner', 'MallController@bannerCreate');
+    $router->put('/mall/banner/{id}', 'MallController@bannerSave');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
@@ -128,7 +133,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/activity/new/sign_in', 'ActivityController@signIn');
 });
 
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询模板列表
     $router->post('/wechat/msgs', 'WechatController@getMsgList');
@@ -136,13 +140,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->post('/wechat/msgs/update', 'WechatController@updateMsg');
 });
 
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->post('/manager/commission/blacklist', 'CommissionController@blacklist');
     $router->post('/manager/commission/blacklist/create', 'CommissionController@storeBlacklist');
     $router->post('/manager/commission/blacklist/update', 'CommissionController@updateBlacklist');
 });
-
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //美赞臣新客查询
@@ -161,20 +163,20 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
  */
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     // 标签
-    $router->get('/mall/tag','Manager\\MallController@getTags');
+    $router->get('/mall/tag', 'Manager\\MallController@getTags');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' => ['auth'], 'prefix' => '/v2/api'], function ($router) {
     // 标签
-    $router->get('/mall/tag','MallController@getTags');
+    $router->get('/mall/tag', 'MallController@getTags');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V2\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v2'], function ($router) {
     // 标签
-    $router->get('/mall/tag','MallController@getTags');
-    $router->get('/mall/taglist','MallController@getTagsList');
-    $router->get('/mall/goods','MallController@fxGooosList');
-    $router->post('/mall/introducelog','MallController@introduceGoodsLog');
+    $router->get('/mall/tag', 'MallController@getTags');
+    $router->get('/mall/taglist', 'MallController@getTagsList');
+    $router->get('/mall/goods', 'MallController@fxGooosList');
+    $router->post('/mall/introducelog', 'MallController@introduceGoodsLog');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylymanager'], 'prefix' => '/v1'], function ($router) {
@@ -185,7 +187,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
 });
 
-
 /*************** 钉钉补学分流程接口 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
@@ -194,32 +195,32 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 
-    $router->get('/mall/partnerqrcode','PartnerController@getQrcodeList');
+    $router->get('/mall/partnerqrcode', 'PartnerController@getQrcodeList');
 });
 
 /*************** 医学检测对接 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
 
     //获取喜宝招募海报
-    $router->get('/mall/posterurl','PartnerController@getQrcodePoster');
+    $router->get('/mall/posterurl', 'PartnerController@getQrcodePoster');
     //查询参与状态
-    $router->get('/mall/attendstatus','PartnerController@getAttendStatus');
+    $router->get('/mall/attendstatus', 'PartnerController@getAttendStatus');
     //获取商品分享链接
-    $router->get('/mall/sharematerial','MallController@getShareMaterial');
+    $router->get('/mall/sharematerial', 'MallController@getShareMaterial');
     //商城跳板
-    $router->get('/mall/skipshoping','MallController@skipShoping');
+    $router->get('/mall/skipshoping', 'MallController@skipShoping');
 
-    $router->get('/medical/orders','MedicalController@myOrders');
-    $router->post('/medical/appoint','MedicalController@appoint');
-    $router->post('/medical/cancel','MedicalController@cancel');
-    $router->get('/medical/report','MedicalController@report');
-    $router->post('/medical/logistics','MedicalController@Logistics');
+    $router->get('/medical/orders', 'MedicalController@myOrders');
+    $router->post('/medical/appoint', 'MedicalController@appoint');
+    $router->post('/medical/cancel', 'MedicalController@cancel');
+    $router->get('/medical/report', 'MedicalController@report');
+    $router->post('/medical/logistics', 'MedicalController@Logistics');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['MiddleManger'], 'prefix' => '/v1/manager'], function ($router) {
-    $router->get('/medical/orders','MedicalController@orders');
-    $router->get('/medical/order/info','MedicalController@orderInfo');
-    $router->post('/medical/order/save','MedicalController@saveOrder');
-    $router->post('/medical/cancel','MedicalController@cancel');
-    $router->get('/medical/report','MedicalController@report');
+    $router->get('/medical/orders', 'MedicalController@orders');
+    $router->get('/medical/order/info', 'MedicalController@orderInfo');
+    $router->post('/medical/order/save', 'MedicalController@saveOrder');
+    $router->post('/medical/cancel', 'MedicalController@cancel');
+    $router->get('/medical/report', 'MedicalController@report');
 });
