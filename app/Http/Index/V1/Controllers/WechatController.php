@@ -159,7 +159,8 @@ class WechatController extends BaseController
      */
     public function addRule(Request $request)
     {
-        $params = $request->json()->all() ? $request->json()->all() : $request->input();
+        $params            = $request->json()->all() ? $request->json()->all() : $request->input();
+        $params['user_id'] = isset($request->saberUser) ? $request->saberUser['user_id'] : '';
 
         $valida = $this->validateCheck($params,
             [
@@ -187,7 +188,8 @@ class WechatController extends BaseController
      */
     public function getRuleById(Request $request)
     {
-        $params = $request->input();
+        $params            = $request->input();
+        $params['user_id'] = isset($request->saberUser) ? $request->saberUser['user_id'] : '';
 
         $valida = $this->validateCheck($params,
             [
@@ -209,8 +211,9 @@ class WechatController extends BaseController
      */
     public function updateRule(Request $request)
     {
-        $params = $request->json()->all() ? $request->json()->all() : $request->input();
-        $valida = $this->validateCheck($params,
+        $params            = $request->json()->all() ? $request->json()->all() : $request->input();
+        $params['user_id'] = isset($request->saberUser) ? $request->saberUser['user_id'] : '';
+        $valida            = $this->validateCheck($params,
             [
                 'ruleId'      => 'int|required',
                 'pushTitle'   => 'required',
@@ -234,8 +237,9 @@ class WechatController extends BaseController
      */
     public function updateRuleStatus(Request $request)
     {
-        $params = $request->json()->all() ? $request->json()->all() : $request->input();
-        $valida = $this->validateCheck($params,
+        $params            = $request->json()->all() ? $request->json()->all() : $request->input();
+        $params['user_id'] = isset($request->saberUser) ? $request->saberUser['user_id'] : '';
+        $valida            = $this->validateCheck($params,
             [
                 'ruleId'  => 'int|required',
                 'isClose' => 'int|required',
@@ -252,8 +256,9 @@ class WechatController extends BaseController
 
     public function getRules(Request $request)
     {
-        $param = $request->input();
-        $data  = (new WechatService())->getRules($param);
+        $param            = $request->input();
+        $param['user_id'] = isset($request->saberUser) ? $request->saberUser['user_id'] : '';
+        $data             = (new WechatService())->getRules($param);
 
         return $this->camelResponse($data);
     }

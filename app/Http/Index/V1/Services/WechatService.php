@@ -389,8 +389,8 @@ class WechatService extends BaseService
                 'msg_title'   => $param['pushTitle'],
                 'msg_content' => $pushContent,
                 'msg_type'    => 1,
-                'update_user' => Q($param, 'UserId'),
-                'is_delete'   => $param['isClose']
+                'update_user' => Q($param, 'user_id'),
+                'is_delete'   => $param['isClose'],
             ];
 
             $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
@@ -526,7 +526,7 @@ class WechatService extends BaseService
                 'msg_title'   => $param['pushTitle'],
                 'msg_content' => $pushContent,
                 'msg_type'    => 1,
-                'update_user' => Q($param, 'UserId'),
+                'update_user' => Q($param, 'user_id'),
                 'is_delete'   => $param['isClose']
             ];
             $wechatTemplateModel->updateData([['id', $rule->temp_id]], $templateData, $wechatTemplateModel->templateTable, 'db_conf');
@@ -600,6 +600,7 @@ class WechatService extends BaseService
             foreach ($list as &$item) {
                 $weArr            = $this->getWechatsByOriginFrom($item->origin_from);
                 $item->originName = $weArr ? $weArr['origin_name'] : '';
+                $item->userName   = $item->update_user;      // hard 写法 - 暂时
             }
 
 //            $users           = [];
