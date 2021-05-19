@@ -35,6 +35,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 
     //获取活动二维码消息模板内容
     $router->get('/wechat/rules/get_temp_content', 'WechatController@getTempContent');
+    //获取活动二维码公众号配置
+    $router->get('/wechat/rules/get_origin', 'WechatController@getWechatOrigin');
     //添加后台配置活动二维码
     $router->post('/wechat/rules', 'WechatController@addRule');
     //修改后台配置活动二维码

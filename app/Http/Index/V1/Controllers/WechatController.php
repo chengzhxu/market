@@ -254,6 +254,16 @@ class WechatController extends BaseController
 
 
     /**
+     * 获取对应公众号配置
+     */
+    public function getWechatOrigin()
+    {
+        $result = (new WechatService())->getWechatOrigin();
+
+        return $this->response($result);
+    }
+
+    /**
      * 生成微信二维码
      * @param Request $request
      */

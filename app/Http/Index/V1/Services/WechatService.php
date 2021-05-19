@@ -25,12 +25,14 @@ class WechatService extends BaseService
             1 => [
                 'wechat_app_id'    => config("app.wxAppId.doctor"),
                 'wechat_origin_id' => config("app.wxAppId.doctorOrigin"),
-                'origin_from'      => 'hcp'
+                'origin_from'      => 'hcp',
+                'origin_name'      => '壹零医101医护端'
             ],
             2 => [
                 'wechat_app_id'    => config("app.wxAppId.consumer"),
                 'wechat_origin_id' => config("app.wxAppId.consumerOrigin"),
-                'origin_from'      => 'consumer'
+                'origin_from'      => 'consumer',
+                'origin_name'      => '壹零医101'
             ]
         ];
     }
@@ -699,6 +701,23 @@ class WechatService extends BaseService
         }
 
         return ['code' => $code, 'msg' => $msg, 'data' => ['content' => $tempContent]];
+    }
+
+
+    /**
+     * 获取公众号选择
+     */
+    public function getWechatOrigin()
+    {
+        $result = [];
+        foreach ($this->wechats as $_key => $_val) {
+            $result[] = [
+                'wechatCode' => $_key,
+                'wechatName' => $_val['origin_name']
+            ];
+        }
+
+        return $result;
     }
 
 
