@@ -12,6 +12,7 @@ use App\Http\Index\V1\Services\Wechat\HandleTemplateService;
 use App\Http\Index\V1\Services\Wechat\HandleTemplateParamService;
 use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Redis;
 
 class WechatService extends BaseService
 {
@@ -289,6 +290,25 @@ class WechatService extends BaseService
     public function addCallbackLog($data)
     {
         return (new MarketCampaignPushLogModel())->addCallbackLog($data);
+    }
+
+    public function addWechatScanLog($scene_str = '', $openid = '')
+    {
+        if ($scene_str && $openid) {
+            $scene = explode("_", $scene_str)[0];
+            $data  = [
+                'scene'     => $scene,
+                'scene_str' => $scene_str,
+                'openid'    => $openid
+            ];
+            switch ($scene) {    // 记录扫码信息 - 人数 & 次数
+                case $this->push_msg_prefix:
+                    $this->saveRuleScanCounts($scene_str, $openid);
+                    break;
+            }
+
+            return (new MarketCampaignPushLogModel())->addScanLog($data);
+        }
     }
 
     public function getMsgList($param)
@@ -569,7 +589,9 @@ class WechatService extends BaseService
         $page                = isset($param['page']) ? $param['page'] : 1;
         $pageSize            = isset($param['pageSize']) ? $param['pageSize'] : 10;
         $userCount           = 0;
-        $fields              = ['pt.id as tempId', 'pt.msg_title as pushTitle', 'pt.create_time as createTime', 'pt.is_delete as isClose', 'pt.msg_content as pushContent', 'pr.id as ruleId', 'pr.origin_from', 'pr.scene_pattern', 'pt.update_user'];
+        $fields              = ['pt.id as tempId', 'pt.msg_title as pushTitle', 'pt.create_time as createTime', 'pt.is_delete as isClose', 'pt.msg_content as pushContent',
+            'pr.id as ruleId', 'pr.origin_from', 'pr.scene_pattern', 'pr.scan_nums as scanNums', 'pr.scan_persons as scanPersons', 'pt.update_user'
+        ];
         $wechatTemplateModel = new WechatTemplateModel();
         $list                = $wechatTemplateModel->getRules($where, $page, $pageSize, $fields);
         if ($list) {
@@ -746,6 +768,42 @@ class WechatService extends BaseService
         return $result;
     }
 
+    /**
+     * 记录活动扫码次数 & 人数
+     * @param string $scene_str
+     * @param string $openid
+     */
+    private function saveRuleScanCounts($scene_str = '', $openid = '')
+    {
+        if ($scene_str && $openid) {
+            $wechatTemplateModel = new WechatTemplateModel();
+            try {
+                $rule = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, ['scene_pattern' => $scene_str], ['*'], 'db_conf');
+                if ($rule) {
+                    $logWhere = [
+                        'scene_str' => $scene_str,
+                        'openid'    => $openid
+                    ];
+                    $isFirst  = TRUE;
+                    if ((new MarketCampaignPushLogModel())->getScanLog($logWhere)) {    // 非当前用户第一次扫码
+                        $isFirst = FALSE;
+                    }
+                    $set['scan_nums'] = intval($rule->scan_nums) + 1;   // 扫描次数 + 1
+                    if ($isFirst) {     // 若为第一次扫描，则扫描人数 + 1
+                        $set['scan_persons'] = intval($rule->scan_persons) + 1;
+                    }
+                    if (intval($rule->scan_persons) == 0) {
+                        $set['scan_persons'] = 1;
+                    }
+
+                    return $wechatTemplateModel->updateRule(['id' => $rule->id], $set);
+                }
+            } catch (\Exception $e) {
+                Log::error($e->getMessage());
+            }
+        }
+    }
+
 
     /**
      * 生成活动微信二维码
@@ -763,7 +821,14 @@ class WechatService extends BaseService
         $msg       = 'success';
         $qrcodeUrl = '';
         try {
-            $pushRule    = (new WechatTemplateModel())->getRuleById($ruleId);
+            $pushRule = (new WechatTemplateModel())->getRuleById($ruleId);
+
+            // 先从 redis 获取，若没有再生成
+            $redisKey = 'market:' . $this->push_msg_prefix . ':' . $pushRule->scene_pattern;
+            if (Redis::exists($redisKey)) {
+                return ['code' => $code, 'msg' => $msg, 'data' => ['qrcodeUrl' => Redis::get($redisKey)]];
+            }
+
             $origin_from = $pushRule ? $pushRule->origin_from : '';    // 类型
             $appId       = '';
             $accessToken = '';
@@ -783,6 +848,10 @@ class WechatService extends BaseService
                 $accessToken = $accessToken;
                 $expSec      = 30 * 86400;
                 $qrcodeUrl   = $this->getWechatQrcodeUrl($accessToken, $sceneVal, TRUE, $expSec);
+
+                if ($qrcodeUrl) {      // 写入 Redis
+                    Redis::setex($redisKey, $expSec, $qrcodeUrl);
+                }
             }
 
         } catch (\Exception $e) {

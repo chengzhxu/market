@@ -45,6 +45,12 @@ class WechatController extends BaseController
             (new WechatService())->addCallbackLog(['content' => $paramObj]);
         }
 
+        if (isset($xmlObj->Event) && $xmlObj->Event == 'SCAN') {     // 扫码 - 记录信息
+            if (isset($xmlObj->EventKey) && isset($xmlObj->FromUserName)) {
+                (new WechatService())->addWechatScanLog($xmlObj->EventKey, $xmlObj->FromUserName);
+            }
+        }
+
         $msg = $this->{'handle' . $msgType}($xmlObj);
         echo $msg;
         exit;
