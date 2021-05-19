@@ -542,6 +542,11 @@ class WechatService extends BaseService
             ];
 
             $wechatTemplateModel->updateData([['id', $rule->id]], $ruleData, $wechatTemplateModel->table, 'db_conf');
+
+            if ($rule->wechat_origin_id !== $ruleData['wechat_origin_id'] || $rule->wechat_app_id !== $ruleData['wechat_app_id']) {   // 重新生成二维码
+                $this->createQrcode($param['ruleId'], 1);
+            }
+
         } catch (\Exception $e) {
             Log::error(['msg' => $e->getMessage(), 'param' => $param]);
 
@@ -809,10 +814,11 @@ class WechatService extends BaseService
     /**
      * 生成活动微信二维码
      * @param int $ruleId 活动规则ID
+     * @param int $reset 是否重新生成二维码
      *
      * @return array
      */
-    public function createQrcode($ruleId = 0)
+    public function createQrcode($ruleId = 0, $reset = 0)
     {
         if ( !$ruleId) {
             return ['code' => '510001', 'msg' => '参数错误', 'data' => ['qrcodeUrl' => '']];
@@ -826,7 +832,7 @@ class WechatService extends BaseService
 
             // 先从 redis 获取，若没有再生成
             $redisKey = 'market:' . $this->push_msg_prefix . ':' . $pushRule->scene_pattern;
-            if (Redis::exists($redisKey)) {
+            if (Redis::exists($redisKey) && $reset == 0) {
                 return ['code' => $code, 'msg' => $msg, 'data' => ['qrcodeUrl' => Redis::get($redisKey)]];
             }
 
