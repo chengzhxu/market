@@ -576,7 +576,7 @@ class WechatService extends BaseService
             $userCount = $wechatTemplateModel->getRulesNum($where);
 
             foreach ($list as &$item) {
-                $weArr              = $this->getWechatsByOriginFrom($item['originFrom']);
+                $weArr              = $this->getWechatsByOriginFrom($item->originFrom);
                 $item['originName'] = $weArr ? $weArr['origin_name'] : '';
             }
 
