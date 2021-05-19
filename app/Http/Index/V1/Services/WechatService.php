@@ -462,6 +462,26 @@ class WechatService extends BaseService
         return 0;
     }
 
+
+    /**
+     * 获取 wechats
+     * @param string $origin_from
+     *
+     * @return array
+     */
+    private function getWechatsByOriginFrom($origin_from = '')
+    {
+        if ($origin_from) {
+            foreach ($this->wechats as $_key => $_val) {
+                if ($_val['origin_from'] == $origin_from) {
+                    return $_val;
+                }
+            }
+        }
+
+        return [];
+    }
+
     public function updateRule($param)
     {
         if ( !isset($this->wechats[$param['wechatCode']])) {
@@ -554,6 +574,12 @@ class WechatService extends BaseService
         $list                = $wechatTemplateModel->getRules($where, $page, $pageSize, $fields);
         if ($list) {
             $userCount = $wechatTemplateModel->getRulesNum($where);
+
+            foreach ($list as &$item) {
+                $weArr              = $this->getWechatsByOriginFrom($item['originFrom']);
+                $item['originName'] = $weArr ? $weArr['origin_name'] : '';
+            }
+
 //            $users           = [];
             $doctors = [];
 //            $updateUsers     = [];
