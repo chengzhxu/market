@@ -53,7 +53,7 @@ class MallController extends BaseController
         if ( !empty($params['accountId']) && ( !empty($user['accountId']) || !empty($user['unionid']))) {
 
             $commissionData = [
-                'unionid'        => $user['unionid'],
+                'unionid'        => !empty($user['unionid']) ? $user['unionid'] : '',
                 'fromAccountId'  => $params['accountId'],
                 'commissionType' => 1,
                 'commissionTime' => date("Y-m-d H:i:s")
