@@ -36,8 +36,11 @@ class MallController extends BaseController
             'targetUrl' => 'string'
         ]);
 
-        $url  = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
-        $data = ['link' => $url];
+        if ( !method_exists($this, $params['type'])) {
+            return $this->response([], 'type类型暂不支持', 40016);
+        }
+
+        $data = $this->{$params['type']}($params);
 
         return $this->response($data);
     }
@@ -50,7 +53,7 @@ class MallController extends BaseController
         if ( !empty($params['accountId']) && ( !empty($user['accountId']) || !empty($user['unionid']))) {
 
             $commissionData = [
-                'unionid'        => $user['unionid'],
+                'unionid'        => !empty($user['unionid']) ? $user['unionid'] : '',
                 'fromAccountId'  => $params['accountId'],
                 'commissionType' => 1,
                 'commissionTime' => date("Y-m-d H:i:s")
@@ -76,6 +79,22 @@ class MallController extends BaseController
         }
 
         return redirect($url);
+    }
+
+    public function shoping($params)
+    {
+        $imLink = $url = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
+
+        if ( !empty($params['targetUrl'])) {
+            $imLink = $params['targetUrl'];
+        }
+
+        $data = [
+            'link'   => $url,
+            'imLink' => $imLink,
+        ];
+
+        return $data;
     }
 
 
