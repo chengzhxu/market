@@ -86,6 +86,17 @@ class MallController extends BaseController
         $imLink = $url = env('APP_URL') . '/v1/mall/skipshoping?' . http_build_query($params);
 
         if ( !empty($params['targetUrl'])) {
+
+            $pathArr = parse_url($params['targetUrl']);
+
+            if ((strpos($pathArr['path'], '/wscgoods/detail/') !== FALSE || strpos($pathArr['path'], '/showcase/detail/'))
+                && isset($pathArr['query']) && strpos($pathArr['query'], 'alias=') === FALSE) {
+                parse_str($pathArr['query'], $querrArray);
+                $querrArray = array_merge($querrArray, ['alias' => str_replace(['/wscgoods/detail/', '/showcase/detail/'], ['', ''], $pathArr['path'])]);
+
+                $params['targetUrl'] = $pathArr['scheme'] . '://' . $pathArr['host'] . $pathArr['path'] . '?' . http_build_query($querrArray);
+            }
+
             $imLink = $params['targetUrl'];
         }
 
