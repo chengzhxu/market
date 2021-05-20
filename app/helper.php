@@ -2,6 +2,36 @@
 
 use Illuminate\Support\Facades\Log;
 
+if (! function_exists('Q')) {
+    function Q(...$args)
+    {
+        $count = count($args);
+        if($count > 1){
+            $obj = null;
+            if(isset($args[0]->{$args[1]})){
+                $obj = $args[0]->{$args[1]};
+            }elseif(isset($args[0][$args[1]])){
+                $obj = $args[0][$args[1]];
+            }
+            if($count > 2){
+                for($i = 2; $i < $count; $i++){
+                    if(!isset($obj->{$args[$i]})){
+                        if(isset($obj[$args[$i]])){
+                            $obj = $obj[$args[$i]];
+                        }else{
+                            return null;
+                        }
+                    }else{
+                        $obj = $obj->{$args[$i]};
+                    }
+                }
+            }
+            return $obj;
+        }
+        return $args[0] ?? null;
+    }
+}
+
 if (!function_exists('httpCurl')) {
     function httpCurl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
     {
