@@ -18,7 +18,7 @@ class WechatService extends BaseService
 {
     public $wechats;
 
-    private $push_msg_prefix = 'pushmsg';
+    private $push_msg_prefix = 'ylypush';
 
     public function __construct()
     {
@@ -412,7 +412,7 @@ class WechatService extends BaseService
                 'wechat_app_id'      => $wechat['wechat_app_id'],
                 'origin_from'        => $wechat['origin_from'],
                 'msg_type'           => 'event',
-                'scene_pre'          => 5,
+                'scene_pre'          => $this->push_msg_prefix,
                 //'scene_pattern'      => $scenePattern,
                 'match_priority'     => 10,
                 'wechat_event'       => 3,
@@ -589,7 +589,7 @@ class WechatService extends BaseService
 
     public function getRules($param)
     {
-        $where = [['pr.scene_pre', '=', 5]];
+        $where = [['pr.scene_pre', '=', $this->push_msg_prefix]];
         if (isset($param['isClose']) && $param['isClose'] != '') {
             $where[] = ['pt.is_delete', '=', $param['isClose']];
         }
