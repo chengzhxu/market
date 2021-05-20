@@ -253,6 +253,8 @@ return [
         'nhcpbOrigin' => env('NHCPB_APP_ID_ORIGIN', 'gh_984e027b89ca'),
         'doctorOrigin' => env('DOCTOR_APP_ID_ORIGIN', 'gh_d0060dae2615'),
         'buguyunyu' => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
+        'doctorOriginName' => env('DOCTOR_ORIGIN_NAME', '布谷医护工作站'),
+        'consumerOriginName' => env('CONSUMER_ORIGIN_NAME', '布谷孕育')
     ],
     'mp_hcpb' => [
         'subscribe_quick_start_url'       => env('MP_HCPB_SUBSCRIBE_QUICK_START_URL'),
