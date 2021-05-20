@@ -309,11 +309,8 @@ class WechatService extends BaseService
                 'scene_str' => $scene_str,
                 'openid'    => $openid
             ];
-            switch ($scene) {    // 记录扫码信息 - 人数 & 次数
-                case $this->push_msg_prefix:
-                    $this->saveRuleScanCounts($scene_str, $openid);
-                    break;
-            }
+            // 记录扫码信息 - 人数 & 次数
+            $this->saveRuleScanCounts($scene_str, $openid);
 
             return (new MarketCampaignPushLogModel())->addScanLog($data);
         }
