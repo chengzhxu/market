@@ -50,9 +50,11 @@ class WechatService extends BaseService
         $scenePres = [];
         $sceneArr  = [];
         $prefix    = '';
+        $sceneStr = '';
         if ( !empty($param['eventKey'])) {
             $sceneArr = explode("_", $param['eventKey']);
             $prefix   = $scenePres[] = $sceneArr[0];
+            $sceneStr = $param['eventKey'];
         }
 
         $wechatTemplateModel = new WechatTemplateModel();
@@ -104,9 +106,15 @@ class WechatService extends BaseService
                 }
             }
 
-            $rule = $val;
-            break;
+            //场景值完全匹配
+            if($sceneStr == $val->scene_pattern){
+                $rule = $val;
+            }
         }
+
+//        if(!$rule && $rules){
+//            $rule = $rules[0];
+//        }
 
         if (empty($rule)) {
             Log::error(['param' => $param, 'rules' => $rule, 'msg' => '未匹配到模板']);
