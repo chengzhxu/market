@@ -779,7 +779,7 @@ class WechatService extends BaseService
             ];
         }
 
-        return $result;
+        return array_reverse($result);
     }
 
     /**
