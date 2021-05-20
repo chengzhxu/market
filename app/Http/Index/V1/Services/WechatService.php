@@ -27,13 +27,13 @@ class WechatService extends BaseService
                 'wechat_app_id'    => config("app.wxAppId.doctor"),
                 'wechat_origin_id' => config("app.wxAppId.doctorOrigin"),
                 'origin_from'      => 'hcp',
-                'origin_name'      => '壹零医101医护端'
+                'origin_name'      => config("app.wxAppId.doctorOriginName")
             ],
             2 => [
                 'wechat_app_id'    => config("app.wxAppId.consumer"),
                 'wechat_origin_id' => config("app.wxAppId.consumerOrigin"),
                 'origin_from'      => 'consumer',
-                'origin_name'      => '壹零医101'
+                'origin_name'      => config("app.wxAppId.consumerOriginName")
             ]
         ];
     }
@@ -50,7 +50,7 @@ class WechatService extends BaseService
         $scenePres = [];
         $sceneArr  = [];
         $prefix    = '';
-        $sceneStr = '';
+        $sceneStr  = '';
         if ( !empty($param['eventKey'])) {
             $sceneArr = explode("_", $param['eventKey']);
             $prefix   = $scenePres[] = $sceneArr[0];
@@ -107,7 +107,7 @@ class WechatService extends BaseService
             }
 
             //场景值完全匹配
-            if($sceneStr == $val->scene_pattern){
+            if ($sceneStr == $val->scene_pattern) {
                 $rule = $val;
             }
         }
@@ -419,7 +419,9 @@ class WechatService extends BaseService
                 'temp_id'            => $tempId,
                 'remark'             => $param['pushTitle'],
                 'is_delete'          => Q($param, 'isClose') ? $param['isClose'] : 0,
-                'get_param_function' => Q($param, 'activitySource') ? 'activityParam' : ''
+                'get_param_function' => Q($param, 'activitySource') ? 'activityParam' : '',
+                'start_time'         => date('Y-m-d h:i:s', time()),
+                'end_time'           => date("Y-m-d h:i:s", strtotime("+30 day"))
             ];
 
             $ruleId = $wechatTemplateModel->addDataGetId($ruleData, $wechatTemplateModel->table, 'db_conf');
@@ -600,7 +602,7 @@ class WechatService extends BaseService
         $pageSize            = isset($param['pageSize']) ? $param['pageSize'] : 10;
         $userCount           = 0;
         $fields              = ['pt.id as tempId', 'pt.msg_title as pushTitle', 'pt.create_time as createTime', 'pt.is_delete as isClose', 'pt.msg_content as pushContent',
-            'pr.id as ruleId', 'pr.origin_from', 'pr.scene_pattern', 'pr.scan_nums as scanNums', 'pr.scan_persons as scanPersons', 'pt.update_user'
+            'pr.id as ruleId', 'pr.origin_from', 'pr.scene_pattern', 'pr.scan_nums as scanNums', 'pr.scan_persons as scanPersons', 'pr.end_time as endTime', 'pt.update_user'
         ];
         $wechatTemplateModel = new WechatTemplateModel();
         $list                = $wechatTemplateModel->getRules($where, $page, $pageSize, $fields);
@@ -611,6 +613,7 @@ class WechatService extends BaseService
                 $weArr            = $this->getWechatsByOriginFrom($item->origin_from);
                 $item->originName = $weArr ? $weArr['origin_name'] : '';
                 $item->userName   = $item->update_user;      // hard 写法 - 暂时
+                $item->isExpire   = ($item->endTime && time() > strtotime($item->endTime)) ? 1 : 0;  // 是否过期
             }
 
 //            $users           = [];
@@ -619,7 +622,7 @@ class WechatService extends BaseService
 //            $userList        = [];
             $doctorList      = [];
             $updateUsersList = [];
-            $scenePatterns   = array_column($list, 'scene_pattern');
+//            $scenePatterns   = array_column($list, 'scene_pattern');
 //            foreach ($scenePatterns as $scenePattern) {
 //                $parts = explode("_", $scenePattern);
 //                if ( !empty($parts[1])) {
@@ -833,7 +836,11 @@ class WechatService extends BaseService
         $msg       = 'success';
         $qrcodeUrl = '';
         try {
-            $pushRule = (new WechatTemplateModel())->getRuleById($ruleId);
+            $wechatTemplateModel = new WechatTemplateModel();
+            $pushRule            = $wechatTemplateModel->getRuleById($ruleId);
+            if ( !$pushRule) {
+                return ['code' => '510002', 'msg' => '推送规则获取失败', 'data' => ['qrcodeUrl' => '']];
+            }
 
             // 先从 redis 获取，若没有再生成
             $redisKey = 'market:' . $this->push_msg_prefix . ':' . $pushRule->scene_pattern;
@@ -863,6 +870,7 @@ class WechatService extends BaseService
 
                 if ($qrcodeUrl) {      // 写入 Redis
                     Redis::setex($redisKey, $expSec, $qrcodeUrl);
+                    $wechatTemplateModel->updateRule(['id' => $ruleId], ['end_time' => date("Y-m-d h:i:s", time() + $expSec)]);
                 }
             }
 
