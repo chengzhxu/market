@@ -589,7 +589,7 @@ class WechatService extends BaseService
 
     public function getRules($param)
     {
-        $where = [['pr.scene_pre', 'in', [$this->push_msg_prefix, 5]]];
+        $where = [];//[['pr.scene_pre', 'in', [$this->push_msg_prefix, 5]]];
         if (isset($param['isClose']) && $param['isClose'] != '') {
             $where[] = ['pt.is_delete', '=', $param['isClose']];
         }
