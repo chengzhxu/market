@@ -36,7 +36,7 @@ class YlyAssetController extends BaseController
         }
 
         $data = (new BuguhuaService())->addBuguhua($params);
-
+        Log::info('storeBuguhua',$data);
         return $this->response([], $data['msg'], $data['code']);
     }
 
