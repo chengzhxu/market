@@ -19,33 +19,33 @@ class BaseController extends Controller
     /**
      * 请求返回
      *
-     * @param  array|string $data
-     * @param  string $msg
-     * @param  string $code
+     * @param array|string $data
+     * @param string $msg
+     * @param string $code
      *
      * @return json
      */
-    public function response($data = [] , $msg = 'success', $code = 200)
+    public function response($data = [], $msg = 'success', $code = 200)
     {
         return response()->json([
-            'code'      => $code ? $code : 200,
+            'code'      => $code,
             'data'      => $data,
-            'msg'       => $msg ? $msg : 'success',
+            'msg'       => $msg,
             'timestamp' => time()
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
     public function camelResponse($data = [], $msg = 'success', $code = 200)
     {
-        if (!empty($data) && (is_array($data) || is_object($data))) {
-            $data = json_decode(json_encode($data), true);
+        if ( !empty($data) && (is_array($data) || is_object($data))) {
+            $data = json_decode(json_encode($data), TRUE);
             transformToCameKeys($data);
         }
 
         return response()->json([
-            'code'      => $code ? $code : 200,
+            'code'      => $code,
             'data'      => $data,
-            'msg'       => $msg ? $msg : 'success',
+            'msg'       => $msg,
             'timestamp' => time()
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
