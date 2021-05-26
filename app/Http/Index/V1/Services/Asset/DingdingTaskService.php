@@ -72,7 +72,7 @@ class DingdingTaskService
         $file_result = [];   // 批量导入使用
         foreach ($formComponentValues as $val) {
             if ($val['value'] === 'null' || !isset($val['name'])) {
-                
+
                 continue;
             }
 
@@ -615,7 +615,7 @@ class DingdingTaskService
                         $colVal      = date('Y-m-d H:i:s', $toTimestamp - (8 * 3600));    //excel 为格林威治时间，与本地时间差8小时
                     }
                     $key           = $colValues[$column];
-                    $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : $colVal;
+                    $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : (is_object($colVal) ? $colVal->__toString() : $colVal);
                 }
 
                 if ($dataArr) {
