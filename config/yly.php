@@ -82,5 +82,12 @@ return [
         'appsecret' => env('DINGDINGCONFIG_APPSECRET', 'YHGoXlg3y2ocbGf_6GQti6FLlWKR_2DUaMq15sjjAF1mOlKuoG-fffWAuJgBH58w'),
         'process_code_takecredits' => env('PROCESS_CODE_TAKECREDITS','PROC-696F95EA-5001-4BFE-A9B8-2D684226F607'),
         'process_code_deductcredits' => env('PROCESS_CODE_DEDUCTCREDITS','PROC-E4F62628-E4D2-4904-BA29-867CFA492FB9')
+    ],
+
+    //喜宝对接配置
+    'hipp'=>[
+        'base_url'=> env('HIPP_BASE_URL', 'https://staging-ajax.maiscrm.com/5e42602bb3470c22ac7972b5/api/hipp/third'),
+        'apikey'=>env('HIPP_APIKEY', '60a32371613b56164d45f204'),
+        'apisecret'=>env('HIPP_APISECRET', 'ec12457d2fg6d38')
     ]
 ];

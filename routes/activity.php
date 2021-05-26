@@ -135,6 +135,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //定时开奖
     $router->post('adventure/lottery', 'AdventureController@lottery');
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
+
+    $router->get('/hipp/invitelog', 'PartnerController@getInviteLog');
+    $router->get('/hipp/jifengrant', 'PartnerController@jifenGrant');
 });
 
 

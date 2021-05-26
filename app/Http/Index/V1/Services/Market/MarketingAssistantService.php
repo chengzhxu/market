@@ -15,8 +15,10 @@ use App\Http\Index\V1\Models\Market\MallTagCategoryModel;
 use App\Http\Index\V1\Models\Market\MallTagModel;
 use App\Http\Index\V1\Models\Market\GoodsGroupModel;
 use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
+use App\Http\Index\V1\Models\Market\PartnerInviteLogModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 
 class MarketingAssistantService
 {
@@ -376,6 +378,7 @@ class MarketingAssistantService
         $data = [
             'account_id'  => $params['accountId'],
             'mobile'      => $params['mobile'],
+            'user_name'   => $middleDocInfo['realName'],
             'poster_url'  => $posterUrl,
             'attend_time' => date("Y-m-d H:i:s"),
         ];
@@ -385,14 +388,18 @@ class MarketingAssistantService
         return ['data' => ['posterUrl' => $posterUrl], 'code' => 200, 'msg' => 'success'];
     }
 
-
+    /**
+     * 喜宝活动二维码列表
+     * @param $params
+     * @return array
+     */
     public function qrcodeItems($params)
     {
         $filter = [];
 
         !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
-        !empty($params['qrCode']) && $filter[] = ['qr_code', 'like', '%'.$params['qrCode'].'.jpeg'];
+        !empty($params['qrCode']) && $filter[] = ['qr_code', 'like', '%' . $params['qrCode'] . '.jpeg'];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
@@ -413,6 +420,146 @@ class MarketingAssistantService
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
+    }
+
+    /**
+     * 获取喜宝招募记录
+     */
+    public function getHippInviteLog($params)
+    {
+        $url    = config('yly.hipp.base_url') . "/yly-daily";
+        $Apikey = config('yly.hipp.apikey');
+
+        $data = [
+            'date'   => !empty($params['date']) ? $params['date'] : date("y-m-d"),
+            'apikey' => $Apikey
+        ];
+
+        $data['sign'] = $this->getHippSign($data);
+
+        $result = json_decode(httpPostJson($url, $data), TRUE);
+
+        if (empty($result) || $result['status'] == FALSE) {
+            return ['data' => [], 'code' => 82001, 'msg' => '喜宝接口错误'];
+        }
+
+        $this->hippInviteFilePut($result['fileUrl']);
+
+        return ['data' => $result, 'code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 喜宝招募学分发放
+     */
+    public function hippJifenGrant()
+    {
+        $filter = [
+            'log.jifen_status'       => 1,
+            'log.is_early_pregnancy' => 1
+        ];
+
+        $fields = ['log.*', 'xbcode.qrcode_id'];
+
+        $logModel = new PartnerInviteLogModel();
+        $list     = $logModel->getXibaoInviteLog($filter, $fields, 1, 50);
+
+        if (empty($list) || empty($list['data'])) {
+            return ['data' => [], 'code' => 82002, 'msg' => '暂无待处理数据'];
+        }
+
+        $qrcodeModel   = new PartnerQrcodeModel();
+        $xuefenService = new YlyxuefenService();
+
+        foreach ($list['data'] as $v) {
+            if (empty($v->qrcode_id)) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 4]);
+                continue;
+            }
+
+            $item = $qrcodeModel->first(['qrcode_id' => $v->qrcode_id]);
+            if (empty($item) || empty($item->account_id)) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 4]);
+                continue;
+            }
+
+            $addParams = [
+                'account_id' => $item->account_id,
+                'store_id'   => 70,
+                'module'     => '101',
+                'remark'     => "喜宝邀请患者,user_id:" . $v->user_id,
+                'uniqueId'   => $v->user_id,
+                'score'      => 40
+            ];
+
+            $res = $xuefenService->addXuefen($addParams);
+
+            if ($res['code'] == 200) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 3]);
+            } else {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 2]);
+            }
+
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    private function hippInviteFilePut($url)
+    {
+        $fileContents = file_get_contents($url);
+        $content      = str_replace("\r\n", ";", $fileContents);
+        $content      = explode(";", $content);
+
+        $model = new PartnerInviteLogModel();
+        foreach ($content as $v) {
+
+            if (empty($v)) {
+                continue;
+            }
+
+            $tmp = explode(',', $v);
+
+            $insertData = [
+                'user_id'            => trim($tmp[0]),
+                'qrscene'            => trim($tmp[1]),
+                'qrcode'             => explode('_', trim($tmp[1]))[1],
+                'recruit_time'       => date("Y-m-d H:i:s", intval(trim($tmp[2]) / 1000)),
+                'is_effective'       => trim($tmp[3]),
+                'is_early_pregnancy' => trim($tmp[4])
+            ];
+
+            if (empty($model->first(['user_id' => $insertData['user_id']]))) {
+
+                $model->addData($insertData);
+            }
+
+        }
+
+    }
+
+    /**
+     * 获取喜宝签名
+     * @param $params
+     * @return string
+     */
+    private function getHippSign($params)
+    {
+        unset($params['apikey']);
+
+        $tmp = [];
+        foreach ($params as $k => $v) {
+            $tmp[] = $v;
+        }
+
+        asort($tmp);
+        $str = '';
+        foreach ($tmp as $v) {
+            $str .= $v;
+        }
+
+        $str .= config('yly.hipp.apisecret');
+
+        return md5($str);
     }
 
 }

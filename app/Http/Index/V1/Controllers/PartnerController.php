@@ -67,5 +67,26 @@ class PartnerController extends BaseController
         return $this->camelResponse($data);
     }
 
+    /**
+     * 获取喜宝招募记录
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getInviteLog()
+    {
+        $params = $this->request->input();
+        $res    = (new MarketingAssistantService())->getHippInviteLog($params);
 
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 喜宝积分发放
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function jifenGrant()
+    {
+        $res = (new MarketingAssistantService())->hippJifenGrant();
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
 }
