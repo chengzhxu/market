@@ -360,6 +360,7 @@ class MarketingAssistantService
 
         $filter = [
             'type'       => $params['type'],
+            'is_enbaled' => 1,
             'account_id' => NULL,
         ];
 
@@ -400,7 +401,7 @@ class MarketingAssistantService
 
         !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
-        !empty($params['qrCode']) && $filter[] = ['qr_code', 'like', '%' . $params['qrCode'] . '.jpeg'];
+        !empty($params['qrcodeId']) && $filter[] = ['qrcode_id', '=', $params['qrcodeId']];
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
