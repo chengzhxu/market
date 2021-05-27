@@ -68,7 +68,19 @@ class PartnerController extends BaseController
     }
 
     /**
-     * 获取喜宝招募记录
+     * 喜宝招募记录列表
+     */
+    public function getHipplogList()
+    {
+        $params = $this->request->input();
+
+        $data = (new MarketingAssistantService())->hippLogItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
+     * 拉取渠道招募日志
      * @return \App\Http\Base\Controllers\json
      */
     public function getInviteLog()

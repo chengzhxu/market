@@ -39,4 +39,9 @@ class PartnerInviteLogModel extends BaseModel
             'data'  => $db->orderBy('log.id', 'desc')->get($fields)->toArray()
         ];
     }
+
+    public function findXibaoQrcode(array $filter)
+    {
+        return DB::connection('db_conf')->table('market_partner_xibaoqrcode')->where($filter)->first();
+    }
 }

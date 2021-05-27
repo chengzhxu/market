@@ -9,13 +9,20 @@
  * @since      Version 1.0.0
  */
 
-
 namespace App\Http\Index\V1\Models\Market;
 
-
 use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
 
 class PartnerQrcodeModel extends BaseModel
 {
     protected $tableName = 'market_partner_qrcode';
+
+    public function incrementInviteNum($invite_num, $effective_num, $qrcode_id)
+    {
+        $update = "UPDATE market_partner_qrcode SET invite_num = invite_num + {$invite_num}, ";
+        $update .= "effective_num = effective_num + {$effective_num} WHERE qrcode_id = {$qrcode_id}";
+
+        return DB::connection('db_conf')->update($update);
+    }
 }

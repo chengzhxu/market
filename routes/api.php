@@ -200,6 +200,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 
     $router->get('/mall/partnerqrcode', 'PartnerController@getQrcodeList');
+    $router->get('/mall/invitelog', 'PartnerController@getHipplogList');
 });
 
 /*************** 医学检测对接 *************************/

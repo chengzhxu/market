@@ -134,9 +134,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     //定时开奖
     $router->post('adventure/lottery', 'AdventureController@lottery');
+    //拉取钉钉审批流程
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
-
+    //拉取喜宝招募记录
     $router->get('/hipp/invitelog', 'PartnerController@getInviteLog');
+    //喜宝佣金发放
     $router->get('/hipp/jifengrant', 'PartnerController@jifenGrant');
 });
 

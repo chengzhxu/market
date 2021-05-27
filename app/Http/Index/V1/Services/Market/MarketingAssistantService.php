@@ -19,6 +19,7 @@ use App\Http\Index\V1\Models\Market\PartnerInviteLogModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+use Ylyphp\Middle\Log;
 
 class MarketingAssistantService
 {
@@ -422,6 +423,31 @@ class MarketingAssistantService
         ];
     }
 
+    public function hippLogItems($params)
+    {
+        $filter = [];
+
+        !empty($params['qrcodeId']) && $filter[] = ['xbcode.qrcode_id', '=', $params['qrcodeId']];
+        isset($params['isEffective']) && $filter[] = ['log.is_effective', '=', $params['isEffective']];
+        isset($params['isEarlyPregnancy']) && $filter[] = ['log.is_early_pregnancy', '=', $params['isEarlyPregnancy']];
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $fields = ['log.*', 'xbcode.qrcode_id'];
+
+        $logModel = new PartnerInviteLogModel();
+        $result   = $logModel->getXibaoInviteLog($filter, $fields, $page, $pageSize, TRUE);
+
+        return [
+            'list'     => $result['data'],
+            'count'    => $result['count'],
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+
+    }
+
     /**
      * 获取喜宝招募记录
      */
@@ -510,7 +536,9 @@ class MarketingAssistantService
         $content      = str_replace("\r\n", ";", $fileContents);
         $content      = explode(";", $content);
 
-        $model = new PartnerInviteLogModel();
+        $model       = new PartnerInviteLogModel();
+        $qrcodeModel = new PartnerQrcodeModel();
+
         foreach ($content as $v) {
 
             if (empty($v)) {
@@ -529,6 +557,12 @@ class MarketingAssistantService
             ];
 
             if (empty($model->first(['user_id' => $insertData['user_id']]))) {
+                $qrcode = $model->findXibaoQrcode(['qrcode' => $insertData['qrcode']]);
+
+                if ( !empty($qrcode)) {
+                    $effective_num = $insertData['is_early_pregnancy'] == 1 ? 1 : 0;
+                    $qrcodeModel->incrementInviteNum(1, $effective_num, $qrcode->qrcode_id);
+                }
 
                 $model->addData($insertData);
             }
