@@ -23,6 +23,7 @@ class PartnerInviteLogModel extends BaseModel
         $db = DB::connection('db_conf')
             ->table('market_partner_invite_log as log')
             ->leftJoin('market_partner_xibaoqrcode as xbcode', 'log.qrcode', '=', 'xbcode.qrcode')
+            ->leftJoin('market_partner_qrcode as ucode', 'ucode.qrcode_id', '=', 'xbcode.qrcode_id')
             ->where($filter);
 
         $count = 0;

@@ -435,7 +435,7 @@ class MarketingAssistantService
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $fields = ['log.*', 'xbcode.qrcode_id'];
+        $fields = ['log.*', 'xbcode.qrcode_id','ucode.account_id','ucode.user_name'];
 
         $logModel = new PartnerInviteLogModel();
         $result   = $logModel->getXibaoInviteLog($filter, $fields, $page, $pageSize, TRUE);
