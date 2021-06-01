@@ -400,8 +400,14 @@ class MarketingAssistantService
         $filter = [];
 
         !empty($params['accountId']) && $filter[] = ['account_id', '=', $params['accountId']];
+        !empty($params['userName']) && $filter[] = ['user_name', 'like', '%' . $params['userName'] . '%'];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
         !empty($params['qrcodeId']) && $filter[] = ['qrcode_id', '=', $params['qrcodeId']];
+
+        if ( !empty($params['attendTime'])) {
+            $filter[] = ['attend_time', '>=', $params['attendTime'][0]];
+            $filter[] = ['attend_time', '<=', $params['attendTime'][1]];
+        }
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
@@ -428,14 +434,34 @@ class MarketingAssistantService
     {
         $filter = [];
 
+        if ( !empty($params['userName'])) {
+            $hcpinfo = (new PartnerQrcodeModel())->first(['user_name' => $params['userName']]);
+            if ( !empty($hcpinfo)) {
+                $filter[] = ['xbcode.qrcode_id', '=', $hcpinfo->qrcode_id];
+            }
+        }
+
+        if ( !empty($params['mobile'])) {
+            $hcpinfo = (new PartnerQrcodeModel())->first(['mobile' => $params['mobile']]);
+            if ( !empty($hcpinfo)) {
+                $filter[] = ['xbcode.qrcode_id', '=', $hcpinfo->qrcode_id];
+            }
+        }
+
         !empty($params['qrcodeId']) && $filter[] = ['xbcode.qrcode_id', '=', $params['qrcodeId']];
+        !empty($params['jifenStatus']) && $filter[] = ['log.jifen_status', '=', $params['jifenStatus']];
         isset($params['isEffective']) && $filter[] = ['log.is_effective', '=', $params['isEffective']];
         isset($params['isEarlyPregnancy']) && $filter[] = ['log.is_early_pregnancy', '=', $params['isEarlyPregnancy']];
+
+        if ( !empty($params['recruitTime'])) {
+            $filter[] = ['recruit_time', '>=', $params['recruitTime'][0]];
+            $filter[] = ['recruit_time', '<=', $params['recruitTime'][1]];
+        }
 
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $fields = ['log.*', 'xbcode.qrcode_id','ucode.account_id','ucode.user_name'];
+        $fields = ['log.*', 'xbcode.qrcode_id', 'ucode.account_id', 'ucode.user_name', 'ucode.mobile'];
 
         $logModel = new PartnerInviteLogModel();
         $result   = $logModel->getXibaoInviteLog($filter, $fields, $page, $pageSize, TRUE);
