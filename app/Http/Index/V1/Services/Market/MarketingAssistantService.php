@@ -484,7 +484,7 @@ class MarketingAssistantService
         $Apikey = config('yly.hipp.apikey');
 
         $data = [
-            'date'   => !empty($params['date']) ? $params['date'] : date("y-m-d"),
+            'date'   => !empty($params['date']) ? $params['date'] : date("Y-m-d"),
             'apikey' => $Apikey
         ];
 
