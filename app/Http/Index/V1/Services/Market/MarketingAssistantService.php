@@ -536,12 +536,13 @@ class MarketingAssistantService
             }
 
             $addParams = [
-                'account_id' => $item->account_id,
-                'store_id'   => 70,
-                'module'     => '101',
-                'remark'     => "喜宝邀请患者,user_id:" . $v->user_id,
-                'uniqueId'   => $v->user_id,
-                'score'      => 40
+                'account_id'         => $item->account_id,
+                'store_id'           => 70,
+                'module'             => '101',
+                'remark'             => "喜宝邀请患者,user_id:" . $v->user_id,
+                'uniqueId'           => $v->user_id,
+                'score'              => 40,
+                'effectiveStartTime' => date("Y-m-d H:i:s", time() + 604800)
             ];
 
             $res = $xuefenService->addXuefen($addParams);
