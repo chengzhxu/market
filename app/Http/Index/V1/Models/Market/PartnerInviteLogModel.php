@@ -41,8 +41,37 @@ class PartnerInviteLogModel extends BaseModel
         ];
     }
 
+    public function getLogInfo($filter, $fields = ['log.*','ucode.account_id'])
+    {
+        return DB::connection('db_conf')
+            ->table('market_partner_invite_log as log')
+            ->join('market_partner_xibaoqrcode as xbcode', 'log.qrcode', '=', 'xbcode.qrcode')
+            ->join('market_partner_qrcode as ucode', 'ucode.qrcode_id', '=', 'xbcode.qrcode_id')
+            ->where($filter)
+            ->first($fields);
+    }
+
     public function findXibaoQrcode(array $filter)
     {
         return DB::connection('db_conf')->table('market_partner_xibaoqrcode')->where($filter)->first();
+    }
+
+    public function hippMinutesCheck($start_time, $end_time, $num = 6)
+    {
+        $sql = "SELECT DISTINCT
+                    log.qrcode,
+                    xb.qrcode_id
+                FROM
+                    market.market_partner_invite_log log 
+                    JOIN market.market_partner_xibaoqrcode xb ON xb.qrcode = log.qrcode 
+                WHERE 
+                    log.recruit_time >= '{$start_time}' 
+                    AND log.recruit_time <= '{$end_time}' 
+                    AND log.jifen_status = 1 
+                    GROUP BY log.qrcode, LEFT ( log.recruit_time, 16 ) 
+                    HAVING count( * ) > {$num} 
+                ORDER BY log.qrcode DESC";
+
+        return DB::connection('db_conf')->select($sql);
     }
 }

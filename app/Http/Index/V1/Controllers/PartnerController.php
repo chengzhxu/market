@@ -80,6 +80,40 @@ class PartnerController extends BaseController
     }
 
     /**
+     * 通过待审核记录
+     */
+    public function inviteLogCheck()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(), 'ids,type');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82001);
+        }
+
+        $params['ids'] = explode(',', ltrim($params['ids'], ','));
+
+        $res = (new MarketingAssistantService())->checkHippLog($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 渠道码状态审核
+     */
+    public function partnerqrcodeCheck()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(), 'id');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82001);
+        }
+
+        $res = (new MarketingAssistantService())->checkQrcode(['id' => $params['id']]);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
      * 拉取渠道招募日志
      * @return \App\Http\Base\Controllers\json
      */

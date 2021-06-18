@@ -199,22 +199,25 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 
+    /**** 喜宝后台管理 ****/
     $router->get('/mall/partnerqrcode', 'PartnerController@getQrcodeList');
     $router->get('/mall/invitelog', 'PartnerController@getHipplogList');
+    $router->post('/mall/hipp/invitecheck', 'PartnerController@inviteLogCheck');
+    $router->post('/mall/hipp/qrcodecheck', 'PartnerController@partnerqrcodeCheck');
 });
 
-/*************** 医学检测对接 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
 
     //获取喜宝招募海报
     $router->get('/mall/posterurl', 'PartnerController@getQrcodePoster');
-    //查询参与状态
+    //查询喜宝参与状态
     $router->get('/mall/attendstatus', 'PartnerController@getAttendStatus');
     //获取商品分享链接
     $router->get('/mall/sharematerial', 'MallController@getShareMaterial');
     //商城跳板
     $router->get('/mall/skipshoping', 'MallController@skipShoping');
 
+    /*************** 医学检测对接 *************************/
     $router->get('/medical/orders', 'MedicalController@myOrders');
     $router->post('/medical/appoint', 'MedicalController@appoint');
     $router->post('/medical/cancel', 'MedicalController@cancel');

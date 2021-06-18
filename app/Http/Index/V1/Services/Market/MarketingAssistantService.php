@@ -403,6 +403,7 @@ class MarketingAssistantService
         !empty($params['userName']) && $filter[] = ['user_name', 'like', '%' . $params['userName'] . '%'];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
         !empty($params['qrcodeId']) && $filter[] = ['qrcode_id', '=', $params['qrcodeId']];
+        !empty($params['status']) && $filter[] = ['status', '=', $params['status']];
 
         if ( !empty($params['attendTime'])) {
             $filter[] = ['attend_time', '>=', $params['attendTime'][0]];
@@ -476,6 +477,67 @@ class MarketingAssistantService
     }
 
     /**
+     * 渠道码审核
+     * @param $params
+     * @return array
+     */
+    public function checkQrcode($params)
+    {
+        if (empty($params['id'])) {
+            return ['data' => [], 'code' => 82010, 'msg' => '处理数据为空'];
+        }
+
+        $model = new PartnerQrcodeModel();
+        $item  = $model->first(['id' => $params['id']]);
+
+        if (empty($item)) {
+            return ['data' => [], 'code' => 82010, 'msg' => '处理数据为空'];
+        }
+
+        $model->updateDataKV(['id' => $params['id']], ['status' => 1]);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 审核喜宝招募记录
+     */
+    public function checkHippLog($params)
+    {
+        if (empty($params['ids']) || !is_array($params['ids'])) {
+            return ['data' => [], 'code' => 82010, 'msg' => '处理数据为空'];
+        }
+
+        $logModel = new PartnerInviteLogModel();
+
+        foreach ($params['ids'] as $id) {
+            $item = $logModel->getLogInfo(['log.id' => $id, 'log.jifen_status' => 5]);
+            if (empty($item)) {
+                return ['data' => [], 'code' => 82011, 'msg' => '请选择待审核数据进行处理'];
+            }
+
+            if ($params['type'] == 1) {
+                if (empty($item->account_id)) {
+                    $logModel->updateDataKV(['id' => $id], ['jifen_status' => 4]);
+                    continue;
+                }
+
+                $res = $this->takeHippXufen($item->account_id, $item->user_id);
+
+                if ($res['code'] == 200) {
+                    $logModel->updateDataKV(['id' => $id], ['jifen_status' => 3]);
+                } else {
+                    $logModel->updateDataKV(['id' => $id], ['jifen_status' => 2]);
+                }
+            } else {
+                $logModel->updateDataKV(['id' => $id], ['jifen_status' => 6]);
+            }
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    /**
      * 获取喜宝招募记录
      */
     public function getHippInviteLog($params)
@@ -490,7 +552,7 @@ class MarketingAssistantService
 
         $data['sign'] = $this->getHippSign($data);
 
-        $result = json_decode(httpPostJson($url, $data), TRUE);
+        $result = json_decode(httpPostJson($url, $data, [], 60), TRUE);
 
         if (empty($result) || $result['status'] == FALSE) {
             return ['data' => [], 'code' => 82001, 'msg' => '喜宝接口错误'];
@@ -503,6 +565,9 @@ class MarketingAssistantService
 
     /**
      * 喜宝招募学分发放
+     * @params jifen_status 1. 未发放， 2. 发放中,  3. 已发放,
+     * 4. 未找到关联医生不发放, 5. 待审核, 6.已忽略
+     * @params status 1.正常 2.待审核
      */
     public function hippJifenGrant()
     {
@@ -513,15 +578,32 @@ class MarketingAssistantService
 
         $fields = ['log.*', 'xbcode.qrcode_id'];
 
-        $logModel = new PartnerInviteLogModel();
-        $list     = $logModel->getXibaoInviteLog($filter, $fields, 1, 50);
+        $logModel    = new PartnerInviteLogModel();
+        $qrcodeModel = new PartnerQrcodeModel();
+
+        $list = $logModel->getXibaoInviteLog($filter, $fields, 1, 50);
 
         if (empty($list) || empty($list['data'])) {
             return ['data' => [], 'code' => 82002, 'msg' => '暂无待处理数据'];
         }
 
-        $qrcodeModel   = new PartnerQrcodeModel();
-        $xuefenService = new YlyxuefenService();
+        $fkDaysNum    = env('HIPP_FKDAYSNUM');
+        $fkMinutesNum = env('HIPP_FKMINUTESNUM');
+
+        $minusCheck = $logModel->hippMinutesCheck(date("Y-m-d"), date("Y-m-d 23:59:59"), $fkMinutesNum);
+
+        if ( !empty($minusCheck)) {
+            foreach ($minusCheck as $v) {
+                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2]);
+            }
+        }
+
+        $cacheKey = "market:hipp:" . date("Y-m-d");
+
+        if ( !Redis::exists($cacheKey)) {
+            Redis::hSet($cacheKey, 'hippJifenGrant', $cacheKey);
+            Redis::expire($cacheKey, strtotime(date("Y-m-d 23:59:59")) - time());
+        }
 
         foreach ($list['data'] as $v) {
             if (empty($v->qrcode_id)) {
@@ -530,22 +612,29 @@ class MarketingAssistantService
             }
 
             $item = $qrcodeModel->first(['qrcode_id' => $v->qrcode_id]);
-            if (empty($item) || empty($item->account_id)) {
+            if (empty($item)) {
                 $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 4]);
                 continue;
             }
 
-            $addParams = [
-                'account_id'         => $item->account_id,
-                'store_id'           => 70,
-                'module'             => '101',
-                'remark'             => "喜宝邀请患者,user_id:" . $v->user_id,
-                'uniqueId'           => $v->user_id,
-                'score'              => 40,
-                'effectiveStartTime' => date("Y-m-d H:i:s", time() + 604800)
-            ];
+            if ($item->status == 2) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 5]);
+                continue;
+            }
 
-            $res = $xuefenService->addXuefen($addParams);
+            $daysNum = Redis::hIncrBy($cacheKey, $v->qrcode_id, 1);
+            if ($daysNum >= $fkDaysNum) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 5]);
+                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2]);
+                continue;
+            }
+
+            if (empty($item->account_id)) {
+                $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 4]);
+                continue;
+            }
+
+            $res = $this->takeHippXufen($item->account_id, $v->user_id);
 
             if ($res['code'] == 200) {
                 $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 3]);
@@ -558,6 +647,30 @@ class MarketingAssistantService
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
+    /**
+     * 喜宝学分发放
+     * @param $accountId
+     * @param $userId
+     */
+    private function takeHippXufen($accountId, $userId)
+    {
+        $addParams = [
+            'account_id'         => $accountId,
+            'store_id'           => 70,
+            'module'             => '101',
+            'remark'             => "喜宝邀请患者,user_id:" . $userId,
+            'uniqueId'           => $userId,
+            'score'              => 40,
+            'effectiveStartTime' => date("Y-m-d 23:59:00", time() + 518400)
+        ];
+
+        return (new YlyxuefenService())->addXuefen($addParams);
+    }
+
+    /**
+     * 喜宝文件转换成数据入库
+     * @param $url
+     */
     private function hippInviteFilePut($url)
     {
         $fileContents = file_get_contents($url);
