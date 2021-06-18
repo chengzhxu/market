@@ -593,8 +593,9 @@ class MarketingAssistantService
         $minusCheck = $logModel->hippMinutesCheck(date("Y-m-d"), date("Y-m-d 23:59:59"), $fkMinutesNum);
 
         if ( !empty($minusCheck)) {
-            foreach ($minusCheck as $v) {
-                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2]);
+            foreach ($minusCheck as $v){
+                $remark = "渠道码{$v->qrcode_id}由于一分钟内招募超过{$fkMinutesNum}个被系统锁定";
+                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2, 'remark' => $remark]);
             }
         }
 
@@ -625,7 +626,8 @@ class MarketingAssistantService
             $daysNum = Redis::hIncrBy($cacheKey, $v->qrcode_id, 1);
             if ($daysNum >= $fkDaysNum) {
                 $logModel->updateDataKV(['id' => $v->id], ['jifen_status' => 5]);
-                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2]);
+                $remark = "渠道码{$v->qrcode_id}由于一天内招募超过{$fkDaysNum}个被系统锁定";
+                $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2, 'remark' => $remark]);
                 continue;
             }
 
