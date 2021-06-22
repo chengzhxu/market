@@ -426,6 +426,7 @@ class MarketingAssistantService
         return [
             'list'     => $items,
             'count'    => $count,
+            'checkNum' => $model->count(['status' => 2]),
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
@@ -593,7 +594,7 @@ class MarketingAssistantService
         $minusCheck = $logModel->hippMinutesCheck(date("Y-m-d"), date("Y-m-d 23:59:59"), $fkMinutesNum);
 
         if ( !empty($minusCheck)) {
-            foreach ($minusCheck as $v){
+            foreach ($minusCheck as $v) {
                 $remark = "渠道码{$v->qrcode_id}由于一分钟内招募超过{$fkMinutesNum}个被系统锁定";
                 $qrcodeModel->updateDataKV(['qrcode_id' => $v->qrcode_id], ['status' => 2, 'remark' => $remark]);
             }
