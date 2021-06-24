@@ -61,7 +61,7 @@ class AdventureService
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
         if ( !empty($params['is_mobile'])) {
-            $fields = ['id', 'title', 'pic_url', 'run_lottery', 'asset_expend','share_thumbimg',
+            $fields = ['id', 'title', 'pic_url', 'run_lottery', 'asset_expend', 'share_thumbimg',
                 'initial_participate_num', 'asset_expend_type', 'initial_lucky_num'
             ];
         }
@@ -1505,7 +1505,9 @@ class AdventureService
      */
     private function noticeLottery($params)
     {
-        $url     = env('APP_URL') . '/v1/adventure/index?adventureId=' . $params['adventureId'];
+        //临时调整,下次迭代优化
+        //$url   = env('APP_URL') . '/v1/adventure/index?adventureId=' . $params['adventureId'];
+        $url     = 'http://s.doctopia.com.cn/r/18WkI9';
         $content = [
             'toUserAccountId' => $params['accountId'],
             'content'         => "{$params['nickname']}恭喜您中奖啦!\n点击中奖结果领取奖品↓\n\n中奖结果:\n{$url}",
