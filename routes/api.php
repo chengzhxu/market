@@ -191,19 +191,23 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
 });
 
-/*************** 钉钉补学分流程接口 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
+    /*** 钉钉补学分流程接口 ***/
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
     $router->get('/processinstance/deduct', 'DingdingToolsController@getDeductProcessItems');
     $router->get('/process/list', 'DingdingToolsController@getProcessItems');
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 
-    /**** 喜宝后台管理 ****/
+    /*** 喜宝后台管理 ***/
     $router->get('/mall/partnerqrcode', 'PartnerController@getQrcodeList');
     $router->get('/mall/invitelog', 'PartnerController@getHipplogList');
     $router->post('/mall/hipp/invitecheck', 'PartnerController@inviteLogCheck');
     $router->post('/mall/hipp/qrcodecheck', 'PartnerController@partnerqrcodeCheck');
+
+    /*** SFE后台管理 ***/
+    $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
+
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
