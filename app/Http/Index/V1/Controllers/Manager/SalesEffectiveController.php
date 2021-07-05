@@ -44,7 +44,7 @@ class SalesEffectiveController extends BaseController
         );
 
         if ($valida !== TRUE) {
-            return $this->camelResponse([], $valida, 400);
+            return $this->response([], $valida, 400);
         }
 
         return $this->response();
