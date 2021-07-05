@@ -132,9 +132,6 @@ return [
     ],
     'ylyJiFen' => [
         'host'             => env('YLYJIFEN.HOST', 'https://d-ylyjifen.doctopia.com.cn/'),
-        'storeRecord'      => 'index/ylycredits/storeRecord',
-        'refundRecord'     => 'index/ylycredits/refundRecord',
-        'getShopXueFenAccountId'     => 'index/ylycredits/getShopXueFenAccountId',
         'keySecret' => [
             'yly_consumer' => env('YLYJIFEN.KEYSECRET.YLY_CONSUMER', '737207BFFF986B451956DB85A7C8D380'),
         ]

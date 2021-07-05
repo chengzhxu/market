@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Http\Request;
+use App\Http\Index\V1\Services\SFE\CreditsService;
 
 class SalesEffectiveController extends BaseController
 {
@@ -21,69 +22,6 @@ class SalesEffectiveController extends BaseController
     public function __construct(Request $Request)
     {
         $this->request = $Request;
-    }
-
-    /**
-     * 角色列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function roleList()
-    {
-
-        return $this->response();
-    }
-
-    /**
-     * 添加角色
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function createRole()
-    {
-        $valida = $this->validateCheck($params = $this->request->input(),
-            'title,remark'
-        );
-
-        if ($valida !== TRUE) {
-            return $this->camelResponse([], $valida, 400);
-        }
-
-        return $this->response();
-    }
-
-    /**
-     * 修改角色
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function saveRole()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 用户列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function userList()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 用户详情
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function userItem()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 添加用户
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function createUser()
-    {
-        return $this->response();
     }
 
     /**
@@ -100,78 +38,6 @@ class SalesEffectiveController extends BaseController
      * @return \App\Http\Base\Controllers\json
      */
     public function saveUser()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 删除用户
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function destoryUser()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 查看团队结构(树状结构)
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function scanTeams()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 团队列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function teamsList()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 团队详情
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function teamInfo()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 修改团队
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function saveTeams()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 设置商品、招C等渠道各个角色对应的佣金
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function creditsSetting()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 修改佣金设置
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function saveCredits()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 佣金配置列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function creditsList()
     {
         return $this->response();
     }
@@ -227,8 +93,17 @@ class SalesEffectiveController extends BaseController
      */
     public function myReward()
     {
+        $user = $this->request->ylyAuthUser;
 
-        return $this->response();
+        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
+            return $this->camelResponse([], '用户未登陆', 71001);
+        }
+
+        $params['accountId'] = $user['accountId'];
+
+        $res = (new CreditsService())->getMyCredits($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -237,7 +112,22 @@ class SalesEffectiveController extends BaseController
      */
     public function myRewardLog()
     {
-        return $this->response();
+        $params = $this->validate($this->request, [
+            'page'     => 'int',
+            'pageSize' => 'int',
+        ]);
+
+        $user = $this->request->ylyAuthUser;
+        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
+            return $this->camelResponse([], '用户未登陆', 71002);
+        }
+        $params['page']      = !empty($params['page']) ? $params['page'] : 1;
+        $params['pageSize']  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+        $params['accountId'] = $user['accountId'];
+
+        $res = (new CreditsService())->getMyCredits($params, TRUE);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
 
