@@ -16,6 +16,19 @@ use Illuminate\Support\Facades\Redis;
 
 class YlyxuefenService
 {
+    const STORERECORD_URL = 'index/ylycredits/storeRecord';
+    const REFUNDRECORD_URL = 'index/ylycredits/refundRecord';
+    const GETSHOPXUEFENACCOUNTID_URL = 'index/ylycredits/getShopXueFenAccountId';
+    const GETOWNEDCREDITS_URL = 'index/ylycredits/getOwnedCredits';
+    const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
+
+    private $config;
+
+    public function __construct()
+    {
+        $this->config = config('app.ylyJiFen');
+    }
+
 
     /**
      * 添加医学分
@@ -41,20 +54,85 @@ class YlyxuefenService
         !empty($params['consumerid']) && $data['consumerid'] = $params['consumerid'];
         !empty($params['effectiveStartTime']) && $data['effectiveStartTime'] = $params['effectiveStartTime'];
 
-        $config = config("app.ylyJiFen");
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
 
-        $data['sign'] = $this->xueFenSign($data, $config['keySecret']['yly_consumer']);
-        $url          = $isAdd == 1 ? $config['host'] . $config['storeRecord'] : $config['host'] . $config['refundRecord'];
-        $resJson      = httpPostJson($url, $data);
-        $res          = json_decode($resJson, TRUE);
+        $url     = $isAdd == 1 ? self::STORERECORD_URL : self::REFUNDRECORD_URL;
+        $resJson = httpPostJson($this->config['host'] . $url, $data);
+        $res     = json_decode($resJson, TRUE);
 
-        if(empty($res) || empty($res['code'])){
+        if (empty($res) || empty($res['code'])) {
             Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
+
             return ['code' => 400, 'msg' => '请求学分服务失败'];
         }
 
         if ($res['code'] != 200) {
             Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+    /**
+     * 查询总学分
+     * @param $params
+     * @return array|mixed
+     */
+    public function queryTotalXuefen($params)
+    {
+        if (empty($params['mchid']) || empty($params['account_id'])) {
+            return ['code' => 400, 'msg' => '参数错误'];
+        }
+
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['account_id'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::GETOWNEDCREDITS_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败'];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+    public function queryXuefenList($params)
+    {
+        if (empty($params['mchid']) || empty($params['account_id'])) {
+            return ['code' => 400, 'msg' => '参数错误'];
+        }
+
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['account_id'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::GETCREDITSLIST_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败'];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
         }
 
         return $res;
