@@ -205,10 +205,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/mall/hipp/invitecheck', 'PartnerController@inviteLogCheck');
     $router->post('/mall/hipp/qrcodecheck', 'PartnerController@partnerqrcodeCheck');
 
-    /*** SFE后台管理 ***/
-    $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
-    $router->post('/sfe/role', 'SalesEffectiveController@createRole');
-
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
@@ -236,4 +232,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/medical/order/save', 'MedicalController@saveOrder');
     $router->post('/medical/cancel', 'MedicalController@cancel');
     $router->get('/medical/report', 'MedicalController@report');
+
+
+    /*** SFE后台管理 ***/
+    $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
+    $router->post('/sfe/role', 'SalesEffectiveController@createRole');
+
 });
