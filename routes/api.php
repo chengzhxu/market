@@ -207,6 +207,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
     /*** SFE后台管理 ***/
     $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
+    $router->post('/sfe/role', 'SalesEffectiveController@createRole');
 
 });
 

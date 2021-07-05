@@ -37,10 +37,10 @@ class SalesEffectiveController extends BaseController
      * 添加角色
      * @return \App\Http\Base\Controllers\json
      */
-    public function addRole()
+    public function createRole()
     {
         $valida = $this->validateCheck($params = $this->request->input(),
-            'type'
+            'title,remark'
         );
 
         if ($valida !== TRUE) {
@@ -81,7 +81,7 @@ class SalesEffectiveController extends BaseController
      * 添加用户
      * @return \App\Http\Base\Controllers\json
      */
-    public function addUser()
+    public function createUser()
     {
         return $this->response();
     }
