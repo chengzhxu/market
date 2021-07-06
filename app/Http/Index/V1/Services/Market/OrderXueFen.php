@@ -12,11 +12,11 @@ use App\Http\Index\V1\Models\MarketOrderXuefenFailModel;
 class OrderXueFen extends Base
 {
     protected $sourceCodes = [
-        'ewei_shopv2' => '101优选商城',
-        'ehealth' => '跨境商城',
+        'ewei_shopv2'  => '101优选商城',
+        'ehealth'      => '跨境商城',
         'xiongxiaomao' => '熊小猫商城',
-        'app' => 'app有赞',
-        'APP' => 'app有赞',
+        'app'          => 'app有赞',
+        'APP'          => 'app有赞',
     ];
 
     /**
@@ -35,6 +35,7 @@ class OrderXueFen extends Base
         ) {
             $msg = '订单学分用户信息不全';
             Log::error(['param' => $order, 'msg' => $msg]);
+
             return ['code' => 3000401, 'msg' => $msg];
         }
 
@@ -43,7 +44,7 @@ class OrderXueFen extends Base
 
         //订单不加分
         $orderNotAddXuefen = config("app.orderNotAddXuefen");
-        if (!empty($orderNotAddXuefen)) {
+        if ( !empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
                 if (isset($order[$field]) && $order[$field] == $fiedlValue) {
                     $msg = '白名单订单不加分';
@@ -51,16 +52,17 @@ class OrderXueFen extends Base
                     foreach ($orderGoods as $goods) {
                         $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -2], 0, 0, $msg);
                     }
+
                     return ['code' => 200, 'msg' => $msg];
                 }
             }
         }
 
         //自购
-        $accountId = !empty($order['accountId']) ? $order['accountId'] : '';
-        $unionid = !empty($order['unionid']) ? $order['unionid'] : '';
+        $accountId     = !empty($order['accountId']) ? $order['accountId'] : '';
+        $unionid       = !empty($order['unionid']) ? $order['unionid'] : '';
         $consumerRoles = $this->getAgentRole($accountId, $unionid);
-        if (!empty($consumerRoles)) {
+        if ( !empty($consumerRoles)) {
             return $this->selfBuyAddFen($order, $orderGoods, $consumerRoles);
         }
 
@@ -78,31 +80,31 @@ class OrderXueFen extends Base
     {
         $resData = [
             'success' => 0,
-            'fail' => 0
+            'fail'    => 0
         ];
 
         list($consumerRole, $accountId) = explode(":", $consumerRoles);
         $storeId = $this->getXueFenType($consumerRole, $order['sourceCode']);
 
-        $remark = $this->sourceCodes[$order['sourceCode']] . '下单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
+        $remark  = $this->sourceCodes[$order['sourceCode']] . '下单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
         $userFen = [
-            'orderno' =>  $order['ordeSn'],
-            'remark' =>  $remark,
-            'module' =>  $order['sourceCode'],
-            'store_id' => $storeId,
+            'orderno'    => $order['ordeSn'],
+            'remark'     => $remark,
+            'module'     => $order['sourceCode'],
+            'store_id'   => $storeId,
             'account_id' => $accountId
         ];
 
         foreach ($orderGoods as $goods) {
             $agentRoleFen = 'fen' . $consumerRole;
-            if (!isset($goods[$agentRoleFen]) || $goods[$agentRoleFen] < 0) {
+            if ( !isset($goods[$agentRoleFen]) || $goods[$agentRoleFen] < 0) {
                 Log::error(['data' => $order, 'param' => $order, 'msg' => '订单学分分值为0']);
                 continue;
             }
 
             $userFen['operator'] = $goods['oid'];
-            $userFen['score'] = $goods[$agentRoleFen];
-            $res = $this->addXuefen($userFen, 1);
+            $userFen['score']    = $goods[$agentRoleFen];
+            $res                 = $this->addXuefen($userFen, 1);
             $this->addPcCommission($order, $goods, $accountId, $consumerRole);
 
             if (empty($res['code']) || $res['code'] != 200) {
@@ -119,7 +121,7 @@ class OrderXueFen extends Base
             $commissionUser = [
                 'commission_time' => date("Y-m-d H:i:s"),
                 'from_account_id' => $accountId,
-                'log_id' => -1,
+                'log_id'          => -1,
             ];
             $this->addOrderGoodsRecord($order, $goods, $commissionUser, $userFen['score'], $isEffective, $msg);
         }
@@ -127,7 +129,7 @@ class OrderXueFen extends Base
         return [
             'code' => 200,
             'data' => $resData,
-            'msg' => '学分添加完成'
+            'msg'  => '学分添加完成'
         ];
     }
 
@@ -144,8 +146,8 @@ class OrderXueFen extends Base
      */
     public function addOrderGoodsRecord($order, $goods, $commissionUser = [], $totalJifen = 0, $isEffective = 0, $msg = '')
     {
-        $marketOrderGoodsModel  = new MarketOrderGoodsModel();
-        $log  = [
+        $marketOrderGoodsModel = new MarketOrderGoodsModel();
+        $log                   = [
             'goods_id'                => $goods['id'],
             'oid'                     => $goods['oid'],
             'goods_num'               => $goods['num'],
@@ -160,13 +162,13 @@ class OrderXueFen extends Base
             'pro_pcmoney_amount'      => $goods['proPcmoneyAmount']
         ];
 
-        if (!empty($commissionUser)) {
-            $log['commission_time'] = $commissionUser['commission_time'];
+        if ( !empty($commissionUser)) {
+            $log['commission_time']   = $commissionUser['commission_time'];
             $log['doctor_account_id'] = $commissionUser['from_account_id'];
             $log['commission_log_id'] = $commissionUser['log_id'];
         }
 
-        if(isset($order['orderStatus'])){
+        if (isset($order['orderStatus'])) {
             $log['order_status'] = (int)$order['orderStatus'];
         }
 
@@ -183,13 +185,13 @@ class OrderXueFen extends Base
     {
         $paramUser = [
             'account_id' => isset($order['accountId']) ? $order['accountId'] : '',
-            'unionid' => isset($order['unionid']) ? $order['unionid'] : '',
+            'unionid'    => isset($order['unionid']) ? $order['unionid'] : '',
         ];
 
         $commissions = $this->getCommissionsByOrder($paramUser, $order['sourceCode']);
-        $resData = [
+        $resData     = [
             'success' => 0,
-            'fail' => 0,
+            'fail'    => 0,
         ];
 
         foreach ($orderGoods as $goods) {
@@ -199,22 +201,22 @@ class OrderXueFen extends Base
                 $commissionUser = [
                     'commission_time' => '1970-01-01 00:00:00',
                     'from_account_id' => '',
-                    'log_id' => 0,
+                    'log_id'          => 0,
                 ];
                 $this->addOrderGoodsRecord($order, $goods, $commissionUser, 0, 0, '无分销关系');
                 continue;
             }
 
             $resUser = $this->getCommissionsUser($order['sourceCode'], $goods, $commissions);
-            $user = $resUser['user'];
+            $user    = $resUser['user'];
             $invalid = $resUser['invalid'];
 
             if (empty($user)) {
-                $msg = isset($invalid['msg']) ? $invalid['msg'] : '';
+                $msg            = isset($invalid['msg']) ? $invalid['msg'] : '';
                 $commissionUser = [
                     'commission_time' => isset($invalid['commission_time']) ? $invalid['commission_time'] : '1970-01-01 00:00:00',
                     'from_account_id' => isset($invalid['from_account_id']) ? $invalid['from_account_id'] : 0,
-                    'log_id' => isset($invalid['log_id']) ? $invalid['log_id'] : 0,
+                    'log_id'          => isset($invalid['log_id']) ? $invalid['log_id'] : 0,
                 ];
                 $this->addOrderGoodsRecord($order, $goods, $commissionUser, 0, 0, $msg);
                 $resData['fail']++;
@@ -222,27 +224,27 @@ class OrderXueFen extends Base
             }
 
             $agentRoleFen = 'fen' . $user->agent_role;
-            $storeId = $this->getXueFenType($user->agent_role, $order['sourceCode']);
-            $remark = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] . ' 商品:' . $goods['id'] . '数量：' . $goods['num'];
+            $storeId      = $this->getXueFenType($user->agent_role, $order['sourceCode']);
+            $remark       = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] . ' 商品:' . $goods['id'] . '数量：' . $goods['num'];
 
             $userFen = [
-                'orderno' =>  $order['ordeSn'],
-                'remark' =>  $remark,
-                'module' =>  $order['sourceCode'],
-                'store_id' => $storeId,
+                'orderno'    => $order['ordeSn'],
+                'remark'     => $remark,
+                'module'     => $order['sourceCode'],
+                'store_id'   => $storeId,
                 'account_id' => $user->from_account_id,
-                'operator' => $goods['oid'],
-                'score' => $goods[$agentRoleFen],
+                'operator'   => $goods['oid'],
+                'score'      => $goods[$agentRoleFen],
             ];
-            $res = $this->addXuefen($userFen, 1);
+            $res     = $this->addXuefen($userFen, 1);
             $this->addPcCommission($order, $goods, $user->from_account_id, $user->agent_role);
             $resData['success']++;
 
             if (empty($res['code']) || $res['code'] != 200) {
-                $msg = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
+                $msg         = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
                 $isEffective = 0;
             } else {
-                $msg = '学分添加成功';
+                $msg         = '学分添加成功';
                 $isEffective = 1;
             }
 
@@ -252,7 +254,7 @@ class OrderXueFen extends Base
         return [
             'code' => 200,
             'data' => $resData,
-            'msg' => '学分添加完成'
+            'msg'  => '学分添加完成'
         ];
     }
 
@@ -267,7 +269,7 @@ class OrderXueFen extends Base
     {
         //commission_type:4:id,3:tag,2:group,1:全场
         $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $user = (new MarketCommissionsModel())->getCommissions($paramUser, '', $sourceCode, $fields);
+        $user   = (new MarketCommissionsModel())->getCommissions($paramUser, '', $sourceCode, $fields);
 
         $data = [];
         foreach ($user as $v) {
@@ -279,6 +281,7 @@ class OrderXueFen extends Base
         }
 
         krsort($data);
+
         return $data;
     }
 
@@ -295,21 +298,21 @@ class OrderXueFen extends Base
         $commissionTypes = [1 => '', 2 => 'group', 3 => 'tag', 4 => 'id'];
 
         $commissionTime = '';
-        if (!empty($fenXiaoTime = config('app.fenXiaoTime'))) {
+        if ( !empty($fenXiaoTime = config('app.fenXiaoTime'))) {
             $commissionTime = date("Y-m-d H:i:s", strtotime($fenXiaoTime));
         }
 
-        $user = [];
+        $user    = [];
         $invalid = [];
         foreach ($commissions as $k => $val) {
-            if (!isset($commissionTypes[$k])) {
+            if ( !isset($commissionTypes[$k])) {
                 $msg = '未知分销类型';
                 Log::error(['commission_type' => $k, 'msg' => $msg]);
                 $invalid['msg'] = $msg;
                 continue;
             }
 
-            if (!empty($commissionTypes[$k])) {
+            if ( !empty($commissionTypes[$k])) {
                 foreach ($val as $v) {
                     if ($sourceCode != $v->commission_shop) {
                         continue;
@@ -319,8 +322,8 @@ class OrderXueFen extends Base
                         (is_array($goods[$commissionTypes[$k]]) && in_array($v->commission_id, $goods[$commissionTypes[$k]])) ||
                         $goods[$commissionTypes[$k]] == $v->commission_id
                     ) {
-                        if (!empty($commissionTime) && $commissionTime > $v->commission_time) {
-                            $invalid = (array) $v;
+                        if ( !empty($commissionTime) && $commissionTime > $v->commission_time) {
+                            $invalid        = (array)$v;
                             $invalid['msg'] = '分销关系过期';
                         } else {
                             $user = $v;
@@ -330,15 +333,15 @@ class OrderXueFen extends Base
                 }
             } else {
                 $v = $val[0];
-                if (!empty($commissionTime) && $commissionTime > $v->commission_time) {
-                    $invalid = (array) $v;
+                if ( !empty($commissionTime) && $commissionTime > $v->commission_time) {
+                    $invalid        = (array)$v;
                     $invalid['msg'] = '分销关系过期';
                 } else {
                     $user = $v;
                 }
             }
 
-            if (!empty($user)) {
+            if ( !empty($user)) {
                 break;
             }
 
@@ -346,7 +349,7 @@ class OrderXueFen extends Base
         }
 
         return [
-            'user' => $user,
+            'user'    => $user,
             'invalid' => $invalid
         ];
     }
@@ -367,12 +370,13 @@ class OrderXueFen extends Base
         ) {
             $msg = '订单学分用户信息不全';
             Log::error(['param' => $order, 'msg' => $msg]);
+
             return ['code' => 3000401, 'msg' => $msg];
         }
 
         //订单不加分
         $orderNotAddXuefen = config("app.orderNotAddXuefen");
-        if (!empty($orderNotAddXuefen)) {
+        if ( !empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
                 if (isset($order[$field]) && $order[$field] == $fiedlValue) {
                     $msg = '白名单订单不扣分';
@@ -380,6 +384,7 @@ class OrderXueFen extends Base
                     foreach ($order['goods'] as $goods) {
                         $this->addOrderGoodsRecord($order, $goods, ['commission_time' => '', 'from_account_id' => '', 'log_id' => -3], 0, 0, $msg);
                     }
+
                     return ['code' => 200, 'msg' => $msg];
                 }
             }
@@ -387,14 +392,14 @@ class OrderXueFen extends Base
 
         $resData = [
             'success' => 0,
-            'fail' => 0
+            'fail'    => 0
         ];
 
-        $remark = $this->sourceCodes[$order['sourceCode']] . '退单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
+        $remark  = $this->sourceCodes[$order['sourceCode']] . '退单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
         $userFen = [
-            'orderno' =>  $order['ordeSn'],
-            'remark' =>  $remark,
-            'module' =>  $order['sourceCode'],
+            'orderno' => $order['ordeSn'],
+            'remark'  => $remark,
+            'module'  => $order['sourceCode'],
         ];
 
         $orderGoods = $order['goods'];
@@ -415,10 +420,10 @@ class OrderXueFen extends Base
             }
 
             $this->subtractPcCommission($order, $goods);
-            $userFen['operator'] = $goods['oid'];
+            $userFen['operator']   = $goods['oid'];
             $userFen['account_id'] = $jifenUser['data']['account_id'];
-            $userFen['store_id'] = $jifenUser['data']['store_id'];
-            $userFen['score'] = $jifenUser['data']['num'];
+            $userFen['store_id']   = $jifenUser['data']['store_id'];
+            $userFen['score']      = $jifenUser['data']['num'];
 
             $res = $this->addXuefen($userFen, 0);
             if (empty($res['code']) || $res['code'] != 200) {
@@ -428,13 +433,13 @@ class OrderXueFen extends Base
             } else {
                 $resData['success']++;
                 $isEffective = 1;
-                $msg = '退单成功';
+                $msg         = '退单成功';
             }
 
             $commissionUser = [
                 'commission_time' => date("Y-m-d H:i:s"),
                 'from_account_id' => $userFen['account_id'],
-                'log_id' => 0,
+                'log_id'          => 0,
             ];
             $this->addOrderGoodsRecord($order, $goods, $commissionUser, -$userFen['score'], $isEffective, $msg);
         }
@@ -442,7 +447,7 @@ class OrderXueFen extends Base
         return [
             'code' => 200,
             'data' => $resData,
-            'msg' => '学分添加完成'
+            'msg'  => '学分添加完成'
         ];
     }
 
@@ -472,16 +477,16 @@ class OrderXueFen extends Base
             'operator'   => $usersFen['operator'],
         ];
 
-        $url = config("app.ylyJiFen.host");
-        $url .= $isAdd == 1 ? config("app.ylyJiFen.storeRecord") : config("app.ylyJiFen.refundRecord");
+        $url          = config("app.ylyJiFen.host");
+        $url          .= $isAdd == 1 ? config("app.ylyJiFen.storeRecord") : config("app.ylyJiFen.refundRecord");
         $data['sign'] = $this->xueFenSign($data, config("app.ylyJiFen.keySecret.yly_consumer"));
-        $resJson = httpPostJson($url, $data);
-        $res = json_decode($resJson, true);
+        $resJson      = httpPostJson($url, $data);
+        $res          = json_decode($resJson, TRUE);
 
         if (empty($res['code']) || $res['code'] != 200) {
             (new MarketOrderXuefenFailModel())->addData([
                 'content' => json_encode($data, JSON_UNESCAPED_UNICODE),
-                'is_add' => $isAdd
+                'is_add'  => $isAdd
             ]);
             Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
         }
@@ -503,34 +508,36 @@ class OrderXueFen extends Base
         $commissionMoney = 0;
 
         if ($agentRole == 'HCP') {
-            if (!empty($goods['pcmoneyAmount'])) {
+            if ( !empty($goods['pcmoneyAmount'])) {
                 $commissionMoney = $goods['pcmoneyAmount'];
-            } else if (!empty($goods['pcmoneyRatio'])) {
+            } else if ( !empty($goods['pcmoneyRatio'])) {
                 $commissionMoney = $goods['pcmoneyAmount'];
             }
         } else if ($agentRole == 'XiaoB') {
-            if (!empty($goods['proPcmoneyAmount'])) {
+            if ( !empty($goods['proPcmoneyAmount'])) {
                 $commissionMoney = $goods['proPcmoneyAmount'];
-            } else if (!empty($goods['proPcmoneyRatio'])) {
+            } else if ( !empty($goods['proPcmoneyRatio'])) {
                 $commissionMoney = $goods['proPcmoneyRatio'];
             }
         } else {
             Log::error(['param' => $order, 'agentRole' => $agentRole, 'msg' => '分销人角色未知']);
-            return true;
+
+            return TRUE;
         }
 
         if ($commissionMoney == 0) {
             Log::info(['param' => $order, 'goods' => $goods, 'msg' => '分销金额为0']);
-            return true;
+
+            return TRUE;
         }
 
         $data = [
-            'order_sn' => $order['ordeSn'],
-            'goods_id' => $goods['id'],
+            'order_sn'         => $order['ordeSn'],
+            'goods_id'         => $goods['id'],
             'commission_money' => $commissionMoney,
-            'user_account_id' => $userAccountId,
-            'agent_role' => $agentRole,
-            'source_origin' => $order['sourceCode'],
+            'user_account_id'  => $userAccountId,
+            'agent_role'       => $agentRole,
+            'source_origin'    => $order['sourceCode'],
         ];
 
         return (new MarketPcCommissionModel())->addData($data);
@@ -546,28 +553,30 @@ class OrderXueFen extends Base
     public function subtractPcCommission($order, $goods)
     {
         $pcCommission = (new MarketPcCommissionModel())->findData([
-            'order_sn' => $order['ordeSn'],
-            'goods_id' => $goods['id'],
+            'order_sn'      => $order['ordeSn'],
+            'goods_id'      => $goods['id'],
             'source_origin' => $order['sourceCode']
         ]);
 
         if (empty($pcCommission)) {
             Log::error(['param' => $order, 'goods' => $goods, 'msg' => '未查到pc佣金']);
-            return true;
+
+            return TRUE;
         }
 
         if ($pcCommission->commission_money < 0) {
             Log::info(['param' => $order, 'goods' => $goods, 'msg' => '已扣除pc佣金']);
-            return true;
+
+            return TRUE;
         }
 
         $data = [
-            'order_sn' => $order['ordeSn'],
-            'goods_id' => $goods['id'],
+            'order_sn'         => $order['ordeSn'],
+            'goods_id'         => $goods['id'],
             'commission_money' => -$pcCommission->commission_money,
-            'user_account_id' => $pcCommission->user_account_id,
-            'agent_role' => $pcCommission->agent_role,
-            'source_origin' => $order['sourceCode'],
+            'user_account_id'  => $pcCommission->user_account_id,
+            'agent_role'       => $pcCommission->agent_role,
+            'source_origin'    => $order['sourceCode'],
         ];
 
         return (new MarketPcCommissionModel())->addData($data);
@@ -583,14 +592,15 @@ class OrderXueFen extends Base
     public function getShopXueFenAccountId($orderno, $operator)
     {
         $data = [
-            'orderno'    => $orderno,
-            'operator'   => $operator,
+            'orderno'  => $orderno,
+            'operator' => $operator,
         ];
 
         $url = config("app.ylyJiFen.host") . config("app.ylyJiFen.getShopXueFenAccountId");
 
         $resJson = httpPostJson($url, $data);
-        return json_decode($resJson, true);
+
+        return json_decode($resJson, TRUE);
     }
 
 
@@ -612,7 +622,7 @@ class OrderXueFen extends Base
         }
 
         $stringSignTemp = $stringA . '&secret=' . $secret;
-        $stringSign = md5(md5($stringSignTemp) . $nonceStr);
+        $stringSign     = md5(md5($stringSignTemp) . $nonceStr);
 
         return $stringSign;
     }
@@ -620,19 +630,19 @@ class OrderXueFen extends Base
     public function getXueFenType($agentRole, $sourceCode)
     {
         $xueFenTypes = [
-            'HCP' => [
-                'ewei_shopv2' => 0,
-                'ehealth' => 19,
+            'HCP'   => [
+                'ewei_shopv2'  => 0,
+                'ehealth'      => 19,
                 'xiongxiaomao' => 33,
-                'APP' => 33,
-                'app' => 33,
+                'APP'          => 33,
+                'app'          => 33,
             ],
             'XiaoB' => [
-                'ewei_shopv2' => 45,
-                'ehealth' => 47,
+                'ewei_shopv2'  => 45,
+                'ehealth'      => 47,
                 'xiongxiaomao' => 48,
-                'APP' => 48,
-                'app' => 48,
+                'APP'          => 48,
+                'app'          => 48,
             ]
         ];
 
