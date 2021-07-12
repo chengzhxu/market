@@ -1,0 +1,92 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  sfeUsersService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 17:29
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\SFE;
+
+use App\Http\Index\V1\Models\SFE\RoleModel;
+use Illuminate\Support\Facades\Log;
+
+class RoleService
+{
+    private $model;
+
+    public function __construct(RoleModel $model)
+    {
+        $this->model = $model;
+    }
+
+
+    /**
+     * 获取角色列表
+     *
+     * @return array
+     */
+    public function getRoleList()
+    {
+        $fields = ['id', 'title', 'remark'];
+
+        return $this->model->getRoleList([], $fields);
+    }
+
+
+    /**
+     * 保存角色信息
+     * @param array $params
+     *
+     * @return array
+     */
+    public function saveRole($params = [])
+    {
+        try {
+            $data = [
+                'title'  => $params['title'],
+                'remark' => $params['remark']
+            ];
+
+            $id = isset($params['id']) ? intval($params['id']) : 0;
+            if ($id) {      // 编辑
+                $entity = $this->model->findRoleById($id);
+                if ( !$entity) {
+                    return ['code' => 310001, 'msg' => '获取角色失败'];
+                }
+                $res = $this->model->updateRole($data, ['id' => $id]);
+            } else {        // 新增
+                $res = $this->model->addRole($data);
+            }
+
+            if ( !$res) {
+                return ['code' => 310002, 'msg' => '操作失败'];
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 获取指定角色信息
+     * @param int $roleId
+     *
+     * @return array
+     */
+    public function findRoleById($roleId = 0)
+    {
+        if ( !$roleId) {
+            return [];
+        }
+
+        return $this->model->findRoleById($roleId);
+    }
+}

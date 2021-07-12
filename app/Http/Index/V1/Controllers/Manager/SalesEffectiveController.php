@@ -12,15 +12,27 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\SFE\CreditsService;
+use App\Http\Index\V1\Services\SFE\RoleService;
+use App\Http\Index\V1\Services\SFE\TeamService;
+use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Http\Request;
 
 class SalesEffectiveController extends BaseController
 {
     private $request;
+    private $roleService;
+    private $creditsService;
+    private $teamService;
+    private $userService;
 
-    public function __construct(Request $Request)
+    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService, TeamService $teamService, UsersService $userService)
     {
-        $this->request = $Request;
+        $this->request        = $Request;
+        $this->roleService    = $roleService;
+        $this->creditsService = $creditsService;
+        $this->teamService    = $teamService;
+        $this->userService    = $userService;
     }
 
     /**
@@ -29,34 +41,53 @@ class SalesEffectiveController extends BaseController
      */
     public function roleList()
     {
+        $result = $this->roleService->getRoleList();
 
-        return $this->response();
+        return $this->response($result);
     }
 
     /**
-     * 添加角色
+     * 保存角色 - 新增、编辑
+     *
      * @return \App\Http\Base\Controllers\json
      */
-    public function createRole()
+    public function saveRole()
     {
-        $valida = $this->validateCheck($params = $this->request->input(),
-            'title,remark'
+        $params = $this->request->json()->all();
+
+        $valida = $this->validateCheck($params,
+            [
+                'id'     => 'int',
+                'title'  => 'required',
+                'remark' => 'required'
+            ]
         );
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 400);
         }
 
-        return $this->response();
+        $result = $this->roleService->saveRole($params);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
-     * 修改角色
-     * @return \App\Http\Base\Controllers\json
+     * 获取指定角色信息
      */
-    public function saveRole()
+    public function findRole()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['id' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $role = $this->roleService->findRoleById($params['id']);
+
+        return $this->response($role);
     }
 
     /**
@@ -65,25 +96,62 @@ class SalesEffectiveController extends BaseController
      */
     public function userList()
     {
-        return $this->response();
+        $params = $this->request->input();
+
+        $result = $this->userService->getUsersList($params);
+
+        return $this->response($result);
     }
 
     /**
      * 用户详情
      * @return \App\Http\Base\Controllers\json
      */
-    public function userItem()
+    public function findUser()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['id' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $user = $this->userService->findUserById($params['id']);
+
+        return $this->response($user);
     }
 
     /**
      * 添加用户
      * @return \App\Http\Base\Controllers\json
      */
-    public function createUser()
+    public function saveUser()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'id'           => 'int',
+                'accountId'    => 'int|required',
+                'mobile'       => 'required',
+                'realName'     => 'required',
+                'headImg'      => 'required',
+                'roleId'       => 'int',
+                'parentId'     => 'int',
+                'isLock'       => 'int|between:0,1',
+                'isShowReward' => 'int|between:0,1',
+                'qrcodeUrl'    => '',
+                'teamId'       => 'int',
+                'introducerId' => 'int'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->userService->saveUser($params);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
@@ -96,12 +164,24 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 修改用户
-     * @return \App\Http\Base\Controllers\json
+     * 禁用/启用 用户
      */
-    public function saveUser()
+    public function updateUserStatus()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'id'     => 'int|required',
+                'isLock' => 'int|required|between:0,1'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->userService->updateUserStatus($params['id'], $params['isLock']);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
@@ -128,25 +208,54 @@ class SalesEffectiveController extends BaseController
      */
     public function teamsList()
     {
-        return $this->response();
+        $params = $this->request->input();
+
+        $result = $this->teamService->getTeamList($params);
+
+        return $this->response($result);
     }
 
     /**
-     * 团队详情
+     * 获取指定团队信息
      * @return \App\Http\Base\Controllers\json
      */
-    public function teamInfo()
+    public function findTeam()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['id' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $team = $this->teamService->findTeamById($params['id']);
+
+        return $this->response($team);
     }
 
     /**
-     * 修改团队
+     * 保存团队信息
      * @return \App\Http\Base\Controllers\json
      */
-    public function saveTeams()
+    public function saveTeam()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'id'           => 'int',
+                'teamName'     => 'required',
+                'description'  => 'required',
+                'announcement' => 'required'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->teamService->saveTeam($params);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
@@ -155,16 +264,41 @@ class SalesEffectiveController extends BaseController
      */
     public function creditsSetting()
     {
-        return $this->response();
+        $params = $this->request->json()->all();
+
+        $valida = $this->validateCheck($params,
+            [
+                'itemId'   => 'int|required',
+                'scoreArr' => 'required'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->creditsService->addItemCredits($params);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
-     * 修改佣金设置
+     * 获取指定商品佣金配置
      * @return \App\Http\Base\Controllers\json
      */
-    public function saveCredits()
+    public function findItemCredits()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['itemId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->creditsService->getCreditsByItem($params['itemId']);
+
+        return $this->response($result);
     }
 
     /**
@@ -173,7 +307,9 @@ class SalesEffectiveController extends BaseController
      */
     public function creditsList()
     {
-        return $this->response();
+        $result = $this->creditsService->getCreditsList();
+
+        return $this->response($result);
     }
 
 

@@ -228,13 +228,24 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/medical/cancel', 'MedicalController@cancel');
     $router->get('/medical/report', 'MedicalController@report');
 
-
     /*** SFE后台管理 ***/
     $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
-    $router->post('/sfe/role', 'SalesEffectiveController@createRole');
+    $router->post('/sfe/role', 'SalesEffectiveController@saveRole');
+    $router->get('/sfe/role/info', 'SalesEffectiveController@findRole');
+
+    $router->post('/sfe/credits', 'SalesEffectiveController@creditsSetting');
+    $router->get('/sfe/credits/item_info', 'SalesEffectiveController@findItemCredits');
+    $router->get('/sfe/credits', 'SalesEffectiveController@creditsList');
+
+    $router->post('/sfe/team', 'SalesEffectiveController@saveTeam');
+    $router->get('/sfe/team/item_info', 'SalesEffectiveController@findTeam');
+    $router->get('/sfe/teams', 'SalesEffectiveController@teamsList');
+
+    $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
+    $router->get('/sfe/user/item_info', 'SalesEffectiveController@findUser');
+    $router->get('/sfe/users', 'SalesEffectiveController@userList');
 
 });
-
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
 

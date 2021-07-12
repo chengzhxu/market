@@ -11,8 +11,9 @@
 
 namespace App\Http\Index\V1\Services\SFE;
 
+use App\Http\Index\V1\Models\SFE\CreditsModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 
@@ -45,5 +46,105 @@ class CreditsService
         }
 
         return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsByItem($itemId = 0)
+    {
+        if ( !$itemId) {
+            return [];
+        }
+
+        return (new CreditsModel())->getCreditsByItem($itemId);
+    }
+
+    /**
+     * 新增商品佣金积分配置
+     * @param int $params
+     *
+     * @return array
+     */
+    public function addItemCredits($params = [])
+    {
+        if ( !$params || !$params['itemId'] || !$params['scoreArr']) {
+            return ['code' => 310020, 'msg' => '参数传入失败'];
+        }
+
+        DB::beginTransaction();
+        try {
+            $creditsModel = new CreditsModel();
+            $data         = [];
+
+            foreach ($params['scoreArr'] as $row) {
+                if ( !isset($row['type']) || !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) {
+                    return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                } else {
+                    $data[] = [
+                        'item_id' => $params['itemId'],
+                        'type'    => $row['type'],
+                        'role_id' => $row['roleId'],
+                        'score'   => $row['score'],
+                        'percent' => $row['percent']
+                    ];
+                }
+            }
+
+            if ( !$data) {
+                return ['code' => 310022, 'msg' => '积分配置信息解析失败'];
+            }
+
+            // 删除旧的配置信息
+            $creditsModel->delCredit(['item_id' => $params['itemId']]);
+
+            if ( !$creditsModel->addCredits($data)) {
+                return ['code' => 310022, 'msg' => '积分配置信息添加失败'];
+            }
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+    /**
+     * 获取佣金配置列表
+     */
+    public function getCreditsList()
+    {
+        $result = [];
+
+        $creditsArr = (new CreditsModel())->getCreditsList();
+
+        foreach ($creditsArr as $credit) {
+            $scoreArr = [
+                'roleId'    => $credit->roleId,
+                'type'      => $credit->type,
+                'score'     => $credit->score,
+                'percent'   => $credit->percent,
+                'roleTitle' => $credit->roleTitle,
+            ];
+
+            if ( !isset($result[$credit->itemId])) {
+                $result[$credit->itemId] = [
+                    'itemId'   => $credit->itemId,
+                    'scoreArr' => [$scoreArr]
+                ];
+            } else {
+                $result[$credit->itemId]['scoreArr'][] = $scoreArr;
+            }
+        }
+
+        return array_values($result);
     }
 }

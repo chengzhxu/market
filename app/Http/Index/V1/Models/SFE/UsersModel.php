@@ -17,10 +17,18 @@ use Illuminate\Support\Facades\DB;
 class UsersModel extends BaseModel
 {
     protected $tableName = 'market_sfe_users';
+    protected $conn = 'db_conf';
 
-    public function findUser($filter = [], $fields = ['user.*', 'role.title as role'])
+    /**
+     * 获取指定用户信息
+     * @param array $filter
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function findUser($filter = [], $fields = ['user.*', 'role.title as roleName'])
     {
-        $db = DB::connection('db_conf')
+        $db = DB::connection($this->conn)
             ->table($this->tableName . ' as user')
             ->join('market_sfe_role as role', 'user.role_id', '=', 'role.id')
             ->where($filter);
@@ -29,4 +37,81 @@ class UsersModel extends BaseModel
     }
 
 
+    /**
+     * 获取用户列表
+     * @param array $where
+     *
+     * @return array
+     */
+    public function getUsersList($where = [])
+    {
+        $fields = ['u.*', 'r.title as roleTitle'];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as u')
+            ->join('market_sfe_role as r', 'u.role_id', 'r.id');
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->get($fields)->toArray();
+    }
+
+
+    /**
+     * 新增用户信息
+     * @param array $data
+     *
+     * @return int
+     */
+    public function addUser($data = [])
+    {
+        if ( !$data) {
+            return FALSE;
+        }
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->insert($data);
+    }
+
+
+    /**
+     * 更新用户信息
+     * @param array $set
+     * @param array $where
+     *
+     * @return int
+     */
+    public function updateUser($set = [], $where = [])
+    {
+        if ( !$set || !$where) {
+            return FALSE;
+        }
+        $set['update_time'] = date('Y-m-d H:i:s');
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where($where)
+            ->update($set);
+    }
+
+    /**
+     * 获取指定用户
+     * @param int $userId
+     *
+     * @return array
+     */
+    public function findUserById($userId = 0)
+    {
+        if ( !$userId) {
+            return [];
+        }
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where(['id', '=', $userId])
+            ->first();
+    }
 }

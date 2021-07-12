@@ -1,0 +1,99 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  UsersModel.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 13:12
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Models\SFE;
+
+use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
+
+class CreditsModel extends BaseModel
+{
+    protected $tableName = 'market_sfe_credits';
+    protected $conn = 'db_conf';
+
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsByItem($itemId = 0)
+    {
+        if ( !$itemId) {
+            return [];
+        }
+
+        $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.title as roleTitle'];
+
+        return DB::connection($this->conn)
+            ->table($this->tableName . ' as c')
+            ->join('market_sfe_role as r', 'c.role_id', 'r.id')
+            ->where('c.item_id', '=', $itemId)
+            ->get($fields)->toArray();
+    }
+
+
+    /**
+     * 获取佣金配置列表
+     * @param array $where
+     */
+    public function getCreditsList($where = [])
+    {
+        $fields = ['c.id', 'c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.title as roleTitle'];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as c')
+            ->join('market_sfe_role as r', 'c.role_id', 'r.id');
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->get($fields)->toArray();
+    }
+
+    /**
+     * 新增商品佣金积分配置
+     * @param array $data
+     *
+     * @return int
+     */
+    public function addCredits($data = [])
+    {
+        if ( !$data) {
+            return FALSE;
+        }
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->insert($data);
+    }
+
+
+    /**
+     * 删除商品佣金积分配置
+     * @param array $where
+     *
+     * @return int
+     */
+    public function delCredit($where = [])
+    {
+        if ( !$where) {
+            return FALSE;
+        }
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where($where)
+            ->delete();
+    }
+}
