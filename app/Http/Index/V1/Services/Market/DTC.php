@@ -174,7 +174,7 @@ class DTC
      */
     public function placeOrder($data)
     {
-        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if (!$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'
@@ -210,8 +210,6 @@ class DTC
 
         if ($data['hasMjNewGoods'] == 1) {
             $data['type'] = 'Mj';
-        } else if ($data['hasWyethNewGoods'] == 1) {
-            $data['type'] = 'wyeth';
         }
 
         $service = new CustomerService($data['type'] ?? '');
