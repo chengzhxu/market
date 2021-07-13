@@ -108,7 +108,6 @@ class EventCampaign
 
         $mjNewCustomerGoods = (new MjOrderService())->getNewCustomerGoods();
         $data['goods']      = [];
-        $hasWyethNewGoods   = 0;
         $hasMjNewGoods      = 0;
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
@@ -132,18 +131,13 @@ class EventCampaign
 
             $data['goods'][] = $goods;
 
-            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
-                $hasWyethNewGoods = 1;
-            }
-
             if (in_array($goodsId, $mjNewCustomerGoods)) {
                 $hasMjNewGoods = 1;
             }
         }
 
-        $data['hasWyethNewGoods'] = $hasWyethNewGoods;
-        $data['hasMjNewGoods']    = $hasMjNewGoods;
-        $data['payTime']          = strpos($orderData['orderInfo']['payTime'], "-") !== FALSE ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
+        $data['hasMjNewGoods'] = $hasMjNewGoods;
+        $data['payTime']       = strpos($orderData['orderInfo']['payTime'], "-") !== FALSE ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
 
         return $data;
     }
@@ -188,7 +182,6 @@ class EventCampaign
         }
 
         $mjNewCustomerGoods = (new MjOrderService())->getNewCustomerGoods();
-        $hasWyethNewGoods   = 0;
         $hasMjNewGoods      = 0;
         foreach ($orderData['orders'] as $order) {
             if ( !empty($oids) && !in_array($order['oid'], $oids)) {
@@ -215,16 +208,11 @@ class EventCampaign
 
             $data['goods'][] = $goods;
 
-            if (isset($order['isNewCustomerGoods']) && $order['isNewCustomerGoods']) {
-                $hasWyethNewGoods = 1;
-            }
-
             if (in_array($order['itemId'], $mjNewCustomerGoods)) {
                 $hasMjNewGoods = 1;
             }
         }
 
-        $data['hasWyethNewGoods'] = $hasWyethNewGoods;
         $data['hasMjNewGoods']    = $hasMjNewGoods;
         $data['payTime']          = strpos($orderData['orderInfo']['payTime'], "-") !== FALSE ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
         $data['chargebackTime']   = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
@@ -240,7 +228,7 @@ class EventCampaign
      */
     public function closeOrder(array $params)
     {
-        return $this->closeOrder($params);
+        return FALSE;
     }
 
     /**
@@ -329,8 +317,6 @@ class EventCampaign
 
     public function refundBuyerclosed(array $params)
     {
-        $data = [];
-
         if ( !isset($params['accountId']) && !isset($params['unionid'])) {
             return FALSE;
         }
