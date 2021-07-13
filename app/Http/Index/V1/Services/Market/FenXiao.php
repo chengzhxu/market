@@ -20,21 +20,29 @@ class FenXiao extends Base
      */
     public function save($data)
     {
-        if (
-            empty($data['fromAccountId']) ||
+        if (empty($data['fromAccountId']) ||
             (empty($data['accountId']) && empty($data['unionid'])) ||
             empty($data['commissionTime']) ||
             empty($data['commissionType']) ||
             (($data['commissionType'] == 2 || $data['commissionType'] == 3) && (empty($data['commissionId']) || empty($data['commissionShop'])))
         ) {
-            $msg = '分销关系参数不全';
-            Log::error(['data' => $data, 'msg' => $msg]);
-
             return [
                 'code' => 3000301,
-                'msg'  => $msg
+                'msg'  => '分销关系参数不全'
             ];
         }
+
+        if ($this->getAttentionWhiteList($data['fromAccountId'])) {
+
+            return [
+                'code' => 200,
+                'data' => [],
+                'msg'  => '白名单分销人'
+            ];
+        }
+
+        !isset($data['commissionShop']) && $data['commissionShop'] = '';
+        !isset($data['commissionId']) && $data['commissionId'] = '';
 
         if ($data['commissionType'] == 1) {
             $data['commissionShop'] = '';
@@ -58,18 +66,6 @@ class FenXiao extends Base
             $agentRole = explode(":", $consumerRoles)[0];
         }
 
-        //黑名单不建立分销关系
-        if ($this->getAttentionWhiteList($data['fromAccountId'])) {
-            $msg = '白名单分销人';
-            Log::info(['data' => $data, 'msg' => $msg]);
-
-            return [
-                'code' => 200,
-                'data' => [],
-                'msg'  => $msg
-            ];
-        }
-
         $dataFenXiao = [
             'account_id'      => isset($data['accountId']) ? $data['accountId'] : '',
             'unionid'         => isset($data['unionid']) ? $data['unionid'] : '',
@@ -77,8 +73,8 @@ class FenXiao extends Base
             'agent_role'      => $agentRole,
             'source_code'     => isset($data['sourceCode']) ? $data['sourceCode'] : '',
             'commission_type' => $data['commissionType'],
-            'commission_shop' => isset($data['commissionShop']) ? $data['commissionShop'] : '',
-            'commission_id'   => isset($data['commissionId']) ? $data['commissionId'] : '',
+            'commission_shop' => $data['commissionShop'],
+            'commission_id'   => $data['commissionId'],
             'commission_time' => $data['commissionTime'],
             'remark'          => isset($data['remark']) ? $data['remark'] : ''
         ];
@@ -89,7 +85,8 @@ class FenXiao extends Base
 
         //更新关联表
         $marketCommissionsModel = new MarketCommissionsModel();
-        $where                  = [
+
+        $where = [
             ['commission_type', '=', $data['commissionType']],
         ];
 
@@ -136,7 +133,6 @@ class FenXiao extends Base
 
     public function getAttentionWhiteList($accountId)
     {
-        $val      = 0;
         $redisKey = 'market:fenxiaowhite:id:' . $accountId;
         if (Redis::exists($redisKey)) {
             return Redis::get($redisKey);
