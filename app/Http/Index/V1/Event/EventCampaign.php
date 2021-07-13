@@ -116,13 +116,7 @@ class EventCampaign
                 'oid'              => $order['oid'], //必传
                 'num'              => $order['num'], //必传
                 'tag'              => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
-                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : [],
-                'fenHCP'           => isset($order['hcpCredit']) ? $order['hcpCredit'] : 0, //必传
-                'fenXiaoB'         => isset($order['xiaoBCredit']) ? $order['xiaoBCredit'] : 0, //必传
-                'pcmoneyRatio'     => isset($order['pcmoneyRatio']) ? $order['pcmoneyRatio'] : 0,
-                'pcmoneyAmount'    => isset($order['pcmoneyAmount']) ? $order['pcmoneyAmount'] : 0,
-                'proPcmoneyRatio'  => isset($order['proPcmoneyRatio']) ? $order['proPcmoneyRatio'] : 0,
-                'proPcmoneyAmount' => isset($order['proPcmoneyAmount']) ? $order['proPcmoneyAmount'] : 0,
+                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
             ];
 
             if (isset($order['isNewCustomerGoods'])) {
@@ -193,13 +187,7 @@ class EventCampaign
                 'oid'              => $order['oid'], //必传
                 'num'              => $order['num'], //必传
                 'tag'              => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
-                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : [],
-                'fenHCP'           => isset($order['hcpCredit']) ? $order['hcpCredit'] : 0, //必传
-                'fenXiaoB'         => isset($order['xiaoBCredit']) ? $order['xiaoBCredit'] : 0, //必传
-                'pcmoneyRatio'     => isset($order['pcmoneyRatio']) ? $order['pcmoneyRatio'] : 0,
-                'pcmoneyAmount'    => isset($order['pcmoneyAmount']) ? $order['pcmoneyAmount'] : 0,
-                'proPcmoneyRatio'  => isset($order['proPcmoneyRatio']) ? $order['proPcmoneyRatio'] : 0,
-                'proPcmoneyAmount' => isset($order['proPcmoneyAmount']) ? $order['proPcmoneyAmount'] : 0,
+                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
             ];
 
             if (isset($order['isNewCustomerGoods'])) {
