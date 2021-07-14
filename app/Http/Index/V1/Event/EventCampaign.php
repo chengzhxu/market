@@ -96,7 +96,7 @@ class EventCampaign
 
         if ( !isset($orderData['orderInfo']['tid'])) return FALSE;
         $data['orderStatus'] = 1;
-        $data['ordeSn']      = $orderData['orderInfo']['tid'];
+        $data['orderSn']     = $orderData['orderInfo']['tid'];
         $data['mobile']      = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['fansId']      = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';
         $data['payment']     = $orderData['payInfo']['payment'];
@@ -112,16 +112,13 @@ class EventCampaign
         foreach ($orderData['orders'] as $order) {
             $goodsId = $order['itemId'];
             $goods   = [
-                'id'               => $goodsId, //必传
-                'oid'              => $order['oid'], //必传
-                'num'              => $order['num'], //必传
-                'tag'              => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
-                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
+                'id'      => $goodsId, //必传
+                'oid'     => $order['oid'], //必传
+                'num'     => $order['num'], //必传
+                'payment' => $order['payment'],
+                'tag'     => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
+                'group'   => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
             ];
-
-            if (isset($order['isNewCustomerGoods'])) {
-                $goods['isNewcustomerGoods'] = $order['isNewCustomerGoods'];
-            }
 
             $data['goods'][] = $goods;
 
@@ -159,7 +156,7 @@ class EventCampaign
         if ( !isset($orderData['orderInfo']['tid'])) return FALSE;
 
         $data['orderStatus'] = 2;
-        $data['ordeSn']      = $orderData['orderInfo']['tid'];
+        $data['orderSn']     = $orderData['orderInfo']['tid'];
         $data['mobile']      = !empty($orderData['buyerInfo']['buyerPhone']) ? $orderData['buyerInfo']['buyerPhone'] : '';
         $data['fansId']      = !empty($orderData['buyerInfo']['fansId']) ? $orderData['buyerInfo']['fansId'] : '';
         $data['payment']     = $orderData['payInfo']['payment'];
@@ -183,16 +180,13 @@ class EventCampaign
             }
 
             $goods = [
-                'id'               => $order['itemId'], //必传
-                'oid'              => $order['oid'], //必传
-                'num'              => $order['num'], //必传
-                'tag'              => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
-                'group'            => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
+                'id'      => $order['itemId'],
+                'oid'     => $order['oid'],
+                'num'     => $order['num'],
+                'payment' => $order['payment'],
+                'tag'     => !empty($order['purchaseRightList']['umpTagsText']) ? $order['purchaseRightList']['umpTagsText'] : [],   //标签
+                'group'   => !empty($order['itemGroups']['groupName']) ? $order['itemGroups']['groupName'] : []
             ];
-
-            if (isset($order['isNewCustomerGoods'])) {
-                $goods['isNewcustomerGoods'] = $order['isNewCustomerGoods'];
-            }
 
             $data['goods'][] = $goods;
 
@@ -201,9 +195,9 @@ class EventCampaign
             }
         }
 
-        $data['hasMjNewGoods']    = $hasMjNewGoods;
-        $data['payTime']          = strpos($orderData['orderInfo']['payTime'], "-") !== FALSE ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
-        $data['chargebackTime']   = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
+        $data['hasMjNewGoods']  = $hasMjNewGoods;
+        $data['payTime']        = strpos($orderData['orderInfo']['payTime'], "-") !== FALSE ? $orderData['orderInfo']['payTime'] : date("Y-m-d H:i:s", floor($orderData['orderInfo']['payTime'] / 1000));
+        $data['chargebackTime'] = !empty($orderData['refundOrder']['refundTime']) ? $orderData['refundOrder']['refundTime'] : date("Y-m-d H:i:s");
 
         return $data;
     }

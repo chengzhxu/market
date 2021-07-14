@@ -252,7 +252,7 @@ class DTC
         $result = $service->class->getIsNewCustomer($data['mobile']);
         if ($result['data']['isNew'] != 1) {
             $orderData = [
-                'order_sn'   => $data['ordeSn'],
+                'order_sn'   => $data['orderSn'],
                 'origin'     => $data['sourceCode'],
                 'account_id' => $data['accountId'] ?? '',
                 'mobile'     => $data['mobile'],
