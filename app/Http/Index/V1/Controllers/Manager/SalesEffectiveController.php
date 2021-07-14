@@ -90,6 +90,7 @@ class SalesEffectiveController extends BaseController
         return $this->response($role);
     }
 
+
     /**
      * 用户列表
      * @return \App\Http\Base\Controllers\json
@@ -152,6 +153,26 @@ class SalesEffectiveController extends BaseController
         $result = $this->userService->saveUser($params);
 
         return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 生成销售个人二维码
+     */
+    public function createUserQrCode()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['userId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+//        $target_url = $this->request->getHost() .  $this->request->getPathInfo();
+
+        $result = $this->userService->createRoleQrCode($params['userId']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
     }
 
     /**
@@ -307,7 +328,9 @@ class SalesEffectiveController extends BaseController
      */
     public function creditsList()
     {
-        $result = $this->creditsService->getCreditsList();
+        $params = $this->request->input();
+
+        $result = $this->creditsService->getCreditsList($params);
 
         return $this->response($result);
     }

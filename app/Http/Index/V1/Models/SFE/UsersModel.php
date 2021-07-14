@@ -45,11 +45,15 @@ class UsersModel extends BaseModel
      */
     public function getUsersList($where = [])
     {
-        $fields = ['u.*', 'r.title as roleTitle'];
+        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName',
+            'u.head_img as headImg', 'u.role_id as roleId', 'u.is_lock as isLock', 'u.is_show_reward as isShowReward',
+            'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId', 'u.introducer_id as introducerId', 'r.title as roleTitle', 't.team_name as teamName'
+        ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as u')
-            ->join('market_sfe_role as r', 'u.role_id', 'r.id');
+            ->leftJoin('market_sfe_role as r', 'u.role_id', 'r.id')
+            ->leftJoin('market_sfe_teams as t', 'u.team_id', 't.id');
 
         if ($where) {
             $db->where($where);

@@ -45,8 +45,12 @@ class CreditsModel extends BaseModel
     /**
      * 获取佣金配置列表
      * @param array $where
+     * @param int $page
+     * @param int $pageSize
+     *
+     * @return array
      */
-    public function getCreditsList($where = [])
+    public function getCreditsList($where = [], $page = 1, $pageSize = 10)
     {
         $fields = ['c.id', 'c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.title as roleTitle'];
 
@@ -58,8 +62,30 @@ class CreditsModel extends BaseModel
             $db->where($where);
         }
 
-        return $db->get($fields)->toArray();
+        return $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)
+            ->get($fields)->toArray();
     }
+
+
+    /**
+     * 获取佣金配置数量
+     * @param array $where
+     *
+     * @return int
+     */
+    public function getCreditsCounts($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->groupBy('item_id')->count();
+    }
+
 
     /**
      * 新增商品佣金积分配置

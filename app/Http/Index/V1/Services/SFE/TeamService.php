@@ -32,14 +32,12 @@ class TeamService
      */
     public function getTeamList($params = [])
     {
-        $fields = ['id', 'team_name', 'description', 'announcement'];
-
         $where = [];
         if (isset($params['teamName']) && !empty($params['teamName'])) {
             $where[] = ['team_name', 'like', '%' . $params['teamName'] . '%'];
         }
 
-        return $this->model->getTeamList($where, $fields);
+        return $this->model->getTeamList($where);
     }
 
 

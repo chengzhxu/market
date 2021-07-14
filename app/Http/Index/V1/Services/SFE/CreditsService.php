@@ -119,12 +119,19 @@ class CreditsService
 
     /**
      * 获取佣金配置列表
+     * @param array $params
+     *
+     * @return array
      */
-    public function getCreditsList()
+    public function getCreditsList($params = [])
     {
         $result = [];
 
-        $creditsArr = (new CreditsModel())->getCreditsList();
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $counts     = (new CreditsModel())->getCreditsCounts([]);
+        $creditsArr = (new CreditsModel())->getCreditsList([], $page, $pageSize);
 
         foreach ($creditsArr as $credit) {
             $scoreArr = [
@@ -145,6 +152,12 @@ class CreditsService
             }
         }
 
-        return array_values($result);
+        return [
+            'list'      => array_values($result),
+            'page'      => $page,
+            'pageSize'  => $pageSize,
+            'total'     => $counts,
+            'totalPage' => ceil($counts / $pageSize)
+        ];
     }
 }

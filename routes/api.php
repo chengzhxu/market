@@ -232,6 +232,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
     $router->post('/sfe/role', 'SalesEffectiveController@saveRole');
     $router->get('/sfe/role/info', 'SalesEffectiveController@findRole');
+    $router->get('/sfe/role/create_qrcode', 'SalesEffectiveController@createUserQrCode');
 
     $router->post('/sfe/credits', 'SalesEffectiveController@creditsSetting');
     $router->get('/sfe/credits/item_info', 'SalesEffectiveController@findItemCredits');

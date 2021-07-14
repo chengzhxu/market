@@ -27,9 +27,13 @@ class TeamModel extends BaseModel
      *
      * @return array
      */
-    public function getTeamList($where = [], $fields = ['*'])
+    public function getTeamList($where = [])
     {
-        $db = DB::connection($this->conn)->table($this->tableName);
+        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as realName'];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as t')
+            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id');
 
         if ($where) {
             $db->where($where);

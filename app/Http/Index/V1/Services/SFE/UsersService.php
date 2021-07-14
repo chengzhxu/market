@@ -11,6 +11,7 @@
 
 namespace App\Http\Index\V1\Services\SFE;
 
+use App\Http\Base\Services\BaseService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 
@@ -142,5 +143,73 @@ class UsersService
         }
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 生成销售个人二维码
+     * @param int $userId
+     *
+     * @return array
+     */
+    public function createRoleQrCode($userId = 0)
+    {
+        if ( !$userId) {
+            return FALSE;
+        }
+
+        try {
+            $data = [
+                'userId' => $userId,
+                'times'  => date('Y-m-d H:i:s')
+            ];
+
+            $file_name = md5(json_encode($data));
+
+            $qr_code_path = base_path('public/upload/qr_code/roles/');
+            !file_exists($qr_code_path) && mkdir($qr_code_path, 0777, TRUE);
+            $size = !empty($data['size']) ? $data['size'] : 4;
+            /* 生成二维码 */
+            $qr_code_file = $qr_code_path . $file_name . '.jpg';
+
+            if ( !file_exists($qr_code_file)) {
+                \QRcode::png(json_encode($data), $qr_code_file, QR_ECLEVEL_L, $size, 1);
+            }
+
+            $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
+            if ( !$qrCodeUrl) {
+                return ['code' => 310020, 'msg' => '上传到OSS失败', 'data' => []];
+            }
+
+            (new UsersModel())->updateUser(['qrcode_url' => $qrCodeUrl], ['id' => $userId]);
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage(), 'data' => []];
+        }
+
+        return [
+            'code' => 200,
+            'msg'  => '',
+            'data' => ['qrCodeUrl' => $qrCodeUrl]
+        ];
+    }
+
+
+    /**
+     * 二维码上传OSS
+     * @param null $qrCode 二维码
+     *
+     * @return string
+     */
+    public function uploadQrCodeToOss($qrCode = NULL)
+    {
+        if ( !$qrCode) {
+            return FALSE;
+        }
+
+        return (new BaseService())->uploadImageByGw($qrCode);
+
     }
 }
