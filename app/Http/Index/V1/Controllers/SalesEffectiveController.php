@@ -12,16 +12,19 @@
 namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\SFE\CreditsService;
 
 class SalesEffectiveController extends BaseController
 {
     private $request;
+    private $disService;
 
-    public function __construct(Request $Request)
+    public function __construct(Request $Request, DistributionService $disService)
     {
         $this->request = $Request;
+        $this->disService = $disService;
     }
 
     /**
@@ -75,7 +78,22 @@ class SalesEffectiveController extends BaseController
      */
     public function scanResult()
     {
-        return $this->response();
+        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
+        if ( !$accountId) {
+            return self::response([], '当前用户解析失败', 400);
+        }
+
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['userId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->disService->bindDistribution($params['userId'], $accountId);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
     /**
