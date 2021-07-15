@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\SFE\CreditsService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use App\Http\Index\V1\Services\SFE\RoleService;
 use App\Http\Index\V1\Services\SFE\TeamService;
 use App\Http\Index\V1\Services\SFE\UsersService;
@@ -25,14 +26,17 @@ class SalesEffectiveController extends BaseController
     private $creditsService;
     private $teamService;
     private $userService;
+    private $disService;
 
-    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService, TeamService $teamService, UsersService $userService)
+    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService,
+                                TeamService $teamService, UsersService $userService, DistributionService $disService)
     {
         $this->request        = $Request;
         $this->roleService    = $roleService;
         $this->creditsService = $creditsService;
         $this->teamService    = $teamService;
         $this->userService    = $userService;
+        $this->disService     = $disService;
     }
 
     /**
@@ -168,12 +172,47 @@ class SalesEffectiveController extends BaseController
             return $this->response([], $valida, 400);
         }
 
-//        $target_url = $this->request->getHost() .  $this->request->getPathInfo();
+        $appUrl     = config('app.url');
+        $target_url = $appUrl . '/v1/manager/sfe/user/scan_qrcode?userId=' . $params['userId'];
 
-        $result = $this->userService->createRoleQrCode($params['userId']);
+        $result = $this->userService->createUserQrCode($params['userId'], $target_url);
 
         return $this->response($result['data'], $result['msg'], $result['code']);
     }
+
+    /**
+     * 扫描销售二维码 - 绑定与HCP的关联关系
+     */
+    public function scanUserQrCode()
+    {
+        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
+        if ( !$accountId) {
+            return self::response([], '当前用户解析失败', 400);
+        }
+
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['userId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->disService->bindDistribution($params['userId'], $accountId);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 检查销售和HCP的绑定关系
+     */
+    public function checkDistribution()
+    {
+        $this->disService->checkDistribution();
+
+        return $this->response();
+    }
+
 
     /**
      * 用户注册
@@ -265,8 +304,9 @@ class SalesEffectiveController extends BaseController
             [
                 'id'           => 'int',
                 'teamName'     => 'required',
-                'description'  => 'required',
-                'announcement' => 'required'
+                'manager_id'   => 'int',
+                'description'  => '',
+                'announcement' => ''
             ]
         );
 
@@ -277,6 +317,45 @@ class SalesEffectiveController extends BaseController
         $result = $this->teamService->saveTeam($params);
 
         return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 设定Team管理者
+     */
+    public function setTeamManager()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'teamId'    => 'required|int',
+                'managerId' => 'required|int'
+            ]
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->teamService->setTeamManager($params['teamId'], $params['managerId']);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 查看指定用户团队
+     */
+    public function getTeamByUser()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['userId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $result = $this->teamService->getTeamByUser($params['userId']);
+
+        return $this->response($result);
     }
 
     /**

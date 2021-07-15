@@ -232,7 +232,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
     $router->post('/sfe/role', 'SalesEffectiveController@saveRole');
     $router->get('/sfe/role/info', 'SalesEffectiveController@findRole');
-    $router->get('/sfe/role/create_qrcode', 'SalesEffectiveController@createUserQrCode');
 
     $router->post('/sfe/credits', 'SalesEffectiveController@creditsSetting');
     $router->get('/sfe/credits/item_info', 'SalesEffectiveController@findItemCredits');
@@ -241,10 +240,19 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/sfe/team', 'SalesEffectiveController@saveTeam');
     $router->get('/sfe/team/item_info', 'SalesEffectiveController@findTeam');
     $router->get('/sfe/teams', 'SalesEffectiveController@teamsList');
+    $router->post('/sfe/team/set_team_manager', 'SalesEffectiveController@setTeamManager');
+    $router->get('/sfe/team/get_team_by_user', 'SalesEffectiveController@getTeamByUser');
 
     $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
     $router->get('/sfe/user/item_info', 'SalesEffectiveController@findUser');
     $router->get('/sfe/users', 'SalesEffectiveController@userList');
+    $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
+    $router->get('/sfe/user/check_distribution', 'SalesEffectiveController@checkDistribution');
+
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1/manager'], function ($router) {
+    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanUserQrCode');
 
 });
 

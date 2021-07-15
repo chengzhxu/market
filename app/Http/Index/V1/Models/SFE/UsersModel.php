@@ -115,7 +115,7 @@ class UsersModel extends BaseModel
 
         return DB::connection($this->conn)
             ->table($this->tableName)
-            ->where(['id', '=', $userId])
+            ->where('id', '=', $userId)
             ->first();
     }
 }

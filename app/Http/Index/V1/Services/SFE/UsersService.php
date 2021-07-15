@@ -149,19 +149,20 @@ class UsersService
     /**
      * 生成销售个人二维码
      * @param int $userId
+     * @param string $target_url
      *
      * @return array
      */
-    public function createRoleQrCode($userId = 0)
+    public function createUserQrCode($userId = 0, $target_url = '')
     {
-        if ( !$userId) {
+        if ( !$userId || !$target_url) {
             return FALSE;
         }
 
         try {
             $data = [
                 'userId' => $userId,
-                'times'  => date('Y-m-d H:i:s')
+                'times'  => date('Y-m-d')
             ];
 
             $file_name = md5(json_encode($data));
@@ -173,7 +174,7 @@ class UsersService
             $qr_code_file = $qr_code_path . $file_name . '.jpg';
 
             if ( !file_exists($qr_code_file)) {
-                \QRcode::png(json_encode($data), $qr_code_file, QR_ECLEVEL_L, $size, 1);
+                \QRcode::png($target_url, $qr_code_file, QR_ECLEVEL_L, $size, 1);
             }
 
             $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);

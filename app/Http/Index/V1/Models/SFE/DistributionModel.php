@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 class DistributionModel extends BaseModel
 {
     protected $tableName = 'market_sfe_distribution';
+    protected $conn = 'db_conf';
 
     public function getHcpSales($filter, $fields = ['u.*'], $page = 0, $pageSize = 0)
     {
@@ -32,5 +33,60 @@ class DistributionModel extends BaseModel
         }
 
         return $db->get()->toArray();
+    }
+
+
+    /**
+     * 获取指定数据
+     * @param array $where
+     *
+     * @return array
+     */
+    public function fetchRow($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->first();
+    }
+
+    /**
+     * 创建关系
+     * @param array $data
+     *
+     * @return int
+     */
+    public function saveDistribution($data = [])
+    {
+        if ( !$data) {
+            return FALSE;
+        }
+
+        return $this->addDataGetId($data, $this->tableName, $this->conn);
+    }
+
+    /**
+     * 更新
+     * @param array $set
+     * @param array $where
+     *
+     * @return int
+     */
+    public function updateDistribution($set = [], $where = [])
+    {
+        if ( !$set || !$where) {
+            return FALSE;
+        }
+
+        $set['update_time'] = date('Y-m-d H:i:s');
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where($where)
+            ->update($set);
     }
 }

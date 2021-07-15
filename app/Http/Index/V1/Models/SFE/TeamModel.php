@@ -99,4 +99,45 @@ class TeamModel extends BaseModel
             ->where('id', $teamId)
             ->first();
     }
+
+    /**
+     * 根据用户获取团队信息
+     * @param int $teamId
+     *
+     * @return array
+     */
+    public function getTeamInfo($teamId = 0)
+    {
+        if ( !$teamId) {
+            return [];
+        }
+
+        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName'];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as t')
+            ->leftJoin('market_sfe_users as u', 'u.id', '=', 't.manager_id')
+            ->where('t.id', '=', $teamId);
+
+        return $db->get($fields)->first();
+    }
+
+
+    /**
+     * 获取指定团队信息
+     * @param array $where
+     *
+     * @return array
+     */
+    public function fetchRow($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->first();
+    }
 }

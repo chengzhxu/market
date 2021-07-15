@@ -265,5 +265,7 @@ return [
         'subscribe_shop_xiongxiaomao_url' => env('MP_HCPB_SUBSCRIBE_SHOP_XIONGXIAOMAO_URL'),
     ],
     //'fenXiaoTime' => '-24 hours'
-    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE)
+    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE),
+
+    'sfeDistributionDays' => env('SFE_DISTRIBUTION_DAYS', 30),
 ];

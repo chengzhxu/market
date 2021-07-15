@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Models\SFE\UsersModel;
 use Illuminate\Support\Facades\Log;
 
 class TeamService
@@ -93,5 +94,76 @@ class TeamService
         }
 
         return $this->model->findTeamById($teamId);
+    }
+
+
+    /**
+     * 设定Team管理者
+     * @param int $teamId
+     * @param int $managerId
+     */
+    public function setTeamManager($teamId = 0, $managerId = 0)
+    {
+        if ( !$teamId || !$managerId) {
+            return ['code' => 310131, 'msg' => '参数传入失败'];
+        }
+
+        try {
+            $user = (new UsersModel())->findUserById($managerId);
+            if ( !$user) {
+                return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
+            }
+            if ($user->is_lock) {
+                return ['code' => 310133, 'msg' => '用户异常，请联系管理员'];
+            }
+            if ($user->team_id != $teamId) {
+                return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
+            }
+
+            $team = $this->model->findTeamById($teamId);
+            if ( !$team) {
+                return ['code' => 310135, 'msg' => '未找到对应的团队信息'];
+            }
+            if ($team->manager_id != $managerId) {
+                $where = [
+                    ['manager_id', '=', $managerId],
+                    ['id', '!=', $teamId]
+                ];
+                if ($this->model->fetchRow($where)) {
+                    return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
+                }
+
+                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) {
+                    return ['code' => 310137, 'msg' => '操作失败！'];
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 获取指定用户的团队信息
+     * @param int $userId
+     *
+     * @return array
+     */
+    public function getTeamByUser($userId = 0)
+    {
+        if ( !$userId) {
+            return [];
+        }
+
+        $user = (new UsersModel())->findUserById($userId);
+        if ( !$user || !$user->team_id) {
+            return [];
+        }
+
+        return $this->model->getTeamInfo($user->team_id);
     }
 }
