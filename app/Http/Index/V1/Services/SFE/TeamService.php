@@ -93,7 +93,7 @@ class TeamService
             return [];
         }
 
-        return $this->model->findTeamById($teamId);
+        return $this->model->getTeamInfo($teamId);
     }
 
 
@@ -165,5 +165,36 @@ class TeamService
         }
 
         return $this->model->getTeamInfo($user->team_id);
+    }
+
+
+    /**
+     * 获取团队信息（树结构）
+     */
+    public function getTeamTree($teamId = 0)
+    {
+        if ( !$teamId) {
+            return [];
+        }
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'parent_id', 'account_id']);
+        $users = json_decode(json_encode($users), TRUE);
+
+        return $this->transTeamTree($users);
+    }
+
+
+    private function transTeamTree($userList = [], $pid = 0)
+    {
+        $result = [];
+
+        foreach ($userList as $key => $user) {
+            if ($user['parent_id'] == $pid) {
+                $user['children'] = $this->transTeamTree($userList, $user['id']);
+                $result[]         = $user;
+                unset($userList[$key]);
+            }
+        }
+
+        return $result;
     }
 }
