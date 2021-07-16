@@ -251,8 +251,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1/manager'], function ($router) {
-    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanUserQrCode');
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1/manager'], function ($router) {
+    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
 
 });
 

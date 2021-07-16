@@ -82,12 +82,12 @@ class CreditsService
             $data         = [];
 
             foreach ($params['scoreArr'] as $row) {
-                if ( !isset($row['type']) || !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) {
+                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) {
                     return ['code' => 310021, 'msg' => '角色积分格式错误'];
                 } else {
                     $data[] = [
                         'item_id' => $params['itemId'],
-                        'type'    => $row['type'],
+                        'type'    => $params['type'],
                         'role_id' => $row['roleId'],
                         'score'   => $row['score'],
                         'percent' => $row['percent']
@@ -136,7 +136,6 @@ class CreditsService
         foreach ($creditsArr as $credit) {
             $scoreArr = [
                 'roleId'    => $credit->roleId,
-                'type'      => $credit->type,
                 'score'     => $credit->score,
                 'percent'   => $credit->percent,
                 'roleTitle' => $credit->roleTitle,
@@ -145,6 +144,7 @@ class CreditsService
             if ( !isset($result[$credit->itemId])) {
                 $result[$credit->itemId] = [
                     'itemId'   => $credit->itemId,
+                    'type'     => $credit->type,
                     'scoreArr' => [$scoreArr]
                 ];
             } else {

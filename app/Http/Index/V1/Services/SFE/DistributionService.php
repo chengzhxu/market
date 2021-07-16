@@ -77,7 +77,8 @@ class DistributionService
             $log = [
                 'hcp_accountid' => $hcpAccountId,
                 'users_id'      => $userId,
-                'is_effective'  => 1
+                'is_effective'  => 1,
+                'users_ip'      => $_SERVER['REMOTE_ADDR']
             ];
             (new VisitingLogModel())->addLog($log);
         } catch (\Exception $e) {
