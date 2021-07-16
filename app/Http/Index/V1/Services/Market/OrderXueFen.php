@@ -375,7 +375,7 @@ class OrderXueFen extends Base
         $orderNotAddXuefen = config("app.orderNotAddXuefen");
         if (!empty($orderNotAddXuefen)) {
             foreach ($orderNotAddXuefen as $field => $fiedlValue) {
-                if (isset($order[$field]) && $order[$field] == $fiedlValue) {
+                if (isset($order[$field]) && in_array($order[$field], $fiedlValue)) {
                     $msg = '白名单订单不扣分';
                     Log::info(['data' => $order, 'msg' => $msg]);
                     foreach ($order['goods'] as $goods) {

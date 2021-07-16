@@ -223,7 +223,7 @@ return [
         'doctorid' => '8708'
     ],
     'orderNotAddXuefen' => [
-        'platform' => 'merchant_3rd'
+        'platform' => ['merchant_3rd','other']
     ],
     'wyethDTC' => [
         'tag' => '惠氏新客'
