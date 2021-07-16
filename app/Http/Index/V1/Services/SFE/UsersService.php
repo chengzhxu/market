@@ -12,6 +12,8 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Base\Services\BaseService;
+use App\Http\Index\V1\Models\SFE\TeamModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 
@@ -59,18 +61,50 @@ class UsersService
      */
     public function saveUser($params = [])
     {
+        DB::beginTransaction();
         try {
             $data = [
                 'account_id'    => $params['accountId'],
                 'mobile'        => $params['mobile'],
                 'real_name'     => $params['realName'],
-                'head_img'      => $params['headImg'],
+                'head_img'      => isset($params['headImg']) ? $params['headImg'] : '',
                 'role_id'       => $params['roleId'],
-                'parent_id'     => $params['parentId'],
-                'qrcode_url'    => $params['qrcodeUrl'],
-                'team_id'       => $params['teamId'],
-                'introducer_id' => $params['introducerId'],
+                'parent_id'     => isset($params['parentId']) ? $params['parentId'] : 0,
+                'qrcode_url'    => isset($params['qrcodeUrl']) ? $params['qrcodeUrl'] : '',
+                'team_id'       => isset($params['teamId']) ? $params['teamId'] : 0,
+                'introducer_id' => isset($params['introducerId']) ? $params['introducerId'] : '',
             ];
+
+            if ($params['parentId']) {    //检查上级用户及角色
+//                $parent = $this->model->findUserById($params['parentId']);
+//
+//                if ( !$parent) return ['code' => 310011, 'msg' => '上级信息获取失败'];
+//                if ($parent->role_id != $params['roleId']) return ['code' => 310012, 'msg' => '上级与当前用户角色不一致'];
+//
+//                //如果上级没有团队，下级有团队， 则自动跟随下级团队
+//                if ( !$parent->team_id && $params['teamId']) $this->model->updateUser(['team_id' => $params['teamId']], ['id' => $params['parentId']]);
+//
+//                //下级没有团队，上级有团队， 跟随上级团队
+//                if ( !$params['teamId'] && $parent->team_id) $params['teamId'] = $parent->team_id;
+//
+//                //上下级均没有团队， 自动创建团队
+//                if ( !$params['teamId'] && !$parent->team_id) {
+//                    $newTeam = [
+//                        'team_name'  => $parent->real_name . '的团队',
+//                        'manager_id' => $params['parentId']
+//                    ];
+//                    (new TeamModel())->addTeam($newTeam);
+//                }
+//
+//                if ($params['teamId'] && $parent->team_id && $parent->team_id != $params['teamId']) return ['code' => 310013, 'msg' => '上级与当前用户团队不一致'];
+
+                $result = $this->checkUserParent($data, $params['parentId']);
+                if ($result['code'] == 200) {
+                    $data = $result['data'];
+                } else {
+                    return $result;
+                }
+            }
 
             $data['is_lock']        = isset($params['is_lock']) ?? 0;
             $data['is_show_reward'] = isset($params['is_show_reward']) ?? 1;
@@ -81,6 +115,14 @@ class UsersService
                 if ( !$entity) {
                     return ['code' => 310001, 'msg' => '获取用户失败'];
                 }
+
+                //获取用户所有的下级（含跨级）
+                $childArr   = $this->getUserChildByTeam($params['teamId'], $params['id']);
+                $childIdArr = array_column($childArr, 'id');
+                if (in_array($params['parentId'], $childIdArr)) {
+                    return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
+                }
+
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
                 $res = $this->model->addUser($data);
@@ -90,12 +132,95 @@ class UsersService
                 return ['code' => 310002, 'msg' => '操作失败'];
             }
         } catch (\Exception $e) {
+            DB::rollBack();
             Log::error($e->getMessage());
 
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
+        DB::commit();
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 检查用户和上级团队和角色关系
+     */
+    private function checkUserParent($user = [], $parentId = 0)
+    {
+        if ( !$user || !$parentId) {
+            return ['code' => 310215, 'msg' => '参数错误', 'data' => []];
+        }
+
+        $user = json_decode(json_encode($user), TRUE);
+
+        if ($parentId) {    //检查上级用户及角色
+            $parent = $this->model->findUserById($parentId);
+
+            if ( !$parent) return ['code' => 310011, 'msg' => '上级信息获取失败'];
+            if ($parent->role_id != $user['role_id']) return ['code' => 310012, 'msg' => '上级与当前用户角色不一致'];
+
+            //如果上级没有团队，下级有团队， 则自动跟随下级团队
+            if ( !$parent->team_id && $user['team_id']) $this->model->updateUser(['team_id' => $user['team_id']], ['id' => $parentId]);
+
+            //下级没有团队，上级有团队， 跟随上级团队
+            if ( !$user['team_id'] && $parent->team_id) $user['team_id'] = $parent->team_id;
+
+            //上下级均没有团队， 自动创建团队
+            if ( !$user['team_id'] && !$parent->team_id) {
+                $newTeam   = [
+                    'team_name'  => $parent->real_name . '的团队',
+                    'manager_id' => $parentId
+                ];
+                $newTeamId = (new TeamModel())->addTeam($newTeam);
+                $this->model->updateUser(['team_id' => $newTeamId], ['id' => $parentId]);
+                $user['team_id'] = $newTeamId;
+            }
+
+            if ($user['team_id'] && $parent->team_id && $parent->team_id != $user['team_id']) return ['code' => 310013, 'msg' => '上级与当前用户团队不一致'];
+        }
+
+        return ['code' => 200, 'msg' => '', 'data' => $user];
+    }
+
+
+    /**
+     * 获取指定团队用户的所有下级（包含跨级）
+     */
+    private function getUserChildByTeam($teamId = 0, $userId = 0)
+    {
+        $result = [];
+
+        if ( !$userId) {
+            return $result;
+        }
+
+        $parentIdArr = [$userId];
+
+        $users = $this->model->search(['team_id' => $teamId], [], 'id', ['id', 'parent_id', 'team_id']);
+        $users = json_decode(json_encode($users), TRUE);
+
+        return $this->transUserChild($users, $parentIdArr);
+    }
+
+
+    private function transUserChild($userList = [], $pid = [])
+    {
+        $result = [];
+
+        foreach ($userList as $key => $user) {
+            if (in_array($user['parent_id'], $pid)) {
+                $pid[]    = $user['id'];
+                $result[] = $user;
+
+                unset($userList[$key]);
+
+                $childArr = $this->transUserChild($userList, $pid);
+                $result   = array_unique(array_merge($result, $childArr), SORT_REGULAR);
+            }
+        }
+
+        return $result;
     }
 
 
@@ -165,17 +290,10 @@ class UsersService
                 'times'  => date('Y-m-d')
             ];
 
-            $file_name = md5(json_encode($data));
+            $file_name    = md5(json_encode($data));
+            $qr_code_path = storage_path('upload/qr_code/');
 
-            $qr_code_path = base_path('public/upload/qr_code/roles/');
-            !file_exists($qr_code_path) && mkdir($qr_code_path, 0777, TRUE);
-            $size = !empty($data['size']) ? $data['size'] : 4;
-            /* 生成二维码 */
-            $qr_code_file = $qr_code_path . $file_name . '.jpg';
-
-            if ( !file_exists($qr_code_file)) {
-                \QRcode::png($target_url, $qr_code_file, QR_ECLEVEL_L, $size, 1);
-            }
+            $qr_code_file = (new BaseService())->createQrCode($target_url, $qr_code_path, $file_name);
 
             $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
             if ( !$qrCodeUrl) {
@@ -183,7 +301,6 @@ class UsersService
             }
 
             (new UsersModel())->updateUser(['qrcode_url' => $qrCodeUrl], ['id' => $userId]);
-
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 

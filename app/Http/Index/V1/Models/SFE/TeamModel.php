@@ -57,7 +57,7 @@ class TeamModel extends BaseModel
 
         return DB::connection($this->conn)
             ->table($this->tableName)
-            ->insert($data);
+            ->insertGetId($data);
     }
 
 
