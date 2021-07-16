@@ -140,4 +140,14 @@ class TeamModel extends BaseModel
 
         return $db->first();
     }
+
+
+    public function getTeamSetting(array $filter, $fields = ['*'])
+    {
+        $db = DB::connection($this->conn)
+            ->table('market_sfe_team_setting')
+            ->where($filter);
+
+        return $db->get($fields)->first();
+    }
 }
