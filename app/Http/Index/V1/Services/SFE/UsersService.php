@@ -19,9 +19,9 @@ class UsersService
 {
     private $model;
 
-    public function __construct(UsersModel $model)
+    public function __construct()
     {
-        $this->model = $model;
+        $this->model = new UsersModel();
     }
 
     /**
@@ -213,4 +213,39 @@ class UsersService
         return (new BaseService())->uploadImageByGw($qrCode);
 
     }
+
+
+    /**
+     * 获取用户团队成员
+     */
+    public function getUserTeams($teamId)
+    {
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'parent_id', 'account_id']);
+
+//        print_r($users);
+//        exit;
+
+        return $this->getUserTeamTree($users, $pid = 0);
+    }
+
+    private function getUserTeamTree($users, $pid, $level = 1)
+    {
+        static $list = [];
+        foreach ($users as $k => $v) {
+
+            if ($v->parent_id == $pid) {
+                $v->level          = $level;
+                $list[$v->level][] = $v;
+                unset($users[$k]);
+                Log::info('getUserTeamTree', ['pid' => $pid]);
+                $this->getUserTeamTree($users, $v->id, $level + 1);
+            }
+        }
+
+        print_r($list);
+        exit;
+
+        return $list;
+    }
+
 }
