@@ -39,7 +39,10 @@ class TeamModel extends BaseModel
             $db->where($where);
         }
 
-        return $db->get($fields)->toArray();
+        $list   = $db->get($fields)->toArray();
+        $counts = $db->count();
+
+        return [$list, $counts];
     }
 
 
@@ -142,12 +145,24 @@ class TeamModel extends BaseModel
     }
 
 
-    public function getTeamSetting(array $filter, $fields = ['*'])
+    /**
+     * 获取团队信息
+     * @param array $where
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
     {
         $db = DB::connection($this->conn)
-            ->table('market_sfe_team_setting')
-            ->where($filter);
+            ->table($this->tableName);
 
-        return $db->get($fields)->first();
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->get($fields);
     }
+
+
 }

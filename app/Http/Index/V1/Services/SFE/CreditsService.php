@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\CreditsModel;
+use App\Http\Index\V1\Models\SFE\RoleCategoryCreditsModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
@@ -23,9 +24,7 @@ class CreditsService
     {
         $userInfo = (new UsersModel())->findUser(['account_id' => $params['accountId'], 'is_lock' => 0]);
 
-        if (empty($userInfo)) {
-            return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
-        }
+        if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
 
         $xfParams = [
             'account_id' => $userInfo->account_id,
@@ -41,9 +40,7 @@ class CreditsService
             $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
         }
 
-        if ($credits['code'] != 200) {
-            return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
-        }
+        if ($credits['code'] != 200) return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
 
         return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
     }
@@ -57,11 +54,15 @@ class CreditsService
      */
     public function getCreditsByItem($itemId = 0)
     {
-        if ( !$itemId) {
-            return [];
-        }
+        if ( !$itemId) return [];
 
-        return (new CreditsModel())->getCreditsByItem($itemId);
+        $result = [];
+
+        $result['scoreArr'] = (new CreditsModel())->getCreditsByItem($itemId);
+
+        $result['roleCategoryArr'] = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+
+        return $result;
     }
 
     /**
@@ -72,39 +73,51 @@ class CreditsService
      */
     public function addItemCredits($params = [])
     {
-        if ( !$params || !$params['itemId'] || !$params['scoreArr']) {
-            return ['code' => 310020, 'msg' => '参数传入失败'];
-        }
+        if ( !$params || !$params['itemId'] || !$params['scoreArr']) return ['code' => 310020, 'msg' => '参数传入失败'];
 
         DB::beginTransaction();
         try {
-            $creditsModel = new CreditsModel();
-            $data         = [];
+            $creditsModel             = new CreditsModel();
+            $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
+            $data                     = [];
 
             foreach ($params['scoreArr'] as $row) {
-                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) {
-                    return ['code' => 310021, 'msg' => '角色积分格式错误'];
-                } else {
-                    $data[] = [
-                        'item_id' => $params['itemId'],
-                        'type'    => $params['type'],
-                        'role_id' => $row['roleId'],
-                        'score'   => $row['score'],
-                        'percent' => $row['percent']
-                    ];
-                }
+                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
+
+                $data[] = [
+                    'item_id' => $params['itemId'],
+                    'type'    => $params['type'],
+                    'role_id' => $row['roleId'],
+                    'score'   => $row['score'],
+                    'percent' => $row['percent']
+                ];
             }
 
-            if ( !$data) {
-                return ['code' => 310022, 'msg' => '积分配置信息解析失败'];
+            $roleCategoryData = [];
+            foreach ($params['roleCategoryArr'] as $row) {
+                if ( !isset($row['roleCategory']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
+
+                $roleCategoryData[] = [
+                    'item_id'       => $params['itemId'],
+                    'role_category' => $row['roleCategory'],
+                    'score'         => $row['score'],
+                    'percent'       => $row['percent']
+                ];
             }
+
+            if ( !$data) return ['code' => 310022, 'msg' => '积分配置信息解析失败'];
+
+            $delWhere = ['item_id' => $params['itemId']];
 
             // 删除旧的配置信息
-            $creditsModel->delCredit(['item_id' => $params['itemId']]);
+            $creditsModel->delCredit($delWhere);
 
-            if ( !$creditsModel->addCredits($data)) {
-                return ['code' => 310022, 'msg' => '积分配置信息添加失败'];
-            }
+            if ( !$creditsModel->addCredits($data)) return ['code' => 310022, 'msg' => '积分配置信息添加失败'];
+
+            //删除旧的角色分类配置信息
+            $roleCategoryCreditsModel->delRoleCategoryCredits($delWhere);
+
+            if ($roleCategoryData && !$roleCategoryCreditsModel->addRoleCategoryCredits($roleCategoryData)) return ['code' => 310023, 'msg' => '角色分类积分配置信息添加失败'];
 
             DB::commit();
         } catch (\Exception $e) {
@@ -130,26 +143,44 @@ class CreditsService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $counts     = (new CreditsModel())->getCreditsCounts([]);
-        $creditsArr = (new CreditsModel())->getCreditsList([], $page, $pageSize);
+        $creditsModel             = new CreditsModel();
+        $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
+
+        $counts     = $creditsModel->getCreditsCounts([]);
+        $creditsArr = json_decode(json_encode($creditsModel->getCreditsList([], $page, $pageSize)), TRUE);
+
+        $itemIdArr = array_column($creditsArr, 'itemId');
+
+        $roleCategoryCreditsData = json_decode(json_encode($roleCategoryCreditsModel->getRoleCategoryCreditsByItem($itemIdArr)), TRUE);
+        $roleCategoryCreditsRes  = [];
+        foreach ($roleCategoryCreditsData as $row) {
+            $roleCategoryCreditsRes[$row['itemId']][] = $row;
+        }
 
         foreach ($creditsArr as $credit) {
             $scoreArr = [
-                'roleId'    => $credit->roleId,
-                'score'     => $credit->score,
-                'percent'   => $credit->percent,
-                'roleTitle' => $credit->roleTitle,
+                'roleId'    => $credit['roleId'],
+                'score'     => $credit['score'],
+                'percent'   => $credit['percent'],
+                'roleTitle' => $credit['roleTitle'],
             ];
 
-            if ( !isset($result[$credit->itemId])) {
-                $result[$credit->itemId] = [
-                    'itemId'   => $credit->itemId,
-                    'type'     => $credit->type,
+            $roleCategoryCreditsArr = [];
+            if (isset($roleCategoryCreditsRes[$credit['itemId']])) {
+                $roleCategoryCreditsArr = $roleCategoryCreditsRes[$credit['itemId']];
+            }
+
+            if ( !isset($result[$credit['itemId']])) {
+                $result[$credit['itemId']] = [
+                    'itemId'   => $credit['itemId'],
+                    'type'     => $credit['type'],
                     'scoreArr' => [$scoreArr]
                 ];
             } else {
-                $result[$credit->itemId]['scoreArr'][] = $scoreArr;
+                $result[$credit['itemId']]['scoreArr'][] = $scoreArr;
             }
+
+            $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryCreditsArr;
         }
 
         return [

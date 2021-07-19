@@ -12,7 +12,9 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class TeamService
@@ -34,11 +36,34 @@ class TeamService
     public function getTeamList($params = [])
     {
         $where = [];
-        if (isset($params['teamName']) && !empty($params['teamName'])) {
-            $where[] = ['team_name', 'like', '%' . $params['teamName'] . '%'];
+        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['team_name', 'like', '%' . $params['teamName'] . '%'];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        [$result, $counts] = $this->model->getTeamList($where, $page, $pageSize);
+
+        foreach ($result as &$row) {
+            $row = $this->transTeamSetting($row);
         }
 
-        return $this->model->getTeamList($where);
+        return [
+            'list'      => $result,
+            'page'      => $page,
+            'pageSize'  => $pageSize,
+            'total'     => $counts,
+            'totalPage' => ceil($counts / $pageSize)
+        ];
+    }
+
+    private function transTeamSetting($teamSetting = [])
+    {
+        $teamSetting = json_decode(json_encode($teamSetting), TRUE);
+
+        if (isset($teamSetting['rewardSetting'])) $teamSetting['rewardSetting'] = json_decode($teamSetting['rewardSetting'], TRUE);
+        if (isset($teamSetting['teamAltitude'])) $teamSetting['teamAltitude'] = intval($teamSetting['teamAltitude']);
+
+        return $teamSetting;
     }
 
 
@@ -50,32 +75,55 @@ class TeamService
      */
     public function saveTeam($params = [])
     {
+        DB::beginTransaction();
         try {
             $data = [
                 'team_name'    => $params['teamName'],
-                'description'  => $params['description'],
-                'announcement' => $params['announcement']
+                'description'  => $params['description'] ?? '',
+                'announcement' => $params['announcement'] ?? '',
+                'manager_id'   => $params['managerId'] ?? '',
             ];
+
+            if (isset($params['rewardSetting'])) {
+                if ( !is_array($params['rewardSetting'])) return ['code' => 310012, 'msg' => '分佣设置格式错误'];
+                if (array_sum($params['rewardSetting']) != 100) return ['code' => 310013, 'msg' => '分佣设置比例错误'];
+            }
+
+            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) && $params['teamAltitude'] != count($params['rewardSetting'])) return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+
+            $settingModel = new TeamSettingModel();
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
             if ($id) {      // 编辑
                 $entity = $this->model->findTeamById($id);
-                if ( !$entity) {
-                    return ['code' => 310001, 'msg' => '获取团队失败'];
-                }
+                if ( !$entity) return ['code' => 310001, 'msg' => '获取团队失败'];
+
                 $res = $this->model->updateTeam($data, ['id' => $id]);
+
+                $teamSetting                   = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
+                $teamSetting['team_id']        = $id;    //防止团队不存在分佣配置
+                $teamSetting['reward_setting'] = $params['rewardSetting'];
+                $teamSetting['team_altitude']  = $params['teamAltitude'];
+                $settingRes                    = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
             } else {        // 新增
                 $res = $this->model->addTeam($data);
+
+                $teamSetting = [
+                    'team_id'        => $res,
+                    'reward_setting' => $params['rewardSetting'],
+                    'team_altitude'  => $params['teamAltitude'],
+                ];
+                $settingRes  = $settingModel->addTeamSetting($teamSetting);
             }
 
-            if ( !$res) {
-                return ['code' => 310002, 'msg' => '操作失败'];
-            }
+            if ( !$res || !$settingRes) return ['code' => 310002, 'msg' => '操作失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
+            DB::rollBack();
 
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
+        DB::commit();
 
         return ['code' => 200, 'msg' => ''];
     }
@@ -89,11 +137,9 @@ class TeamService
      */
     public function findTeamById($teamId = 0)
     {
-        if ( !$teamId) {
-            return [];
-        }
+        if ( !$teamId) return [];
 
-        return $this->model->getTeamInfo($teamId);
+        return $this->transTeamSetting($this->model->getTeamInfo($teamId));
     }
 
 
@@ -104,38 +150,24 @@ class TeamService
      */
     public function setTeamManager($teamId = 0, $managerId = 0)
     {
-        if ( !$teamId || !$managerId) {
-            return ['code' => 310131, 'msg' => '参数传入失败'];
-        }
+        if ( !$teamId || !$managerId) return ['code' => 310131, 'msg' => '参数传入失败'];
 
         try {
             $user = (new UsersModel())->findUserById($managerId);
-            if ( !$user) {
-                return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
-            }
-            if ($user->is_lock) {
-                return ['code' => 310133, 'msg' => '用户异常，请联系管理员'];
-            }
-            if ($user->team_id != $teamId) {
-                return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
-            }
+            if ( !$user) return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
+            if ($user->is_lock) return ['code' => 310133, 'msg' => '用户异常，请联系管理员'];
+            if ($user->team_id != $teamId) return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
 
             $team = $this->model->findTeamById($teamId);
-            if ( !$team) {
-                return ['code' => 310135, 'msg' => '未找到对应的团队信息'];
-            }
+            if ( !$team) return ['code' => 310135, 'msg' => '未找到对应的团队信息'];
             if ($team->manager_id != $managerId) {
                 $where = [
                     ['manager_id', '=', $managerId],
                     ['id', '!=', $teamId]
                 ];
-                if ($this->model->fetchRow($where)) {
-                    return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
-                }
+                if ($this->model->fetchRow($where)) return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
 
-                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) {
-                    return ['code' => 310137, 'msg' => '操作失败！'];
-                }
+                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) return ['code' => 310137, 'msg' => '操作失败！'];
             }
         } catch (\Exception $e) {
             Log::error($e->getMessage());
@@ -155,28 +187,41 @@ class TeamService
      */
     public function getTeamByUser($userId = 0)
     {
-        if ( !$userId) {
-            return [];
-        }
+        if ( !$userId) return [];
 
         $user = (new UsersModel())->findUserById($userId);
-        if ( !$user || !$user->team_id) {
-            return [];
-        }
+        if ( !$user || !$user->team_id) return [];
 
-        return $this->model->getTeamInfo($user->team_id);
+        return $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
+    }
+
+
+    /**
+     * 获取团队选择列表
+     * @param string $teamName
+     */
+    public function getTeamSelect($teamName = '')
+    {
+        $where = [];
+        if ($teamName) $where[] = ['team_name', 'like', '%' . $teamName . '%'];
+
+        $fields = ['id as teamId', 'team_name as teamName'];
+
+        return $this->model->fetchRows($where, $fields);
     }
 
 
     /**
      * 获取团队信息（树结构）
+     * @param int $teamId
+     *
+     * @return array
      */
     public function getTeamTree($teamId = 0)
     {
-        if ( !$teamId) {
-            return [];
-        }
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'parent_id', 'account_id']);
+        if ( !$teamId) return [];
+
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'parent_id']);
         $users = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users);

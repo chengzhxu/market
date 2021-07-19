@@ -47,9 +47,7 @@ class DistributionModel extends BaseModel
         $db = DB::connection($this->conn)
             ->table($this->tableName);
 
-        if ($where) {
-            $db->where($where);
-        }
+        if ($where) $db->where($where);
 
         return $db->first();
     }
@@ -62,9 +60,7 @@ class DistributionModel extends BaseModel
      */
     public function saveDistribution($data = [])
     {
-        if ( !$data) {
-            return FALSE;
-        }
+        if ( !$data) return FALSE;
 
         return $this->addDataGetId($data, $this->tableName, $this->conn);
     }
@@ -78,9 +74,7 @@ class DistributionModel extends BaseModel
      */
     public function updateDistribution($set = [], $where = [])
     {
-        if ( !$set || !$where) {
-            return FALSE;
-        }
+        if ( !$set || !$where) return FALSE;
 
         $set['update_time'] = date('Y-m-d H:i:s');
 

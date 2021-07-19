@@ -12,8 +12,6 @@
 namespace App\Http\Index\V1\Models\SFE;
 
 use App\Http\Base\Models\BaseModel;
-use Illuminate\Support\Facades\DB;
-use phpDocumentor\Reflection\Types\False_;
 
 class VisitingLogModel extends BaseModel
 {
@@ -29,9 +27,7 @@ class VisitingLogModel extends BaseModel
      */
     public function addLog($data = [])
     {
-        if ( !$data) {
-            return FALSE;
-        }
+        if ( !$data) return FALSE;
 
         return $this->addDataGetId($data, $this->tableName, $this->conn);
     }

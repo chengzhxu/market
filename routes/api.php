@@ -232,22 +232,27 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
     $router->post('/sfe/role', 'SalesEffectiveController@saveRole');
     $router->get('/sfe/role/info', 'SalesEffectiveController@findRole');
+    $router->get('/sfe/role/get_role_select', 'SalesEffectiveController@getRoleSelect');
 
     $router->post('/sfe/credits', 'SalesEffectiveController@creditsSetting');
     $router->get('/sfe/credits/item_info', 'SalesEffectiveController@findItemCredits');
     $router->get('/sfe/credits', 'SalesEffectiveController@creditsList');
 
     $router->post('/sfe/team', 'SalesEffectiveController@saveTeam');
-    $router->get('/sfe/team/item_info', 'SalesEffectiveController@findTeam');
-    $router->get('/sfe/teams', 'SalesEffectiveController@teamsList');
+    $router->get('/sfe/team/info', 'SalesEffectiveController@findTeam');
+    $router->get('/sfe/teams', 'SalesEffectiveController@teamList');
+    $router->get('/sfe/team/get_team_select', 'SalesEffectiveController@getTeamSelect');
     $router->post('/sfe/team/set_team_manager', 'SalesEffectiveController@setTeamManager');
     $router->get('/sfe/team/get_team_by_user', 'SalesEffectiveController@getTeamByUser');
+    $router->get('/sfe/team/scan_team', 'SalesEffectiveController@scanTeam');
 
     $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
-    $router->get('/sfe/user/item_info', 'SalesEffectiveController@findUser');
+    $router->get('/sfe/user/user_info', 'SalesEffectiveController@findUser');
     $router->get('/sfe/users', 'SalesEffectiveController@userList');
     $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
     $router->get('/sfe/user/check_distribution', 'SalesEffectiveController@checkDistribution');
+    $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
+    $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
 
 });
 

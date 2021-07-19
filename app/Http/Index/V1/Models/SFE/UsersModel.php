@@ -26,12 +26,19 @@ class UsersModel extends BaseModel
      *
      * @return array
      */
-    public function findUser($filter = [], $fields = ['user.*', 'role.title as roleName'])
+    public function findUser($filter = [])
     {
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as user')
-            ->join('market_sfe_role as role', 'user.role_id', '=', 'role.id')
+            ->leftJoin('market_sfe_role as role', 'user.role_id', '=', 'role.id')
+            ->leftJoin('market_sfe_teams as team', 'user.team_id', '=', 'team.id')
             ->where($filter);
+
+        $fields = ['user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName',
+            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_lock as isLock', 'user.is_show_reward as isShowReward',
+            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
+            'role.title as roleName', 'team.team_name as teamName'
+        ];
 
         return $db->get($fields)->first();
     }
@@ -43,7 +50,7 @@ class UsersModel extends BaseModel
      *
      * @return array
      */
-    public function getUsersList($where = [])
+    public function getUsersList($where = [], $page = 1, $pageSize = 10)
     {
         $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName',
             'u.head_img as headImg', 'u.role_id as roleId', 'u.is_lock as isLock', 'u.is_show_reward as isShowReward',
@@ -55,11 +62,25 @@ class UsersModel extends BaseModel
             ->leftJoin('market_sfe_role as r', 'u.role_id', 'r.id')
             ->leftJoin('market_sfe_teams as t', 'u.team_id', 't.id');
 
-        if ($where) {
-            $db->where($where);
-        }
+        if ($where) $db->where($where);
 
-        return $db->get($fields)->toArray();
+        $list = $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)
+            ->get($fields)->toArray();
+
+        $counts = $db->count();
+
+        return [$list, $counts];
+    }
+
+    public function getUserCounts($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->count();
     }
 
 
@@ -71,9 +92,7 @@ class UsersModel extends BaseModel
      */
     public function addUser($data = [])
     {
-        if ( !$data) {
-            return FALSE;
-        }
+        if ( !$data) return FALSE;
 
         return DB::connection($this->conn)
             ->table($this->tableName)
@@ -90,9 +109,8 @@ class UsersModel extends BaseModel
      */
     public function updateUser($set = [], $where = [])
     {
-        if ( !$set || !$where) {
-            return FALSE;
-        }
+        if ( !$set || !$where) return FALSE;
+
         $set['update_time'] = date('Y-m-d H:i:s');
 
         return DB::connection($this->conn)
@@ -109,13 +127,29 @@ class UsersModel extends BaseModel
      */
     public function findUserById($userId = 0)
     {
-        if ( !$userId) {
-            return [];
-        }
+        if ( !$userId) return [];
 
         return DB::connection($this->conn)
             ->table($this->tableName)
             ->where('id', '=', $userId)
             ->first();
+    }
+
+
+    /**
+     * 获取用户数据
+     * @param array $where
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
+    {
+        $orderBy = [
+            'column'    => 'id',
+            'direction' => 'desc'
+        ];
+
+        return $this->search($where, [], $orderBy, $fields, $this->tableName, $this->conn);
     }
 }

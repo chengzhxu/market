@@ -28,9 +28,7 @@ class CreditsModel extends BaseModel
      */
     public function getCreditsByItem($itemId = 0)
     {
-        if ( !$itemId) {
-            return [];
-        }
+        if ( !$itemId) return [];
 
         $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent',
             'r.title as roleTitle', 'r.role_category'
@@ -60,9 +58,7 @@ class CreditsModel extends BaseModel
             ->table($this->tableName . ' as c')
             ->join('market_sfe_role as r', 'c.role_id', 'r.id');
 
-        if ($where) {
-            $db->where($where);
-        }
+        if ($where) $db->where($where);
 
         return $db->orderBy('id', 'desc')
             ->forPage($page, $pageSize)
@@ -81,11 +77,9 @@ class CreditsModel extends BaseModel
         $db = DB::connection($this->conn)
             ->table($this->tableName);
 
-        if ($where) {
-            $db->where($where);
-        }
+        if ($where) $db->where($where);
 
-        return $db->groupBy('item_id')->count();
+        return $db->count(DB::raw('DISTINCT(item_id)'));
     }
 
 
@@ -97,9 +91,7 @@ class CreditsModel extends BaseModel
      */
     public function addCredits($data = [])
     {
-        if ( !$data) {
-            return FALSE;
-        }
+        if ( !$data) return FALSE;
 
         return DB::connection($this->conn)
             ->table($this->tableName)
@@ -115,9 +107,7 @@ class CreditsModel extends BaseModel
      */
     public function delCredit($where = [])
     {
-        if ( !$where) {
-            return FALSE;
-        }
+        if ( !$where) return FALSE;
 
         return DB::connection($this->conn)
             ->table($this->tableName)

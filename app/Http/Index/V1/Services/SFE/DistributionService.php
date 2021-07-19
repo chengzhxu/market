@@ -35,9 +35,7 @@ class DistributionService
      */
     public function bindDistribution($userId = 0, $hcpAccountId = 0)
     {
-        if ( !$userId || !$hcpAccountId) {
-            return ['code' => 310120, 'msg' => '参数传入失败'];
-        }
+        if ( !$userId || !$hcpAccountId) return ['code' => 310120, 'msg' => '参数传入失败'];
 
         try {
             $disDays = config('app.sfeDistributionDays');   //有效期
@@ -53,9 +51,8 @@ class DistributionService
             $row = $this->model->fetchRow($where);
             if ( !$row) {     // 建立联系
                 $user = (new UsersModel())->findUserById($userId);
-                if ( !$user) {
-                    return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
-                }
+                if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
+
                 $data = [
                     'hcp_accountid'  => $hcpAccountId,
                     'user_id'        => $userId,
@@ -70,9 +67,7 @@ class DistributionService
                 $res = $this->model->updateDistribution($set, $where);
             }
 
-            if ( !$res) {
-                return ['code' => 310122, 'msg' => '操作失败'];
-            }
+            if ( !$res) return ['code' => 310122, 'msg' => '操作失败'];
 
             $log = [
                 'hcp_accountid' => $hcpAccountId,
