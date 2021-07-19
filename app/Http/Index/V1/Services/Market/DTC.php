@@ -278,7 +278,7 @@ class DTC
      */
     public function chargeback($data)
     {
-        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if (!$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'

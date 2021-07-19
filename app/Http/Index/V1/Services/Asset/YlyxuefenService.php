@@ -61,13 +61,13 @@ class YlyxuefenService
         $res     = json_decode($resJson, TRUE);
 
         if (empty($res) || empty($res['code'])) {
-            Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
+            Log::error('添加学分失败', ['param' => $data, 'res' => $res]);
 
             return ['code' => 400, 'msg' => '请求学分服务失败'];
         }
 
         if ($res['code'] != 200) {
-            Log::error(['msg' => '添加学分失败', 'param' => $data, 'res' => $res]);
+            Log::error('添加学分失败', ['param' => $data, 'res' => $res]);
         }
 
         return $res;
