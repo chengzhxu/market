@@ -2,13 +2,17 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Services\Market\Base;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
-use App\Http\Index\V1\Models\MarketPcCommissionModel;
 use App\Http\Index\V1\Models\MarketOrderXuefenFailModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+use App\Http\Index\V1\Services\SFE\CreditsService;
+use App\Http\Index\V1\Models\SFE\SnapsHotModel;
+use App\Http\Index\V1\Models\SFE\DistributionModel;
+use App\Http\Index\V1\Models\SFE\UsersModel;
 
 class OrderXueFen extends Base
 {
@@ -17,7 +21,6 @@ class OrderXueFen extends Base
         'ehealth'      => '跨境商城',
         'xiongxiaomao' => '熊小猫商城',
         'app'          => 'app有赞',
-        'APP'          => 'app有赞',
     ];
 
     /**
@@ -43,14 +46,6 @@ class OrderXueFen extends Base
         $orderGoods = $order['goods'];
         unset($order['goods']);
 
-        //自购
-        $accountId     = !empty($order['accountId']) ? $order['accountId'] : '';
-        $unionid       = !empty($order['unionid']) ? $order['unionid'] : '';
-        $consumerRoles = $this->getAgentRole($accountId, $unionid);
-        if ( !empty($consumerRoles)) {
-            return $this->selfBuyAddFen($order, $orderGoods, $consumerRoles);
-        }
-
         return $this->handlePlaceOrder($order, $orderGoods);
     }
 
@@ -60,46 +55,37 @@ class OrderXueFen extends Base
      * @param array $order
      * @param array $goods
      * @param array $commissionUser
-     * @param integer $totalJifen
-     * @param integer $isEffective
-     * @param string $msg
      * @return int
      */
-    public function addOrderGoodsRecord($order, $goods, $commissionUser = [], $totalJifen = 0, $isEffective = 0, $msg = '')
+    public function addOrderGoodsRecord($order, $goods, $commissionUser = [])
     {
         $marketOrderGoodsModel = new MarketOrderGoodsModel();
-        $log                   = [
-            'goods_id'                => $goods['id'],
-            'oid'                     => $goods['oid'],
-            'goods_num'               => $goods['num'],
-            'order_sn'                => $order['ordeSn'],
-            'order_source'            => $order['sourceCode'],
-            'consumer_unionid'        => isset($order['unionid']) ? $order['unionid'] : '',
-            'consumer_account_id'     => isset($order['accountId']) ? $order['accountId'] : '',
-            'total_jifen'             => !empty($totalJifen) ? $totalJifen : $goods['fenHCP'],
-            'is_effective_commission' => $isEffective,
-            'add_jifen_response'      => $msg,
-            'pcmoney_amount'          => $goods['pcmoneyAmount'],
-            'pro_pcmoney_amount'      => $goods['proPcmoneyAmount']
+
+        $log = [
+            'goods_id'            => $goods['id'],
+            'oid'                 => $goods['oid'],
+            'goods_num'           => $goods['num'],
+            'order_sn'            => $order['orderSn'],
+            'order_source'        => $order['sourceCode'],
+            'order_status'        => $order['orderStatus'],
+            'consumer_unionid'    => isset($order['unionid']) ? $order['unionid'] : '',
+            'consumer_account_id' => isset($order['accountId']) ? $order['accountId'] : '',
         ];
 
         if ( !empty($commissionUser)) {
-            $log['commission_time']   = $commissionUser['commission_time'];
-            $log['doctor_account_id'] = $commissionUser['from_account_id'];
-            $log['commission_log_id'] = $commissionUser['log_id'];
+            $log['commission_time']         = $commissionUser['commission_time'];
+            $log['doctor_account_id']       = $commissionUser['from_account_id'];
+            $log['commission_log_id']       = $commissionUser['log_id'];
+            $log['is_effective_commission'] = $commissionUser['is_effective_commission'];;
         }
 
-        if (isset($order['orderStatus'])) {
-            $log['order_status'] = (int)$order['orderStatus'];
-        }
-
-        return $marketOrderGoodsModel->addData($log);
+        return $marketOrderGoodsModel->addDataGetId($log);
     }
 
     /**
      * 商城下单添加学分
      *
-     * @param array $data
+     * @params array $data
      * @return array
      */
     public function handlePlaceOrder($order, $orderGoods)
@@ -109,72 +95,66 @@ class OrderXueFen extends Base
             'unionid'    => isset($order['unionid']) ? $order['unionid'] : '',
         ];
 
-        $commissions = $this->getCommissionsByOrder($paramUser, $order['sourceCode']);
-        $resData     = [
-            'success' => 0,
-            'fail'    => 0,
-        ];
+        $orderGoodsModel = new MarketOrderGoodsModel();
+        $largeCom        = $this->getCommissionsByType($paramUser, ['commission_type' => 1]);
 
         foreach ($orderGoods as $goods) {
-            if (empty($commissions)) {
-                $resData['fail']++;
+            $log = $orderGoodsModel->first(['order_sn' => $order['orderSn'], 'oid' => $goods['oid']]);
 
-                $commissionUser = [
-                    'commission_time' => '1970-01-01 00:00:00',
-                    'from_account_id' => '',
-                    'log_id'          => 0,
-                ];
-                $this->addOrderGoodsRecord($order, $goods, $commissionUser, 0, 0, '无分销关系');
-                continue;
+            if ( !empty($log)) {
+                //  continue;
             }
 
-            $resUser = $this->getCommissionsUser($order['sourceCode'], $goods, $commissions);
-            $user    = $resUser['user'];
-            $invalid = $resUser['invalid'];
+            $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
 
-            if (empty($user)) {
-                $msg            = isset($invalid['msg']) ? $invalid['msg'] : '';
+            if ( !empty($itemCom) && time() - strtotime($itemCom->commission_time) < 864000) {
                 $commissionUser = [
-                    'commission_time' => isset($invalid['commission_time']) ? $invalid['commission_time'] : '1970-01-01 00:00:00',
-                    'from_account_id' => isset($invalid['from_account_id']) ? $invalid['from_account_id'] : 0,
-                    'log_id'          => isset($invalid['log_id']) ? $invalid['log_id'] : 0,
+                    'from_account_id'         => $itemCom->from_account_id,
+                    'commission_time'         => $itemCom->commission_time,
+                    'agent_role'              => $itemCom->agent_role,
+                    'log_id'                  => $itemCom->log_id,
+                    'is_effective_commission' => 1,
                 ];
-                $this->addOrderGoodsRecord($order, $goods, $commissionUser, 0, 0, $msg);
-                $resData['fail']++;
-                continue;
-            }
-
-            $agentRoleFen = 'fen' . $user->agent_role;
-            $storeId      = $this->getXueFenType($user->agent_role, $order['sourceCode']);
-            $remark       = $this->sourceCodes[$order['sourceCode']] . '金额:' . $order['payment'] . ' 订单:' . $order['ordeSn'] . ' 商品:' . $goods['id'] . '数量：' . $goods['num'];
-
-            $userFen = [
-                'orderno'    => $order['ordeSn'],
-                'remark'     => $remark,
-                'module'     => $order['sourceCode'],
-                'store_id'   => $storeId,
-                'account_id' => $user->from_account_id,
-                'operator'   => $goods['oid'],
-                'score'      => $goods[$agentRoleFen],
-            ];
-            $res     = (new YlyxuefenService())->addXuefen($userFen, 1);
-            $this->addPcCommission($order, $goods, $user->from_account_id, $user->agent_role);
-            $resData['success']++;
-
-            if (empty($res['code']) || $res['code'] != 200) {
-                $msg         = !empty($res['msg']) ? $res['msg'] : '学分添加失败';
-                $isEffective = 0;
+            } else if ( !empty($largeCom && time() - strtotime($largeCom->commission_time) < 864000)) {
+                $commissionUser = [
+                    'from_account_id'         => $largeCom->from_account_id,
+                    'commission_time'         => $largeCom->commission_time,
+                    'agent_role'              => $largeCom->agent_role,
+                    'log_id'                  => $largeCom->log_id,
+                    'is_effective_commission' => 1,
+                ];
             } else {
-                $msg         = '学分添加成功';
-                $isEffective = 1;
+                $commissionUser = [
+                    'from_account_id'         => '',
+                    'commission_time'         => '',
+                    'agent_role'              => '',
+                    'log_id'                  => 0,
+                    'is_effective_commission' => 0,
+                ];
             }
 
-            $this->addOrderGoodsRecord($order, $goods, (array)$user, $userFen['score'], $isEffective, $msg);
+            $logId = $this->addOrderGoodsRecord($order, $goods, $commissionUser);
+
+            if ($logId > 0 && !empty($commissionUser['from_account_id'])) {
+
+                $data = [
+                    'orderGoodsId'    => $logId,
+                    'orderSn'         => $order['orderSn'],
+                    'oid'             => $goods['oid'],
+                    'itemId'          => $goods['id'],
+                    'payment'         => $goods['payment'],
+                    'agent_accountId' => $commissionUser['from_account_id'],
+                    'agent_role'      => $commissionUser['agent_role']
+                ];
+
+                $this->operateGoodsXueFen($data);
+            }
+
         }
 
         return [
             'code' => 200,
-            'data' => $resData,
+            'data' => [],
             'msg'  => '学分添加完成'
         ];
     }
@@ -183,102 +163,23 @@ class OrderXueFen extends Base
      * 查询分销关系
      *
      * @param array $paramUser
-     * @param string $sourceCode
+     * @param array $filter
      * @return void
      */
-    public function getCommissionsByOrder($paramUser, $sourceCode)
+    public function getCommissionsByType($paramUser, $filter = [])
     {
         //commission_type:4:id,3:tag,2:group,1:全场
         $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $user   = (new MarketCommissionsModel())->getCommissions($paramUser, '', $sourceCode, $fields);
+        $user   = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
 
-        $data = [];
-        foreach ($user as $v) {
-            if (isset($data[$v->commission_type])) {
-                $data[$v->commission_type][] = $v;
-            } else {
-                $data[$v->commission_type] = [$v];
-            }
-        }
-
-        krsort($data);
-
-        return $data;
+        return $user;
     }
 
-    /**
-     * 查询分销人
-     *
-     * @param string $sourceCode
-     * @param array $goods
-     * @param array $commissions
-     * @return array
-     */
-    public function getCommissionsUser($sourceCode, $goods, $commissions)
-    {
-        $commissionTypes = [1 => '', 2 => 'group', 3 => 'tag', 4 => 'id'];
-
-        $commissionTime = '';
-        if ( !empty($fenXiaoTime = config('app.fenXiaoTime'))) {
-            $commissionTime = date("Y-m-d H:i:s", strtotime($fenXiaoTime));
-        }
-
-        $user    = [];
-        $invalid = [];
-        foreach ($commissions as $k => $val) {
-            if ( !isset($commissionTypes[$k])) {
-                $msg = '未知分销类型';
-                Log::error(['commission_type' => $k, 'msg' => $msg]);
-                $invalid['msg'] = $msg;
-                continue;
-            }
-
-            if ( !empty($commissionTypes[$k])) {
-                foreach ($val as $v) {
-                    if ($sourceCode != $v->commission_shop) {
-                        continue;
-                    }
-
-                    if (
-                        (is_array($goods[$commissionTypes[$k]]) && in_array($v->commission_id, $goods[$commissionTypes[$k]])) ||
-                        $goods[$commissionTypes[$k]] == $v->commission_id
-                    ) {
-                        if ( !empty($commissionTime) && $commissionTime > $v->commission_time) {
-                            $invalid        = (array)$v;
-                            $invalid['msg'] = '分销关系过期';
-                        } else {
-                            $user = $v;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                $v = $val[0];
-                if ( !empty($commissionTime) && $commissionTime > $v->commission_time) {
-                    $invalid        = (array)$v;
-                    $invalid['msg'] = '分销关系过期';
-                } else {
-                    $user = $v;
-                }
-            }
-
-            if ( !empty($user)) {
-                break;
-            }
-
-            $invalid['msg'] = '未创建分销关系';
-        }
-
-        return [
-            'user'    => $user,
-            'invalid' => $invalid
-        ];
-    }
 
     /**
      * 退单学分
      *
-     * @param array $data
+     * @params array $data
      * @return void
      */
     public function chargeback($order)
@@ -286,7 +187,7 @@ class OrderXueFen extends Base
         if (
             empty($order['sourceCode']) ||
             empty($order['payment']) ||
-            empty($order['ordeSn']) ||
+            empty($order['orderSn']) ||
             empty($order['goods'])
         ) {
             $msg = '订单学分用户信息不全';
@@ -300,9 +201,9 @@ class OrderXueFen extends Base
             'fail'    => 0
         ];
 
-        $remark  = $this->sourceCodes[$order['sourceCode']] . '退单:' . $order['payment'] . ' 订单号：' . $order['ordeSn'];
+        $remark  = $this->sourceCodes[$order['sourceCode']] . '退单:' . $order['payment'] . ' 订单号：' . $order['orderSn'];
         $userFen = [
-            'orderno' => $order['ordeSn'],
+            'orderno' => $order['orderSn'],
             'remark'  => $remark,
             'module'  => $order['sourceCode'],
         ];
@@ -311,7 +212,7 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         foreach ($orderGoods as $goods) {
-            $jifenUser = (new YlyxuefenService())->getShopXueFen(['orderno' => $order['ordeSn'], 'operator' => $goods['oid']]);
+            $jifenUser = (new YlyxuefenService())->getShopXueFen(['orderno' => $order['orderSn'], 'operator' => $goods['oid']]);
 
             if (empty($jifenUser) || $jifenUser['code'] != 200 || empty($jifenUser['data'])) {
                 Log::error(['goods' => $goods, 'jifenUser' => $jifenUser, 'msg' => '未查到订单信息']);
@@ -358,116 +259,247 @@ class OrderXueFen extends Base
     }
 
     /**
-     * 添加pc佣金
-     *
-     * @param [type] $order
-     * @param [type] $goods
-     * @param [type] $userAccountId
-     * @param [type] $agentRole
-     * @return void
+     * 操作订单佣金和学分
+     * @params array $params
      */
-    public function addPcCommission($order, $goods, $userAccountId, $agentRole)
+    public function operateGoodsXueFen(array $params)
     {
-        $commissionMoney = 0;
+        $setting = (new CreditsService())->getCreditsByItem($params['itemId']);
 
-        if ($agentRole == 'HCP') {
-            if ( !empty($goods['pcmoneyAmount'])) {
-                $commissionMoney = $goods['pcmoneyAmount'];
-            } else if ( !empty($goods['pcmoneyRatio'])) {
-                $commissionMoney = $goods['pcmoneyAmount'];
-            }
-        } else if ($agentRole == 'XiaoB') {
-            if ( !empty($goods['proPcmoneyAmount'])) {
-                $commissionMoney = $goods['proPcmoneyAmount'];
-            } else if ( !empty($goods['proPcmoneyRatio'])) {
-                $commissionMoney = $goods['proPcmoneyRatio'];
-            }
-        } else {
-            Log::error(['param' => $order, 'agentRole' => $agentRole, 'msg' => '分销人角色未知']);
-
-            return TRUE;
-        }
-
-        if ($commissionMoney == 0) {
-            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '分销金额为0']);
-
-            return TRUE;
-        }
-
-        $data = [
-            'order_sn'         => $order['ordeSn'],
-            'goods_id'         => $goods['id'],
-            'commission_money' => $commissionMoney,
-            'user_account_id'  => $userAccountId,
-            'agent_role'       => $agentRole,
-            'source_origin'    => $order['sourceCode'],
+        $filter = [
+            'hcp_accountid' => $params['agent_accountId'],
+            'is_effective'  => 1,
         ];
 
-        return (new MarketPcCommissionModel())->addData($data);
+        $fields = ['u.id', 'u.account_id', 'role.title as role_title'];
+        $sales  = (new DistributionModel())->getHcpSales($filter, $fields);
+
+        $snap = [
+            'item_id'       => $params['itemId'],
+            'order_sn'      => $params['orderSn'],
+            'oid'           => $params['oid'],
+            'activity_type' => 'sellGoods',
+            'role_reward'   => json_encode($setting),
+            'hcp_sales'     => json_encode($sales),
+        ];
+
+        (new SnapsHotModel())->addData($snap);
+
+        $scoreTmp = [];
+
+        if ( !empty($setting)) {
+            foreach ($setting as $v) {
+                if ($v->score > 0) {
+                    $scoreTmp[$v->roleTitle] = $v->score;
+                } else if ($v->percent > 0) {
+                    $scoreTmp[$v->roleTitle] = $v->percent * $params['payment'];
+                } else {
+                    $scoreTmp[$v->roleTitle] = 0;
+                }
+            }
+        } else {
+            return FALSE;
+        }
+
+        //历史链路待处理
+        if ($params['agent_role'] != 'HCP') {
+            $store_id = 48;
+
+            return FALSE;
+        }
+
+        if (empty($sales)) {
+            $this->grantHcpXueFen($params, $scoreTmp);
+        } else {
+            $this->grantSalesXueFen($sales, $params, $scoreTmp);
+        }
+
+        exit;
     }
 
     /**
-     * 减去pc佣金
-     *
-     * @param [type] $order
-     * @param [type] $goods
-     * @return void
+     * 发放Hcp学分
      */
-    public function subtractPcCommission($order, $goods)
+    public function grantHcpXueFen($params, $scoreTmp)
     {
-        $pcCommission = (new MarketPcCommissionModel())->findData([
-            'order_sn'      => $order['ordeSn'],
-            'goods_id'      => $goods['id'],
-            'source_origin' => $order['sourceCode']
-        ]);
-
-        if (empty($pcCommission)) {
-            Log::error(['param' => $order, 'goods' => $goods, 'msg' => '未查到pc佣金']);
-
-            return TRUE;
+        if (empty($scoreTmp['hcp']) || $scoreTmp['hcp'] <= 0) {
+            return ['code' => 86410, 'data' => [], 'msg' => '未设置HCP分佣'];
         }
 
-        if ($pcCommission->commission_money < 0) {
-            Log::info(['param' => $order, 'goods' => $goods, 'msg' => '已扣除pc佣金']);
-
-            return TRUE;
-        }
-
-        $data = [
-            'order_sn'         => $order['ordeSn'],
-            'goods_id'         => $goods['id'],
-            'commission_money' => -$pcCommission->commission_money,
-            'user_account_id'  => $pcCommission->user_account_id,
-            'agent_role'       => $pcCommission->agent_role,
-            'source_origin'    => $order['sourceCode'],
+        $userFilter = [
+            'user.account_id' => $params['agent_accountId'],
+            'role.title'      => 'hcp'
         ];
 
-        return (new MarketPcCommissionModel())->addData($data);
+        $user = (new UsersModel())->findUser($userFilter);
+
+        if (!empty($user->team_id)) {
+
+            $teamSetting = (new TeamModel())->getTeamSetting(['id' => $user->team_id, 'reward_type' => 'sellGoods']);
+
+            if (empty($teamSetting) || empty($teamSetting->reward_setting)) {
+
+                $userFen = [
+                    'orderno'    => $params['orderSn'],
+                    'remark'     => !empty($params['remark']) ? $params['remark'] : '',
+                    'module'     => 'market',
+                    'store_id'   => 33,
+                    'account_id' => $params['agent_accountId'],
+                    'operator'   => $params['oid'],
+                    'score'      => $scoreTmp['hcp'],
+                    'remark'     => '订单分销',
+                ];
+
+                (new YlyxuefenService())->addXuefen($userFen);
+
+                return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配直接发给关联HCP'];
+            }
+
+            $scoreSetting = json_decode($teamSetting->reward_setting, TRUE);
+            krsort($scoreSetting);
+            $userTeams  = (new UsersService())->getUserTeams($user->team_id);
+            $userParent = (new UsersService())->getUserParent($user->id);
+
+            if (count($userParent) < $teamSetting->team_altitude) {
+                $num         = $teamSetting->team_altitude - count($userParent) + 1;
+                $diffSetting = array_slice($scoreSetting, 0, $num);
+                $userSetting = array_sum($diffSetting);
+            } else {
+                $userSetting = 0;
+            }
+
+            foreach ($userParent as $user) {
+
+                $userLevel = $userTeams[$user->account_id]->level;
+
+                if ($user->account_id == $params['agent_accountId'] && $userSetting > 0) {
+                    $score = $scoreTmp['hcp'] * $userSetting / 100;
+                } else {
+                    $score = $scoreTmp['hcp'] * $scoreSetting[$userLevel] / 100;
+                }
+
+                $userFen = [
+                    'orderno'    => $params['orderSn'],
+                    'remark'     => !empty($params['remark']) ? $params['remark'] : '',
+                    'module'     => 'market',
+                    'store_id'   => 33,
+                    'account_id' => $user->account_id,
+                    'operator'   => $params['oid'],
+                    'score'      => $score,
+                    'remark'     => '订单分销',
+                ];
+
+                print_r($userFen);
+                // $res = (new YlyxuefenService())->addXuefen($userFen);
+            }
+
+            exit;
+
+        } else {
+
+            $userFen = [
+                'orderno'    => $params['orderSn'],
+                'remark'     => !empty($params['remark']) ? $params['remark'] : '',
+                'module'     => 'market',
+                'store_id'   => 33,
+                'account_id' => $params['agent_accountId'],
+                'operator'   => $params['oid'],
+                'score'      => $scoreTmp['hcp'],
+                'remark'     => '订单分销',
+            ];
+
+            $res = (new YlyxuefenService())->addXuefen($userFen);
+
+            var_dump($res);
+            exit;
+        }
+
     }
 
-    public function getXueFenType($agentRole, $sourceCode)
+    /**
+     * 发放销售人员学分
+     */
+    public function grantSalesXueFen($sales, $params, $scoreTmp)
     {
-        $xueFenTypes = [
-            'HCP'   => [
-                'ewei_shopv2'  => 0,
-                'ehealth'      => 19,
-                'xiongxiaomao' => 33,
-                'APP'          => 33,
-                'app'          => 33,
-            ],
-            'XiaoB' => [
-                'ewei_shopv2'  => 45,
-                'ehealth'      => 47,
-                'xiongxiaomao' => 48,
-                'APP'          => 48,
-                'app'          => 48,
-            ]
-        ];
+        foreach ($sales as $v) {
 
-        if (isset($xueFenTypes[$agentRole]) && isset($xueFenTypes[$agentRole][$sourceCode])) {
-            return $xueFenTypes[$agentRole][$sourceCode];
+            if (empty($scoreTmp[$v->role_title]) || $scoreTmp[$v->role_title] <= 0) {
+                return ['code' => 86410, 'data' => [], 'msg' => '未设置HCP分佣'];
+            }
+
+            $userFilter = [
+                'user.account_id' => $v->account_id,
+                'role.title'      => $v->role_title
+            ];
+
+            $user = (new UsersModel())->findUser($userFilter);
+
+            if (!empty($user->team_id)) {
+
+                $teamSetting = (new TeamModel())->getTeamSetting(['team_id' => $user->team_id, 'reward_type' => 'sellGoods']);
+
+                if (empty($teamSetting) || empty($teamSetting->reward_setting)) {
+                    return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配'];
+                }
+
+                $scoreSetting = json_decode($teamSetting->reward_setting, TRUE);
+                krsort($scoreSetting);
+                $userTeams  = (new UsersService())->getUserTeams($user->team_id);
+                $userParent = (new UsersService())->getUserParent($user->id);
+
+                if (count($userParent) < $teamSetting->team_altitude) {
+                    $num         = $teamSetting->team_altitude - count($userParent) + 1;
+                    $diffSetting = array_slice($scoreSetting, 0, $num);
+                    $userSetting = array_sum($diffSetting);
+                } else {
+                    $userSetting = 0;
+                }
+
+                foreach ($userParent as $user) {
+
+                    $userLevel = $userTeams[$user->account_id]->level;
+
+                    if ($user->account_id == $params['agent_accountId'] && $userSetting > 0) {
+                        $score = $scoreTmp[$v->role_title] * $userSetting / 100;
+                    } else {
+                        Log::info('12321321',[$userTeams]);
+                        Log::info('33',[$userLevel]);
+                        $score = $scoreTmp[$v->role_title] * $scoreSetting[$userLevel] / 100;
+                    }
+
+                    $userFen = [
+                        'orderno'    => $params['orderSn'],
+                        'remark'     => !empty($params['remark']) ? $params['remark'] : '',
+                        'module'     => 'market',
+                        'store_id'   => 33,
+                        'account_id' => $user->account_id,
+                        'operator'   => $params['oid'],
+                        'score'      => $score,
+                        'remark'     => '订单分销',
+                    ];
+
+                    print_r($userFen);
+                    // $res = (new YlyxuefenService())->addXuefen($userFen);
+                }
+
+            } else {
+
+                $userFen = [
+                    'orderno'    => $params['orderSn'],
+                    'remark'     => !empty($params['remark']) ? $params['remark'] : '',
+                    'module'     => 'market',
+                    'store_id'   => 33,
+                    'account_id' => $v->accountId,
+                    'operator'   => $params['oid'],
+                    'score'      => $scoreTmp[$v->role_title],
+                    'remark'     => '订单分销',
+                ];
+
+                $res = (new YlyxuefenService())->addXuefen($userFen);
+            }
+
         }
 
-        return -1;
+        exit;
     }
 }

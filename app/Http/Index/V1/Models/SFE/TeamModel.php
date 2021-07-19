@@ -23,31 +23,23 @@ class TeamModel extends BaseModel
     /**
      * 获取团队列表
      * @param array $where
-     * @param int $page
-     * @param int $pageSize
+     * @param string[] $fields
      *
      * @return array
      */
-    public function getTeamList($where = [], $page = 1, $pageSize = 10)
+    public function getTeamList($where = [])
     {
-        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement',
-            'u.real_name as managerName', 'ts.id as settingId', 'ts.reward_setting as rewardSetting', 'ts.reward_type as rewardType', 'ts.team_altitude as teamAltitude'
-        ];
+        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as realName'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
-            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id')
-            ->leftJoin('market_sfe_team_setting as ts', 'ts.team_id', '=', 't.id');
+            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id');
 
-        if ($where) $db->where($where);
+        if ($where) {
+            $db->where($where);
+        }
 
-        $list = $db->orderBy('id', 'desc')
-            ->forPage($page, $pageSize)
-            ->get($fields)->toArray();
-
-        $counts = $db->count();
-
-        return [$list, $counts];
+        return $db->get($fields)->toArray();
     }
 
 
@@ -59,7 +51,9 @@ class TeamModel extends BaseModel
      */
     public function addTeam($data = [])
     {
-        if ( !$data) return FALSE;
+        if ( !$data) {
+            return FALSE;
+        }
 
         return DB::connection($this->conn)
             ->table($this->tableName)
@@ -76,8 +70,9 @@ class TeamModel extends BaseModel
      */
     public function updateTeam($set = [], $where = [])
     {
-        if ( !$set || !$where) return FALSE;
-
+        if ( !$set || !$where) {
+            return FALSE;
+        }
         $set['update_time'] = date('Y-m-d H:i:s');
 
         return DB::connection($this->conn)
@@ -95,7 +90,9 @@ class TeamModel extends BaseModel
      */
     public function findTeamById($teamId = 0)
     {
-        if ( !$teamId) return [];
+        if ( !$teamId) {
+            return [];
+        }
 
         return DB::connection($this->conn)
             ->table($this->tableName)
@@ -111,16 +108,15 @@ class TeamModel extends BaseModel
      */
     public function getTeamInfo($teamId = 0)
     {
-        if ( !$teamId) return [];
+        if ( !$teamId) {
+            return [];
+        }
 
-        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName',
-            'ts.id as settingId', 'ts.reward_setting as rewardSetting', 'ts.reward_type as rewardType', 'ts.team_altitude as teamAltitude'
-        ];
+        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
             ->leftJoin('market_sfe_users as u', 'u.id', '=', 't.manager_id')
-            ->leftJoin('market_sfe_team_setting as ts', 'ts.team_id', '=', 't.id')
             ->where('t.id', '=', $teamId);
 
         return $db->get($fields)->first();
@@ -138,26 +134,11 @@ class TeamModel extends BaseModel
         $db = DB::connection($this->conn)
             ->table($this->tableName);
 
-        if ($where) $db->where($where);
+        if ($where) {
+            $db->where($where);
+        }
 
         return $db->first();
-    }
-
-
-    /**
-     * 获取团队选择列表
-     * @param string $teamName
-     *
-     * @return array
-     */
-    public function fetchRows($where = [], $fields = ['*'])
-    {
-        $db = DB::connection($this->conn)
-            ->table($this->tableName);
-
-        if ($where) $db->where($where);
-
-        return $db->get($fields);
     }
 
 

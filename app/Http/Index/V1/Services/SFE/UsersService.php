@@ -320,18 +320,25 @@ class UsersService
         foreach ($users as $k => $v) {
 
             if ($v->parent_id == $pid) {
-                $v->level          = $level;
-                $list[$v->level][] = $v;
+                $v->level             = $level;
+                $list[$v->account_id] = $v;
                 unset($users[$k]);
-                Log::info('getUserTeamTree', ['pid' => $pid]);
                 $this->getUserTeamTree($users, $v->id, $level + 1);
             }
         }
 
-        print_r($list);
-        exit;
-
         return $list;
     }
 
+    public function getUserParent($userId)
+    {
+        static $list = [];
+        $users = (new UsersModel())->first(['id' => $userId], ['id', 'account_id', 'parent_id']);
+        if ( !empty($users)) {
+            $list[] = $users;
+            $users->parent_id > 0 && $this->getUserParent($users->parent_id);
+        }
+
+        return $list;
+    }
 }
