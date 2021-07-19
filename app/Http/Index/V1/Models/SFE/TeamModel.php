@@ -39,7 +39,10 @@ class TeamModel extends BaseModel
             $db->where($where);
         }
 
-        return $db->get($fields)->toArray();
+        $list   = $db->get($fields)->toArray();
+        $counts = $db->count();
+
+        return [$list, $counts];
     }
 
 
@@ -139,6 +142,26 @@ class TeamModel extends BaseModel
         }
 
         return $db->first();
+    }
+
+
+    /**
+     * 获取团队信息
+     * @param array $where
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        return $db->get($fields);
     }
 
 
