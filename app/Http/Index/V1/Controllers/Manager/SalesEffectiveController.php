@@ -45,7 +45,9 @@ class SalesEffectiveController extends BaseController
      */
     public function roleList()
     {
-        $result = $this->roleService->getRoleList();
+        $params = $this->request->input();
+
+        $result = $this->roleService->getRoleList($params);
 
         return $this->response($result);
     }
@@ -61,15 +63,14 @@ class SalesEffectiveController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'id'     => 'int',
-                'title'  => 'required',
-                'remark' => 'required'
+                'id'           => 'int',
+                'title'        => 'required',
+                'roleCategory' => '',
+                'remark'       => ''
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->roleService->saveRole($params);
 
@@ -85,15 +86,26 @@ class SalesEffectiveController extends BaseController
             ['id' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $role = $this->roleService->findRoleById($params['id']);
 
         return $this->response($role);
     }
 
+    /**
+     * 获取角色选择列表
+     */
+    public function getRoleSelect()
+    {
+        $params = $this->request->input();
+
+        $title = (isset($params['title']) && !empty($params['title'])) ? $params['title'] : '';
+
+        $result = $this->roleService->getRoleSelect($title);
+
+        return $this->response($result);
+    }
 
     /**
      * 用户列表
@@ -118,9 +130,7 @@ class SalesEffectiveController extends BaseController
             ['id' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $user = $this->userService->findUserById($params['id']);
 
@@ -139,7 +149,7 @@ class SalesEffectiveController extends BaseController
                 'accountId'    => 'int|required',
                 'mobile'       => 'required',
                 'realName'     => 'required',
-                'headImg'      => 'required',
+                'headImg'      => '',
                 'roleId'       => 'int',
                 'parentId'     => 'int',
                 'isLock'       => 'int|between:0,1',
@@ -150,13 +160,23 @@ class SalesEffectiveController extends BaseController
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->userService->saveUser($params);
 
         return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 获取用户选择列表
+     */
+    public function getUserSelect()
+    {
+        $params = $this->request->input();
+
+        $result = $this->userService->getUserSelect($params);
+
+        return $this->response($result);
     }
 
     /**
@@ -168,9 +188,7 @@ class SalesEffectiveController extends BaseController
             ['userId' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $appUrl     = config('app.url');
         $target_url = $appUrl . '/v1/manager/sfe/user/scan_qrcode?userId=' . $params['userId'];
@@ -194,9 +212,7 @@ class SalesEffectiveController extends BaseController
             ['userId' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->disService->bindDistribution($params['userId'], $accountId);
 
@@ -228,16 +244,14 @@ class SalesEffectiveController extends BaseController
      */
     public function updateUserStatus()
     {
-        $valida = $this->validateCheck($params = $this->request->input(),
+        $valida = $this->validateCheck($params = $this->request->all(),
             [
                 'id'     => 'int|required',
                 'isLock' => 'int|required|between:0,1'
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->userService->updateUserStatus($params['id'], $params['isLock']);
 
@@ -257,16 +271,24 @@ class SalesEffectiveController extends BaseController
      * 查看团队结构(树状结构)
      * @return \App\Http\Base\Controllers\json
      */
-    public function scanTeams()
+    public function scanTeam()
     {
-        return $this->response();
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['teamId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->teamService->getTeamTree($params['teamId']);
+
+        return $this->response($result);
     }
 
     /**
      * 团队列表
      * @return \App\Http\Base\Controllers\json
      */
-    public function teamsList()
+    public function teamList()
     {
         $params = $this->request->input();
 
@@ -285,9 +307,7 @@ class SalesEffectiveController extends BaseController
             ['id' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $team = $this->teamService->findTeamById($params['id']);
 
@@ -302,17 +322,17 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'id'           => 'int',
-                'teamName'     => 'required',
-                'manager_id'   => 'int',
-                'description'  => '',
-                'announcement' => ''
+                'id'            => 'int',
+                'teamName'      => 'required',
+                'managerId'     => 'int',
+                'description'   => '',
+                'announcement'  => '',
+                'teamAltitude'  => 'int',
+                'rewardSetting' => ''
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->teamService->saveTeam($params);
 
@@ -331,9 +351,7 @@ class SalesEffectiveController extends BaseController
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->teamService->setTeamManager($params['teamId'], $params['managerId']);
 
@@ -349,11 +367,23 @@ class SalesEffectiveController extends BaseController
             ['userId' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->teamService->getTeamByUser($params['userId']);
+
+        return $this->response($result);
+    }
+
+    /**
+     * 获取团队选择列表
+     */
+    public function getTeamSelect()
+    {
+        $params = $this->request->input();
+
+        $teamName = isset($params['teamName']) ?? '';
+
+        $result = $this->teamService->getTeamSelect($teamName);
 
         return $this->response($result);
     }
@@ -368,15 +398,14 @@ class SalesEffectiveController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'itemId'   => 'int|required',
-                'type'     => 'required',
-                'scoreArr' => 'required'
+                'itemId'          => 'int|required',
+                'type'            => 'required',
+                'scoreArr'        => 'required',
+                'roleCategoryArr' => 'required'
             ]
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->creditsService->addItemCredits($params);
 
@@ -393,9 +422,7 @@ class SalesEffectiveController extends BaseController
             ['itemId' => 'int|required']
         );
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->creditsService->getCreditsByItem($params['itemId']);
 

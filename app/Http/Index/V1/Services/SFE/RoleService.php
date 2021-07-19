@@ -26,14 +26,29 @@ class RoleService
 
     /**
      * 获取角色列表
+     * @param array $params
      *
      * @return array
      */
-    public function getRoleList()
+    public function getRoleList($params = [])
     {
-        $fields = ['id', 'title', 'remark'];
+        $where = [];
+        if (isset($params['title']) && !empty($params['title'])) $where[] = ['title', 'like', '%' . $params['title'] . '%'];
 
-        return $this->model->getRoleList([], $fields);
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $fields = ['id', 'title', 'role_category as roleCategory', 'remark'];
+
+        [$result, $counts] = $this->model->getRoleList($where, $fields, $page, $pageSize);
+
+        return [
+            'list'      => $result,
+            'page'      => $page,
+            'pageSize'  => $pageSize,
+            'total'     => $counts,
+            'totalPage' => ceil($counts / $pageSize)
+        ];
     }
 
 
@@ -47,24 +62,22 @@ class RoleService
     {
         try {
             $data = [
-                'title'  => $params['title'],
-                'remark' => $params['remark']
+                'title'         => $params['title'],
+                'remark'        => $params['remark'] ?? '',
+                'role_category' => $params['roleCategory'] ?? ''
             ];
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
             if ($id) {      // 编辑
                 $entity = $this->model->findRoleById($id);
-                if ( !$entity) {
-                    return ['code' => 310001, 'msg' => '获取角色失败'];
-                }
+                if ( !$entity) return ['code' => 310001, 'msg' => '获取角色失败'];
+
                 $res = $this->model->updateRole($data, ['id' => $id]);
             } else {        // 新增
                 $res = $this->model->addRole($data);
             }
 
-            if ( !$res) {
-                return ['code' => 310002, 'msg' => '操作失败'];
-            }
+            if ( !$res) return ['code' => 310002, 'msg' => '操作失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -83,10 +96,25 @@ class RoleService
      */
     public function findRoleById($roleId = 0)
     {
-        if ( !$roleId) {
-            return [];
-        }
+        if ( !$roleId) return [];
 
         return $this->model->findRoleById($roleId);
+    }
+
+
+    /**
+     * 获取角色选择列表
+     * @param string $roleName
+     *
+     * @return array
+     */
+    public function getRoleSelect($roleName = '')
+    {
+        $where = [];
+        if ($roleName) $where[] = ['title', 'like', '%' . $roleName . '%'];
+
+        $fields = ['id as roleId', 'title'];
+
+        return $this->model->fetchRows($where, $fields);
     }
 }

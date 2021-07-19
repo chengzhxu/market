@@ -24,18 +24,23 @@ class RoleModel extends BaseModel
      * 获取角色列表
      * @param array $where
      * @param string[] $fields
+     * @param int $page
+     * @param int $pageSize
      *
      * @return array
      */
-    public function getRoleList($where = [], $fields = ['*'])
+    public function getRoleList($where = [], $fields = ['*'], $page = 1, $pageSize = 10)
     {
         $db = DB::connection($this->conn)->table($this->tableName);
 
-        if ($where) {
-            $db->where($where);
-        }
+        if ($where) $db->where($where);
 
-        return $db->get($fields)->toArray();
+        $list = $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)->get($fields)->toArray();
+
+        $counts = $db->count();
+
+        return [$list, $counts];
     }
 
 
@@ -47,9 +52,7 @@ class RoleModel extends BaseModel
      */
     public function addRole($data = [])
     {
-        if ( !$data) {
-            return FALSE;
-        }
+        if ( !$data) return FALSE;
 
         return DB::connection($this->conn)
             ->table($this->tableName)
@@ -66,9 +69,8 @@ class RoleModel extends BaseModel
      */
     public function updateRole($set = [], $where = [])
     {
-        if ( !$set || !$where) {
-            return FALSE;
-        }
+        if ( !$set || !$where) return FALSE;
+
         $set['update_time'] = date('Y-m-d H:i:s');
 
         return DB::connection($this->conn)
@@ -86,13 +88,30 @@ class RoleModel extends BaseModel
      */
     public function findRoleById($roleId = 0)
     {
-        if ( !$roleId) {
-            return [];
-        }
+        if ( !$roleId) return [];
+
+        $fields = ['id', 'title', 'role_category as roleCategory', 'remark'];
 
         return DB::connection($this->conn)
             ->table($this->tableName)
             ->where('id', $roleId)
-            ->first();
+            ->first($fields);
+    }
+
+
+    /**
+     * 获取角色数据
+     * @param array $where
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
+    {
+        $db = DB::connection($this->conn)->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->orderBy('id', 'desc')->get($fields)->toArray();
     }
 }
