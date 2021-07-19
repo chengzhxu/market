@@ -32,7 +32,7 @@ class DistributionModel extends BaseModel
             $db->forPage($page, $pageSize);
         }
 
-        return $db->get()->toArray();
+        return $db->orderBy('role_category')->orderBy('last_time')->get()->toArray();
     }
 
 

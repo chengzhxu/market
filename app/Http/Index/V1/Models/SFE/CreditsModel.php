@@ -32,11 +32,13 @@ class CreditsModel extends BaseModel
             return [];
         }
 
-        $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.title as roleTitle'];
+        $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent',
+            'r.title as roleTitle', 'r.role_category'
+        ];
 
         return DB::connection($this->conn)
             ->table($this->tableName . ' as c')
-            ->join('market_sfe_role as r', 'c.role_id', 'r.id')
+            ->leftJoin('market_sfe_role as r', 'c.role_id', 'r.id')
             ->where('c.item_id', '=', $itemId)
             ->get($fields)->toArray();
     }
@@ -121,5 +123,14 @@ class CreditsModel extends BaseModel
             ->table($this->tableName)
             ->where($where)
             ->delete();
+    }
+
+    public function getCreditsItem($filter, $tableName = 'market_sfe_rolecategory_credites', $fields = ['*'])
+    {
+        return DB::connection('db_conf')
+            ->table($tableName)
+            ->where($filter)
+            ->select($fields)
+            ->first();
     }
 }
