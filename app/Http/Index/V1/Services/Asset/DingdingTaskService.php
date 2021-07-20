@@ -611,8 +611,12 @@ class DingdingTaskService
                         break;
                     }
                     if (isset($colValues[$column]) && $colValues[$column] == 'effectiveStartTime') {         //生效时间
-                        $toTimestamp = Date::excelToTimestamp($colVal);
-                        $colVal      = date('Y-m-d H:i:s', $toTimestamp - (8 * 3600));    //excel 为格林威治时间，与本地时间差8小时
+                        if (is_numeric($colVal)) {
+                            $toTimestamp = Date::excelToTimestamp($colVal);
+                            $colVal      = date('Y-m-d H:i:s', $toTimestamp - (8 * 3600));    //excel 为格林威治时间，与本地时间差8小时
+                        } else {
+                            $colVal = date('Y-m-d H:i:s', strtotime($colVal));
+                        }
                     }
                     $key           = $colValues[$column];
                     $dataArr[$key] = is_numeric($colVal) ? intval($colVal) : (is_object($colVal) ? $colVal->__toString() : $colVal);
