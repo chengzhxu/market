@@ -210,14 +210,14 @@ class OrderXueFen extends Base
             $jifenLog = (new RenRenModel())->queryScoreList(['orderno' => $order['orderSn'], 'operator' => $goods['oid']]);
 
             if (empty($jifenLog)) {
-                Log::error(['goods' => $goods, 'msg' => '未查到订单信息']);
+                Log::error('queryScoreList', ['goods' => $goods, 'msg' => '未查到订单信息']);
                 continue;
             }
 
             foreach ($jifenLog as $v) {
 
                 if ($v->num < 0) {
-                    Log::error(['goods' => $goods, 'msg' => '学分已扣']);
+                    Log::error('佣金回收', ['goods' => $goods, 'msg' => '学分已扣']);
                     continue;
                 }
 
@@ -231,7 +231,7 @@ class OrderXueFen extends Base
                 $res = (new YlyxuefenService())->addXuefen($params, 0);
 
                 if (empty($res['code']) || $res['code'] != 200) {
-                    Log::error('学分回收失败', ['params' => $params, 'res' => $res]);
+                    Log::error('佣金回收失败', ['params' => $params, 'res' => $res]);
                 }
             }
         }
@@ -338,7 +338,7 @@ class OrderXueFen extends Base
                     'remark'     => '订单分销',
                 ];
 
-                $res = (new YlyxuefenService())->addXuefen($userFen);
+                (new YlyxuefenService())->addXuefen($userFen);
 
                 return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配直接发给关联HCP'];
             }
@@ -377,10 +377,8 @@ class OrderXueFen extends Base
                     'remark'     => '订单分销',
                 ];
 
-                $res = (new YlyxuefenService())->addXuefen($userFen);
+                (new YlyxuefenService())->addXuefen($userFen);
             }
-
-            exit;
 
         } else {
 
@@ -395,7 +393,7 @@ class OrderXueFen extends Base
                 'remark'     => '订单分销',
             ];
 
-            $res = (new YlyxuefenService())->addXuefen($userFen);
+            (new YlyxuefenService())->addXuefen($userFen);
         }
 
     }
@@ -486,7 +484,7 @@ class OrderXueFen extends Base
                         'remark'             => '订单分销',
                     ];
 
-                    $res = (new YlyxuefenService())->addXuefen($userFen);
+                    (new YlyxuefenService())->addXuefen($userFen);
                 }
 
             } else {
@@ -503,7 +501,7 @@ class OrderXueFen extends Base
                     'remark'             => '订单分销',
                 ];
 
-                $res = (new YlyxuefenService())->addXuefen($userFen);
+                (new YlyxuefenService())->addXuefen($userFen);
             }
 
         }
