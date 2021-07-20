@@ -53,6 +53,20 @@ class DistributionModel extends BaseModel
     }
 
     /**
+     *
+     */
+    public function fetchUserRow($where = [])
+    {
+        $db = DB::connection()
+            ->table($this->tableName . ' as d')
+            ->join('market_sfe_users as u', 'd.user_id', '=', 'u.id');
+
+        if ($where) $db->where($where);
+
+        return $db->first();
+    }
+
+    /**
      * 创建关系
      * @param array $data
      *

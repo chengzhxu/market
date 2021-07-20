@@ -38,8 +38,27 @@ class DistributionService
         if ( !$userId || !$hcpAccountId) return ['code' => 310120, 'msg' => '参数传入失败'];
 
         try {
-            $disDays = config('app.sfeDistributionDays');   //有效期
-            if ( !$disDays || intval($disDays) <= 0) $disDays = 30;
+            $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
+            if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
+
+            $roleName = $user->roleName;
+            $roleId   = $user->roleId;
+            if ($roleName == 'DP' || $roleName == 'dp') {     //DP 招募
+                $disDays = intval(config('app.sfeDistributionDPDays')) ?? 30;   //有效期
+            } else if ($roleName == 'PC' || $roleName == 'pc') {   //PC 招募
+                $disDays = intval(config('app.sfeDistributionPCDays')) ?? 45;   //有效期
+            } else {
+                return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
+            }
+
+            //判断 hcp 是否重复绑定相同角色
+            $roleWhere = [
+                ['d.hcp_accountid', '=', $hcpAccountId],
+                ['u.role_id', '=', $roleId],
+                ['d.user_id', '!=', $userId],
+                ['d.is_effective', '=', 1]
+            ];
+            if ($this->model->fetchUserRow($roleWhere)) return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $roleName . '】绑定了关系'];
 
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 
@@ -50,13 +69,10 @@ class DistributionService
 
             $row = $this->model->fetchRow($where);
             if ( !$row) {     // 建立联系
-                $user = (new UsersModel())->findUserById($userId);
-                if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
-
                 $data = [
                     'hcp_accountid'  => $hcpAccountId,
                     'user_id'        => $userId,
-                    'user_accountid' => $user->account_id,
+                    'user_accountid' => $user->accountId,
                     'is_effective'   => 1,
                     'last_time'      => $nextTime
                 ];
@@ -84,6 +100,7 @@ class DistributionService
 
         return ['code' => 200, 'msg' => ''];
     }
+
 
     /**
      * 检查绑定关系

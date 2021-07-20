@@ -164,5 +164,4 @@ class TeamModel extends BaseModel
         return $db->get($fields);
     }
 
-
 }

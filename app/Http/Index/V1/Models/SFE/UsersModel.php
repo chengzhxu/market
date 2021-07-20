@@ -96,7 +96,7 @@ class UsersModel extends BaseModel
 
         return DB::connection($this->conn)
             ->table($this->tableName)
-            ->insert($data);
+            ->insertGetId($data);
     }
 
 
@@ -151,5 +151,33 @@ class UsersModel extends BaseModel
         ];
 
         return $this->search($where, [], $orderBy, $fields, $this->tableName, $this->conn);
+    }
+
+
+    /**
+     * 获取指定数据
+     * @param array $where
+     * @param string[] $fields
+     */
+    public function fetchRow($where = [], $fields = ['*'])
+    {
+        return $this->first($where, $fields, $this->tableName, $this->conn);
+    }
+
+
+    /**
+     * 获取团队层级数量
+     * @param int $teamId
+     *
+     * @return int
+     */
+    public function getTeamAltitudeNum($teamId = 0)
+    {
+        if ( !$teamId) return 0;
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where('team_id', '=', $teamId)
+            ->count(DB::raw('DISTINCT(parent_id)'));
     }
 }

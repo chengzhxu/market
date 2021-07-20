@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
@@ -67,30 +68,38 @@ class UsersService
         DB::beginTransaction();
         try {
             $data = [
-                'account_id'    => $params['accountId'],
+                'account_id'    => $params['accountId'] ?? '',
                 'mobile'        => $params['mobile'],
                 'real_name'     => $params['realName'],
-                'head_img'      => isset($params['headImg']) ? $params['headImg'] : '',
+                'head_img'      => $params['headImg'] ?? '',
                 'role_id'       => $params['roleId'],
-                'parent_id'     => isset($params['parentId']) ? $params['parentId'] : 0,
-                'qrcode_url'    => isset($params['qrcodeUrl']) ? $params['qrcodeUrl'] : '',
-                'team_id'       => isset($params['teamId']) ? $params['teamId'] : 0,
-                'introducer_id' => isset($params['introducerId']) ? $params['introducerId'] : '',
+                'parent_id'     => $params['parentId'] ?? 0,
+                'qrcode_url'    => $params['qrcodeUrl'] ?? '',
+                'team_id'       => $params['teamId'] ?? 0,
+                'introducer_id' => $params['introducerId'] ?? '',
             ];
 
-            if ($params['parentId']) {    //检查上级用户及角色
+            $id = isset($params['id']) ? intval($params['id']) : 0;
+
+            if (isset($params['parentId']) && $params['parentId'] > 0) {    //检查上级用户及角色
                 $result = $this->checkUserParent($data, $params['parentId']);
                 if ($result['code'] == 200) {
                     $data = $result['data'];
                 } else {
                     return $result;
                 }
+            } else if (isset($params['teamId']) && $params['teamId'] > 0) {    //
+                $where = [
+                    ['team_id', '=', $params['teamId']],
+                    ['parent_id', '=', 0],
+                    ['id', '!=', $id]
+                ];
+                if ($this->model->fetchRow($where)) return ['code' => 310020, 'msg' => '该团队已经有一级用户'];
             }
 
-            $data['is_lock']        = isset($params['is_lock']) ?? 0;
-            $data['is_show_reward'] = isset($params['is_show_reward']) ?? 1;
+            $data['is_lock']        = $params['is_lock'] ?? 0;
+            $data['is_show_reward'] = $params['is_show_reward'] ?? 1;
 
-            $id = isset($params['id']) ? intval($params['id']) : 0;
             if ($id) {      // 编辑
                 $entity = $this->model->findUserById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取用户失败'];
@@ -102,10 +111,16 @@ class UsersService
 
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
-                $res = $this->model->addUser($data);
+                $res = $id = $this->model->addUser($data);
             }
 
             if ( !$res) return ['code' => 310002, 'msg' => '操作失败'];
+
+            if ($data['team_id']) {
+                if ( !$data['parent_id']) (new TeamModel())->updateTeam(['manager_id' => $id], ['id' => $data['team_id']]);   //没有上级， 则为团队管理员
+
+                $this->updateTeamAltitude($data['team_id']);    //更新团队层级
+            }
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error($e->getMessage());
@@ -115,6 +130,19 @@ class UsersService
         DB::commit();
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 更新团队层级
+     * @param int $teamId
+    */
+    private function updateTeamAltitude($teamId = 0){
+        if(!$teamId) return;
+
+        $altitudeNum = $this->model->getTeamAltitudeNum($teamId);
+
+        (new TeamSettingModel())->updateTeamSetting(['team_altitude' => $altitudeNum], ['team_id' => $teamId]);
     }
 
 

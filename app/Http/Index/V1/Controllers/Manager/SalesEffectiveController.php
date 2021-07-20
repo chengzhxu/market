@@ -146,7 +146,7 @@ class SalesEffectiveController extends BaseController
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
                 'id'           => 'int',
-                'accountId'    => 'int|required',
+                'accountId'    => 'int',
                 'mobile'       => 'required',
                 'realName'     => 'required',
                 'headImg'      => '',

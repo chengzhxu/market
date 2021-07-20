@@ -267,5 +267,6 @@ return [
     //'fenXiaoTime' => '-24 hours'
     'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE),
 
-    'sfeDistributionDays' => env('SFE_DISTRIBUTION_DAYS', 30),
+    'sfeDistributionDPDays' => env('SFE_DISTRIBUTION_DP_DAYS', 30),
+    'sfeDistributionPCDays' => env('SFE_DISTRIBUTION_PC_DAYS', 45),
 ];
