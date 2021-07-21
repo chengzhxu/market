@@ -53,7 +53,24 @@ class DistributionModel extends BaseModel
     }
 
     /**
+     * 获取数据
+     * @param array $where
+     * @param string[] $fields
      *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->get($fields);
+    }
+
+    /**
+     * HCP 和销售人员关系
      */
     public function fetchUserRow($where = [])
     {
@@ -96,5 +113,30 @@ class DistributionModel extends BaseModel
             ->table($this->tableName)
             ->where($where)
             ->update($set);
+    }
+
+
+    /**
+     * 获取销售的 HCP
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function getHcpListByAccount($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName'];
+
+        $where = [
+            ['d.user_accountid', '=', $accountId],
+            ['d.is_effective', '=', 1]
+        ];
+
+        return DB::connection($this->conn)
+            ->table($this->tableName . 'as d')
+            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id')
+            ->where($where)
+            ->get($fields);
     }
 }

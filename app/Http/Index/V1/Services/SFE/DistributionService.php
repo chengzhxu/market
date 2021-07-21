@@ -114,4 +114,24 @@ class DistributionService
 
         $this->model->updateDistribution($set, $where);
     }
+
+
+    /**
+     * 获取销售人员的 HCP
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function getHcpListByAccount($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        $where = [
+            ['user_accountid', '=', $accountId],
+            ['is_effective', '=', 1]
+        ];
+        $fields = ['id', 'hcp_accountid'];
+
+        $hcpList = $this->model->fetchRows($where, $fields);
+    }
 }

@@ -104,7 +104,7 @@ class TeamService
                 $teamSetting['team_id']        = $id;    //防止团队不存在分佣配置
                 $teamSetting['reward_setting'] = $params['rewardSetting'];
                 //$teamSetting['team_altitude']  = $params['teamAltitude'];
-                $settingRes                    = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
+                $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
             } else {        // 新增
                 $res = $this->model->addTeam($data);
 
@@ -224,19 +224,26 @@ class TeamService
         $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'parent_id']);
         $users = json_decode(json_encode($users), TRUE);
 
-        return $this->transTeamTree($users);
+        return $this->transTeamTree($users, 0, 0);
     }
 
 
-    private function transTeamTree($userList = [], $pid = 0)
+    private function transTeamTree($userList = [], $pid = 0, $level = 0)
     {
         $result = [];
 
-        foreach ($userList as $key => $user) {
-            if ($user['parent_id'] == $pid) {
-                $user['children'] = $this->transTeamTree($userList, $user['id']);
-                $result[]         = $user;
-                unset($userList[$key]);
+        if ($userList) {
+            $level++;
+
+            foreach ($userList as $key => $user) {
+                if ($user['parent_id'] == $pid) {
+                    $user['level']      = $level;
+                    $children           = $this->transTeamTree($userList, $user['id'], $level);
+                    $user['childCount'] = count($children);
+                    $user['children']   = $children;
+                    $result[]           = $user;
+                    unset($userList[$key]);
+                }
             }
         }
 

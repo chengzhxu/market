@@ -145,18 +145,19 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'id'           => 'int',
-                'accountId'    => 'int',
-                'mobile'       => 'required',
-                'realName'     => 'required',
-                'headImg'      => '',
-                'roleId'       => 'int',
-                'parentId'     => 'int',
-                'isLock'       => 'int|between:0,1',
-                'isShowReward' => 'int|between:0,1',
-                'qrcodeUrl'    => '',
-                'teamId'       => 'int',
-                'introducerId' => 'int'
+                'id'               => 'int',
+                'accountId'        => 'int',
+                'mobile'           => 'required',
+                'realName'         => 'required',
+                'headImg'          => '',
+                'roleId'           => 'int',
+                'parentId'         => 'int',
+                'isLock'           => 'int|between:0,1',
+                'isShowReward'     => 'int|between:0,1',
+                'qrcodeUrl'        => '',
+                'teamId'           => 'int',
+                'introducerId'     => 'int',
+                'permissionsLevel' => 'int',
             ]
         );
 
