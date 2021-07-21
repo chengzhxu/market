@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\SFE;
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\SFE\TeamModel;
 use App\Http\Index\V1\Models\SFE\TeamSettingModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
@@ -68,16 +69,17 @@ class UsersService
         DB::beginTransaction();
         try {
             $data = [
-                'account_id'    => $params['accountId'] ?? '',
-                'mobile'        => $params['mobile'],
-                'real_name'     => $params['realName'],
-                'head_img'      => $params['headImg'] ?? '',
-                'role_id'       => $params['roleId'],
-                'parent_id'     => $params['parentId'] ?? 0,
-                'qrcode_url'    => $params['qrcodeUrl'] ?? '',
-                'team_id'       => $params['teamId'] ?? 0,
-                'introducer_id' => $params['introducerId'] ?? '',
+                'mobile'            => $params['mobile'],
+                'real_name'         => $params['realName'],
+                'head_img'          => $params['headImg'] ?? '',
+                'role_id'           => $params['roleId'],
+                'parent_id'         => $params['parentId'] ?? 0,
+                'qrcode_url'        => $params['qrcodeUrl'] ?? '',
+                'team_id'           => $params['teamId'] ?? 0,
+                'permissions_level' => $params['permissionsLevel'] ?? 1,
             ];
+
+            if (isset($params['introducerId']) && !empty($params['introducerId'])) $data['introducer_id'] = $params['introducerId'];
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
 
@@ -111,6 +113,10 @@ class UsersService
 
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
+                // TODO 中台创建用户，获取 account_id
+
+                $data['account_id'] = 0;
+
                 $res = $id = $this->model->addUser($data);
             }
 
@@ -136,11 +142,13 @@ class UsersService
     /**
      * 更新团队层级
      * @param int $teamId
-    */
-    private function updateTeamAltitude($teamId = 0){
-        if(!$teamId) return;
+     */
+    private function updateTeamAltitude($teamId = 0)
+    {
+        if ( !$teamId) return;
 
-        $altitudeNum = $this->model->getTeamAltitudeNum($teamId);
+        $teams       = json_decode(json_encode($this->getUserTeams($teamId)), TRUE);
+        $altitudeNum = $teams ? max(array_column($teams, 'level')) : 0;
 
         (new TeamSettingModel())->updateTeamSetting(['team_altitude' => $altitudeNum], ['team_id' => $teamId]);
     }
