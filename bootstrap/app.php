@@ -72,6 +72,7 @@ $app->routeMiddleware([
     'signAuth'     => App\Http\Base\Middleware\SignMiddleware::class,
     'MiddleManger' => App\Http\Base\Middleware\MiddleManagerAuthenticate::class,
     'h5'           => App\Http\Base\Middleware\H5Middleware::class,
+    'qywechatAuth' => App\Http\Base\Middleware\QywechatAuthMiddleware::class,
 ]);
 
 /*

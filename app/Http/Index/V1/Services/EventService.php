@@ -2,14 +2,8 @@
 
 namespace App\Http\Index\V1\Services;
 
-
 use App\Http\Base\Services\BaseService;
-use App\Http\Index\V1\Event\DefaultEvent;
-use App\Http\Index\V1\Event\Distribution\CreateCommissionEvent;
 use App\Http\Index\V1\Event\EventCampaign;
-use App\Http\Index\V1\Event\Order\CreateOrderEvent;
-use App\Http\Index\V1\Event\Order\RefundOrderEvent;
-use App\Http\Index\V1\Event\UserCenter\RegisterEvent;
 use App\Http\Index\V1\Models\Market\CampaignProcessorModel;
 use App\Http\Index\V1\Models\Market\EventLogModel;
 use App\Utils\ToolsUtil;
@@ -21,13 +15,13 @@ class EventService extends BaseService
 
     public function push($eventArr)
     {
-        $eventType = $eventArr['eventType'];
+        $eventType   = $eventArr['eventType'];
         $eventSource = $eventArr['eventSource'];
-        $eventData = $eventArr['eventData'];
+        $eventData   = $eventArr['eventData'];
         unset($eventArr['eventData']);
         transformToCameKeys($eventData);
 
-        if (!empty($eventData['unionId'])) {
+        if ( !empty($eventData['unionId'])) {
             $eventData['unionid'] = $eventData['unionId'];
         }
         $eventUser = $this->getAccount($eventData);
@@ -50,27 +44,29 @@ class EventService extends BaseService
         // 3.1 构建营销处理器参数\
         $campaignCodes = (new CampaignProcessorModel())->getCampaignCodesEventType($eventType);
         if (empty($campaignCodes)) {
-            $message = 'event_success, event_type='.$eventType.' has no campaign codes';
+            $message = 'event_success, event_type=' . $eventType . ' has no campaign codes';
             Log::info($message);
+
             return ['code' => 200, 'msg' => $message];
         }
 
         $param = $this->buildCampaignParams($eventType, $eventSource, $eventData);
-        if (false === $param) {
-            $message = 'campaign param build error, eventArr='.ToolsUtil::jsonEncode($eventArr);
+        if (FALSE === $param) {
+            $message = 'campaign param build error, eventArr=' . ToolsUtil::jsonEncode($eventArr);
             Log::error($message);
+
             return ['code' => 3005203, 'msg' => $message];
         }
 
         // 3.2 执行营销处理器
         $marketClass = "App\\Http\\Index\\V1\\Services\\MarketService";
-        if ( !class_exists($marketClass) ) {
-            return ['code' => 3005200,  'msg' => "campaign processor class ['.$marketClass.'] not exist"];
+        if ( !class_exists($marketClass)) {
+            return ['code' => 3005200, 'msg' => "campaign processor class ['.$marketClass.'] not exist"];
         }
 
         $marketInstance = new $marketClass;
-        if ( !method_exists($marketInstance, 'handle') ) {
-            return ['code' => 3005201,  'msg' => "campaign processor class method [".$marketClass."::handle] not exist"];
+        if ( !method_exists($marketInstance, 'handle')) {
+            return ['code' => 3005201, 'msg' => "campaign processor class method [" . $marketClass . "::handle] not exist"];
         }
 
         foreach ($campaignCodes as $campaignCode) {
@@ -94,11 +90,11 @@ class EventService extends BaseService
 
         $eventType = Str::camel(Str::lower($eventType));
 
-        if ( !method_exists($classObj, $eventType) ) {
+        if ( !method_exists($classObj, $eventType)) {
             return $eventData;
         }
 
-        return call_user_func_array(array($classObj, $eventType), [$eventData]);
+        return call_user_func_array([$classObj, $eventType], [$eventData]);
     }
 
 

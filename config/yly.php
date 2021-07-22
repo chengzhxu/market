@@ -89,5 +89,13 @@ return [
         'base_url'=> env('HIPP_BASE_URL', 'https://staging-ajax.maiscrm.com/5e42602bb3470c22ac7972b5/api/hipp/third'),
         'apikey'=>env('HIPP_APIKEY', '60a32371613b56164d45f204'),
         'apisecret'=>env('HIPP_APISECRET', 'ec12457d2fg6d38')
+    ],
+
+    'QywechatConfig' => [
+        'corpid' => env('QYWECHAT_CORPID', 'wwe02dbbf9a1a85e70'),
+        'sfe'    => [
+            'agentid'    => env('SFE_AGENTID', '1000002'),
+            'corpsecret' => env('SFE_CORPSECRET', 'HbrQ1YjGF9Gdudmv5_M_zqmDdxxGhvwpqZnsbiHImCU'),
+        ],
     ]
 ];

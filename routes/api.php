@@ -184,6 +184,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
+    $router->get('/qywechat/oauth/callback', 'WechatController@qywechatOauthCallback');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
@@ -262,8 +263,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['qywechatAuth'], 'prefix' => '/v1'], function ($router) {
 
+    $router->get('/sfe/index', 'SalesEffectiveController@index');
     $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
 
