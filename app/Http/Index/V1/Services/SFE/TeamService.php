@@ -102,6 +102,7 @@ class TeamService
                 $teamSetting            = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
                 $teamSetting['team_id'] = $id;    //防止团队不存在分佣配置
                 if (isset($params['rewardSetting'])) $teamSetting['reward_setting'] = $params['rewardSetting'];
+                if (isset($params['rewardType'])) $teamSetting['reward_type'] = $params['rewardType'];
                 //$teamSetting['team_altitude']  = $params['teamAltitude'];
                 $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
             } else {        // 新增
@@ -110,6 +111,7 @@ class TeamService
                 $teamSetting = [
                     'team_id'        => $res,
                     'reward_setting' => isset($params['rewardSetting']) ?? '',
+                    'reward_type'    => isset($params['rewardType']) ?? '',
                     //'team_altitude'  => $params['teamAltitude'],
                 ];
                 $settingRes  = $settingModel->addTeamSetting($teamSetting);

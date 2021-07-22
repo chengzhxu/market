@@ -340,7 +340,8 @@ class SalesEffectiveController extends BaseController
                 'description'   => '',
                 'announcement'  => '',
                 'teamAltitude'  => 'int',
-                'rewardSetting' => ''
+                'rewardSetting' => '',
+                'rewardType'    => ''
             ]
         );
 
