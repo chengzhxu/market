@@ -18,6 +18,7 @@ use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
+use App\Http\Index\V1\Models\SFE\QywecahatModel;
 
 class UsersService
 {
@@ -26,6 +27,15 @@ class UsersService
     public function __construct()
     {
         $this->model = new UsersModel();
+    }
+
+    public function getUserItem(array $filter)
+    {
+        if (empty($filter)) {
+            return [];
+        }
+
+        return $this->model->first($filter);
     }
 
     /**
@@ -337,6 +347,28 @@ class UsersService
 
         return (new BaseService())->uploadImageByGw($qrCode);
 
+    }
+
+    public function saveQyWechatUser($params)
+    {
+        $model = new QywecahatModel();
+        $item  = $model->first(['mobile' => $params['mobile']]);
+
+        if (empty($item)) {
+
+            $data = [
+                'corpid' => $params['corpid'],
+                'userid' => $params['userid'],
+                'name'   => $params['name'],
+                'mobile' => $params['mobile'],
+                'avatar' => $params['avatar'],
+                'status' => $params['status'],
+            ];
+
+            return $model->addDataGetId($data);
+        }
+
+        return $item->mobile;
     }
 
 

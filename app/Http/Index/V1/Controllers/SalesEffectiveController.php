@@ -15,34 +15,38 @@ use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\SFE\CreditsService;
+use App\Http\Index\V1\Services\SFE\UsersService;
 
 class SalesEffectiveController extends BaseController
 {
     private $request;
     private $disService;
+    private $sfeUserId;
 
     public function __construct(Request $Request, DistributionService $disService)
     {
-        $this->request = $Request;
+        $this->request    = $Request;
         $this->disService = $disService;
+        $qyWechatUser     = $this->request->qyWechatUser;
+
+        if ($user = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile])) {
+            $this->sfeUserId = $user->id;
+        } else {
+            echo "暂无权限请联系管理员";
+        }
     }
 
     /**
-     * 用户注册
-     * @return \App\Http\Base\Controllers\json
+     * 移动端入口
+     * @return \Illuminate\Http\RedirectResponse|\Laravel\Lumen\Http\Redirector
      */
-    public function userRegister()
+    public function index()
     {
-        return $this->response();
-    }
+        //@TODO 等待接入移动端地址
+        print_r($this->request->qyWechatUser);
+        exit;
 
-    /**
-     * 修改用户
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function saveUser()
-    {
-        return $this->response();
+        return redirect('https://www.doctopia.com.cn');
     }
 
     /**
@@ -59,15 +63,6 @@ class SalesEffectiveController extends BaseController
      * @return \App\Http\Base\Controllers\json
      */
     public function myVisitQrcode()
-    {
-        return $this->response();
-    }
-
-    /**
-     * 刷新拜访码
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function refreshVisitQrcode()
     {
         return $this->response();
     }
