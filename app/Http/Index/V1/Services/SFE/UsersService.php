@@ -62,8 +62,7 @@ class UsersService
             'list'      => $result,
             'page'      => $page,
             'pageSize'  => $pageSize,
-            'total'     => $counts,
-            'totalPage' => ceil($counts / $pageSize)
+            'count'     => $counts
         ];
     }
 

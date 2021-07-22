@@ -64,11 +64,11 @@ class UsersModel extends BaseModel
 
         if ($where) $db->where($where);
 
+        $counts = $db->count();
+
         $list = $db->orderBy('id', 'desc')
             ->forPage($page, $pageSize)
             ->get($fields)->toArray();
-
-        $counts = $db->count();
 
         return [$list, $counts];
     }
