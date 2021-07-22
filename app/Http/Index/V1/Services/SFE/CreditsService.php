@@ -184,11 +184,10 @@ class CreditsService
         }
 
         return [
-            'list'      => array_values($result),
-            'page'      => $page,
-            'pageSize'  => $pageSize,
-            'total'     => $counts,
-            'totalPage' => ceil($counts / $pageSize)
+            'list'     => array_values($result),
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts,
         ];
     }
 }
