@@ -189,6 +189,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
+    $router->get('/hipp/participate/status', 'PartnerController@webCheckStatus');
 });
 
 /*************** 钉钉补学分流程接口 *************************/

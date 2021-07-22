@@ -54,6 +54,20 @@ class PartnerController extends BaseController
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
+    public function webCheckStatus()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(), 'accountId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $params['type'] = 1;
+        $res            = (new MarketingAssistantService())->getRate($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
+
     /**
      * 获取获取二维码列表
      * @return \App\Http\Base\Controllers\json
