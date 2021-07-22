@@ -48,10 +48,10 @@ class UsersService
     {
         $where = [];
 
-        if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
-        if (isset($params['realName']) && !empty($params['realName'])) $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
-        if (isset($params['isLock']) && !empty($params['isLock'])) $where[] = ['is_lock', '=', $params['isLock']];
-        if (isset($params['isShowReward']) && !empty($params['isShowReward'])) $where[] = ['is_show_reward', '=', $params['isShowReward']];
+        !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['isLock']) && $where[] = ['is_lock', '=', $params['isLock']];
+        !empty($params['accountId']) && $where[] = ['account_id', '=', $params['accountId']];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
@@ -59,10 +59,10 @@ class UsersService
         [$result, $counts] = $this->model->getUsersList($where, $page, $pageSize);
 
         return [
-            'list'      => $result,
-            'page'      => $page,
-            'pageSize'  => $pageSize,
-            'count'     => $counts
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
         ];
     }
 
