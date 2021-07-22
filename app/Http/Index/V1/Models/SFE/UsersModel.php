@@ -140,17 +140,20 @@ class UsersModel extends BaseModel
      * 获取用户数据
      * @param array $where
      * @param string[] $fields
+     * @param int $size
      *
      * @return array
      */
-    public function fetchRows($where = [], $fields = ['*'])
+    public function fetchRows($where = [], $fields = ['*'], $size = 0)
     {
-        $orderBy = [
-            'column'    => 'id',
-            'direction' => 'desc'
-        ];
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
 
-        return $this->search($where, [], $orderBy, $fields, $this->tableName, $this->conn);
+        if ($where) $db->where($where);
+
+        if ($size) $db->limit($size);
+
+        return $db->orderBy('id', 'desc')->get($fields);
     }
 
 

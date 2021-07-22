@@ -318,14 +318,19 @@ class UsersService
      */
     public function getUserSelect($params = [])
     {
-        $where = [];
+        $where = [
+            ['is_lock', '=', 0]
+        ];
 
         if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
         if (isset($params['realName']) && !empty($params['realName'])) $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
+        if (isset($params['teamId']) && !empty($params['teamId'])) $where[] = ['team_id', '=', $params['teamId']];
+
+        $size = (isset($params['size']) && intval($params['size']) > 0) ? $params['size'] : 30;
 
         $fields = ['id', 'mobile', 'real_name as realName'];
 
-        return $this->model->fetchRows($where, $fields);
+        return $this->model->fetchRows($where, $fields, $size);
     }
 
     /**
