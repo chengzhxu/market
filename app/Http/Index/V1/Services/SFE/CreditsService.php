@@ -27,8 +27,8 @@ class CreditsService
         if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
 
         $xfParams = [
-            'account_id' => $userInfo->account_id,
-            'mchid'      => $userInfo->role,
+            'account_id' => $userInfo->accountId,
+            'mchid'      => $userInfo->roleName,
         ];
 
         if ($getList) {

@@ -13,7 +13,6 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\SFE\DistributionService;
-use App\Http\Index\V1\Services\SFE\TeamService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\SFE\CreditsService;
 use App\Http\Index\V1\Services\SFE\UsersService;
@@ -23,16 +22,12 @@ class SalesEffectiveController extends BaseController
     private $request;
     private $disService;
     private $sfeUserId;
-    private $teamService;
-    private $userService;
 
-    public function __construct(Request $Request, DistributionService $disService, TeamService $teamService, UsersService $userService)
+    public function __construct(Request $Request, DistributionService $disService)
     {
-        $this->request     = $Request;
-        $this->disService  = $disService;
-        $this->teamService = $teamService;
-        $this->userService = $userService;
-        $qyWechatUser      = $this->request->qyWechatUser;
+        $this->request    = $Request;
+        $this->disService = $disService;
+        $qyWechatUser     = $this->request->qyWechatUser;
 
         if ($user = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile])) {
             $this->sfeUserId = $user->id;
@@ -60,15 +55,7 @@ class SalesEffectiveController extends BaseController
      */
     public function userInfo()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
-        }
-
-        $result = $this->userService->getUserByAccount($user['accountId']);
-
-        return $this->response($result);
+        return $this->response();
     }
 
     /**
@@ -77,15 +64,7 @@ class SalesEffectiveController extends BaseController
      */
     public function myVisitQrcode()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
-        }
-
-        $result = $this->userService->getUserQrCode($user['accountId']);
-
-        return $this->response($result);
+        return $this->response();
     }
 
     /**
@@ -94,10 +73,9 @@ class SalesEffectiveController extends BaseController
      */
     public function scanResult()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
+        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
+        if ( !$accountId) {
+            return self::response([], '当前用户解析失败', 400);
         }
 
         $valida = $this->validateCheck($params = $this->request->input(),
@@ -108,7 +86,7 @@ class SalesEffectiveController extends BaseController
             return $this->response([], $valida, 400);
         }
 
-        $result = $this->disService->bindDistribution($params['userId'], $user['accountId']);
+        $result = $this->disService->bindDistribution($params['userId'], $accountId);
 
         return $this->response([], $result['msg'], $result['code']);
     }
@@ -119,37 +97,15 @@ class SalesEffectiveController extends BaseController
      */
     public function myHcpList()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
+        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
+        if ( !$accountId) {
+            return self::response([], '当前用户解析失败', 400);
         }
 
-        $params = $this->request->input();
-
-        $result = $this->disService->getHcpListByAccount($user['accountId'], $params);
+        $result = $this->disService->getHcpListByAccount($accountId);
 
         return $this->response($result);
     }
-
-
-    /**
-     * 我的HCP列表
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function myTeam()
-    {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
-        }
-
-        $result = $this->teamService->findTeamByAccount($user['accountId']);
-
-        return $this->response($result);
-    }
-
 
     /**
      * 我的佣金
