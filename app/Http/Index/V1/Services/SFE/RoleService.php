@@ -61,9 +61,10 @@ class RoleService
     {
         try {
             $data = [
-                'title'         => $params['title'],
-                'remark'        => $params['remark'] ?? '',
-                'role_category' => $params['roleCategory'] ?? ''
+                'title'           => $params['title'],
+                'remark'          => $params['remark'] ?? '',
+                'role_category'   => $params['roleCategory'],
+                'role_jifen_code' => $params['jifenCode']
             ];
 
             $id = isset($params['id']) ? intval($params['id']) : 0;

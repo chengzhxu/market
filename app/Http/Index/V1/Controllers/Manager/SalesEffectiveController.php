@@ -65,7 +65,8 @@ class SalesEffectiveController extends BaseController
             [
                 'id'           => 'int',
                 'title'        => 'required',
-                'roleCategory' => '',
+                'roleCategory' => 'required',
+                'jifenCode'    => 'required',
                 'remark'       => ''
             ]
         );
