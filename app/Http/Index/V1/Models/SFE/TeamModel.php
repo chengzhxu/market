@@ -29,7 +29,9 @@ class TeamModel extends BaseModel
      */
     public function getTeamList($where = [])
     {
-        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as managerName', 'set.team_altitude as teamAltitude'];
+        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as managerName',
+            'set.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
+        ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
