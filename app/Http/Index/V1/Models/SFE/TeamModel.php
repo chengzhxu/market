@@ -39,8 +39,8 @@ class TeamModel extends BaseModel
             $db->where($where);
         }
 
-        $list   = $db->get($fields)->toArray();
         $counts = $db->count();
+        $list   = $db->get($fields)->toArray();
 
         return [$list, $counts];
     }

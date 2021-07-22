@@ -468,7 +468,7 @@ class MiddleService
     {
         if ( !$data) return [];
 
-        $result = $this->request('/yly-user/v1/users/register', $data);
+        $result = $this->request('/yly-user/v1/users/registerPhone', $data);
 
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {

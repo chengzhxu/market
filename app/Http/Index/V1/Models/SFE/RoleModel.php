@@ -35,10 +35,9 @@ class RoleModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        $list = $db->orderBy('id', 'desc')
-            ->forPage($page, $pageSize)->get($fields)->toArray();
-
         $counts = $db->count();
+        $list   = $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)->get($fields)->toArray();
 
         return [$list, $counts];
     }

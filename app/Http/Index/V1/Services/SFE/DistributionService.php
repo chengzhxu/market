@@ -142,4 +142,31 @@ class DistributionService
 
         return $this->model->getHcpList($where);
     }
+
+
+    /**
+     * 获取销售拜访记录
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getUserVisitingList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        if (isset($params['userName']) && !empty($params['userName'])) $where[] = ['u.realName', 'like', '%' . $params['userName'] . '%'];
+        if (isset($params['hcpName']) && !empty($params['hcpName'])) $where[] = ['a.realName', 'like', '%' . $params['hcpName'] . '%'];
+
+        [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
 }

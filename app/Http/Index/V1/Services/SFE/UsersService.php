@@ -276,6 +276,27 @@ class UsersService
 
 
     /**
+     * 销售创建/刷新二维码
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function refreshAccountQrcode($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        $user = $this->model->fetchRow(['account_id' => $accountId]);
+        if ( !$user) return [];
+
+        $result = $this->createUserQrCode($user->id);
+
+        if ($result && $result['code'] == 200) return $result['data'];
+
+        return [];
+    }
+
+
+    /**
      * 获取销售个人信息
      * @param int $accountId
      *
@@ -340,11 +361,14 @@ class UsersService
      *
      * @return array
      */
-    public function createUserQrCode($userId = 0, $target_url = '')
+    public function createUserQrCode($userId = 0)
     {
-        if ( !$userId || !$target_url) return FALSE;
+        if ( !$userId) return FALSE;
 
         try {
+            $appUrl     = config('app.url');
+            $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId;
+
             $data = [
                 'userId' => $userId,
                 'times'  => date('Y-m-d')

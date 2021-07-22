@@ -192,10 +192,7 @@ class SalesEffectiveController extends BaseController
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $appUrl     = config('app.url');
-        $target_url = $appUrl . '/v1/manager/sfe/user/scan_qrcode?userId=' . $params['userId'];
-
-        $result = $this->userService->createUserQrCode($params['userId'], $target_url);
+        $result = $this->userService->createUserQrCode($params['userId']);
 
         return $this->response($result['data'], $result['msg'], $result['code']);
     }
@@ -229,6 +226,19 @@ class SalesEffectiveController extends BaseController
         $this->disService->checkDistribution();
 
         return $this->response();
+    }
+
+
+    /**
+     * 获取销售和hcp拜访记录
+     */
+    public function getVisitingList()
+    {
+        $params = $this->request->input();
+
+        $result = $this->disService->getUserVisitingList($params);
+
+        return $this->response($result);
     }
 
 

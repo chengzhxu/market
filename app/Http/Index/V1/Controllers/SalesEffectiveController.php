@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\SFE\DistributionService;
+use App\Http\Index\V1\Services\SFE\TeamService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\SFE\CreditsService;
 use App\Http\Index\V1\Services\SFE\UsersService;
@@ -21,19 +22,23 @@ class SalesEffectiveController extends BaseController
 {
     private $request;
     private $disService;
+    private $teamService;
+    private $userService;
     protected $sfeUser;
 
-    public function __construct(Request $Request, DistributionService $disService)
+    public function __construct(Request $Request, DistributionService $disService, TeamService $teamService, UsersService $userService)
     {
-        $this->request    = $Request;
-        $this->disService = $disService;
-        $qyWechatUser     = $this->request->qyWechatUser;
-        $user             = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
+        $this->request     = $Request;
+        $this->disService  = $disService;
+        $this->teamService = $teamService;
+        $this->userService = $userService;
+        $qyWechatUser      = $this->request->qyWechatUser;
+        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
 
-        if (!empty($user)) {
+        if ( !empty($user)) {
             $this->sfeUser = $user;
         } else {
-           exit('暂无访问权限');
+            exit('暂无访问权限');
         }
     }
 
@@ -56,7 +61,9 @@ class SalesEffectiveController extends BaseController
      */
     public function userInfo()
     {
-        return $this->response();
+        $result = $this->userService->getUserByAccount($this->sfeUser->accountId);
+
+        return $this->response($result);
     }
 
     /**
@@ -65,7 +72,18 @@ class SalesEffectiveController extends BaseController
      */
     public function myVisitQrcode()
     {
-        return $this->response();
+        $result = $this->userService->getUserQrCode($this->sfeUser->accountId);
+
+        return $this->response($result);
+    }
+
+    /**
+     * 刷新拜访码
+    */
+    public function refreshMyVisitQrcode(){
+        $result = $this->userService->refreshAccountQrcode($this->sfeUser->accountId);
+
+        return $this->response($result);
     }
 
     /**
@@ -74,11 +92,6 @@ class SalesEffectiveController extends BaseController
      */
     public function scanResult()
     {
-        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
-        if ( !$accountId) {
-            return self::response([], '当前用户解析失败', 400);
-        }
-
         $valida = $this->validateCheck($params = $this->request->input(),
             ['userId' => 'int|required']
         );
@@ -87,7 +100,7 @@ class SalesEffectiveController extends BaseController
             return $this->response([], $valida, 400);
         }
 
-        $result = $this->disService->bindDistribution($params['userId'], $accountId);
+        $result = $this->disService->bindDistribution($params['userId'], $this->sfeUser->accountId);
 
         return $this->response([], $result['msg'], $result['code']);
     }
@@ -98,12 +111,17 @@ class SalesEffectiveController extends BaseController
      */
     public function myHcpList()
     {
-        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
-        if ( !$accountId) {
-            return self::response([], '当前用户解析失败', 400);
-        }
+        $result = $this->disService->getHcpListByAccount($this->sfeUser->accountId);
 
-        $result = $this->disService->getHcpListByAccount($accountId);
+        return $this->response($result);
+    }
+
+    /**
+     * 我的团队
+     */
+    public function myTeam()
+    {
+        $result = $this->teamService->findTeamByAccount($this->sfeUser->accountId);
 
         return $this->response($result);
     }
@@ -138,10 +156,6 @@ class SalesEffectiveController extends BaseController
             'pageSize' => 'int',
         ]);
 
-        $user = $this->request->ylyAuthUser;
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71002);
-        }
         $params['page']      = !empty($params['page']) ? $params['page'] : 1;
         $params['pageSize']  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
         $params['accountId'] = $this->sfeUser->accountId;

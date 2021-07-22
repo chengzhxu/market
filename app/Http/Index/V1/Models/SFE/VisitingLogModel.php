@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Models\SFE;
 
 use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
 
 class VisitingLogModel extends BaseModel
 {
@@ -30,5 +31,37 @@ class VisitingLogModel extends BaseModel
         if ( !$data) return FALSE;
 
         return $this->addDataGetId($data, $this->tableName, $this->conn);
+    }
+
+
+    /**
+     * 获取拜访记录
+     * @param array $where
+     * @param int $page
+     * @param int $pageSize
+     *
+     * @return array
+     */
+    public function getVisitingList($where = [], $page = 1, $pageSize = 10)
+    {
+        $fields = ['u.real_name as userRealName', 'u.mobile as userMobile', 'u.head_img as userHeadImg',
+            'a.real_name as hcpRealName', 'a.mobile as hcpMobile', 'a.head_img as hcpHeadImg', 'l.create_time as visitTime'
+        ];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as l')
+            ->leftJoin('market_sfe_users as u', 'u.id', 'l.users_id')
+            ->leftJoin('market_sfe_users as a', 'a.account_id', 'l.hcp_accountid');
+
+        if ($where) {
+            $db->where();
+        }
+
+        $counts = $db->count();
+        $list   = $db->orderBy('l.create_time', 'desc')
+            ->forPage($page, $pageSize)
+            ->get($fields);
+
+        return [$list, $counts];
     }
 }
