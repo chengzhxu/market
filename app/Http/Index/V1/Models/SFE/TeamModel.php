@@ -29,11 +29,12 @@ class TeamModel extends BaseModel
      */
     public function getTeamList($where = [])
     {
-        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as realName'];
+        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as realName', 'set.team_altitude as teamAltitude'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
-            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id');
+            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id')
+            ->leftJoin('market_sfe_team_setting as set', 'set.team_id', '=', 't.id');
 
         if ($where) {
             $db->where($where);

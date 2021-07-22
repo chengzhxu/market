@@ -36,7 +36,7 @@ class TeamService
     public function getTeamList($params = [])
     {
         $where = [];
-        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['team_name', 'like', '%' . $params['teamName'] . '%'];
+        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
