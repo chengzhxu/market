@@ -118,11 +118,14 @@ class TeamModel extends BaseModel
             return [];
         }
 
-        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName'];
+        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName',
+            'set.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
+        ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
             ->leftJoin('market_sfe_users as u', 'u.id', '=', 't.manager_id')
+            ->leftJoin('market_sfe_team_setting as set', 'set.team_id', '=', 't.id')
             ->where('t.id', '=', $teamId);
 
         return $db->get($fields)->first();
