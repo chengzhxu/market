@@ -23,7 +23,7 @@ class SalesEffectiveController extends BaseController
 
     public function __construct(Request $Request, DistributionService $disService)
     {
-        $this->request = $Request;
+        $this->request    = $Request;
         $this->disService = $disService;
     }
 
@@ -102,7 +102,14 @@ class SalesEffectiveController extends BaseController
      */
     public function myHcpList()
     {
-        return $this->response();
+        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
+        if ( !$accountId) {
+            return self::response([], '当前用户解析失败', 400);
+        }
+
+        $result = $this->disService->getHcpListByAccount($accountId);
+
+        return $this->response($result);
     }
 
     /**

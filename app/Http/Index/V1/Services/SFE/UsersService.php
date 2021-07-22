@@ -114,8 +114,18 @@ class UsersService
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
                 // TODO 中台创建用户，获取 account_id
+                $accountData = [
+                    'avatar'       => $data['head_img'],
+                    'identityType' => 1,
+                    'nickName'     => $data['real_name'],
+                    'phone'        => $data['mobile'],
+                ];
 
-                $data['account_id'] = 0;
+                $accountRes = (new MiddleService())->createUser($accountData);
+
+                if ( !$accountRes || !isset($accountRes['accountId'])) return ['code' => 310015, 'msg' => '中台用户创建失败'];
+
+                $data['account_id'] = $accountRes['accountId'];
 
                 $res = $id = $this->model->addUser($data);
             }

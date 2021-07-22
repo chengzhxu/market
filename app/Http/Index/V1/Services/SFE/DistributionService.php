@@ -126,12 +126,14 @@ class DistributionService
     {
         if ( !$accountId) return [];
 
-        $where = [
-            ['user_accountid', '=', $accountId],
-            ['is_effective', '=', 1]
-        ];
-        $fields = ['id', 'hcp_accountid'];
+//        $where = [
+//            ['user_accountid', '=', $accountId],
+//            ['is_effective', '=', 1]
+//        ];
+//        $fields = ['id', 'hcp_accountid'];
+//
+//        $hcpList = $this->model->fetchRows($where, $fields);
 
-        $hcpList = $this->model->fetchRows($where, $fields);
+        return $this->model->getHcpListByAccount($accountId);
     }
 }

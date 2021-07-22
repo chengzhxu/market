@@ -134,7 +134,7 @@ class DistributionModel extends BaseModel
         ];
 
         return DB::connection($this->conn)
-            ->table($this->tableName . 'as d')
+            ->table($this->tableName . ' as d')
             ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id')
             ->where($where)
             ->get($fields);
