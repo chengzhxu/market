@@ -48,10 +48,10 @@ class TeamService
         }
 
         return [
-            'list'      => $result,
-            'page'      => $page,
-            'pageSize'  => $pageSize,
-            'count'     => $counts
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
         ];
     }
 
@@ -99,9 +99,9 @@ class TeamService
 
                 $res = $this->model->updateTeam($data, ['id' => $id]);
 
-                $teamSetting                   = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
-                $teamSetting['team_id']        = $id;    //防止团队不存在分佣配置
-                $teamSetting['reward_setting'] = $params['rewardSetting'];
+                $teamSetting            = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
+                $teamSetting['team_id'] = $id;    //防止团队不存在分佣配置
+                if (isset($params['rewardSetting'])) $teamSetting['reward_setting'] = $params['rewardSetting'];
                 //$teamSetting['team_altitude']  = $params['teamAltitude'];
                 $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
             } else {        // 新增
@@ -109,7 +109,7 @@ class TeamService
 
                 $teamSetting = [
                     'team_id'        => $res,
-                    'reward_setting' => $params['rewardSetting'],
+                    'reward_setting' => isset($params['rewardSetting']) ?? '',
                     //'team_altitude'  => $params['teamAltitude'],
                 ];
                 $settingRes  = $settingModel->addTeamSetting($teamSetting);
