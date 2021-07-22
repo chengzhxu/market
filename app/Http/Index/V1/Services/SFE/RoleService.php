@@ -38,16 +38,15 @@ class RoleService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $fields = ['id', 'title', 'role_category as roleCategory', 'remark'];
+        $fields = ['id', 'title', 'role_category as roleCategory', 'remark', 'role_jifen_code as jifenCode'];
 
         [$result, $counts] = $this->model->getRoleList($where, $fields, $page, $pageSize);
 
         return [
-            'list'      => $result,
-            'page'      => $page,
-            'pageSize'  => $pageSize,
-            'total'     => $counts,
-            'totalPage' => ceil($counts / $pageSize)
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
         ];
     }
 
