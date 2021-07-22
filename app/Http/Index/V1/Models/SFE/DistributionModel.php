@@ -118,25 +118,24 @@ class DistributionModel extends BaseModel
 
     /**
      * 获取销售的 HCP
-     * @param int $accountId
+     * @param array $where
      *
      * @return array
      */
-    public function getHcpListByAccount($accountId = 0)
+    public function getHcpList($where = [])
     {
-        if ( !$accountId) return [];
+        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg'];
 
-        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName'];
-
-        $where = [
-            ['d.user_accountid', '=', $accountId],
-            ['d.is_effective', '=', 1]
-        ];
-
-        return DB::connection($this->conn)
+        $db = DB::connection($this->conn)
             ->table($this->tableName . ' as d')
-            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id')
-            ->where($where)
-            ->get($fields);
+            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id');
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        $db->orderBy('d.update_time', 'desc');
+
+        return $db->get($fields);
     }
 }

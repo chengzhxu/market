@@ -119,21 +119,27 @@ class DistributionService
     /**
      * 获取销售人员的 HCP
      * @param int $accountId
+     * @param array $params
      *
      * @return array
      */
-    public function getHcpListByAccount($accountId = 0)
+    public function getHcpListByAccount($accountId = 0, $params = [])
     {
         if ( !$accountId) return [];
 
-//        $where = [
-//            ['user_accountid', '=', $accountId],
-//            ['is_effective', '=', 1]
-//        ];
-//        $fields = ['id', 'hcp_accountid'];
-//
-//        $hcpList = $this->model->fetchRows($where, $fields);
+        $where = [
+            ['d.user_accountid', '=', $accountId],
+            ['d.is_effective', '=', 1]
+        ];
 
-        return $this->model->getHcpListByAccount($accountId);
+        if (isset($params['month']) && !empty($params['month'])) {
+            $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
+            $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
+
+            $where[] = ['d.create_time', '>=', $monthStart];
+            $where[] = ['d.create_time', '<=', $monthEnd];
+        }
+
+        return $this->model->getHcpList($where);
     }
 }

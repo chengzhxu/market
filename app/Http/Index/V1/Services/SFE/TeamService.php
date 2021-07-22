@@ -197,6 +197,33 @@ class TeamService
 
 
     /**
+     * 获取指定 Account 所属的团队信息
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function findTeamByAccount($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        $userModel = new UsersModel();
+
+        $user = $userModel->fetchRow(['account_id' => $accountId]);
+        if ( !$user || !$user->team_id) return [];
+
+        $team = $this->model->getTeamInfo($user->team_id);
+
+        if ( !$team) return [];
+
+        $team->counts = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
+
+        $teamTree = $this->getTeamTree($user->team_id);
+
+        return ['team' => $team, 'teamTree' => $teamTree];
+    }
+
+
+    /**
      * 获取团队选择列表
      * @param string $teamName
      */
@@ -221,7 +248,7 @@ class TeamService
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'parent_id']);
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'parent_id', 'create_time as createTime']);
         $users = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users, 0, 0);

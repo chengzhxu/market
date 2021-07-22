@@ -257,16 +257,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1/manager'], function ($router) {
-    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
-    $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
-
-});
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['qywechatAuth'], 'prefix' => '/v1'], function ($router) {
 
     $router->get('/sfe/index', 'SalesEffectiveController@index');
     $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
+
+    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
+    $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
+    $router->get('/sfe/user/get_my_team', 'SalesEffectiveController@myTeam');
 
 });

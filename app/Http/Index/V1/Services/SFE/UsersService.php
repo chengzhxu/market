@@ -261,6 +261,35 @@ class UsersService
         return $this->model->findUser([['user.id', '=', $userId]]);
     }
 
+
+    /**
+     * 获取销售个人二维码
+     * @param int $accountId
+     *
+     * @return string
+     */
+    public function getUserQrCode($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        return $this->model->fetchRow(['account_id' => $accountId], ['qrcode_url']);
+    }
+
+
+    /**
+     * 获取销售个人信息
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function getUserByAccount($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        return $this->model->findUser(['user.account_id' => $accountId]);
+    }
+
+
     /**
      * 用户选择列表
      * @param array $params
