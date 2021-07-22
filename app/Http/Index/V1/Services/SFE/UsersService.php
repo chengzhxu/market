@@ -32,10 +32,10 @@ class UsersService
     public function getUserItem(array $filter)
     {
         if (empty($filter)) {
-            return [];
+            return NULL;
         }
 
-        return $this->model->first($filter);
+        return $this->model->first($filter, ['account_id as accountId', 'id', 'mobile', 'is_lock']);
     }
 
     /**

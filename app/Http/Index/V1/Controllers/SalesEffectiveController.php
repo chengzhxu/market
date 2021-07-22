@@ -21,18 +21,19 @@ class SalesEffectiveController extends BaseController
 {
     private $request;
     private $disService;
-    private $sfeUserId;
+    protected $sfeUser;
 
     public function __construct(Request $Request, DistributionService $disService)
     {
         $this->request    = $Request;
         $this->disService = $disService;
         $qyWechatUser     = $this->request->qyWechatUser;
+        $user             = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
 
-        if ($user = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile])) {
-            $this->sfeUserId = $user->id;
+        if (!empty($user)) {
+            $this->sfeUser = $user;
         } else {
-            echo "暂无权限请联系管理员";
+           exit('暂无访问权限');
         }
     }
 
@@ -113,13 +114,11 @@ class SalesEffectiveController extends BaseController
      */
     public function myReward()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
+        if (empty($this->sfeUser)) {
+            return $this->camelResponse([], '暂无访问权限', 400);
         }
 
-        $params['accountId'] = $user['accountId'];
+        $params['accountId'] = $this->sfeUser->accountId;
 
         $res = (new CreditsService())->getMyCredits($params);
 
@@ -132,18 +131,18 @@ class SalesEffectiveController extends BaseController
      */
     public function myRewardLog()
     {
+        if (empty($this->sfeUser)) {
+            return $this->camelResponse([], '暂无访问权限', 400);
+        }
+
         $params = $this->validate($this->request, [
             'page'     => 'int',
             'pageSize' => 'int',
         ]);
 
-        $user = $this->request->ylyAuthUser;
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71002);
-        }
         $params['page']      = !empty($params['page']) ? $params['page'] : 1;
         $params['pageSize']  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
-        $params['accountId'] = $user['accountId'];
+        $params['accountId'] = $this->sfeUser->accountId;
 
         $res = (new CreditsService())->getMyCredits($params, TRUE);
 
