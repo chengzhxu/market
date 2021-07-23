@@ -71,6 +71,7 @@ class RoleService
             if ($id) {      // 编辑
                 $entity = $this->model->findRoleById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取角色失败'];
+                if($entity->title !== $params['remark']) return ['code' => 310002, 'msg' => '角色名称不允许更改'];
 
                 $res = $this->model->updateRole($data, ['id' => $id]);
             } else {        // 新增

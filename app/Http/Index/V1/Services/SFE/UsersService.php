@@ -125,7 +125,7 @@ class UsersService
                 //获取用户所有的下级（含跨级）
                 $childArr   = $this->getUserChildByTeam($params['teamId'], $params['id']);
                 $childIdArr = array_column($childArr, 'id');
-                if (in_array($params['parentId'], $childIdArr)) return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
+                if (isset($params['parentId']) && in_array($params['parentId'], $childIdArr)) return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
 
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增

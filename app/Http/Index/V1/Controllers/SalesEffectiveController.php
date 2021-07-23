@@ -134,7 +134,7 @@ class SalesEffectiveController extends BaseController
      */
     public function setTeamReward()
     {
-        $params = $this->request->input();
+        $params = $this->request->json()->all();
 
         $result = $this->teamService->setTeamReward($this->sfeUser->accountId, $params);
 

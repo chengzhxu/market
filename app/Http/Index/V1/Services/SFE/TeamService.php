@@ -100,7 +100,7 @@ class TeamService
             if ( !empty($params['managerId'])) {
                 $manager = (new UsersModel())->findUserById($params['managerId']);
                 if ( !$manager) return ['code' => 310018, 'msg' => '管理员信息获取失败'];
-                if ($manager->team_id != $id) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
+                if ($id && $manager->team_id != $id) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
             }
 
             if (isset($params['rewardSetting'])) {
@@ -120,16 +120,17 @@ class TeamService
 
                 $teamSetting            = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
                 $teamSetting['team_id'] = $id;    //防止团队不存在分佣配置
-                if (isset($params['rewardSetting'])) $teamSetting['reward_setting'] = $params['rewardSetting'];
+                if (isset($params['rewardSetting'])) $teamSetting['reward_setting'] = json_encode($params['rewardSetting']);
                 if (isset($params['rewardType'])) $teamSetting['reward_type'] = $params['rewardType'];
                 //$teamSetting['team_altitude']  = $params['teamAltitude'];
                 $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
             } else {        // 新增
                 $res = $this->model->addTeam($data);
+                (new TeamSettingModel())->deleteData($res);
 
                 $teamSetting = [
                     'team_id'        => $res,
-                    'reward_setting' => isset($params['rewardSetting']) ?? '',
+                    'reward_setting' => isset($params['rewardSetting']) ? json_encode($params['rewardSetting']) : json_encode((object)NULL),
                     'reward_type'    => isset($params['rewardType']) ?? '',
                     //'team_altitude'  => $params['teamAltitude'],
                 ];
@@ -255,38 +256,20 @@ class TeamService
         try {
             if ( !$accountId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
             if ( !isset($params['teamId'])) return ['code' => 320011, 'msg' => '团队Id传入失败'];
-            if ( !isset($params['level'])) return ['code' => 320011, 'msg' => '佣金等级传入失败'];
-            if ( !isset($params['percent'])) return ['code' => 320011, 'msg' => '佣金占比传入失败'];
+            if ( !isset($params['rewardSetting'])) return ['code' => 320011, 'msg' => '佣金配置传入失败'];
 
             $user = (new UsersModel())->fetchRow(['account_id' => $accountId]);
             if ( !$user) return ['code' => 320012, 'msg' => '用户获取失败'];
-            if ($user->team_id !== $params['teamId']) return ['code' => 320012, 'msg' => '用户与团队不匹配'];
+            if (intval($user->team_id) !== $params['teamId']) return ['code' => 320012, 'msg' => '用户与团队不匹配'];
 
-            $team = $this->model->getTeamInfo($params['teamId']);
+            $team = json_decode(json_encode($this->model->getTeamInfo($params['teamId'])), TRUE);
             if ( !$team) return ['code' => 320013, 'msg' => '团队获取失败'];
 
-            if ($team->managerId !== $user->id) return ['code' => 320014, 'msg' => '只有团队管理员可执行此操作'];
+            if ($team['managerId'] !== $user->id) return ['code' => 320014, 'msg' => '只有团队管理员可执行此操作'];
 
-            if (intval($params['level']) > intval($team->teamAltitude)) return ['code' => 320015, 'msg' => '设定等级超出团队层级'];
+            $team['rewardSetting'] = $params['rewardSetting'];
 
-            $totalPercent     = 0;
-            $rewardSetting    = isset($team->rewardSetting) ? array_values(json_decode($team->rewardSetting, TRUE)) : [];
-            $newRewardSetting = [];
-
-            $i = 1;
-            foreach ($rewardSetting as $val) {
-                if ($i != intval($params['level'])) {
-                    $newRewardSetting[$i] = $val;
-                    $totalPercent         += intval($val);
-                } else {
-                    $newRewardSetting[$i] = intval($params['percent']);
-                }
-                $i++;
-            }
-
-            if (($totalPercent + intval($params['percent'])) > 100) return ['code' => 320015, 'msg' => '总比例不能超过100%'];
-
-            if ( !(new TeamSettingModel())->updateTeamSetting(['reward_setting' => json_encode($newRewardSetting)], ['id' => $team->teamRewardId])) return ['code' => 320016, 'msg' => '操作失败'];
+            return $this->saveTeam($team);
 
         } catch (\Exception $e) {
             Log::error($e->getMessage());

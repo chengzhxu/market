@@ -267,7 +267,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
     $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
     $router->get('/sfe/user/get_my_team', 'SalesEffectiveController@myTeam');
-    $router->get('/sfe/user/set_team_reward', 'SalesEffectiveController@setTeamReward');
+    $router->post('/sfe/user/set_team_reward', 'SalesEffectiveController@setTeamReward');
     $router->get('/sfe/user', 'SalesEffectiveController@userInfo');
     $router->get('/sfe/user/my_visit_qrcode', 'SalesEffectiveController@myVisitQrcode');
     $router->get('/sfe/user/refresh_visit_qrcode', 'SalesEffectiveController@refreshMyVisitQrcode');
