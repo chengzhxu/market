@@ -124,7 +124,7 @@ class DistributionModel extends BaseModel
      */
     public function getHcpList($where = [])
     {
-        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg'];
+        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg', 'u.title'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as d')

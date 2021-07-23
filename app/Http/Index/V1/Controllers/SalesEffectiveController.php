@@ -111,7 +111,9 @@ class SalesEffectiveController extends BaseController
      */
     public function myHcpList()
     {
-        $result = $this->disService->getHcpListByAccount($this->sfeUser->accountId);
+        $params = $this->request->input();
+
+        $result = $this->disService->getHcpListByAccount($this->sfeUser->accountId, $params);
 
         return $this->response($result);
     }

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Log;
 class TeamService
 {
     private $model;
+    private $teamNums = 0;
 
     public function __construct(TeamModel $model)
     {
@@ -59,7 +60,17 @@ class TeamService
     {
         $teamSetting = json_decode(json_encode($teamSetting), TRUE);
 
-        if (isset($teamSetting['rewardSetting'])) $teamSetting['rewardSetting'] = json_decode($teamSetting['rewardSetting'], TRUE);
+        $rewardSet = [];
+        if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
+            $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
+            $i             = 1;
+            foreach ($rewardSetting as $val) {
+                $rewardSet[$i] = $val;
+                $i++;
+            }
+        }
+        $teamSetting['rewardSetting'] = $rewardSet ? $rewardSet : json_encode((object)NULL);
+
         if (isset($teamSetting['teamAltitude'])) $teamSetting['teamAltitude'] = intval($teamSetting['teamAltitude']);
 
         return $teamSetting;
@@ -219,13 +230,14 @@ class TeamService
         $user = $userModel->fetchRow(['account_id' => $accountId]);
         if ( !$user || !$user->team_id) return [];
 
-        $team = $this->model->getTeamInfo($user->team_id);
+        $team = $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
 
         if ( !$team) return [];
 
-        $team->counts = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
+        $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
 
-        $teamTree = $this->getTeamTree($user->team_id);
+        $teamTree           = $this->getTeamTree($user->team_id, $user->id);
+        $team['myTeamNums'] = $this->teamNums;
 
         return ['team' => $team, 'teamTree' => $teamTree];
     }
@@ -249,17 +261,18 @@ class TeamService
     /**
      * 获取团队信息（树结构）
      * @param int $teamId
+     * @param int $parentId
      *
      * @return array
      */
-    public function getTeamTree($teamId = 0)
+    public function getTeamTree($teamId = 0, $parentId = 0)
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'parent_id', 'create_time as createTime']);
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'parent_id', 'create_time as createTime']);
         $users = json_decode(json_encode($users), TRUE);
 
-        return $this->transTeamTree($users, 0, 0);
+        return $this->transTeamTree($users, $parentId, 0);
     }
 
 
@@ -272,6 +285,7 @@ class TeamService
 
             foreach ($userList as $key => $user) {
                 if ($user['parent_id'] == $pid) {
+                    $this->teamNums++;
                     $user['level']      = $level;
                     $children           = $this->transTeamTree($userList, $user['id'], $level);
                     $user['childCount'] = count($children);

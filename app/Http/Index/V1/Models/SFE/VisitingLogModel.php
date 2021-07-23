@@ -44,17 +44,16 @@ class VisitingLogModel extends BaseModel
      */
     public function getVisitingList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['u.real_name as userRealName', 'u.mobile as userMobile', 'u.head_img as userHeadImg',
-            'a.real_name as hcpRealName', 'a.mobile as hcpMobile', 'a.head_img as hcpHeadImg', 'l.create_time as visitTime'
+        $fields = ['l.id', 'u.real_name as realName', 'u.mobile as mobile', 'u.head_img as headImg', 'u.account_id as accountId',
+            'l.hcp_accountid as hcpAccountId', 'l.create_time as visitTime'
         ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as l')
-            ->leftJoin('market_sfe_users as u', 'u.id', 'l.users_id')
-            ->leftJoin('market_sfe_users as a', 'a.account_id', 'l.hcp_accountid');
+            ->leftJoin('market_sfe_users as u', 'u.id', 'l.users_id');
 
         if ($where) {
-            $db->where();
+            $db->where($where);
         }
 
         $counts = $db->count();

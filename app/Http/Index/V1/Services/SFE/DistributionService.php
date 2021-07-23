@@ -39,9 +39,9 @@ class DistributionService
 
         try {
             $userId = $params['userId'];
-            $date = isset($params['date']) ? $params['date'] : '';
+            $date   = isset($params['date']) ? $params['date'] : '';
 
-            if($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
+            if ($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
 
             $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
             if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
@@ -162,8 +162,8 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        if (isset($params['userName']) && !empty($params['userName'])) $where[] = ['u.realName', 'like', '%' . $params['userName'] . '%'];
-        if (isset($params['hcpName']) && !empty($params['hcpName'])) $where[] = ['a.realName', 'like', '%' . $params['hcpName'] . '%'];
+        if (isset($params['realName']) && !empty($params['realName'])) $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
