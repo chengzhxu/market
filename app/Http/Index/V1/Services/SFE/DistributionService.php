@@ -167,6 +167,11 @@ class DistributionService
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
+        foreach ($result as $row) {
+            $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
         return [
             'list'     => $result,
             'page'     => $page,
