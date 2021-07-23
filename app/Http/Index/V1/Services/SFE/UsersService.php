@@ -93,6 +93,12 @@ class UsersService
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
 
+            $mobileWhere = [
+                ['mobile', '=', $params['mobile']],
+                ['id', '!=', $id]
+            ];
+            if ($this->model->fetchRow($mobileWhere)) return ['code' => 310019, 'msg' => '手机号已存在'];
+
             if (isset($params['parentId']) && $params['parentId'] > 0) {    //检查上级用户及角色
                 $result = $this->checkUserParent($data, $params['parentId']);
                 if ($result['code'] == 200) {
