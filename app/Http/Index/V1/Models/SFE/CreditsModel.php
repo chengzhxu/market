@@ -30,7 +30,7 @@ class CreditsModel extends BaseModel
     {
         if ( !$itemId) return [];
 
-        $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent',
+        $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.title', 'c.thumb_img as thumbImg', 'c.score', 'c.percent',
             'r.title as roleTitle', 'r.role_category'
         ];
 
@@ -52,7 +52,7 @@ class CreditsModel extends BaseModel
      */
     public function getCreditsList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['c.id', 'c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.title as roleTitle'];
+        $fields = ['c.id', 'c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.title', 'c.thumb_img as thumbImg', 'c.score', 'c.percent', 'r.title as roleTitle'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as c')

@@ -413,6 +413,8 @@ class SalesEffectiveController extends BaseController
         $valida = $this->validateCheck($params,
             [
                 'itemId'          => 'int|required',
+                'title'           => 'required',
+                'thumbImg'        => '',
                 'type'            => 'required',
                 'scoreArr'        => 'required',
                 'roleCategoryArr' => 'required'

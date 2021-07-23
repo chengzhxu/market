@@ -309,7 +309,7 @@ class TeamService
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'parent_id', 'create_time as createTime']);
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
         $users = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users, $parentId, 0);

@@ -85,11 +85,13 @@ class CreditsService
                 if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
 
                 $data[] = [
-                    'item_id' => $params['itemId'],
-                    'type'    => $params['type'],
-                    'role_id' => $row['roleId'],
-                    'score'   => $row['score'],
-                    'percent' => $row['percent']
+                    'item_id'   => $params['itemId'],
+                    'title'     => $params['title'],
+                    'thumb_img' => $params['thumbImg'] ?? '',
+                    'type'      => $params['type'],
+                    'role_id'   => $row['roleId'],
+                    'score'     => $row['score'],
+                    'percent'   => $row['percent']
                 ];
             }
 
@@ -161,6 +163,8 @@ class CreditsService
             $scoreArr = [
                 'roleId'    => $credit['roleId'],
                 'score'     => $credit['score'],
+                'title'     => $credit['title'],
+                'thumbImg'  => $credit['thumbImg'],
                 'percent'   => $credit['percent'],
                 'roleTitle' => $credit['roleTitle'],
             ];
@@ -174,6 +178,8 @@ class CreditsService
                 $result[$credit['itemId']] = [
                     'itemId'   => $credit['itemId'],
                     'type'     => $credit['type'],
+                    'title'    => $credit['title'],
+                    'thumbImg' => $credit['thumbImg'],
                     'scoreArr' => [$scoreArr]
                 ];
             } else {
