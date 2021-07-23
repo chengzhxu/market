@@ -150,6 +150,7 @@ class SalesEffectiveController extends BaseController
                 'accountId'        => 'int',
                 'mobile'           => 'required',
                 'realName'         => 'required',
+                'title'            => '',
                 'headImg'          => '',
                 'roleId'           => 'int',
                 'parentId'         => 'int',
@@ -213,7 +214,7 @@ class SalesEffectiveController extends BaseController
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $result = $this->disService->bindDistribution($params['userId'], $accountId);
+        $result = $this->disService->bindDistribution($params, $accountId);
 
         return $this->response([], $result['msg'], $result['code']);
     }

@@ -28,16 +28,21 @@ class DistributionService
 
     /**
      * 绑定销售和HCP的关系
-     * @param int $userId
+     * @param array $params
      * @param int $hcpAccountId
      *
      * @return array
      */
-    public function bindDistribution($userId = 0, $hcpAccountId = 0)
+    public function bindDistribution($params = [], $hcpAccountId = 0)
     {
-        if ( !$userId || !$hcpAccountId) return ['code' => 310120, 'msg' => '参数传入失败'];
+        if ( !isset($params['userId']) || !$hcpAccountId) return ['code' => 310120, 'msg' => '参数传入失败'];
 
         try {
+            $userId = $params['userId'];
+            $date = isset($params['date']) ? $params['date'] : '';
+
+            if($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
+
             $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
             if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
 

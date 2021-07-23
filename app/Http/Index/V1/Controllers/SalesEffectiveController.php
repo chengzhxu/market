@@ -100,7 +100,7 @@ class SalesEffectiveController extends BaseController
             return $this->response([], $valida, 400);
         }
 
-        $result = $this->disService->bindDistribution($params['userId'], $this->sfeUser->accountId);
+        $result = $this->disService->bindDistribution($params, $this->sfeUser->accountId);
 
         return $this->response([], $result['msg'], $result['code']);
     }

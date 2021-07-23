@@ -80,6 +80,7 @@ class UsersService
             $data = [
                 'mobile'            => $params['mobile'],
                 'real_name'         => $params['realName'],
+                'title'             => $params['title'] ?? '',
                 'head_img'          => $params['headImg'] ?? '',
                 'role_id'           => $params['roleId'],
                 'parent_id'         => $params['parentId'] ?? 0,
@@ -372,7 +373,7 @@ class UsersService
 
         try {
             $appUrl     = config('app.url');
-            $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId;
+            $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId . '&date=' . date('Y-m-d');
 
             $data = [
                 'userId' => $userId,

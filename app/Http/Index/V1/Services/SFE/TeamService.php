@@ -80,8 +80,16 @@ class TeamService
                 'team_name'    => $params['teamName'],
                 'description'  => $params['description'] ?? '',
                 'announcement' => $params['announcement'] ?? '',
-                'manager_id'   => $params['managerId'] ?? '',
+                'manager_id'   => $params['managerId'] ?? 0,
             ];
+
+            $id = isset($params['id']) ? intval($params['id']) : 0;
+
+            if ( !empty($params['managerId'])) {
+                $manager = (new UsersModel())->findUserById($params['managerId']);
+                if ( !$manager) return ['code' => 310018, 'msg' => '管理员信息获取失败'];
+                if ($manager->team_id != $id) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
+            }
 
             if (isset($params['rewardSetting'])) {
                 if ( !is_array($params['rewardSetting'])) return ['code' => 310012, 'msg' => '分佣设置格式错误'];
@@ -92,7 +100,6 @@ class TeamService
 
             $settingModel = new TeamSettingModel();
 
-            $id = isset($params['id']) ? intval($params['id']) : 0;
             if ($id) {      // 编辑
                 $entity = $this->model->findTeamById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取团队失败'];
