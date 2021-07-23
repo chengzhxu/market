@@ -119,10 +119,11 @@ class DistributionModel extends BaseModel
     /**
      * 获取销售的 HCP
      * @param array $where
+     * @param int $orderBy 1: 注册时间（默认） 2：活跃时间
      *
      * @return array
      */
-    public function getHcpList($where = [])
+    public function getHcpList($where = [], $orderBy = 0)
     {
         $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg', 'u.title'];
 
@@ -134,7 +135,10 @@ class DistributionModel extends BaseModel
             $db->where($where);
         }
 
-        $db->orderBy('d.update_time', 'desc');
+        $orderCol = 'd.create_time';
+        if ($orderBy == 2) $orderCol = 'd.update_time';
+
+        $db->orderBy($orderCol, 'desc');
 
         return $db->get($fields);
     }

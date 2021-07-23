@@ -137,6 +137,8 @@ class DistributionService
             ['d.is_effective', '=', 1]
         ];
 
+        $orderBy = (isset($params['orderBy']) && !empty($params['orderBy'])) ?? 0;
+
         if (isset($params['month']) && !empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
@@ -145,7 +147,7 @@ class DistributionService
             $where[] = ['d.create_time', '<=', $monthEnd];
         }
 
-        return $this->model->getHcpList($where);
+        return $this->model->getHcpList($where, $orderBy);
     }
 
 

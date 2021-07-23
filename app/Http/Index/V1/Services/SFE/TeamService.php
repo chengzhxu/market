@@ -65,7 +65,7 @@ class TeamService
             $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
             $i             = 1;
             foreach ($rewardSetting as $val) {
-                $rewardSet[$i] = $val;
+                $rewardSet[$i] = intval($val);
                 $i++;
             }
 
@@ -243,10 +243,66 @@ class TeamService
         return ['team' => $team, 'teamTree' => $teamTree];
     }
 
+    /**
+     * 销售设置团队佣金
+     * @param int $accountId
+     * @param array $params
+     *
+     * @return array
+     */
+    public function setTeamReward($accountId = 0, $params = [])
+    {
+        try {
+            if ( !$accountId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
+            if ( !isset($params['teamId'])) return ['code' => 320011, 'msg' => '团队Id传入失败'];
+            if ( !isset($params['level'])) return ['code' => 320011, 'msg' => '佣金等级传入失败'];
+            if ( !isset($params['percent'])) return ['code' => 320011, 'msg' => '佣金占比传入失败'];
+
+            $user = (new UsersModel())->fetchRow(['account_id' => $accountId]);
+            if ( !$user) return ['code' => 320012, 'msg' => '用户获取失败'];
+            if ($user->team_id !== $params['teamId']) return ['code' => 320012, 'msg' => '用户与团队不匹配'];
+
+            $team = $this->model->getTeamInfo($params['teamId']);
+            if ( !$team) return ['code' => 320013, 'msg' => '团队获取失败'];
+
+            if ($team->managerId !== $user->id) return ['code' => 320014, 'msg' => '只有团队管理员可执行此操作'];
+
+            if (intval($params['level']) > intval($team->teamAltitude)) return ['code' => 320015, 'msg' => '设定等级超出团队层级'];
+
+            $totalPercent     = 0;
+            $rewardSetting    = isset($team->rewardSetting) ? array_values(json_decode($team->rewardSetting, TRUE)) : [];
+            $newRewardSetting = [];
+
+            $i = 1;
+            foreach ($rewardSetting as $val) {
+                if ($i != intval($params['level'])) {
+                    $newRewardSetting[$i] = $val;
+                    $totalPercent         += intval($val);
+                } else {
+                    $newRewardSetting[$i] = intval($params['percent']);
+                }
+                $i++;
+            }
+
+            if (($totalPercent + intval($params['percent'])) > 100) return ['code' => 320015, 'msg' => '总比例不能超过100%'];
+
+            if ( !(new TeamSettingModel())->updateTeamSetting(['reward_setting' => json_encode($newRewardSetting)], ['id' => $team->teamRewardId])) return ['code' => 320016, 'msg' => '操作失败'];
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
 
     /**
      * 获取团队选择列表
      * @param string $teamName
+     *
+     * @return array
      */
     public function getTeamSelect($teamName = '')
     {

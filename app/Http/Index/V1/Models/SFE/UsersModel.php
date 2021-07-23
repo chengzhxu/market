@@ -32,12 +32,13 @@ class UsersModel extends BaseModel
             ->table($this->tableName . ' as user')
             ->leftJoin('market_sfe_role as role', 'user.role_id', '=', 'role.id')
             ->leftJoin('market_sfe_teams as team', 'user.team_id', '=', 'team.id')
+            ->leftJoin($this->tableName . ' as m', 'user.parent_id', '=', 'm.id')
             ->where($filter);
 
         $fields = ['user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title', 'user.permissions_level as permissionsLevel',
             'user.head_img as headImg', 'user.role_id as roleId', 'user.is_lock as isLock', 'user.is_show_reward as isShowReward',
-            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
-            'role.title as roleName', 'team.team_name as teamName'
+            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId', 'user.parent_id as parentId',
+            'role.title as roleName', 'team.team_name as teamName', 'm.real_name as parentRealName'
         ];
 
         return $db->get($fields)->first() ?? [];
@@ -130,9 +131,9 @@ class UsersModel extends BaseModel
         if ( !$userId) return [];
 
         return DB::connection($this->conn)
-            ->table($this->tableName)
-            ->where('id', '=', $userId)
-            ->first() ?? [];
+                ->table($this->tableName)
+                ->where('id', '=', $userId)
+                ->first() ?? [];
     }
 
 

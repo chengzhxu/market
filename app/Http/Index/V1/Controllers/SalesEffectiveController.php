@@ -79,8 +79,9 @@ class SalesEffectiveController extends BaseController
 
     /**
      * 刷新拜访码
-    */
-    public function refreshMyVisitQrcode(){
+     */
+    public function refreshMyVisitQrcode()
+    {
         $result = $this->userService->refreshAccountQrcode($this->sfeUser->accountId);
 
         return $this->response($result);
@@ -129,17 +130,23 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
+     * 设置团队佣金
+     */
+    public function setTeamReward()
+    {
+        $params = $this->request->input();
+
+        $result = $this->teamService->setTeamReward($this->sfeUser->accountId, $params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
      * 我的佣金
      * @return \App\Http\Base\Controllers\json
      */
     public function myReward()
     {
-        $user = $this->request->ylyAuthUser;
-
-        if (empty($user) || empty($user['accountId']) || empty($user['phone'])) {
-            return $this->camelResponse([], '用户未登陆', 71001);
-        }
-
         $params['accountId'] = $this->sfeUser->accountId;
 
         $res = (new CreditsService())->getMyCredits($params);
