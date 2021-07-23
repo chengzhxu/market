@@ -60,16 +60,17 @@ class TeamService
     {
         $teamSetting = json_decode(json_encode($teamSetting), TRUE);
 
-        $rewardSet = [];
         if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
+            $rewardSet     = [];
             $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
             $i             = 1;
             foreach ($rewardSetting as $val) {
                 $rewardSet[$i] = $val;
                 $i++;
             }
+
+            $teamSetting['rewardSetting'] = $rewardSet ? $rewardSet : json_encode((object)NULL);
         }
-        $teamSetting['rewardSetting'] = $rewardSet ? $rewardSet : json_encode((object)NULL);
 
         if (isset($teamSetting['teamAltitude'])) $teamSetting['teamAltitude'] = intval($teamSetting['teamAltitude']);
 

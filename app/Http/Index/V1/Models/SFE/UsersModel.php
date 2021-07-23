@@ -40,7 +40,7 @@ class UsersModel extends BaseModel
             'role.title as roleName', 'team.team_name as teamName'
         ];
 
-        return $db->get($fields)->first();
+        return $db->get($fields)->first() ?? [];
     }
 
 
@@ -132,7 +132,7 @@ class UsersModel extends BaseModel
         return DB::connection($this->conn)
             ->table($this->tableName)
             ->where('id', '=', $userId)
-            ->first();
+            ->first() ?? [];
     }
 
 
@@ -164,7 +164,7 @@ class UsersModel extends BaseModel
      */
     public function fetchRow($where = [], $fields = ['*'])
     {
-        return $this->first($where, $fields, $this->tableName, $this->conn);
+        return $this->first($where, $fields, $this->tableName, $this->conn) ?? [];
     }
 
 

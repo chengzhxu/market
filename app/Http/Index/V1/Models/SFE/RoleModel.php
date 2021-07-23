@@ -94,7 +94,7 @@ class RoleModel extends BaseModel
         return DB::connection($this->conn)
             ->table($this->tableName)
             ->where('id', $roleId)
-            ->first($fields);
+            ->first($fields) ?? [];
     }
 
 

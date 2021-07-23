@@ -103,7 +103,7 @@ class TeamModel extends BaseModel
         return DB::connection($this->conn)
             ->table($this->tableName)
             ->where('id', $teamId)
-            ->first();
+            ->first() ?? [];
     }
 
     /**
@@ -128,7 +128,7 @@ class TeamModel extends BaseModel
             ->leftJoin('market_sfe_team_setting as set', 'set.team_id', '=', 't.id')
             ->where('t.id', '=', $teamId);
 
-        return $db->get($fields)->first();
+        return $db->get($fields)->first() ?? [];
     }
 
 
@@ -147,7 +147,7 @@ class TeamModel extends BaseModel
             $db->where($where);
         }
 
-        return $db->first();
+        return $db->first() ?? [];
     }
 
 

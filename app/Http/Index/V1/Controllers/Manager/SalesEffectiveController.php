@@ -152,7 +152,7 @@ class SalesEffectiveController extends BaseController
                 'realName'         => 'required',
                 'title'            => '',
                 'headImg'          => '',
-                'roleId'           => 'int',
+                'roleId'           => 'int|required',
                 'parentId'         => 'int',
                 'isLock'           => 'int|between:0,1',
                 'isShowReward'     => 'int|between:0,1',

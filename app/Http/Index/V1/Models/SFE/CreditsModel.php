@@ -121,6 +121,6 @@ class CreditsModel extends BaseModel
             ->table($tableName)
             ->where($filter)
             ->select($fields)
-            ->first();
+            ->first() ?? [];
     }
 }

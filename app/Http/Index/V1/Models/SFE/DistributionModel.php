@@ -49,7 +49,7 @@ class DistributionModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        return $db->first();
+        return $db->first() ?? [];
     }
 
     /**
@@ -80,7 +80,7 @@ class DistributionModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        return $db->first();
+        return $db->first() ?? [];
     }
 
     /**

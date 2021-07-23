@@ -30,7 +30,7 @@ class TeamSettingModel extends BaseModel
     {
         if ( !$teamId) return [];
 
-        return $this->first([['team_id', '=', $teamId]], ['*'], $this->tableName, $this->conn);
+        return $this->first([['team_id', '=', $teamId]], ['*'], $this->tableName, $this->conn) ?? [];
     }
 
 
