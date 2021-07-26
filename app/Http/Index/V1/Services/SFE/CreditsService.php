@@ -59,9 +59,26 @@ class CreditsService
 
         $result = [];
 
-        $result['scoreArr'] = (new CreditsModel())->getCreditsByItem($itemId);
+        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemId)), TRUE);
 
-        $result['roleCategoryArr'] = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+        $roleCategoryArr = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+
+        foreach ($creditsArr as $credit) {
+            if ( !isset($result[$credit['itemId']])) {
+                $result[$credit['itemId']] = [
+                    'itemId'    => $credit['itemId'],
+                    'type'      => $credit['type'],
+                    'title'     => $credit['title'],
+                    'thumbImg'  => $credit['thumbImg'],
+                    'detailUrl' => $credit['detailUrl'] ?? '',
+                    'scoreArr'  => [$credit]
+                ];
+            } else {
+                $result[$credit['itemId']]['scoreArr'][] = $credit;
+            }
+
+            $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryArr;
+        }
 
         return $result;
     }
