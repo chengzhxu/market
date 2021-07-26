@@ -64,7 +64,7 @@ class CreditsService
         $result                             = $this->tranceCreditsDetail($creditsArr);
         $result[$itemId]['roleCategoryArr'] = $roleCategoryArr;
 
-        return array_values($result);
+        return $result[$itemId];
     }
 
     /**
