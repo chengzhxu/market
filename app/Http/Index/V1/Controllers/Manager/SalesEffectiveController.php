@@ -414,6 +414,7 @@ class SalesEffectiveController extends BaseController
             [
                 'itemId'          => 'int|required',
                 'title'           => 'required',
+                'detailUrl'       => '',
                 'thumbImg'        => '',
                 'type'            => 'required',
                 'scoreArr'        => 'required',

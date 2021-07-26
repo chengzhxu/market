@@ -85,13 +85,14 @@ class CreditsService
                 if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
 
                 $data[] = [
-                    'item_id'   => $params['itemId'],
-                    'title'     => $params['title'],
-                    'thumb_img' => $params['thumbImg'] ?? '',
-                    'type'      => $params['type'],
-                    'role_id'   => $row['roleId'],
-                    'score'     => $row['score'],
-                    'percent'   => $row['percent']
+                    'item_id'    => $params['itemId'],
+                    'title'      => $params['title'],
+                    'thumb_img'  => $params['thumbImg'] ?? '',
+                    'detail_url' => $params['detailUrl'] ?? '',
+                    'type'       => $params['type'],
+                    'role_id'    => $row['roleId'],
+                    'score'      => $row['score'],
+                    'percent'    => $row['percent']
                 ];
             }
 
@@ -165,6 +166,7 @@ class CreditsService
                 'score'     => $credit['score'],
                 'title'     => $credit['title'],
                 'thumbImg'  => $credit['thumbImg'],
+                'detailUrl' => $credit['detailUrl'] ?? '',
                 'percent'   => $credit['percent'],
                 'roleTitle' => $credit['roleTitle'],
             ];
@@ -176,11 +178,12 @@ class CreditsService
 
             if ( !isset($result[$credit['itemId']])) {
                 $result[$credit['itemId']] = [
-                    'itemId'   => $credit['itemId'],
-                    'type'     => $credit['type'],
-                    'title'    => $credit['title'],
-                    'thumbImg' => $credit['thumbImg'],
-                    'scoreArr' => [$scoreArr]
+                    'itemId'    => $credit['itemId'],
+                    'type'      => $credit['type'],
+                    'title'     => $credit['title'],
+                    'thumbImg'  => $credit['thumbImg'],
+                    'detailUrl' => $credit['detailUrl'] ?? '',
+                    'scoreArr'  => [$scoreArr]
                 ];
             } else {
                 $result[$credit['itemId']]['scoreArr'][] = $scoreArr;
