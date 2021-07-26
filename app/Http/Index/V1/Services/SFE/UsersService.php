@@ -101,6 +101,8 @@ class UsersService
             if ($this->model->fetchRow($mobileWhere)) return ['code' => 310019, 'msg' => '手机号已存在'];
 
             if (isset($params['parentId']) && $params['parentId'] > 0) {    //检查上级用户及角色
+                if ($id == intval($params['parentId'])) return ['code' => 310020, 'msg' => '上级不能为自己'];
+
                 $result = $this->checkUserParent($data, $params['parentId']);
                 if ($result['code'] == 200) {
                     $data = $result['data'];
@@ -178,7 +180,7 @@ class UsersService
         $teams       = json_decode(json_encode($this->getUserTeams($teamId)), TRUE);
         $altitudeNum = $teams ? max(array_column($teams, 'level')) : 0;
 
-        (new TeamSettingModel())->updateTeamSetting(['team_altitude' => $altitudeNum], ['team_id' => $teamId]);
+        (new TeamModel())->updateTeam(['team_altitude' => $altitudeNum], ['id' => $teamId]);
     }
 
 

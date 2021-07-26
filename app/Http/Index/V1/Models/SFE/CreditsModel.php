@@ -22,11 +22,11 @@ class CreditsModel extends BaseModel
 
     /**
      * 获取商品佣金积分配置
-     * @param int $itemId
+     * @param null $itemId
      *
      * @return array
      */
-    public function getCreditsByItem($itemId = 0)
+    public function getCreditsByItem($itemId = NULL)
     {
         if ( !$itemId) return [];
 
@@ -34,11 +34,17 @@ class CreditsModel extends BaseModel
             'r.title as roleTitle', 'r.role_category as roleCategory'
         ];
 
-        return DB::connection($this->conn)
+        $db = DB::connection($this->conn)
             ->table($this->tableName . ' as c')
-            ->leftJoin('market_sfe_role as r', 'c.role_id', 'r.id')
-            ->where('c.item_id', '=', $itemId)
-            ->get($fields)->toArray();
+            ->leftJoin('market_sfe_role as r', 'c.role_id', 'r.id');
+
+        if (is_array($itemId)) {
+            $db->whereIn('c.item_id', $itemId);
+        } else {
+            $db->where('c.item_id', '=', $itemId);
+        }
+
+        return $db->get($fields)->toArray();
     }
 
 
@@ -50,9 +56,9 @@ class CreditsModel extends BaseModel
      *
      * @return array
      */
-    public function getCreditsList($where = [], $page = 1, $pageSize = 10)
+    public function getCreditsItemList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['c.id', 'c.item_id as itemId', 'c.role_id as roleId', 'r.title as roleTitle', 'c.type', 'c.title', 'c.thumb_img as thumbImg', 'c.detail_url as detailUrl', 'c.score', 'c.percent', 'r.title as roleTitle'];
+        $fields = ['c.item_id as itemId'];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as c')
@@ -60,9 +66,13 @@ class CreditsModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        return $db->orderBy('id', 'desc')
+        $counts = $db->count(DB::raw('DISTINCT(item_id)'));
+        $list   = $db->orderBy('c.id', 'desc')
+            ->groupBy('c.item_id')
             ->forPage($page, $pageSize)
             ->get($fields)->toArray();
+
+        return [$list, $counts];
     }
 
 

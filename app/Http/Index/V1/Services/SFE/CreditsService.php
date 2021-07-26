@@ -165,10 +165,10 @@ class CreditsService
         $creditsModel             = new CreditsModel();
         $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
 
-        $counts     = $creditsModel->getCreditsCounts($countsWhere);
-        $creditsArr = json_decode(json_encode($creditsModel->getCreditsList($where, $page, $pageSize)), TRUE);
+        [$creditsItemArr, $counts] = json_decode(json_encode($creditsModel->getCreditsItemList($where, $page, $pageSize)), TRUE);
 
-        $itemIdArr = array_column($creditsArr, 'itemId');
+        $itemIdArr  = array_column($creditsItemArr, 'itemId');
+        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemIdArr)), TRUE);
 
         $roleCategoryCreditsData = json_decode(json_encode($roleCategoryCreditsModel->getRoleCategoryCreditsByItem($itemIdArr)), TRUE);
         $roleCategoryCreditsRes  = [];
