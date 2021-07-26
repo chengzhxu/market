@@ -22,7 +22,7 @@ class CreditsService
 {
     public function getMyCredits(array $params, $getList = FALSE)
     {
-        $userInfo = (new UsersModel())->findUser(['account_id' => $params['accountId'], 'is_lock' => 0]);
+        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_lock' => 0]);
 
         if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
 

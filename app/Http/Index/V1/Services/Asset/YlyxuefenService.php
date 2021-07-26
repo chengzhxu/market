@@ -118,7 +118,9 @@ class YlyxuefenService
             'mchid'      => $params['mchid'],
             'account_id' => $params['account_id'],
             'nonce_str'  => randomKeys(6),
-            'key'        => 'yly_consumer'
+            'key'        => 'yly_consumer',
+            'page'       => isset($params['page']) ? intval($params['page']) : 1,
+            'size'       => isset($params['size']) ? intval($params['size']) : 10
         ];
 
         $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
