@@ -107,9 +107,16 @@ class TeamService
                 if ($id && $manager->team_id != $id) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
             }
 
+            $rewardSetting = [];    //分佣配置
             if (isset($params['rewardSetting'])) {
                 if ( !is_array($params['rewardSetting'])) return ['code' => 310012, 'msg' => '分佣设置格式错误'];
                 if (array_sum($params['rewardSetting']) != 100) return ['code' => 310013, 'msg' => '分佣设置比例错误'];
+
+                $i = 1;
+                foreach ($params['rewardSetting'] as $rs) {
+                    $rewardSetting[$i] = $rs;
+                    $i++;
+                }
             }
 
             if (isset($params['teamAltitude']) && isset($params['rewardSetting']) && $params['teamAltitude'] != count($params['rewardSetting'])) return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
@@ -126,16 +133,21 @@ class TeamService
 
                 $teamSetting            = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
                 $teamSetting['team_id'] = $id;    //防止团队不存在分佣配置
-                if (isset($params['rewardSetting'])) $teamSetting['reward_setting'] = json_encode($params['rewardSetting']);
+                if ($rewardSetting) $teamSetting['reward_setting'] = json_encode($rewardSetting);
                 if (isset($params['rewardType'])) $teamSetting['reward_type'] = $params['rewardType'];
-                $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
+
+                if ($settingModel->getTeamSetting($id)) {
+                    $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
+                } else {
+                    $settingRes = $settingModel->addTeamSetting($teamSetting);
+                }
             } else {        // 新增
                 $res = $this->model->addTeam($data);
                 (new TeamSettingModel())->deleteData($res);
 
                 $teamSetting = [
                     'team_id'        => $res,
-                    'reward_setting' => isset($params['rewardSetting']) ? json_encode($params['rewardSetting']) : json_encode((object)NULL),
+                    'reward_setting' => $rewardSetting ? json_encode($rewardSetting) : json_encode((object)NULL),
                     'reward_type'    => isset($params['rewardType']) ?? '',
                 ];
                 $settingRes  = $settingModel->addTeamSetting($teamSetting);
