@@ -151,11 +151,23 @@ class CreditsService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        $where       = [];
+        $countsWhere = [];
+
+        if ( !empty($params['itemId'])) {
+            $where[]       = ['c.item_id', 'like', '%' . $params['itemId'] . '%'];
+            $countsWhere[] = ['item_id', 'like', '%' . $params['itemId'] . '%'];
+        }
+        if ( !empty($params['title'])) {
+            $where[]       = ['c.title', 'like', '%' . $params['title'] . '%'];
+            $countsWhere[] = ['title', 'like', '%' . $params['title'] . '%'];
+        }
+
         $creditsModel             = new CreditsModel();
         $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
 
-        $counts     = $creditsModel->getCreditsCounts([]);
-        $creditsArr = json_decode(json_encode($creditsModel->getCreditsList([], $page, $pageSize)), TRUE);
+        $counts     = $creditsModel->getCreditsCounts($countsWhere);
+        $creditsArr = json_decode(json_encode($creditsModel->getCreditsList($where, $page, $pageSize)), TRUE);
 
         $itemIdArr = array_column($creditsArr, 'itemId');
 
