@@ -57,30 +57,14 @@ class CreditsService
     {
         if ( !$itemId) return [];
 
-        $result = [];
-
         $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemId)), TRUE);
 
         $roleCategoryArr = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
 
-        foreach ($creditsArr as $credit) {
-            if ( !isset($result[$credit['itemId']])) {
-                $result[$credit['itemId']] = [
-                    'itemId'    => $credit['itemId'],
-                    'type'      => $credit['type'],
-                    'title'     => $credit['title'],
-                    'thumbImg'  => $credit['thumbImg'],
-                    'detailUrl' => $credit['detailUrl'] ?? '',
-                    'scoreArr'  => [$credit]
-                ];
-            } else {
-                $result[$credit['itemId']]['scoreArr'][] = $credit;
-            }
+        $result                             = $this->tranceCreditsDetail($creditsArr);
+        $result[$itemId]['roleCategoryArr'] = $roleCategoryArr;
 
-            $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryArr;
-        }
-
-        return $result;
+        return array_values($result);
     }
 
     /**
@@ -163,8 +147,6 @@ class CreditsService
      */
     public function getCreditsList($params = [])
     {
-        $result = [];
-
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
@@ -194,6 +176,20 @@ class CreditsService
             $roleCategoryCreditsRes[$row['itemId']][] = $row;
         }
 
+        $result = $this->tranceCreditsDetail($creditsArr, $roleCategoryCreditsRes);
+
+        return [
+            'list'     => array_values($result),
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts,
+        ];
+    }
+
+    private function tranceCreditsDetail($creditsArr = [], $roleCategoryCreditsRes = [])
+    {
+        $result = [];
+
         foreach ($creditsArr as $credit) {
             $roleCategoryCreditsArr = [];
             if (isset($roleCategoryCreditsRes[$credit['itemId']])) {
@@ -216,11 +212,6 @@ class CreditsService
             $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryCreditsArr;
         }
 
-        return [
-            'list'     => array_values($result),
-            'page'     => $page,
-            'pageSize' => $pageSize,
-            'count'    => $counts,
-        ];
+        return $result;
     }
 }
