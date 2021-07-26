@@ -51,6 +51,7 @@ class UsersService
         !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
         !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
         !empty($params['isLock']) && $where[] = ['is_lock', '=', $params['isLock']];
+        !empty($params['isEnable']) && $where[] = ['is_enable', '=', $params['isEnable']];
         !empty($params['accountId']) && $where[] = ['account_id', '=', $params['accountId']];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
@@ -115,8 +116,9 @@ class UsersService
                 if ($this->model->fetchRow($where)) return ['code' => 310020, 'msg' => '该团队已经有一级用户'];
             }
 
-            $data['is_lock']        = $params['is_lock'] ?? 0;
-            $data['is_show_reward'] = $params['is_show_reward'] ?? 1;
+            $data['is_lock']        = $params['isLock'] ?? 0;
+            $data['is_enable']      = $params['isEnable'] ?? 1;
+            $data['is_show_reward'] = $params['isShowReward'] ?? 1;
 
             if ($id) {      // 编辑
                 $entity = $this->model->findUserById($id);
@@ -192,6 +194,8 @@ class UsersService
 
         if ( !$parent) return ['code' => 310011, 'msg' => '上级信息获取失败'];
         if ($parent->role_id != $user['role_id']) return ['code' => 310012, 'msg' => '上级与当前用户角色不一致'];
+        if ($parent->is_lock) return ['code' => 310012, 'msg' => '上级用户为锁定状态，请联系管理员'];
+        if ($parent->is_enable != 1) return ['code' => 310012, 'msg' => '上级用户未启用，请联系管理员'];
 
         //如果上级没有团队，下级有团队， 则自动跟随下级团队
         if ( !$parent->team_id && $user['team_id']) $this->model->updateUser(['team_id' => $user['team_id']], ['id' => $parentId]);
@@ -326,7 +330,8 @@ class UsersService
     public function getUserSelect($params = [])
     {
         $where = [
-            ['is_lock', '=', 0]
+            ['is_lock', '=', 0],
+            ['is_enable', '=', 1]
         ];
 
         if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
@@ -341,21 +346,32 @@ class UsersService
     }
 
     /**
-     * 更新更用状态 - 启用/禁用
+     * 更新更用状态 - 是否锁定 / 是否启用
      * @param int $userId
-     * @param int $isLock
+     * @param array $params
      *
      * @return array
      */
-    public function updateUserStatus($userId = 0, $isLock = 0)
+    public function updateUserStatus($userId = 0, $params = [])
     {
         try {
-            if ( !$userId) return ['code' => 310020, 'msg' => '参数传入失败'];
+            if ( !$userId) return ['code' => 310020, 'msg' => '用户传入失败'];
 
             $user = $this->model->findUserById($userId);
             if ( !$user) return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
 
-            if ( !$this->model->updateUser(['is_lock' => $isLock], ['id' => $userId])) return ['code' => 310022, 'msg' => '更新用户状态失败'];
+            $set = [];
+            if (isset($params['isLock'])) {
+                $set[] = ['is_lock' => intval($params['isLock'])];
+            }
+            if (isset($params['isEnable'])) {
+                $set[] = ['is_enable' => intval($params['isEnable'])];
+            }
+            if ( !$set) {
+                return ['code' => 310022, 'msg' => '参数传入失败'];
+            }
+
+            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310023, 'msg' => '更新用户状态失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 

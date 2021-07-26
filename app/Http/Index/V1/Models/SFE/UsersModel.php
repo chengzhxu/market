@@ -36,7 +36,7 @@ class UsersModel extends BaseModel
             ->where($filter);
 
         $fields = ['user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title', 'user.permissions_level as permissionsLevel',
-            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_lock as isLock', 'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
+            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_lock as isLock', 'user.is_enable as isEnable', 'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
             'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId', 'user.parent_id as parentId',
             'role.title as roleName', 'team.team_name as teamName', 'm.real_name as parentRealName'
         ];
@@ -48,13 +48,15 @@ class UsersModel extends BaseModel
     /**
      * 获取用户列表
      * @param array $where
+     * @param int $page
+     * @param int $pageSize
      *
      * @return array
      */
     public function getUsersList($where = [], $page = 1, $pageSize = 10)
     {
         $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.permissions_level as permissionsLevel',
-            'u.head_img as headImg', 'u.role_id as roleId', 'u.is_lock as isLock', 'u.is_show_reward as isShowReward', 'u.join_team_time as joinTeamTime',
+            'u.head_img as headImg', 'u.role_id as roleId', 'u.is_lock as isLock', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward', 'u.join_team_time as joinTeamTime',
             'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId', 'u.introducer_id as introducerId', 'r.title as roleTitle', 't.team_name as teamName'
         ];
 

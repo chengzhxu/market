@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\CreditsModel;
 use App\Http\Index\V1\Models\SFE\RoleCategoryCreditsModel;
+use App\Http\Index\V1\Models\SFE\RoleModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
@@ -80,11 +81,13 @@ class CreditsService
             $creditsModel             = new CreditsModel();
             $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
             $data                     = [];
+            $roleArr                  = [];
 
             foreach ($params['scoreArr'] as $row) {
                 if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                if (in_array($row['roleId'], $roleArr)) return ['code' => 310021, 'msg' => '角色设置重复'];
 
-                $data[] = [
+                $data[]    = [
                     'item_id'    => $params['itemId'],
                     'title'      => $params['title'],
                     'thumb_img'  => $params['thumbImg'] ?? '',
@@ -94,10 +97,12 @@ class CreditsService
                     'score'      => $row['score'],
                     'percent'    => $row['percent']
                 ];
+                $roleArr[] = $row['roleId'];
             }
 
             $roleCategoryData = [];
-            foreach ($params['roleCategoryArr'] as $row) {
+            $roleCategoryArr  = isset($params['roleCategoryArr']) ? $params['roleCategoryArr'] : [];
+            foreach ($roleCategoryArr as $row) {
                 if ( !isset($row['roleCategory']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
 
                 $roleCategoryData[] = [
@@ -161,16 +166,6 @@ class CreditsService
         }
 
         foreach ($creditsArr as $credit) {
-            $scoreArr = [
-                'roleId'    => $credit['roleId'],
-                'score'     => $credit['score'],
-                'title'     => $credit['title'],
-                'thumbImg'  => $credit['thumbImg'],
-                'detailUrl' => $credit['detailUrl'] ?? '',
-                'percent'   => $credit['percent'],
-                'roleTitle' => $credit['roleTitle'],
-            ];
-
             $roleCategoryCreditsArr = [];
             if (isset($roleCategoryCreditsRes[$credit['itemId']])) {
                 $roleCategoryCreditsArr = $roleCategoryCreditsRes[$credit['itemId']];
@@ -183,10 +178,10 @@ class CreditsService
                     'title'     => $credit['title'],
                     'thumbImg'  => $credit['thumbImg'],
                     'detailUrl' => $credit['detailUrl'] ?? '',
-                    'scoreArr'  => [$scoreArr]
+                    'scoreArr'  => [$credit]
                 ];
             } else {
-                $result[$credit['itemId']]['scoreArr'][] = $scoreArr;
+                $result[$credit['itemId']]['scoreArr'][] = $credit;
             }
 
             $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryCreditsArr;

@@ -155,6 +155,7 @@ class SalesEffectiveController extends BaseController
                 'roleId'           => 'int|required',
                 'parentId'         => 'int',
                 'isLock'           => 'int|between:0,1',
+                'isEnable'         => 'int|between:0,1',
                 'isShowReward'     => 'int|between:0,1',
                 'qrcodeUrl'        => '',
                 'teamId'           => 'int',
@@ -253,20 +254,21 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 禁用/启用 用户
+     * 更新用户状态 - 锁定 / 启用
      */
     public function updateUserStatus()
     {
         $valida = $this->validateCheck($params = $this->request->all(),
             [
-                'id'     => 'int|required',
-                'isLock' => 'int|required|between:0,1'
+                'id'       => 'int|required',
+                'isLock'   => 'int|between:0,1',
+                'isEnable' => 'int|between:0,1',
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $result = $this->userService->updateUserStatus($params['id'], $params['isLock']);
+        $result = $this->userService->updateUserStatus($params['id'], $params);
 
         return $this->response([], $result['msg'], $result['code']);
     }
@@ -418,7 +420,7 @@ class SalesEffectiveController extends BaseController
                 'thumbImg'        => '',
                 'type'            => 'required',
                 'scoreArr'        => 'required',
-                'roleCategoryArr' => 'required'
+                'roleCategoryArr' => ''
             ]
         );
 

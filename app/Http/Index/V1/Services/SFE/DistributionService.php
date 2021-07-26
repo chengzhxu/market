@@ -45,6 +45,8 @@ class DistributionService
 
             $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
             if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
+            if ($user->is_lock) return ['code' => 310121, 'msg' => '用户为锁定状态，请联系管理员'];
+            if ($user->is_enable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
 
             $roleName = $user->roleName;
             $roleId   = $user->roleId;

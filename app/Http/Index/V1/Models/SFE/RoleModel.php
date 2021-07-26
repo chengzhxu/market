@@ -92,9 +92,9 @@ class RoleModel extends BaseModel
         $fields = ['id', 'title', 'role_category as roleCategory', 'remark'];
 
         return DB::connection($this->conn)
-            ->table($this->tableName)
-            ->where('id', $roleId)
-            ->first($fields) ?? [];
+                ->table($this->tableName)
+                ->where('id', $roleId)
+                ->first($fields) ?? [];
     }
 
 
@@ -112,5 +112,18 @@ class RoleModel extends BaseModel
         if ($where) $db->where($where);
 
         return $db->orderBy('id', 'desc')->get($fields)->toArray();
+    }
+
+
+    public function tranceRoleList()
+    {
+        $result = [];
+
+        $list = json_decode(json_encode($this->fetchRows([], ['id', 'title'])), TRUE);
+        foreach ($list as $row) {
+            $result[$row['id']] = $row;
+        }
+
+        return $result;
     }
 }
