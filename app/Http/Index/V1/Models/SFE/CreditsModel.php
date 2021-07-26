@@ -31,7 +31,7 @@ class CreditsModel extends BaseModel
         if ( !$itemId) return [];
 
         $fields = ['c.item_id as itemId', 'c.role_id as roleId', 'c.type', 'c.title', 'c.thumb_img as thumbImg', 'c.detail_url as detailUrl', 'c.score', 'c.percent',
-            'r.title as roleTitle', 'r.role_category'
+            'r.title as roleTitle', 'r.role_category as roleCategory'
         ];
 
         return DB::connection($this->conn)
