@@ -60,21 +60,23 @@ class TeamService
     {
         $teamSetting = json_decode(json_encode($teamSetting), TRUE);
 
-        $rewardSetting = json_encode((object)NULL);
-        if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
-            $rewardSet     = [];
-            $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
-            $i             = 1;
-            foreach ($rewardSetting as $val) {
-                $rewardSet[$i] = intval($val);
-                $i++;
+        if ($teamSetting) {
+            $rewardSetting = json_encode((object)NULL);
+            if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
+                $rewardSet     = [];
+                $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
+                $i             = 1;
+                foreach ($rewardSetting as $val) {
+                    $rewardSet[$i] = intval($val);
+                    $i++;
+                }
+
+                $rewardSetting = $rewardSet ? $rewardSet : json_encode((object)NULL);
             }
+            $teamSetting['rewardSetting'] = $rewardSetting;
 
-            $rewardSetting = $rewardSet ? $rewardSet : json_encode((object)NULL);
+            $teamSetting['teamAltitude'] = isset($teamSetting['teamAltitude']) ? intval($teamSetting['teamAltitude']) : 0;
         }
-        $teamSetting['rewardSetting'] = $rewardSetting;
-
-        $teamSetting['teamAltitude'] = isset($teamSetting['teamAltitude']) ? intval($teamSetting['teamAltitude']) : 0;
 
         return $teamSetting;
     }
