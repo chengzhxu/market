@@ -1,0 +1,217 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  CreditsService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 19:01
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\SFE;
+
+use App\Http\Index\V1\Models\SFE\CreditsModel;
+use App\Http\Index\V1\Models\SFE\RoleCategoryCreditsModel;
+use App\Http\Index\V1\Models\SFE\RoleModel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\SFE\UsersModel;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+
+class CreditsService
+{
+    public function getMyCredits(array $params, $getList = FALSE)
+    {
+        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_lock' => 0]);
+
+        if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
+
+        $xfParams = [
+            'account_id' => $userInfo->accountId,
+            'mchid'      => $userInfo->roleName,
+        ];
+
+        if ($getList) {
+            $xfParams['page'] = $params['page'];
+            $xfParams['size'] = $params['pageSize'];
+
+            $credits = (new YlyxuefenService())->queryXuefenList($xfParams);
+        } else {
+            $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
+        }
+
+        if ($credits['code'] != 200) return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
+
+        return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsByItem($itemId = 0)
+    {
+        if ( !$itemId) return [];
+
+        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemId)), TRUE);
+
+        $roleCategoryArr = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+
+        $result                             = $this->tranceCreditsDetail($creditsArr);
+        $result[$itemId]['roleCategoryArr'] = $roleCategoryArr;
+
+        return $result[$itemId];
+    }
+
+    /**
+     * 新增商品佣金积分配置
+     * @param int $params
+     *
+     * @return array
+     */
+    public function addItemCredits($params = [])
+    {
+        if ( !$params || !$params['itemId'] || !$params['scoreArr']) return ['code' => 310020, 'msg' => '参数传入失败'];
+
+        DB::beginTransaction();
+        try {
+            $creditsModel             = new CreditsModel();
+            $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
+            $data                     = [];
+            $roleArr                  = [];
+
+            foreach ($params['scoreArr'] as $row) {
+                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                if (in_array($row['roleId'], $roleArr)) return ['code' => 310021, 'msg' => '角色设置重复'];
+
+                $data[]    = [
+                    'item_id'    => $params['itemId'],
+                    'title'      => $params['title'],
+                    'thumb_img'  => $params['thumbImg'] ?? '',
+                    'detail_url' => $params['detailUrl'] ?? '',
+                    'type'       => $params['type'],
+                    'role_id'    => $row['roleId'],
+                    'score'      => $row['score'],
+                    'percent'    => $row['percent']
+                ];
+                $roleArr[] = $row['roleId'];
+            }
+
+            $roleCategoryData = [];
+            $roleCategoryArr  = isset($params['roleCategoryArr']) ? $params['roleCategoryArr'] : [];
+            foreach ($roleCategoryArr as $row) {
+                if ( !isset($row['roleCategory']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
+
+                $roleCategoryData[] = [
+                    'item_id'       => $params['itemId'],
+                    'role_category' => $row['roleCategory'],
+                    'score'         => $row['score'],
+                    'percent'       => $row['percent']
+                ];
+            }
+
+            if ( !$data) return ['code' => 310022, 'msg' => '积分配置信息解析失败'];
+
+            $delWhere = ['item_id' => $params['itemId']];
+
+            // 删除旧的配置信息
+            $creditsModel->delCredit($delWhere);
+
+            if ( !$creditsModel->addCredits($data)) return ['code' => 310022, 'msg' => '积分配置信息添加失败'];
+
+            //删除旧的角色分类配置信息
+            $roleCategoryCreditsModel->delRoleCategoryCredits($delWhere);
+
+            if ($roleCategoryData && !$roleCategoryCreditsModel->addRoleCategoryCredits($roleCategoryData)) return ['code' => 310023, 'msg' => '角色分类积分配置信息添加失败'];
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+    /**
+     * 获取佣金配置列表
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getCreditsList($params = [])
+    {
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $where       = [];
+        $countsWhere = [];
+
+        if ( !empty($params['itemId'])) {
+            $where[]       = ['c.item_id', 'like', '%' . $params['itemId'] . '%'];
+            $countsWhere[] = ['item_id', 'like', '%' . $params['itemId'] . '%'];
+        }
+        if ( !empty($params['title'])) {
+            $where[]       = ['c.title', 'like', '%' . $params['title'] . '%'];
+            $countsWhere[] = ['title', 'like', '%' . $params['title'] . '%'];
+        }
+
+        $creditsModel             = new CreditsModel();
+        $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
+
+        [$creditsItemArr, $counts] = json_decode(json_encode($creditsModel->getCreditsItemList($where, $page, $pageSize)), TRUE);
+
+        $itemIdArr  = array_column($creditsItemArr, 'itemId');
+        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemIdArr)), TRUE);
+
+        $roleCategoryCreditsData = json_decode(json_encode($roleCategoryCreditsModel->getRoleCategoryCreditsByItem($itemIdArr)), TRUE);
+        $roleCategoryCreditsRes  = [];
+        foreach ($roleCategoryCreditsData as $row) {
+            $roleCategoryCreditsRes[$row['itemId']][] = $row;
+        }
+
+        $result = $this->tranceCreditsDetail($creditsArr, $roleCategoryCreditsRes);
+
+        return [
+            'list'     => array_values($result),
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts,
+        ];
+    }
+
+    private function tranceCreditsDetail($creditsArr = [], $roleCategoryCreditsRes = [])
+    {
+        $result = [];
+
+        foreach ($creditsArr as $credit) {
+            $roleCategoryCreditsArr = [];
+            if (isset($roleCategoryCreditsRes[$credit['itemId']])) {
+                $roleCategoryCreditsArr = $roleCategoryCreditsRes[$credit['itemId']];
+            }
+
+            if ( !isset($result[$credit['itemId']])) {
+                $result[$credit['itemId']] = [
+                    'itemId'    => $credit['itemId'],
+                    'type'      => $credit['type'],
+                    'title'     => $credit['title'],
+                    'thumbImg'  => $credit['thumbImg'],
+                    'detailUrl' => $credit['detailUrl'] ?? '',
+                    'scoreArr'  => [$credit]
+                ];
+            } else {
+                $result[$credit['itemId']]['scoreArr'][] = $credit;
+            }
+
+            $result[$credit['itemId']]['roleCategoryArr'] = $roleCategoryCreditsArr;
+        }
+
+        return $result;
+    }
+}

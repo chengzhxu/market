@@ -1,0 +1,358 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  sfeUsersService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 17:29
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\SFE;
+
+use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Models\SFE\TeamSettingModel;
+use App\Http\Index\V1\Models\SFE\UsersModel;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+class TeamService
+{
+    private $model;
+    private $teamNums = 0;
+
+    public function __construct(TeamModel $model)
+    {
+        $this->model = $model;
+    }
+
+
+    /**
+     * 获取团队列表
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getTeamList($params = [])
+    {
+        $where = [];
+        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        [$result, $counts] = $this->model->getTeamList($where, $page, $pageSize);
+
+        foreach ($result as &$row) {
+            $row = $this->transTeamSetting($row);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+    private function transTeamSetting($teamSetting = [])
+    {
+        $teamSetting = json_decode(json_encode($teamSetting), TRUE);
+
+        if ($teamSetting) {
+            $rewardSetting = json_encode((object)NULL);
+            if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
+                $rewardSet     = [];
+                $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
+                $i             = 1;
+                foreach ($rewardSetting as $val) {
+                    $rewardSet[$i] = intval($val);
+                    $i++;
+                }
+
+                $rewardSetting = $rewardSet ? $rewardSet : json_encode((object)NULL);
+            }
+            $teamSetting['rewardSetting'] = $rewardSetting;
+
+            $teamSetting['teamAltitude'] = isset($teamSetting['teamAltitude']) ? intval($teamSetting['teamAltitude']) : 0;
+        }
+
+        return $teamSetting;
+    }
+
+
+    /**
+     * 保存团队信息
+     * @param array $params
+     *
+     * @return array
+     */
+    public function saveTeam($params = [])
+    {
+        DB::beginTransaction();
+        try {
+            $data = [
+                'team_name'    => $params['teamName'],
+                'description'  => $params['description'] ?? '',
+                'announcement' => $params['announcement'] ?? '',
+                'manager_id'   => $params['managerId'] ?? 0,
+            ];
+
+            $id = isset($params['id']) ? intval($params['id']) : 0;
+
+            if ( !empty($params['managerId'])) {
+                $manager = (new UsersModel())->findUserById($params['managerId']);
+                if ( !$manager) return ['code' => 310018, 'msg' => '管理员信息获取失败'];
+                if ($id && $manager->team_id != $id) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
+            }
+
+            $rewardSetting = [];    //分佣配置
+            if (isset($params['rewardSetting'])) {
+                if ( !is_array($params['rewardSetting'])) return ['code' => 310012, 'msg' => '分佣设置格式错误'];
+                if (array_sum($params['rewardSetting']) != 100) return ['code' => 310013, 'msg' => '分佣设置比例错误'];
+
+                $i = 1;
+                foreach ($params['rewardSetting'] as $rs) {
+                    $rewardSetting[$i] = $rs;
+                    $i++;
+                }
+            }
+
+            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) && $params['teamAltitude'] != count($params['rewardSetting'])) return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+
+            $settingModel = new TeamSettingModel();
+
+//            $data['team_altitude'] = count($params['rewardSetting']);
+
+            if ($id) {      // 编辑
+                $entity = $this->model->findTeamById($id);
+                if ( !$entity) return ['code' => 310001, 'msg' => '获取团队失败'];
+
+                $res = $this->model->updateTeam($data, ['id' => $id]);
+
+                $teamSetting            = json_decode(json_encode($settingModel->getTeamSetting($id)), TRUE);
+                $teamSetting['team_id'] = $id;    //防止团队不存在分佣配置
+                if ($rewardSetting) $teamSetting['reward_setting'] = json_encode($rewardSetting);
+                if (isset($params['rewardType'])) $teamSetting['reward_type'] = $params['rewardType'];
+
+                if ($settingModel->getTeamSetting($id)) {
+                    $settingRes = $settingModel->updateTeamSetting($teamSetting, ['team_id' => $id]);
+                } else {
+                    $settingRes = $settingModel->addTeamSetting($teamSetting);
+                }
+            } else {        // 新增
+                $res = $this->model->addTeam($data);
+                (new TeamSettingModel())->deleteData($res);
+
+                $teamSetting = [
+                    'team_id'        => $res,
+                    'reward_setting' => $rewardSetting ? json_encode($rewardSetting) : json_encode((object)NULL),
+                    'reward_type'    => isset($params['rewardType']) ?? '',
+                ];
+                $settingRes  = $settingModel->addTeamSetting($teamSetting);
+            }
+
+            if ( !$res || !$settingRes) return ['code' => 310002, 'msg' => '操作失败'];
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+        DB::commit();
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 获取指定 TEAM 信息
+     * @param int $teamId
+     *
+     * @return array
+     */
+    public function findTeamById($teamId = 0)
+    {
+        if ( !$teamId) return [];
+
+        return $this->transTeamSetting($this->model->getTeamInfo($teamId));
+    }
+
+
+    /**
+     * 设定Team管理者
+     * @param int $teamId
+     * @param int $managerId
+     */
+    public function setTeamManager($teamId = 0, $managerId = 0)
+    {
+        if ( !$teamId || !$managerId) return ['code' => 310131, 'msg' => '参数传入失败'];
+
+        try {
+            $user = (new UsersModel())->findUserById($managerId);
+            if ( !$user) return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
+            if ($user->is_lock) return ['code' => 310133, 'msg' => '用户为锁定状态，请联系管理员'];
+            if ($user->is_enable != 1) return ['code' => 310133, 'msg' => '用户未启用，请联系管理员'];
+            if ($user->team_id != $teamId) return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
+
+            $team = $this->model->findTeamById($teamId);
+            if ( !$team) return ['code' => 310135, 'msg' => '未找到对应的团队信息'];
+            if ($team->manager_id != $managerId) {
+                $where = [
+                    ['manager_id', '=', $managerId],
+                    ['id', '!=', $teamId]
+                ];
+                if ($this->model->fetchRow($where)) return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
+
+                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) return ['code' => 310137, 'msg' => '操作失败！'];
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 获取指定用户的团队信息
+     * @param int $userId
+     *
+     * @return array
+     */
+    public function getTeamByUser($userId = 0)
+    {
+        if ( !$userId) return [];
+
+        $user = (new UsersModel())->findUserById($userId);
+        if ( !$user || !$user->team_id) return [];
+
+        return $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
+    }
+
+
+    /**
+     * 获取指定 Account 所属的团队信息
+     * @param int $accountId
+     *
+     * @return array
+     */
+    public function findTeamByAccount($accountId = 0)
+    {
+        if ( !$accountId) return [];
+
+        $userModel = new UsersModel();
+
+        $user = $userModel->fetchRow(['account_id' => $accountId]);
+        if ( !$user || !$user->team_id) return [];
+
+        $team = $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
+
+        if ( !$team) return [];
+
+        $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
+
+        $teamTree           = $this->getTeamTree($user->team_id, $user->id);
+        $team['myTeamNums'] = $this->teamNums;
+
+        return ['team' => $team, 'teamTree' => $teamTree];
+    }
+
+    /**
+     * 销售设置团队佣金
+     * @param int $accountId
+     * @param array $params
+     *
+     * @return array
+     */
+    public function setTeamReward($accountId = 0, $params = [])
+    {
+        try {
+            if ( !$accountId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
+            if ( !isset($params['teamId'])) return ['code' => 320011, 'msg' => '团队Id传入失败'];
+            if ( !isset($params['rewardSetting'])) return ['code' => 320011, 'msg' => '佣金配置传入失败'];
+
+            $user = (new UsersModel())->fetchRow(['account_id' => $accountId]);
+            if ( !$user) return ['code' => 320012, 'msg' => '用户获取失败'];
+            if (intval($user->team_id) !== $params['teamId']) return ['code' => 320012, 'msg' => '用户与团队不匹配'];
+
+            $team = json_decode(json_encode($this->model->getTeamInfo($params['teamId'])), TRUE);
+            if ( !$team) return ['code' => 320013, 'msg' => '团队获取失败'];
+
+            if ($team['managerId'] !== $user->id) return ['code' => 320014, 'msg' => '只有团队管理员可执行此操作'];
+
+            $team['rewardSetting'] = $params['rewardSetting'];
+
+            return $this->saveTeam($team);
+
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 获取团队选择列表
+     * @param string $teamName
+     *
+     * @return array
+     */
+    public function getTeamSelect($teamName = '')
+    {
+        $where = [];
+        if ($teamName) $where[] = ['team_name', 'like', '%' . $teamName . '%'];
+
+        $fields = ['id as teamId', 'team_name as teamName'];
+
+        return $this->model->fetchRows($where, $fields);
+    }
+
+
+    /**
+     * 获取团队信息（树结构）
+     * @param int $teamId
+     * @param int $parentId
+     *
+     * @return array
+     */
+    public function getTeamTree($teamId = 0, $parentId = 0)
+    {
+        if ( !$teamId) return [];
+
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
+        $users = json_decode(json_encode($users), TRUE);
+
+        return $this->transTeamTree($users, $parentId, 0);
+    }
+
+
+    private function transTeamTree($userList = [], $pid = 0, $level = 0)
+    {
+        $result = [];
+
+        if ($userList) {
+            $level++;
+
+            foreach ($userList as $key => $user) {
+                if ($user['parent_id'] == $pid) {
+                    $this->teamNums++;
+                    $user['level']      = $level;
+                    $children           = $this->transTeamTree($userList, $user['id'], $level);
+                    $user['childCount'] = count($children);
+                    $user['children']   = $children;
+                    $result[]           = $user;
+                    unset($userList[$key]);
+                }
+            }
+        }
+
+        return $result;
+    }
+}

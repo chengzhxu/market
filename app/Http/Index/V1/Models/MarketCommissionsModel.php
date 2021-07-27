@@ -2,7 +2,6 @@
 
 namespace App\Http\Index\V1\Models;
 
-
 use App\Http\Base\Models\BaseModel;
 use Illuminate\Support\Facades\DB;
 
@@ -27,24 +26,6 @@ class MarketCommissionsModel extends BaseModel
     public function getCommissionDTC($paramUser, $fields = ['*'])
     {
         return DB::connection('db_conf')
-        ->table($this->table)
-        ->select($fields)
-        ->where(function ($query) use ($paramUser) {
-            foreach ($paramUser as $field => $user) {
-                if (empty($user)) {
-                    continue;
-                }
-                $query->orWhere($field, $user);
-            }
-        })
-        ->where('commission_type', 3)
-        ->where('commission_id', config('app.wyethDTC.tag'))
-        ->first();
-    }
-
-    public function getCommissions($paramUser, $commissionTime, $sourceCode, $fields = ['*'])
-    {
-        $db = DB::connection('db_conf')
             ->table($this->table)
             ->select($fields)
             ->where(function ($query) use ($paramUser) {
@@ -55,12 +36,26 @@ class MarketCommissionsModel extends BaseModel
                     $query->orWhere($field, $user);
                 }
             })
-            ->whereIn('commission_shop', [$sourceCode, '']);
+            ->where('commission_type', 3)
+            ->where('commission_id', config('app.wyethDTC.tag'))
+            ->first();
+    }
 
-        if (!empty($commissionTime)) {
-            $db = $db->where('commission_time', '>=', $commissionTime);
-        }
+    public function getCommissions($paramUser, $filter, $fields = ['*'])
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->table)
+            ->select($fields)
+            ->where($filter)
+            ->where(function ($query) use ($paramUser) {
+                foreach ($paramUser as $field => $user) {
+                    if (empty($user)) {
+                        continue;
+                    }
+                    $query->orWhere($field, $user);
+                }
+            });
 
-        return $db->get()->toArray();
+        return $db->first();
     }
 }

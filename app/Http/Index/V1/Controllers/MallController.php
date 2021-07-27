@@ -54,12 +54,23 @@ class MallController extends BaseController
 
             $commissionData = [
                 'unionid'        => !empty($user['unionid']) ? $user['unionid'] : '',
+                'accountId'      => !empty($user['accountId']) ? $user['accountId'] : '',
                 'fromAccountId'  => $params['accountId'],
+                'remark'         => 'skipShoping',
+                'agentRole'      => 'HCP',
                 'commissionType' => 1,
                 'commissionTime' => date("Y-m-d H:i:s")
             ];
 
             (new FenXiao())->save($commissionData);
+
+            if ( !empty($params['itemId'])) {
+
+                $commissionData['commissionType'] = 4;
+                $commissionData['commissionId']   = $params['itemId'];
+
+                (new FenXiao())->save($commissionData);
+            }
         }
 
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';

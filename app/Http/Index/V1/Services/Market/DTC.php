@@ -174,7 +174,7 @@ class DTC
      */
     public function placeOrder($data)
     {
-        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if (!$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'
@@ -210,8 +210,6 @@ class DTC
 
         if ($data['hasMjNewGoods'] == 1) {
             $data['type'] = 'Mj';
-        } else if ($data['hasWyethNewGoods'] == 1) {
-            $data['type'] = 'wyeth';
         }
 
         $service = new CustomerService($data['type'] ?? '');
@@ -254,7 +252,7 @@ class DTC
         $result = $service->class->getIsNewCustomer($data['mobile']);
         if ($result['data']['isNew'] != 1) {
             $orderData = [
-                'order_sn'   => $data['ordeSn'],
+                'order_sn'   => $data['orderSn'],
                 'origin'     => $data['sourceCode'],
                 'account_id' => $data['accountId'] ?? '',
                 'mobile'     => $data['mobile'],
@@ -280,7 +278,7 @@ class DTC
      */
     public function chargeback($data)
     {
-        if ( !$data['hasWyethNewGoods'] && !$data['hasMjNewGoods']) {
+        if (!$data['hasMjNewGoods']) {
             return [
                 'code' => 200,
                 'msg'  => '订单不包含新客商品'

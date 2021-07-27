@@ -7,6 +7,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/asset/buguhua', 'YlyAssetController@getBuguhua');
     $router->post('/asset/coupons/take', 'YlyAssetController@sendCoupons');
     $router->post('/asset/coupons/buguhuaexchange', 'YlyAssetController@buguhuaExchangeCoupons');
+
+    // 活动入口
+    $router->post('/activity/new/sign_in', 'ActivityController@signIn');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {

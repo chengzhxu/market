@@ -1,0 +1,145 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  DistributionModel.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 13:39
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Models\SFE;
+
+use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
+
+class DistributionModel extends BaseModel
+{
+    protected $tableName = 'market_sfe_distribution';
+    protected $conn = 'db_conf';
+
+    public function getHcpSales($filter, $fields = ['u.*'], $page = 0, $pageSize = 0)
+    {
+        $db = DB::connection()
+            ->table($this->tableName . ' as com')
+            ->join('market_sfe_users as u', 'com.user_id', '=', 'u.id')
+            ->join('market_sfe_role as role', 'role.id', '=', 'u.role_id')
+            ->where($filter)
+            ->select($fields);
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return $db->orderBy('role_category')->orderBy('last_time')->get()->toArray();
+    }
+
+
+    /**
+     * 获取指定数据
+     * @param array $where
+     *
+     * @return array
+     */
+    public function fetchRow($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->first() ?? [];
+    }
+
+    /**
+     * 获取数据
+     * @param array $where
+     * @param string[] $fields
+     *
+     * @return array
+     */
+    public function fetchRows($where = [], $fields = ['*'])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->get($fields);
+    }
+
+    /**
+     * HCP 和销售人员关系
+     */
+    public function fetchUserRow($where = [])
+    {
+        $db = DB::connection()
+            ->table($this->tableName . ' as d')
+            ->join('market_sfe_users as u', 'd.user_id', '=', 'u.id');
+
+        if ($where) $db->where($where);
+
+        return $db->first() ?? [];
+    }
+
+    /**
+     * 创建关系
+     * @param array $data
+     *
+     * @return int
+     */
+    public function saveDistribution($data = [])
+    {
+        if ( !$data) return FALSE;
+
+        return $this->addDataGetId($data, $this->tableName, $this->conn);
+    }
+
+    /**
+     * 更新
+     * @param array $set
+     * @param array $where
+     *
+     * @return int
+     */
+    public function updateDistribution($set = [], $where = [])
+    {
+        if ( !$set || !$where) return FALSE;
+
+        $set['update_time'] = date('Y-m-d H:i:s');
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where($where)
+            ->update($set);
+    }
+
+
+    /**
+     * 获取销售的 HCP
+     * @param array $where
+     * @param int $orderBy 1: 注册时间（默认） 2：活跃时间
+     *
+     * @return array
+     */
+    public function getHcpList($where = [], $orderBy = 0)
+    {
+        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg', 'u.title'];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as d')
+            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id');
+
+        if ($where) {
+            $db->where($where);
+        }
+
+        $orderCol = 'd.create_time';
+        if ($orderBy == 2) $orderCol = 'd.update_time';
+
+        $db->orderBy($orderCol, 'desc');
+
+        return $db->get($fields);
+    }
+}

@@ -132,9 +132,6 @@ return [
     ],
     'ylyJiFen' => [
         'host'             => env('YLYJIFEN.HOST', 'https://d-ylyjifen.doctopia.com.cn/'),
-        'storeRecord'      => 'index/ylycredits/storeRecord',
-        'refundRecord'     => 'index/ylycredits/refundRecord',
-        'getShopXueFenAccountId'     => 'index/ylycredits/getShopXueFenAccountId',
         'keySecret' => [
             'yly_consumer' => env('YLYJIFEN.KEYSECRET.YLY_CONSUMER', '737207BFFF986B451956DB85A7C8D380'),
         ]
@@ -268,5 +265,8 @@ return [
         'subscribe_shop_xiongxiaomao_url' => env('MP_HCPB_SUBSCRIBE_SHOP_XIONGXIAOMAO_URL'),
     ],
     //'fenXiaoTime' => '-24 hours'
-    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE)
+    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE),
+
+    'sfeDistributionDPDays' => env('SFE_DISTRIBUTION_DP_DAYS', 30),
+    'sfeDistributionPCDays' => env('SFE_DISTRIBUTION_PC_DAYS', 45),
 ];

@@ -15,10 +15,10 @@ class Base
     public function getAgentRole($accountId, $unionid = '')
     {
         if (empty($accountId) && empty($unionid)) {
-            return "";
+            return '';
         }
 
-        $key = !empty($accountId) ? $accountId : $unionid;
+        $key      = !empty($accountId) ? $accountId : $unionid;
         $cacheKey = 'market:usrole:' . $key;
         if (Redis::exists($cacheKey)) {
             return Redis::get($cacheKey);
@@ -27,50 +27,25 @@ class Base
         //查询hcp角色
         $doctorWhere = [
             'verify_status' => 1,
-            'is_delete' => 0
+            'is_delete'     => 0
         ];
 
-        if (!empty($accountId)) {
+        if ( !empty($accountId)) {
             $doctorWhere['account_id'] = $accountId;
         } else {
             $doctorWhere['unionid'] = $unionid;
         }
 
         $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
-        if (!empty($doctor) && !empty($doctor->account_id)) {
-            $role = 'HCP:'. $doctor->account_id;
+        if ( !empty($doctor) && !empty($doctor->account_id)) {
+            $role = 'HCP:' . $doctor->account_id;
             Redis::setex($cacheKey, 86400, $role);
+
             return $role;
         }
 
-        //小B
-        $doctorXiaoB = [
-            'is_delete' => 0
-        ];
-
-        if (!empty($accountId)) {
-            $doctorXiaoB['account_id'] = $accountId;
-        } else {
-            $doctorXiaoB['unionid'] = $unionid;
-        }
-
-        $hcpbUser = (new \App\Http\Index\V1\Models\UsercenterModel())->findUser($doctorXiaoB, ['id', 'account_id']);
-
-        if (!empty($hcpbUser) && !empty($hcpbUser->account_id)) {
-            $hcpb = (new \App\Http\Index\V1\Models\NhcpbModel())->findUser([
-                'is_delete' => 0,
-                'verify_status' => 3,
-                'user_id' => $hcpbUser->id
-            ], ['id']);
-
-            if (!empty($hcpb)) {
-                $role = 'XiaoB:'. $hcpbUser->account_id;
-                Redis::setex($cacheKey, 86400, $role);
-                return $role;
-            }
-        }
-
         Redis::setex($cacheKey, 300, '');
+
         return '';
     }
 }
