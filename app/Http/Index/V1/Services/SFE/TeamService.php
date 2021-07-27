@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Log;
 class TeamService
 {
     private $model;
-    private $teamNums = 0;
 
     public function __construct(TeamModel $model)
     {
@@ -255,8 +254,7 @@ class TeamService
 
         $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
 
-        $teamTree           = $this->getTeamTree($user->team_id, $user->id);
-        $team['myTeamNums'] = $this->teamNums;
+        $teamTree = $this->getTeamTree($user->team_id);
 
         return ['team' => $team, 'teamTree' => $teamTree];
     }
@@ -326,7 +324,7 @@ class TeamService
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
+        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'head_img as headImg', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
         $users = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users, $parentId, 0);
@@ -342,7 +340,6 @@ class TeamService
 
             foreach ($userList as $key => $user) {
                 if ($user['parent_id'] == $pid) {
-                    $this->teamNums++;
                     $user['level']      = $level;
                     $children           = $this->transTeamTree($userList, $user['id'], $level);
                     $user['childCount'] = count($children);

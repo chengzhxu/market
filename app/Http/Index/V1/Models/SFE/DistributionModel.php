@@ -37,6 +37,36 @@ class DistributionModel extends BaseModel
 
 
     /**
+     * 销售和HCP绑定关系列表
+     * @param array $where
+     * @param int $page
+     * @param int $pageSize
+     *
+     * @return array
+     */
+    public function getDistributionList($where = [], $page = 1, $pageSize = 10)
+    {
+        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as LastTime',
+            'u.id as userId', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
+        ];
+
+        $db = DB::connection()
+            ->table($this->tableName . ' as com')
+            ->join('market_sfe_users as u', 'com.user_id', '=', 'u.id');
+
+        if ($where) $db->where($where);
+
+        $counts = $db->count();
+
+        $list = $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)
+            ->get($fields)->toArray();
+
+        return [$list, $counts];
+    }
+
+
+    /**
      * 获取指定数据
      * @param array $where
      *
@@ -125,20 +155,18 @@ class DistributionModel extends BaseModel
      */
     public function getHcpList($where = [], $orderBy = 0)
     {
-        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg', 'u.title'];
+        $fields = ['id', 'hcp_accountid as hcpAccountId'];
 
         $db = DB::connection($this->conn)
-            ->table($this->tableName . ' as d')
-            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id');
+            ->table($this->tableName);
 
         if ($where) {
             $db->where($where);
         }
 
-        $orderCol = 'd.create_time';
-        if ($orderBy == 2) $orderCol = 'd.update_time';
+        $direction = $orderBy ? 'asc' : 'desc';
 
-        $db->orderBy($orderCol, 'desc');
+        $db->orderBy('d.update_time', $direction);
 
         return $db->get($fields);
     }

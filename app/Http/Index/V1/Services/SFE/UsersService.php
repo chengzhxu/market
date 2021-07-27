@@ -88,6 +88,9 @@ class UsersService
                 'qrcode_url'        => $params['qrcodeUrl'] ?? '',
                 'team_id'           => $params['teamId'] ?? 0,
                 'permissions_level' => $params['permissionsLevel'] ?? 1,
+                'is_lock'           => $params['isLock'] ?? 0,
+                'is_enable'         => $params['isEnable'] ?? 1,
+                'is_show_reward'    => $params['isShowReward'] ?? 1
             ];
 
             if (isset($params['introducerId']) && !empty($params['introducerId'])) $data['introducer_id'] = $params['introducerId'];
@@ -118,13 +121,14 @@ class UsersService
                 if ($this->model->fetchRow($where)) return ['code' => 310020, 'msg' => '该团队已经有一级用户'];
             }
 
-            $data['is_lock']        = $params['isLock'] ?? 0;
-            $data['is_enable']      = $params['isEnable'] ?? 1;
-            $data['is_show_reward'] = $params['isShowReward'] ?? 1;
-
             if ($id) {      // 编辑
                 $entity = $this->model->findUserById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取用户失败'];
+                if ( !$entity->recruit_code) $data['recruit_code'] = $this->createUserRecruitCode();
+
+                if ($data['is_lock'] || !$data['is_enable']) {
+                    if ($this->model->fetchRow(['parent_id' => $id])) return ['code' => 310021, 'msg' => '用户存在下级，不允许禁用或锁定'];
+                }
 
                 //获取用户所有的下级（含跨级）
                 $childArr   = $this->getUserChildByTeam($params['teamId'], $params['id']);
@@ -145,7 +149,8 @@ class UsersService
 
                 if ( !$accountRes || !isset($accountRes['accountId'])) return ['code' => 310015, 'msg' => '中台用户创建失败'];
 
-                $data['account_id'] = $accountRes['accountId'];
+                $data['account_id']   = $accountRes['accountId'];
+                $data['recruit_code'] = $this->createUserRecruitCode();
 
                 $res = $id = $this->model->addUser($data);
             }
@@ -166,6 +171,20 @@ class UsersService
         DB::commit();
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+    /**
+     * 生成用户招募码
+     */
+    private function createUserRecruitCode()
+    {
+        $recruitCode = randomKeys(4, TRUE);
+
+        if ($this->model->fetchRow(['recruit_code' => $recruitCode])) {    // 已存在，重新生成
+            $this->createUserRecruitCode();
+        }
+
+        return $recruitCode;
     }
 
 
@@ -296,16 +315,18 @@ class UsersService
      */
     public function refreshAccountQrcode($accountId = 0)
     {
-        if ( !$accountId) return [];
+        $qrCodeUrl = '';
 
-        $user = $this->model->fetchRow(['account_id' => $accountId]);
-        if ( !$user) return [];
+        if ($accountId) {
+            $user = $this->model->fetchRow(['account_id' => $accountId]);
+            if ($user) {
+                $result = $this->createUserQrCode($user->id);
 
-        $result = $this->createUserQrCode($user->id);
+                if ($result && $result['code'] == 200) return $result['data'];
+            }
+        }
 
-        if ($result && $result['code'] == 200) return $result['data'];
-
-        return [];
+        return ['qrCodeUrl' => $qrCodeUrl];
     }
 
 
@@ -359,8 +380,9 @@ class UsersService
         try {
             if ( !$userId) return ['code' => 310020, 'msg' => '用户传入失败'];
 
-            $user = $this->model->findUserById($userId);
-            if ( !$user) return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
+            if ( !$this->model->findUserById($userId)) return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
+
+            if ($this->model->fetchRow(['parent_id' => $userId])) return ['code' => 310021, 'msg' => '用户存在下级，无法执行该操作'];
 
             $set = [];
             if (isset($params['isLock'])) {
@@ -393,9 +415,12 @@ class UsersService
      */
     public function createUserQrCode($userId = 0)
     {
-        if ( !$userId) return FALSE;
+        if ( !$userId) return ['code' => 400, 'msg' => '参数传入失败'];
 
         try {
+            $user = $this->model->findUserById($userId);
+            if ( !$user) ['code' => 401, 'msg' => '用户获取失败'];
+
             $appUrl     = config('app.url');
             $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId . '&date=' . date('Y-m-d');
 
@@ -404,10 +429,15 @@ class UsersService
                 'times'  => date('Y-m-d')
             ];
 
-            $file_name    = md5(json_encode($data));
+            $file_name    = md5(json_encode($data)) . '.jpg';
             $qr_code_path = storage_path('upload/qr_code/');
+            $qr_code_file = $qr_code_path . $file_name;
 
-            $qr_code_file = (new BaseService())->createQrCode($target_url, $qr_code_path, $file_name);
+            if (file_exists($qr_code_file) && $user->qrcode_url) return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
+
+            $qrCodeData = base64_encode(json_encode(['base_url' => $target_url]));
+
+            $qr_code_file = (new BaseService())->createQrCode($qrCodeData, $qr_code_path, $file_name);
 
             $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
             if ( !$qrCodeUrl) return ['code' => 310020, 'msg' => '上传到OSS失败', 'data' => []];

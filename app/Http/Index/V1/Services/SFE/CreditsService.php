@@ -85,7 +85,7 @@ class CreditsService
             $roleArr                  = [];
 
             foreach ($params['scoreArr'] as $row) {
-                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                if ( !isset($row['roleId']) || !intval($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
                 if (in_array($row['roleId'], $roleArr)) return ['code' => 310021, 'msg' => '角色设置重复'];
 
                 $data[]    = [
@@ -104,7 +104,7 @@ class CreditsService
             $roleCategoryData = [];
             $roleCategoryArr  = isset($params['roleCategoryArr']) ? $params['roleCategoryArr'] : [];
             foreach ($roleCategoryArr as $row) {
-                if ( !isset($row['roleCategory']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
+                if ( !isset($row['roleCategory']) || !$row['roleCategory'] || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
 
                 $roleCategoryData[] = [
                     'item_id'       => $params['itemId'],

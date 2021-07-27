@@ -251,6 +251,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/user/user_info', 'SalesEffectiveController@findUser');
     $router->get('/sfe/users', 'SalesEffectiveController@userList');
     $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
+    $router->get('/sfe/user/get_distribution_list', 'SalesEffectiveController@getDistributionList');
+    $router->get('/sfe/user/update_distribution', 'SalesEffectiveController@updateDistribution');
     $router->get('/sfe/user/check_distribution', 'SalesEffectiveController@checkDistribution');
     $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
     $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
