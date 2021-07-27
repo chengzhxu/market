@@ -319,7 +319,7 @@ class MarketingAssistantService
         ]);
 
         if ( !empty($userPoster)) {
-            return ['data' => ['status' => 2], 'code' => 200, 'msg' => 'success'];
+            return ['data' => ['status' => 2, 'posterUrl' => $userPoster->poster_url], 'code' => 200, 'msg' => 'success'];
         }
 
         $count = (new PartnerQrcodeModel())->count(['type' => $params['type'], 'account_id' => NULL]);
