@@ -175,6 +175,25 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
+     * 用户移除团队
+     */
+    public function removeUserFromTeam()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'userId' => 'int|required',
+                'teamId' => 'int|required'
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->userService->removeUserFromTeam($params['userId'], $params['teamId']);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
      * 获取用户选择列表
      */
     public function getUserSelect()

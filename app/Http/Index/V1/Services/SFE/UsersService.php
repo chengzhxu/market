@@ -230,7 +230,15 @@ class UsersService
             $user['team_id'] = $newTeamId;
         }
 
-        if ($user['team_id'] && $parent->team_id && $parent->team_id != $user['team_id']) return ['code' => 310013, 'msg' => '上级与当前用户团队不一致'];
+        //如果与上级不在同一团队，且没有下级，则跟随上级团队
+        if ($user['team_id'] && $parent->team_id && $parent->team_id != $user['team_id']) {
+            if ($this->model->fetchRow(['parent_id' => $user['id']])) return ['code' => 310013, 'msg' => '当前用户存在下级，不允许更改不在同一团队的上级'];
+
+            $oldTeam = (new TeamModel())->findTeamById($user['team_id']);
+            if ($oldTeam && $oldTeam->manager_id == $user['id']) return ['code' => 310014, 'msg' => '当前用户为原团队管理员，不能跟随上级更换团队'];
+
+            $user['team_id'] = $parent->team_id;
+        }
 
         return ['code' => 200, 'msg' => '', 'data' => $user];
     }
@@ -413,6 +421,38 @@ class UsersService
             }
 
             if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310023, 'msg' => '更新用户状态失败'];
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 将用户从团队中移除
+     * @param int $userId
+     * @param int $teamId
+     *
+     * @return array
+     */
+    public function removeUserFromTeam($userId = 0, $teamId = 0)
+    {
+        try {
+            if ( !$userId || !$teamId) return ['code' => 310200, 'msg' => '参数传入失败'];
+
+            $user = $this->model->findUserById($userId);
+            if ( !$user) return ['code' => 310201, 'msg' => '用户获取失败'];
+            if ($user->team_id != $teamId) return ['code' => 310202, 'msg' => '该用户不属于此团队'];
+            if ($this->model->fetchRow(['parent_id' => $userId])) ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
+
+            $team = (new TeamModel())->findTeamById($teamId);
+            if ( !$team) return ['code' => 310204, 'msg' => '团队获取失败'];
+
+            $set = ['parent_id' => 0, 'team_id' => 0];
+            if ( !$this->model->updateUser($set, ['id' => $userId])) ['code' => 310205, 'msg' => '移除团队失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 

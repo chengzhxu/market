@@ -191,8 +191,7 @@ class TeamService
         try {
             $user = (new UsersModel())->findUserById($managerId);
             if ( !$user) return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
-            if ($user->is_lock) return ['code' => 310133, 'msg' => '用户为锁定状态，请联系管理员'];
-            if ($user->is_enable != 1) return ['code' => 310133, 'msg' => '用户未启用，请联系管理员'];
+            if ( !$user->is_enable) return ['code' => 310133, 'msg' => '用户未启用，请联系管理员'];
             if ($user->team_id != $teamId) return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
 
             $team = $this->model->findTeamById($teamId);

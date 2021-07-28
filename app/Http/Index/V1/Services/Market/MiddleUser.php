@@ -11,8 +11,12 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use App\Http\Index\V1\Models\SFE\DistributionModel;
+use App\Http\Index\V1\Models\SFE\UsersModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\ServiceProvider;
 
 class MiddleUser
 {
@@ -22,8 +26,57 @@ class MiddleUser
      */
     public function docVerifyPass(array $params)
     {
+        try {
+            if ( !isset($params['recruitCode']) || !$params['recruitCode'] || !isset($params['hcpAccountId']) || !$params['hcpAccountId']) {
+                return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
+            }
 
+            $userModel = new UsersModel();
+            $user      = $userModel->fetchRow(['recruit_code' => $params['recruitCode']]);
+            if ( !$user) return ['data' => [], 'code' => 310041, 'msg' => '无效的招募码'];
+            if ( !$user->is_enable) return ['data' => [], 'code' => 310042, 'msg' => '用户未启用，请联系管理员'];
 
+            //验证 hcpAccountId 是否有效
+            $docInfo = (new MiddleService())->getMiddleDocInfo($params['hcpAccountId']);
+            //TODO 获取并验证医生信息
+//            if ( !$docInfo) return ['data' => [], 'code' => 310043, 'msg' => '医生信息获取失败'];
+
+            if ( !$userModel->fetchRow(['account_id' => $params['hcpAccountId']])) {     //写入 sfe_users
+                $hcpUser = [
+                    'account_id' => $params['hcpAccountId'],
+                    'mobile'     => isset($docInfo['phone']) ? $docInfo['phone'] : '',
+                    'real_name'  => isset($docInfo['realName']) ? $docInfo['realName'] : '',
+                    'title'      => isset($docInfo['positionName']) ? $docInfo['positionName'] : '',
+                    'head_img'   => isset($docInfo['avatar']) ? $docInfo['avatar'] : '',
+                    'role_id'    => 1
+                ];
+                $userModel->addUser($hcpUser);
+            }
+
+            $distributionModel = new DistributionModel();
+            $where             = [
+                ['hcp_accountid', '=', $params['hcpAccountId']],
+                ['user_id', '=', $user->id],
+                ['type', '=', 2]
+            ];
+            if ( !$distributionModel->fetchRow($where)) {     //不存在关系，则创建
+                $data = [
+                    'hcp_accountid'  => $params['hcpAccountId'],
+                    'user_id'        => $user->id,
+                    'user_accountid' => $user->account_id,
+                    'is_effective'   => 1,
+                    'type'           => 2
+                ];
+
+                if ( !$distributionModel->addDataGetId($data)) return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['data' => [], 'code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => ''];
     }
 
 

@@ -80,13 +80,15 @@ class DistributionService
             $user     = $res['user'];
             $roleName = $user->roleName;
 
+            $disDays = 30;
             if ($roleName == 'DP' || $roleName == 'dp') {     //DP 招募
                 $disDays = intval(config('app.sfeDistributionDPDays')) ?? 30;   //有效期
             } else if ($roleName == 'PC' || $roleName == 'pc') {   //PC 招募
                 $disDays = intval(config('app.sfeDistributionPCDays')) ?? 45;   //有效期
-            } else {
-                return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
             }
+//            else {
+//                return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
+//            }
 
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 
