@@ -67,6 +67,26 @@ class CreditsService
         return $result[$itemId];
     }
 
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsSetting($itemId = 0)
+    {
+        if ( !$itemId) return [];
+
+        $result = [];
+
+        $result['scoreArr'] = (new CreditsModel())->getCreditsByItem($itemId);
+
+        $result['roleCategoryArr'] = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+
+        return $result;
+    }
+
     /**
      * 新增商品佣金积分配置
      * @param int $params

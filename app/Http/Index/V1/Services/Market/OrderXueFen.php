@@ -254,7 +254,7 @@ class OrderXueFen extends Base
      */
     public function operateGoodsXueFen(array $params)
     {
-        $setting = (new CreditsService())->getCreditsByItem($params['itemId']);
+        $setting = (new CreditsService())->getCreditsSetting($params['itemId']);
 
         $filter = [
             'hcp_accountid' => $params['agent_accountId'],
