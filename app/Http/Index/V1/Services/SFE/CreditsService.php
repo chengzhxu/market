@@ -23,7 +23,7 @@ class CreditsService
 {
     public function getMyCredits(array $params, $getList = FALSE)
     {
-        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_lock' => 0]);
+        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_enable' => 1]);
 
         if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
 
@@ -65,6 +65,26 @@ class CreditsService
         $result[$itemId]['roleCategoryArr'] = $roleCategoryArr;
 
         return $result[$itemId];
+    }
+
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsSetting($itemId = 0)
+    {
+        if ( !$itemId) return [];
+
+        $result = [];
+
+        $result['scoreArr'] = (new CreditsModel())->getCreditsByItem($itemId);
+
+        $result['roleCategoryArr'] = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+
+        return $result;
     }
 
     /**

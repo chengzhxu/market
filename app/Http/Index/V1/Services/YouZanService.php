@@ -389,7 +389,7 @@ class YouZanService
     {
         $cacheKey = 'market:youzanCouponDetail:' . $couponId;
         if (Redis::exists($cacheKey) && $useCache) {
-            return json_decode(Redis::get($cacheKey),TRUE);
+            return json_decode(Redis::get($cacheKey), TRUE);
         }
 
         $yzParams = [
@@ -406,7 +406,7 @@ class YouZanService
 
         if ( !empty($data) && isset($data['code']) && $data['code'] == 200) {
             Redis::setex($cacheKey, 3600, $result);
-        }else{
+        } else {
             return [];
         }
 
@@ -432,7 +432,7 @@ class YouZanService
         $result = json_decode($result, TRUE);
 
         if (empty($result) || empty($result['data']['items'])) {
-            return [];
+            return ['items' => [], 'count' => 0];
         }
 
         return $result['data'];
@@ -464,6 +464,7 @@ class YouZanService
 
         if (empty($result)) {
             Log::info('YouZanService', ['params' => $yzParams, 'result' => $result]);
+
             return [];
         }
 
