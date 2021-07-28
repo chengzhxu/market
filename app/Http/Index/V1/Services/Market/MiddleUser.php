@@ -14,7 +14,7 @@ namespace App\Http\Index\V1\Services\Market;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 
-class MiddleUserService
+class MiddleUser
 {
     /**
      * 中台医生一级审核通过事件通知
