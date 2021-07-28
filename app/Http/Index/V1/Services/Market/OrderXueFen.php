@@ -109,7 +109,7 @@ class OrderXueFen extends Base
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
 
-            if ( !empty($itemCom) && time() - strtotime($itemCom->commission_time) < 864000) {
+            if ( !empty($itemCom) && $itemCom->last_effect_time > date("Y-m-d")) {
                 $commissionUser = [
                     'from_account_id'         => $itemCom->from_account_id,
                     'commission_time'         => $itemCom->commission_time,
@@ -117,7 +117,7 @@ class OrderXueFen extends Base
                     'log_id'                  => $itemCom->log_id,
                     'is_effective_commission' => 1,
                 ];
-            } else if ( !empty($largeCom && time() - strtotime($largeCom->commission_time) < 864000)) {
+            } else if ( !empty($largeCom && $largeCom->last_effect_time > date("Y-m-d"))) {
                 $commissionUser = [
                     'from_account_id'         => $largeCom->from_account_id,
                     'commission_time'         => $largeCom->commission_time,
@@ -172,8 +172,13 @@ class OrderXueFen extends Base
     public function getCommissionsByType($paramUser, $filter = [])
     {
         //commission_type:4:id,3:tag,2:group,1:全场
-        $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $user   = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
+        $fields = [
+            'from_account_id', 'commission_type', 'commission_shop',
+            'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id',
+            'last_effect_time'
+        ];
+
+        $user = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
 
         return $user;
     }

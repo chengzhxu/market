@@ -63,11 +63,14 @@ class SalesEffectiveController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'id'           => 'int',
-                'title'        => 'required',
-                'roleCategory' => 'required',
-                'jifenCode'    => 'required',
-                'remark'       => ''
+                'id'                 => 'int',
+                'title'              => 'required',
+                'roleJifenKey'       => 'required',
+                'roleCategory'       => 'required',
+                'jifenCode'          => 'required',
+                'jifenEffectDays'    => 'int|gt:0',
+                'hasAdvisoryRewards' => 'int|between:0,1',
+                'remark'             => ''
             ]
         );
 
@@ -216,6 +219,59 @@ class SalesEffectiveController extends BaseController
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->disService->bindDistribution($params, $accountId);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 检查用户招募码 - 中台使用
+     */
+    public function checkUserRecruitCode()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['recruitCode' => 'required']
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->userService->checkUserRecruitCode($params['recruitCode']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 获取销售和HCP的绑定关系列表
+     */
+    public function getDistributionList()
+    {
+        $params = $this->request->input();
+
+        $result = $this->disService->getDistributionList($params);
+
+        return $this->response($result);
+    }
+
+
+    /**
+     * 更新销售与HCP的绑定关系
+     */
+    public function updateDistribution()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'id'           => 'int|required',
+                'userId'       => 'int|required',
+                'hcpAccountId' => 'int|required',
+                'isEffective'  => 'int',
+                'lastTime'     => ''
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->updateDistribution($params);
 
         return $this->response([], $result['msg'], $result['code']);
     }

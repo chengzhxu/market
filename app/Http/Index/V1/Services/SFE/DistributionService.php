@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\VisitingLogModel;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 
@@ -23,6 +24,36 @@ class DistributionService
     public function __construct(DistributionModel $disModel)
     {
         $this->model = $disModel;
+    }
+
+
+    /**
+     * 获取销售和HCP的绑定关系列表
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getDistributionList($params = [])
+    {
+        $where = [];
+
+        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['hcpAccountId']) && $where[] = ['com.hcp_accountid', 'like', '%' . $params['hcpAccountId'] . '%'];
+        !empty($params['accountId']) && $where[] = ['u.account_id', 'like', '%' . $params['accountId'] . '%'];
+        !empty($params['isEffective']) && $where[] = ['com.is_effective', '=', $params['isEffective']];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        [$result, $counts] = $this->model->getDistributionList($where, $page, $pageSize);
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
     }
 
 
@@ -43,13 +74,12 @@ class DistributionService
 
             if ($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
 
-            $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
-            if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
-            if ($user->is_lock) return ['code' => 310121, 'msg' => '用户为锁定状态，请联系管理员'];
-            if ($user->is_enable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+            $res = $this->validateDistribution($userId, $hcpAccountId);
+            if ($res['code'] != 200) return $res;
 
+            $user     = $res['user'];
             $roleName = $user->roleName;
-            $roleId   = $user->roleId;
+
             if ($roleName == 'DP' || $roleName == 'dp') {     //DP 招募
                 $disDays = intval(config('app.sfeDistributionDPDays')) ?? 30;   //有效期
             } else if ($roleName == 'PC' || $roleName == 'pc') {   //PC 招募
@@ -57,15 +87,6 @@ class DistributionService
             } else {
                 return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
             }
-
-            //判断 hcp 是否重复绑定相同角色
-            $roleWhere = [
-                ['d.hcp_accountid', '=', $hcpAccountId],
-                ['u.role_id', '=', $roleId],
-                ['d.user_id', '!=', $userId],
-                ['d.is_effective', '=', 1]
-            ];
-            if ($this->model->fetchUserRow($roleWhere)) return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $roleName . '】绑定了关系'];
 
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 
@@ -110,6 +131,68 @@ class DistributionService
 
 
     /**
+     * 更新销售与HCP的绑定关系
+     * @param array $params
+     *
+     * @return array
+     */
+    public function updateDistribution($params = [])
+    {
+        DB::beginTransaction();
+        try {
+            if ( !isset($params['id'])) return ['code' => 310300, 'msg' => '参数传入失败'];
+
+            $distribution = $this->model->first(['id' => $params['id']]);
+            if ( !$distribution) return ['code' => 310301, 'msg' => '关系获取失败'];
+
+            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id);
+            if ($res['code'] != 200) return $res;
+
+            $user = $res['user'];
+
+            $set = [
+                'hcp_accountid'  => $params['hcpAccountId'],
+                'user_id'        => $params['userId'],
+                'user_accountid' => $user->accountId,
+                'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
+                'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
+            ];
+
+            if ( !$this->model->updateDistribution($set, ['id' => $distribution->id])) ['code' => 310302, 'msg' => '关系重新绑定失败'];
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+        DB::commit();
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    private function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0)
+    {
+        //判断用户是否正常
+        $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
+        if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
+        if ($user->isEnable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+
+        //判断 hcp 是否重复绑定相同角色
+        $where = [
+            ['d.hcp_accountid', '=', $hcpAccountId],
+            ['u.role_id', '=', $user->roleId],
+            ['d.user_id', '!=', $userId],
+            ['d.is_effective', '=', 1],
+            ['d.id', '!=', $distributionId]
+        ];
+        if ($this->model->fetchUserRow($where)) return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $user->roleName . '】绑定了关系'];
+
+        return ['code' => 200, 'user' => $user];
+    }
+
+
+    /**
      * 检查绑定关系
      */
     public function checkDistribution()
@@ -120,6 +203,20 @@ class DistributionService
         ];
 
         $this->model->updateDistribution($set, $where);
+    }
+
+
+    /**
+     * 获取指定销售活跃HCP个数
+     * @param int $accountId
+     *
+     * @return int
+     */
+    public function getHcpCountsByAccount($accountId = 0)
+    {
+        if ( !$accountId) return 0;
+
+        return $this->model->getHcpCounts(['user_accountid' => $accountId]);
     }
 
 
@@ -135,20 +232,22 @@ class DistributionService
         if ( !$accountId) return [];
 
         $where = [
-            ['d.user_accountid', '=', $accountId],
-            ['d.is_effective', '=', 1]
+            ['user_accountid', '=', $accountId],
+            ['is_effective', '=', 1],
+            ['last_time', '<=', date('Y-m-d H:i:s')]
         ];
 
-        $orderBy = (isset($params['orderBy']) && !empty($params['orderBy'])) ?? 0;
+        $orderBy = isset($params['orderBy']) ? intval($params['orderBy']) : 0;
 
         if (isset($params['month']) && !empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
 
-            $where[] = ['d.create_time', '>=', $monthStart];
-            $where[] = ['d.create_time', '<=', $monthEnd];
+            $where[] = ['update_time', '>=', $monthStart];
+            $where[] = ['update_time', '<=', $monthEnd];
         }
 
+        // TODO 根据 hcpAccountId 到中台获取对应的 HCP 信息
         return $this->model->getHcpList($where, $orderBy);
     }
 

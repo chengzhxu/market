@@ -182,10 +182,10 @@ class BaseService
         }
 
         if ( !$filePath) $filePath = storage_path('upload/qr_code/');
-        if ( !$fileName) $fileName = md5(time());
+        if ( !$fileName) $fileName = md5(time()) . '.jpg';
 
         !file_exists($filePath) && mkdir($filePath, 0777, TRUE);
-        $qr_code_file = $filePath . $fileName . '.jpg';
+        $qr_code_file = $filePath . $fileName;
 
         /* 生成二维码 */
         if ( !file_exists($qr_code_file)) {
