@@ -225,6 +225,23 @@ class SalesEffectiveController extends BaseController
 
 
     /**
+     * 检查用户招募码 - 中台使用
+     */
+    public function checkUserRecruitCode()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['recruitCode' => 'required']
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->userService->checkUserRecruitCode($params['recruitCode']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
+    }
+
+
+    /**
      * 获取销售和HCP的绑定关系列表
      */
     public function getDistributionList()

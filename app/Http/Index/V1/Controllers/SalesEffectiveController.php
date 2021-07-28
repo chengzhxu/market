@@ -78,6 +78,16 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
+     * 我的招募码
+     */
+    public function myRecruitCode()
+    {
+        $result = $this->userService->getUserRecruitCode($this->sfeUser->accountId);
+
+        return $this->response(isset($result['data']) ? $result['data'] : [], $result['msg'], $result['code']);
+    }
+
+    /**
      * 刷新拜访码
      */
     public function refreshMyVisitQrcode()
@@ -104,6 +114,16 @@ class SalesEffectiveController extends BaseController
         $result = $this->disService->bindDistribution($params, $this->sfeUser->accountId);
 
         return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 我的活跃HCP个数
+     */
+    public function myHcpCounts()
+    {
+        $counts = $this->disService->getHcpCountsByAccount($this->sfeUser->accountId);
+
+        return $this->response(['counts' => $counts]);
     }
 
     /**

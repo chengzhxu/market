@@ -46,7 +46,7 @@ class DistributionModel extends BaseModel
      */
     public function getDistributionList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as LastTime',
+        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as lastTime',
             'u.id as userId', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
         ];
 
@@ -169,5 +169,16 @@ class DistributionModel extends BaseModel
         $db->orderBy('d.update_time', $direction);
 
         return $db->get($fields);
+    }
+
+
+    public function getHcpCounts($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->count();
     }
 }

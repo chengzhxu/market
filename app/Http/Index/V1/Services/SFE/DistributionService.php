@@ -153,7 +153,7 @@ class DistributionService
             $set = [
                 'hcp_accountid'  => $params['hcpAccountId'],
                 'user_id'        => $params['userId'],
-                'user_accountid' => $user->account_id,
+                'user_accountid' => $user->accountId,
                 'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
                 'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
             ];
@@ -176,8 +176,7 @@ class DistributionService
         //判断用户是否正常
         $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
         if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
-        if ($user->is_lock) return ['code' => 310121, 'msg' => '用户为锁定状态，请联系管理员'];
-        if ($user->is_enable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+        if ($user->isEnable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
 
         //判断 hcp 是否重复绑定相同角色
         $where = [
@@ -208,6 +207,20 @@ class DistributionService
 
 
     /**
+     * 获取指定销售活跃HCP个数
+     * @param int $accountId
+     *
+     * @return int
+     */
+    public function getHcpCountsByAccount($accountId = 0)
+    {
+        if ( !$accountId) return 0;
+
+        return $this->model->getHcpCounts(['user_accountid' => $accountId]);
+    }
+
+
+    /**
      * 获取销售人员的 HCP
      * @param int $accountId
      * @param array $params
@@ -234,6 +247,7 @@ class DistributionService
             $where[] = ['update_time', '<=', $monthEnd];
         }
 
+        // TODO 根据 hcpAccountId 到中台获取对应的 HCP 信息
         return $this->model->getHcpList($where, $orderBy);
     }
 
