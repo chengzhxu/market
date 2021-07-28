@@ -179,7 +179,7 @@ class SalesEffectiveController extends BaseController
      */
     public function removeUserFromTeam()
     {
-        $valida = $this->validateCheck($params = $this->request->input(),
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
                 'userId' => 'int|required',
                 'teamId' => 'int|required'

@@ -446,13 +446,13 @@ class UsersService
             $user = $this->model->findUserById($userId);
             if ( !$user) return ['code' => 310201, 'msg' => '用户获取失败'];
             if ($user->team_id != $teamId) return ['code' => 310202, 'msg' => '该用户不属于此团队'];
-            if ($this->model->fetchRow(['parent_id' => $userId])) ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
+            if ($this->model->fetchRow(['parent_id' => $userId])) return ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
 
             $team = (new TeamModel())->findTeamById($teamId);
             if ( !$team) return ['code' => 310204, 'msg' => '团队获取失败'];
 
             $set = ['parent_id' => 0, 'team_id' => 0];
-            if ( !$this->model->updateUser($set, ['id' => $userId])) ['code' => 310205, 'msg' => '移除团队失败'];
+            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310205, 'msg' => '移除团队失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 

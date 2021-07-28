@@ -246,6 +246,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/sfe/team/set_team_manager', 'SalesEffectiveController@setTeamManager');
     $router->get('/sfe/team/get_team_by_user', 'SalesEffectiveController@getTeamByUser');
     $router->get('/sfe/team/scan_team', 'SalesEffectiveController@scanTeam');
+    $router->post('/sfe/team/remove_user', 'SalesEffectiveController@removeUserFromTeam');
 
     $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
     $router->get('/sfe/user/user_info', 'SalesEffectiveController@findUser');
