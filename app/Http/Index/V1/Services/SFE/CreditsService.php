@@ -78,11 +78,8 @@ class CreditsService
     {
         if ( !$itemId) return [];
 
-        $result = [];
-
-        $result['scoreArr'] = (new CreditsModel())->getCreditsByItem($itemId);
-
-        $result['roleCategoryArr'] = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
+        $fields = ['c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.role_jifen_key as roleKey'];
+        $result = (new CreditsModel())->getCreditsByItem($itemId, $fields);
 
         return $result;
     }

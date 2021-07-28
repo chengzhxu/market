@@ -66,4 +66,16 @@ class TeamSettingModel extends BaseModel
             ->where($where)
             ->update($set);
     }
+
+    /**
+     * 团队佣金配置查询
+     */
+    public function queryTeamReward(array $filter, $fields = ['set.reward_setting','teams.team_altitude'])
+    {
+        return DB::connection($this->conn)
+            ->table($this->tableName,'set')
+            ->join('market_sfe_teams as teams','teams.id','=','set.team_id')
+            ->where($filter)
+            ->first($fields);
+    }
 }
