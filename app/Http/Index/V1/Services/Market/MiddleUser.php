@@ -15,12 +15,15 @@ use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 
 class MiddleUser
 {
+    private $distributionModel;
+
     /**
      * 中台医生一级审核通过事件通知
      * @param array $params
@@ -43,7 +46,7 @@ class MiddleUser
             //TODO 获取并验证医生信息
 //            if ( !$docInfo) return ['data' => [], 'code' => 310043, 'msg' => '医生信息获取失败'];
 
-            if ( !$userModel->fetchRow(['account_id' => $params['hcpAccountId']])) {     //写入 sfe_users
+            if ( !$userModel->fetchRow(['account_id' => $params['hcpAccountId']])) {     //hcp 写入 sfe_users
                 $hcpUser = [
                     'account_id' => $params['hcpAccountId'],
                     'mobile'     => isset($docInfo['phone']) ? $docInfo['phone'] : '',
@@ -55,44 +58,47 @@ class MiddleUser
                 $userModel->addUser($hcpUser);
             }
 
-            $distributionModel = new DistributionModel();
-
-            $where = [
-                ['hcp_accountid', '=', $params['hcpAccountId']],
-                ['user_id', '=', $user->id]
-            ];
+            $this->distributionModel = new DistributionModel();
 
             //建立招募关系
-            $where1   = $where;
-            $where1[] = ['type', '=', 2];
-            if ( !$distributionModel->fetchRow($where1)) {     //不存在关系，则创建
-                $data = [
-                    'hcp_accountid'  => $params['hcpAccountId'],
-                    'user_id'        => $user->id,
-                    'user_accountid' => $user->account_id,
-                    'is_effective'   => 1,
-                    'type'           => 2
-                ];
+            if ( !$this->validateDis($user->id, $params['hcpAccountId'], 2)) {     //不存在关系，则创建
+                $disService = new DistributionService($this->distributionModel);
+                $res        = $disService->validateDistribution($user->id, $params['hcpAccountId'], 0, 2);   //验证角色绑定关系
+                if ($res && $res['code'] != 200) {
+                    return $res;
+                }
 
-                if ( !$distributionModel->addDataGetId($data)) {
+                if ( !$this->insertDis($params['hcpAccountId'], $user->id, $user->account_id, 2)) {   //不存在记录则创建
                     return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
                 }
 
                 //建立维护关系
-                $role     = (new RoleModel())->first(['id' => $user->role_id]);
-                $disDays  = ($role && $role->hcp_effect_days) ? $role->hcp_effect_days : 30;    //维护有效期
-                $where2   = $where;
-                $where2[] = ['type', '=', 1];
-                if ( !$distributionModel->fetchRow($where2)) {
-                    $data2 = [
-                        'hcp_accountid'  => $params['hcpAccountId'],
-                        'user_id'        => $user->id,
-                        'user_accountid' => $user->account_id,
-                        'is_effective'   => 1,
-                        'type'           => 1,
-                        'last_time'      => date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'))
-                    ];
-                    $distributionModel->addDataGetId($data2);
+                $res2 = $disService->validateDistribution($user->id, $params['hcpAccountId']);   //验证角色关系绑定
+                if ($res2 && $res2['code'] != 200) {
+                    return $res;
+                }
+
+                if ( !$this->validateDis($user->id, $params['hcpAccountId'], 1)) {     //不存在则创建
+                    $role     = (new RoleModel())->first(['id' => $user->role_id]);
+                    $disDays  = ($role && $role->hcp_effect_days) ? $role->hcp_effect_days : 30;    //维护有效期
+                    $lastTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
+                    $this->insertDis($params['hcpAccountId'], $user->id, $user->account_id, 1, $lastTime);
+                }
+
+                if ($user->introducer_id) {   //给推荐人绑定关系
+                    $res3 = $disService->validateDistribution($user->introducer_id, $params['hcpAccountId']);   //验证角色关系绑定
+                    if ($res3 && $res3['code'] != 200) {
+                        return $res;
+                    }
+
+                    $introducer = $res3['user'];
+                    if ( !$this->validateDis($user->introducer_id, $params['hcpAccountId'], 1)) {    //不存在则创建
+                        $introducerRole = (new RoleModel())->first(['id' => $introducer->roleId]);
+                        $disDays        = ($introducerRole && $introducerRole->hcp_effect_days) ? $introducerRole->hcp_effect_days : 30;    //维护有效期
+                        $lastTime       = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
+
+                        $this->insertDis($params['hcpAccountId'], $user->introducer_id, $introducer->accountId, 1, $lastTime);
+                    }
                 }
             }
         } catch (\Exception $e) {
@@ -102,6 +108,37 @@ class MiddleUser
         }
 
         return ['data' => [], 'code' => 200, 'msg' => ''];
+    }
+
+
+    private function validateDis($userId = 0, $hcpAccountId = 0, $type = 1)
+    {
+        $where = [
+            ['hcp_accountid', '=', $hcpAccountId],
+            ['user_id', '=', $userId],
+            ['type', '=', $type]
+        ];
+
+        if ($this->distributionModel->fetchRow($where)) {
+            return TRUE;
+        }
+
+        return FALSE;
+    }
+
+
+    private function insertDis($hcpAccountId = 0, $userId = 0, $userAccountId = 0, $type = 1, $last_time = '')
+    {
+        $data = [
+            'hcp_accountid'  => $hcpAccountId,
+            'user_id'        => $userId,
+            'user_accountid' => $userAccountId,
+            'is_effective'   => 1,
+            'type'           => $type,
+            'last_time'      => $last_time
+        ];
+
+        return $this->distributionModel->addDataGetId($data);
     }
 
 

@@ -178,7 +178,7 @@ class DistributionService
     }
 
 
-    private function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0, $type = 1)
+    public function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0, $type = 1)
     {
         //判断用户是否正常
         $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);

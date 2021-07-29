@@ -89,10 +89,9 @@ class UsersService
                 'team_id'           => $params['teamId'] ?? 0,
                 'permissions_level' => $params['permissionsLevel'] ?? 1,
                 'is_enable'         => $params['isEnable'] ?? 1,
-                'is_show_reward'    => $params['isShowReward'] ?? 1
+                'is_show_reward'    => $params['isShowReward'] ?? 1,
+                'introducer_id'     => $params['introducerId'] ?? 0
             ];
-
-            !empty($params['introducerId']) && $data['introducer_id'] = $params['introducerId'];
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
 
@@ -139,6 +138,9 @@ class UsersService
                 if ($entity->role_id && $entity->role_id != $params['roleId']) {
                     return ['code' => 310015, 'msg' => '用户角色不能修改'];
                 }
+
+                //如果存在介绍人，则不允许修改
+                if ($entity->introducer_id) unset($data['introducer_id']);
 
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
