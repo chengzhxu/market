@@ -34,10 +34,14 @@ class UsersModel extends BaseModel
             ->leftJoin($this->tableName . ' as m', 'user.parent_id', '=', 'm.id')
             ->where($filter);
 
-        $fields = ['user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title', 'user.permissions_level as permissionsLevel', 'user.recruit_code as recruitCode',
-            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_enable as isEnable', 'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
-            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId', 'user.parent_id as parentId',
-            'role.title as roleName', 'role.hcp_effect_days as hcpEffectDays', 'team.team_name as teamName', 'm.real_name as parentRealName'
+        $fields = [
+            'user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title',
+            'user.permissions_level as permissionsLevel', 'user.recruit_code as recruitCode',
+            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_enable as isEnable',
+            'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
+            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
+            'user.parent_id as parentId', 'role.title as roleName', 'role.hcp_effect_days as hcpEffectDays',
+            'role.role_jifen_code as roleJifenCode', 'team.team_name as teamName', 'm.real_name as parentRealName'
         ];
 
         return $db->get($fields)->first() ?? [];
