@@ -46,7 +46,7 @@ class DistributionModel extends BaseModel
      */
     public function getDistributionList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as lastTime',
+        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as lastTime', 'com.type',
             'u.id as userId', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
         ];
 
@@ -149,11 +149,14 @@ class DistributionModel extends BaseModel
     /**
      * 获取销售的 HCP
      * @param array $where
-     * @param int $orderBy 1: 注册时间（默认） 2：活跃时间
+     * @param int $page
+     * @param int $pageSize
+     * @param string $orderCol
+     * @param string $direction
      *
      * @return array
      */
-    public function getHcpList($where = [], $orderBy = 0)
+    public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'desc', $direction = 'update_time')
     {
         $fields = ['id', 'hcp_accountid as hcpAccountId'];
 
@@ -164,14 +167,21 @@ class DistributionModel extends BaseModel
             $db->where($where);
         }
 
-        $direction = $orderBy ? 'asc' : 'desc';
+        $counts = $db->count();
+        $list   = $db->orderBy($orderCol, $direction)
+            ->forPage($page, $pageSize)
+            ->get($fields);
 
-        $db->orderBy('d.update_time', $direction);
-
-        return $db->get($fields);
+        return [$list, $counts];
     }
 
 
+    /**
+     * 获取销售绑定的 HCP 数量
+     * @param array $where
+     *
+     * @return int
+     */
     public function getHcpCounts($where = [])
     {
         $db = DB::connection($this->conn)
@@ -179,6 +189,6 @@ class DistributionModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        return $db->count();
+        return $db->count(DB::raw('DISTINCT(hcp_accountid)'));
     }
 }

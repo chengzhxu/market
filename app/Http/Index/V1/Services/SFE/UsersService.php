@@ -132,6 +132,8 @@ class UsersService
                 $childIdArr = array_column($childArr, 'id');
                 if (isset($params['parentId']) && in_array($params['parentId'], $childIdArr)) return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
 
+                if ($entity->role_id && $entity->role_id != $params['roleId']) return ['code' => 310015, 'msg' => '用户角色不能修改'];
+
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
                 $accountData = [

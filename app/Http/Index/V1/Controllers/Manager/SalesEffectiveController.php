@@ -69,6 +69,7 @@ class SalesEffectiveController extends BaseController
                 'roleCategory'       => 'required',
                 'jifenCode'          => 'required',
                 'jifenEffectDays'    => 'int|gt:0',
+                'hcpEffectDays'      => 'int|gt:0',
                 'hasAdvisoryRewards' => 'int|between:0,1',
                 'remark'             => ''
             ]

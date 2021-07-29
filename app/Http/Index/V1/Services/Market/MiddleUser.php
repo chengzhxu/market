@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\SFE\DistributionModel;
+use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
@@ -54,12 +55,16 @@ class MiddleUser
             }
 
             $distributionModel = new DistributionModel();
-            $where             = [
+
+            $where = [
                 ['hcp_accountid', '=', $params['hcpAccountId']],
-                ['user_id', '=', $user->id],
-                ['type', '=', 2]
+                ['user_id', '=', $user->id]
             ];
-            if ( !$distributionModel->fetchRow($where)) {     //不存在关系，则创建
+
+            //建立招募关系
+            $where1   = $where;
+            $where1[] = ['type', '=', 2];
+            if ( !$distributionModel->fetchRow($where1)) {     //不存在关系，则创建
                 $data = [
                     'hcp_accountid'  => $params['hcpAccountId'],
                     'user_id'        => $user->id,
@@ -69,6 +74,23 @@ class MiddleUser
                 ];
 
                 if ( !$distributionModel->addDataGetId($data)) return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
+
+                //建立维护关系
+                $role     = (new RoleModel())->first(['id' => $user->role_id]);
+                $disDays  = ($role && $role->hcp_effect_days) ? $role->hcp_effect_days : 30;    //维护有效期
+                $where2   = $where;
+                $where2[] = ['type', '=', 1];
+                if ( !$distributionModel->fetchRow($where2)) {
+                    $data2 = [
+                        'hcp_accountid'  => $params['hcpAccountId'],
+                        'user_id'        => $user->id,
+                        'user_accountid' => $user->account_id,
+                        'is_effective'   => 1,
+                        'type'           => 1,
+                        'last_time'      => date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'))
+                    ];
+                    $distributionModel->addDataGetId($data2);
+                }
             }
         } catch (\Exception $e) {
             Log::error($e->getMessage());

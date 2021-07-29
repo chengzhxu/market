@@ -39,7 +39,7 @@ class RoleService
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
         $fields = ['id', 'title', 'role_jifen_key as roleJifenKey', 'role_category as roleCategory', 'remark', 'role_jifen_code as jifenCode',
-            'jifen_effect_days as jifenEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
+            'jifen_effect_days as jifenEffectDays', 'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
         ];
 
         [$result, $counts] = $this->model->getRoleList($where, $fields, $page, $pageSize);
@@ -69,6 +69,7 @@ class RoleService
                 'role_category'        => $params['roleCategory'],
                 'role_jifen_code'      => $params['jifenCode'],
                 'jifen_effect_days'    => $params['jifenEffectDays'] ?? 7,
+                'hcp_effect_days'      => $params['hcpEffectDays'] ?? 30,
                 'has_advisory_rewards' => $params['hasAdvisoryRewards'] ?? 1
             ];
 
@@ -92,6 +93,7 @@ class RoleService
                 if ($entity->roleJifenKey && $entity->roleJifenKey !== $params['roleJifenKey']) return ['code' => 310002, 'msg' => '角色key不允许更改'];
 
                 !empty($params['jifenEffectDays']) && $data['jifen_effect_days'] = intval($params['jifenEffectDays']);
+                !empty($params['hcpEffectDays']) && $data['hcp_effect_days'] = intval($params['hcpEffectDays']);
                 !empty($params['hasAdvisoryRewards']) && $data['has_advisory_rewards'] = intval($params['hasAdvisoryRewards']);
 
                 $res = $this->model->updateRole($data, ['id' => $id]);

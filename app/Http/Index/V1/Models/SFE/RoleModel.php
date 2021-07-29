@@ -90,7 +90,7 @@ class RoleModel extends BaseModel
         if ( !$roleId) return [];
 
         $fields = ['id', 'title', 'role_jifen_key as roleJifenKey', 'role_category as roleCategory', 'remark', 'role_jifen_code as jifenCode',
-            'jifen_effect_days as jifenEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
+            'jifen_effect_days as jifenEffectDays', 'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
         ];
 
         return DB::connection($this->conn)
