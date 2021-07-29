@@ -29,8 +29,10 @@ class TeamModel extends BaseModel
      */
     public function getTeamList($where = [])
     {
-        $fields = ['t.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement', 'u.real_name as managerName',
-            't.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
+        $fields = [
+            't.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement',
+            'u.real_name as managerName', 't.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting',
+            'set.reward_type as rewardType'
         ];
 
         $db = DB::connection($this->conn)
@@ -101,9 +103,9 @@ class TeamModel extends BaseModel
         }
 
         return DB::connection($this->conn)
-            ->table($this->tableName)
-            ->where('id', $teamId)
-            ->first() ?? [];
+                ->table($this->tableName)
+                ->where('id', $teamId)
+                ->first() ?? [];
     }
 
     /**
@@ -118,8 +120,10 @@ class TeamModel extends BaseModel
             return [];
         }
 
-        $fields = ['t.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement', 'u.real_name as managerName',
-            'set.id as teamRewardId', 't.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
+        $fields = [
+            't.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement',
+            'u.real_name as managerName', 'set.id as teamRewardId', 't.team_altitude as teamAltitude',
+            'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
         ];
 
         $db = DB::connection($this->conn)

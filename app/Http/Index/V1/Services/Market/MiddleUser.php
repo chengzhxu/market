@@ -28,7 +28,8 @@ class MiddleUser
     public function docVerifyPass(array $params)
     {
         try {
-            if ( !isset($params['recruitCode']) || !$params['recruitCode'] || !isset($params['hcpAccountId']) || !$params['hcpAccountId']) {
+            if ( !isset($params['recruitCode']) || !$params['recruitCode']
+                || !isset($params['hcpAccountId']) || !$params['hcpAccountId']) {
                 return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
             }
 
@@ -73,7 +74,9 @@ class MiddleUser
                     'type'           => 2
                 ];
 
-                if ( !$distributionModel->addDataGetId($data)) return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
+                if ( !$distributionModel->addDataGetId($data)) {
+                    return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
+                }
 
                 //建立维护关系
                 $role     = (new RoleModel())->first(['id' => $user->role_id]);

@@ -33,13 +33,16 @@ class RoleService
     public function getRoleList($params = [])
     {
         $where = [];
-        if (isset($params['title']) && !empty($params['title'])) $where[] = ['title', 'like', '%' . $params['title'] . '%'];
+
+        !empty($params['title']) && $where[] = ['title', 'like', '%' . $params['title'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $fields = ['id', 'title', 'role_jifen_key as roleJifenKey', 'role_category as roleCategory', 'remark', 'role_jifen_code as jifenCode',
-            'jifen_effect_days as jifenEffectDays', 'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
+        $fields = [
+            'id', 'title', 'role_jifen_key as roleJifenKey', 'role_category as roleCategory', 'remark',
+            'role_jifen_code as jifenCode', 'jifen_effect_days as jifenEffectDays',
+            'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
         ];
 
         [$result, $counts] = $this->model->getRoleList($where, $fields, $page, $pageSize);
@@ -90,7 +93,9 @@ class RoleService
             if ($id) {      // 编辑
                 $entity = $this->model->findRoleById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取角色失败'];
-                if ($entity->roleJifenKey && $entity->roleJifenKey !== $params['roleJifenKey']) return ['code' => 310002, 'msg' => '角色key不允许更改'];
+                if ($entity->roleJifenKey && $entity->roleJifenKey !== $params['roleJifenKey']) {
+                    return ['code' => 310002, 'msg' => '角色key不允许更改'];
+                }
 
                 !empty($params['jifenEffectDays']) && $data['jifen_effect_days'] = intval($params['jifenEffectDays']);
                 !empty($params['hcpEffectDays']) && $data['hcp_effect_days'] = intval($params['hcpEffectDays']);

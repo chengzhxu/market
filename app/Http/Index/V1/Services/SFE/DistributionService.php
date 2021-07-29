@@ -78,7 +78,7 @@ class DistributionService
             $res = $this->validateDistribution($userId, $hcpAccountId);
             if ($res['code'] != 200) return $res;
 
-            $user     = $res['user'];
+            $user = $res['user'];
 //            $roleName = $user->roleName;
 
 //            $disDays = 30;
@@ -90,7 +90,7 @@ class DistributionService
 //                return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
 //            }
 
-            $disDays = $user->hcpEffectDays ?? 30;    //维护有效期
+            $disDays  = $user->hcpEffectDays ?? 30;    //维护有效期
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 
             $where = [
@@ -163,7 +163,9 @@ class DistributionService
                 'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
             ];
 
-            if ( !$this->model->updateDistribution($set, ['id' => $distribution->id])) ['code' => 310302, 'msg' => '关系重新绑定失败'];
+            if ( !$this->model->updateDistribution($set, ['id' => $distribution->id])) {
+                return ['code' => 310302, 'msg' => '关系重新绑定失败'];
+            }
         } catch (\Exception $e) {
             Log::error($e->getMessage());
             DB::rollBack();
@@ -192,7 +194,9 @@ class DistributionService
             ['d.type', '=', $type],
             ['d.id', '!=', $distributionId]
         ];
-        if ($this->model->fetchUserRow($where)) return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $user->roleName . '】绑定了关系'];
+        if ($this->model->fetchUserRow($where)) {
+            return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $user->roleName . '】绑定了关系'];
+        }
 
         return ['code' => 200, 'user' => $user];
     }
@@ -293,8 +297,8 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        if (isset($params['realName']) && !empty($params['realName'])) $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
-        if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
