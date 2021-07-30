@@ -29,7 +29,7 @@ class CreditsService
 
         $xfParams = [
             'account_id' => $userInfo->accountId,
-            'mchid'      => $userInfo->roleName,
+            'mchid'      => $userInfo->roleJifenKey,
         ];
 
         if ($getList) {

@@ -223,28 +223,6 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 扫描销售二维码 - 绑定与HCP的关联关系
-     */
-    public function scanUserQrCode()
-    {
-        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
-        if ( !$accountId) {
-            return self::response([], '当前用户解析失败', 400);
-        }
-
-        $valida = $this->validateCheck($params = $this->request->input(),
-            ['userId' => 'int|required']
-        );
-
-        if ($valida !== TRUE) return $this->response([], $valida, 400);
-
-        $result = $this->disService->bindDistribution($params, $accountId);
-
-        return $this->response([], $result['msg'], $result['code']);
-    }
-
-
-    /**
      * 检查用户招募码 - 中台使用
      */
     public function checkUserRecruitCode()
