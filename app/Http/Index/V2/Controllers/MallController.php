@@ -14,6 +14,7 @@ namespace App\Http\Index\V2\Controllers;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use Illuminate\Http\Request;
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\SFE\CreditsService;
 
 class MallController extends BaseController
 {
@@ -58,9 +59,8 @@ class MallController extends BaseController
             }
         }
 
-        $agentRole = !empty($params['agentRole']) ? $params['agentRole'] : 'HCP';
-        $list      = (new MarketingAssistantService())->getFenxiaoGoos($filter,$user);
-        
+        $list = (new MarketingAssistantService())->getFenxiaoGoos($filter, $user);
+
         $result = [
             'page'     => $page,
             'pageSize' => $pageSize,
@@ -68,9 +68,12 @@ class MallController extends BaseController
             'total'    => 0
         ];
 
+        $creditsService = new CreditsService();
+        
         if ($list) {
             foreach ($list['records'] as &$v) {
-                $agentRole == 'XiaoB' && $v['hcpScore'] = $v['xiaobScore'];
+                $v['score']    = $creditsService->getHcpCredits($v['itemId'], $v['price']);
+                $v['hcpScore'] = $v['score'];
             }
 
             $result['list']  = $list['records'];
