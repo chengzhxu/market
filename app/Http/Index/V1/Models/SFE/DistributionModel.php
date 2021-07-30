@@ -32,7 +32,39 @@ class DistributionModel extends BaseModel
             $db->forPage($page, $pageSize);
         }
 
-        return $db->orderBy('role_category')->orderBy('last_time')->get()->toArray();
+        return $db->orderBy('role.role_category')->orderBy('com.last_time')->get()->toArray();
+    }
+
+
+    /**
+     * 销售和HCP绑定关系列表
+     * @param array $where
+     * @param int $page
+     * @param int $pageSize
+     *
+     * @return array
+     */
+    public function getDistributionList($where = [], $page = 1, $pageSize = 10)
+    {
+        $fields = [
+            'com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective',
+            'com.last_time as lastTime', 'com.type', 'u.id as userId', 'u.account_id as accountId',
+            'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
+        ];
+
+        $db = DB::connection()
+            ->table($this->tableName . ' as com')
+            ->join('market_sfe_users as u', 'com.user_id', '=', 'u.id');
+
+        if ($where) $db->where($where);
+
+        $counts = $db->count();
+
+        $list = $db->orderBy('id', 'desc')
+            ->forPage($page, $pageSize)
+            ->get($fields)->toArray();
+
+        return [$list, $counts];
     }
 
 
@@ -119,27 +151,46 @@ class DistributionModel extends BaseModel
     /**
      * 获取销售的 HCP
      * @param array $where
-     * @param int $orderBy 1: 注册时间（默认） 2：活跃时间
+     * @param int $page
+     * @param int $pageSize
+     * @param string $orderCol
+     * @param string $direction
      *
      * @return array
      */
-    public function getHcpList($where = [], $orderBy = 0)
+    public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'desc', $direction = 'update_time')
     {
-        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.head_img as headImg', 'u.title'];
+        $fields = ['id', 'hcp_accountid as hcpAccountId'];
 
         $db = DB::connection($this->conn)
-            ->table($this->tableName . ' as d')
-            ->leftJoin('market_sfe_users as u', 'd.hcp_accountid', '=', 'u.account_id');
+            ->table($this->tableName);
 
         if ($where) {
             $db->where($where);
         }
 
-        $orderCol = 'd.create_time';
-        if ($orderBy == 2) $orderCol = 'd.update_time';
+        $counts = $db->count();
+        $list   = $db->orderBy($orderCol, $direction)
+            ->forPage($page, $pageSize)
+            ->get($fields);
 
-        $db->orderBy($orderCol, 'desc');
+        return [$list, $counts];
+    }
 
-        return $db->get($fields);
+
+    /**
+     * 获取销售绑定的 HCP 数量
+     * @param array $where
+     *
+     * @return int
+     */
+    public function getHcpCounts($where = [])
+    {
+        $db = DB::connection($this->conn)
+            ->table($this->tableName);
+
+        if ($where) $db->where($where);
+
+        return $db->count(DB::raw('DISTINCT(hcp_accountid)'));
     }
 }

@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Base\Services\BaseService;
+use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\TeamModel;
 use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\QywecahatModel;
+use App\Http\Index\V1\Services\QyWechat\InsiderService;
 
 class UsersService
 {
@@ -35,7 +37,7 @@ class UsersService
             return NULL;
         }
 
-        return $this->model->first($filter, ['account_id as accountId', 'id', 'mobile', 'is_lock']);
+        return $this->model->first($filter, ['account_id as accountId', 'id', 'mobile']);
     }
 
     /**
@@ -50,7 +52,6 @@ class UsersService
 
         !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
         !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
-        !empty($params['isLock']) && $where[] = ['is_lock', '=', $params['isLock']];
         !empty($params['isEnable']) && $where[] = ['is_enable', '=', $params['isEnable']];
         !empty($params['accountId']) && $where[] = ['account_id', '=', $params['accountId']];
 
@@ -88,9 +89,10 @@ class UsersService
                 'qrcode_url'        => $params['qrcodeUrl'] ?? '',
                 'team_id'           => $params['teamId'] ?? 0,
                 'permissions_level' => $params['permissionsLevel'] ?? 1,
+                'is_enable'         => $params['isEnable'] ?? 1,
+                'is_show_reward'    => $params['isShowReward'] ?? 1,
+                'introducer_id'     => $params['introducerId'] ?? 0
             ];
-
-            if (isset($params['introducerId']) && !empty($params['introducerId'])) $data['introducer_id'] = $params['introducerId'];
 
             $id = isset($params['id']) ? intval($params['id']) : 0;
 
@@ -118,22 +120,31 @@ class UsersService
                 if ($this->model->fetchRow($where)) return ['code' => 310020, 'msg' => '该团队已经有一级用户'];
             }
 
-            $data['is_lock']        = $params['isLock'] ?? 0;
-            $data['is_enable']      = $params['isEnable'] ?? 1;
-            $data['is_show_reward'] = $params['isShowReward'] ?? 1;
-
             if ($id) {      // 编辑
                 $entity = $this->model->findUserById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取用户失败'];
+                if ( !$entity->recruit_code) $data['recruit_code'] = $this->createUserRecruitCode();
+
+                if ( !$data['is_enable'] && $this->model->fetchRow(['parent_id' => $id])) {
+                    return ['code' => 310021, 'msg' => '用户存在下级，不允许禁用或锁定'];
+                }
 
                 //获取用户所有的下级（含跨级）
                 $childArr   = $this->getUserChildByTeam($params['teamId'], $params['id']);
                 $childIdArr = array_column($childArr, 'id');
-                if (isset($params['parentId']) && in_array($params['parentId'], $childIdArr)) return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
+                if (isset($params['parentId']) && in_array($params['parentId'], $childIdArr)) {
+                    return ['code' => 310014, 'msg' => '上级不能为自己的下级'];
+                }
+
+                if ($entity->role_id && $entity->role_id != $params['roleId']) {
+                    return ['code' => 310015, 'msg' => '用户角色不能修改'];
+                }
+
+                //如果存在介绍人，则不允许修改
+                if ($entity->introducer_id) unset($data['introducer_id']);
 
                 $res = $this->model->updateUser($data, ['id' => $id]);
             } else {        // 新增
-                // TODO 中台创建用户，获取 account_id
                 $accountData = [
                     'avatar'       => $data['head_img'],
                     'identityType' => 1,
@@ -141,11 +152,14 @@ class UsersService
                     'phone'        => $data['mobile'],
                 ];
 
-                $accountRes = (new MiddleService())->createUser($accountData);
+                $accountRes = (new MiddleService())->createUser($accountData);   //中台创建用户
 
-                if ( !$accountRes || !isset($accountRes['accountId'])) return ['code' => 310015, 'msg' => '中台用户创建失败'];
+                if ( !$accountRes || !isset($accountRes['accountId'])) {
+                    return ['code' => 310015, 'msg' => '中台用户创建失败'];
+                }
 
-                $data['account_id'] = $accountRes['accountId'];
+                $data['account_id']   = $accountRes['accountId'];
+                $data['recruit_code'] = $this->createUserRecruitCode();
 
                 $res = $id = $this->model->addUser($data);
             }
@@ -153,7 +167,9 @@ class UsersService
             if ( !$res) return ['code' => 310002, 'msg' => '操作失败'];
 
             if ($data['team_id']) {
-                if ( !$data['parent_id']) (new TeamModel())->updateTeam(['manager_id' => $id], ['id' => $data['team_id']]);   //没有上级， 则为团队管理员
+                if ( !$data['parent_id']) {     //没有上级， 则为团队管理员
+                    (new TeamModel())->updateTeam(['manager_id' => $id], ['id' => $data['team_id']]);
+                }
 
                 $this->updateTeamAltitude($data['team_id']);    //更新团队层级
             }
@@ -166,6 +182,20 @@ class UsersService
         DB::commit();
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+    /**
+     * 生成用户招募码
+     */
+    private function createUserRecruitCode()
+    {
+        $recruitCode = randomKeys(4, TRUE);
+
+        if ($this->model->fetchRow(['recruit_code' => $recruitCode])) {    // 已存在，重新生成
+            $this->createUserRecruitCode();
+        }
+
+        return $recruitCode;
     }
 
 
@@ -196,11 +226,12 @@ class UsersService
 
         if ( !$parent) return ['code' => 310011, 'msg' => '上级信息获取失败'];
         if ($parent->role_id != $user['role_id']) return ['code' => 310012, 'msg' => '上级与当前用户角色不一致'];
-        if ($parent->is_lock) return ['code' => 310012, 'msg' => '上级用户为锁定状态，请联系管理员'];
         if ($parent->is_enable != 1) return ['code' => 310012, 'msg' => '上级用户未启用，请联系管理员'];
 
         //如果上级没有团队，下级有团队， 则自动跟随下级团队
-        if ( !$parent->team_id && $user['team_id']) $this->model->updateUser(['team_id' => $user['team_id']], ['id' => $parentId]);
+        if ( !$parent->team_id && $user['team_id']) {
+            $this->model->updateUser(['team_id' => $user['team_id']], ['id' => $parentId]);
+        }
 
         //下级没有团队，上级有团队， 跟随上级团队
         if ( !$user['team_id'] && $parent->team_id) $user['team_id'] = $parent->team_id;
@@ -216,7 +247,19 @@ class UsersService
             $user['team_id'] = $newTeamId;
         }
 
-        if ($user['team_id'] && $parent->team_id && $parent->team_id != $user['team_id']) return ['code' => 310013, 'msg' => '上级与当前用户团队不一致'];
+        //如果与上级不在同一团队，且没有下级，则跟随上级团队
+        if ($user['team_id'] && $parent->team_id && $parent->team_id != $user['team_id']) {
+            if ($this->model->fetchRow(['parent_id' => $user['id']])) {
+                return ['code' => 310013, 'msg' => '当前用户存在下级，不允许更改不在同一团队的上级'];
+            }
+
+            $oldTeam = (new TeamModel())->findTeamById($user['team_id']);
+            if ($oldTeam && $oldTeam->manager_id == $user['id']) {
+                return ['code' => 310014, 'msg' => '当前用户为原团队管理员，不能跟随上级更换团队'];
+            }
+
+            $user['team_id'] = $parent->team_id;
+        }
 
         return ['code' => 200, 'msg' => '', 'data' => $user];
     }
@@ -289,6 +332,32 @@ class UsersService
 
 
     /**
+     * 销售个人招募码
+     * @param int $accountId
+     *
+     * @return string
+     */
+    public function getUserRecruitCode($accountId = 0)
+    {
+        if ( !$accountId) return ['code' => 310330, 'msg' => '参数传入失败'];
+
+        $user = $this->model->fetchRow(['account_id' => $accountId]);
+        if ( !$user) return ['code' => 310331, 'msg' => '用户获取失败'];
+
+        if ( !$user->is_enable) return ['code' => 310332, 'msg' => '用户未启用'];
+
+        if ( !$user->recruit_code) {
+            $recruitCode = $this->createUserRecruitCode();
+            $this->model->updateUser(['recruit_code' => $recruitCode], ['account_id' => $accountId]);
+        } else {
+            $recruitCode = $user->recruit_code;
+        }
+
+        return ['code' => 200, 'msg' => '', 'data' => ['recruitCode' => $recruitCode]];
+    }
+
+
+    /**
      * 销售创建/刷新二维码
      * @param int $accountId
      *
@@ -296,16 +365,18 @@ class UsersService
      */
     public function refreshAccountQrcode($accountId = 0)
     {
-        if ( !$accountId) return [];
+        $qrCodeUrl = '';
 
-        $user = $this->model->fetchRow(['account_id' => $accountId]);
-        if ( !$user) return [];
+        if ($accountId) {
+            $user = $this->model->fetchRow(['account_id' => $accountId]);
+            if ($user) {
+                $result = $this->createUserQrCode($user->id);
 
-        $result = $this->createUserQrCode($user->id);
+                if ($result && $result['code'] == 200) return $result['data'];
+            }
+        }
 
-        if ($result && $result['code'] == 200) return $result['data'];
-
-        return [];
+        return ['qrCodeUrl' => $qrCodeUrl];
     }
 
 
@@ -332,13 +403,12 @@ class UsersService
     public function getUserSelect($params = [])
     {
         $where = [
-            ['is_lock', '=', 0],
             ['is_enable', '=', 1]
         ];
 
-        if (isset($params['mobile']) && !empty($params['mobile'])) $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
-        if (isset($params['realName']) && !empty($params['realName'])) $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
-        if (isset($params['teamId']) && !empty($params['teamId'])) $where[] = ['team_id', '=', $params['teamId']];
+        !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['teamId']) && $where[] = ['team_id', '=', $params['teamId']];
 
         $size = (isset($params['size']) && intval($params['size']) > 0) ? $params['size'] : 30;
 
@@ -359,13 +429,15 @@ class UsersService
         try {
             if ( !$userId) return ['code' => 310020, 'msg' => '用户传入失败'];
 
-            $user = $this->model->findUserById($userId);
-            if ( !$user) return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
+            if ( !$this->model->findUserById($userId)) {
+                return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
+            }
+
+            if ($this->model->fetchRow(['parent_id' => $userId])) {
+                return ['code' => 310021, 'msg' => '用户存在下级，无法执行该操作'];
+            }
 
             $set = [];
-            if (isset($params['isLock'])) {
-                $set[] = ['is_lock' => intval($params['isLock'])];
-            }
             if (isset($params['isEnable'])) {
                 $set[] = ['is_enable' => intval($params['isEnable'])];
             }
@@ -373,7 +445,41 @@ class UsersService
                 return ['code' => 310022, 'msg' => '参数传入失败'];
             }
 
-            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310023, 'msg' => '更新用户状态失败'];
+            if ( !$this->model->updateUser($set, ['id' => $userId])) {
+                return ['code' => 310023, 'msg' => '更新用户状态失败'];
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 将用户从团队中移除
+     * @param int $userId
+     * @param int $teamId
+     *
+     * @return array
+     */
+    public function removeUserFromTeam($userId = 0, $teamId = 0)
+    {
+        try {
+            if ( !$userId || !$teamId) return ['code' => 310200, 'msg' => '参数传入失败'];
+
+            $user = $this->model->findUserById($userId);
+            if ( !$user) return ['code' => 310201, 'msg' => '用户获取失败'];
+            if ($user->team_id != $teamId) return ['code' => 310202, 'msg' => '该用户不属于此团队'];
+            if ($this->model->fetchRow(['parent_id' => $userId])) return ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
+
+            $team = (new TeamModel())->findTeamById($teamId);
+            if ( !$team) return ['code' => 310204, 'msg' => '团队获取失败'];
+
+            $set = ['parent_id' => 0, 'team_id' => 0];
+            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310205, 'msg' => '移除团队失败'];
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -393,9 +499,12 @@ class UsersService
      */
     public function createUserQrCode($userId = 0)
     {
-        if ( !$userId) return FALSE;
+        if ( !$userId) return ['code' => 400, 'msg' => '参数传入失败'];
 
         try {
+            $user = $this->model->findUserById($userId);
+            if ( !$user) ['code' => 401, 'msg' => '用户获取失败'];
+
             $appUrl     = config('app.url');
             $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId . '&date=' . date('Y-m-d');
 
@@ -404,10 +513,17 @@ class UsersService
                 'times'  => date('Y-m-d')
             ];
 
-            $file_name    = md5(json_encode($data));
+            $file_name    = md5(json_encode($data)) . '.jpg';
             $qr_code_path = storage_path('upload/qr_code/');
+            $qr_code_file = $qr_code_path . $file_name;
 
-            $qr_code_file = (new BaseService())->createQrCode($target_url, $qr_code_path, $file_name);
+            if (file_exists($qr_code_file) && $user->qrcode_url) {
+                return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
+            }
+
+            $qrCodeData = base64_encode(json_encode(['base_url' => $target_url]));
+
+            $qr_code_file = (new BaseService())->createQrCode($qrCodeData, $qr_code_path, $file_name);
 
             $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
             if ( !$qrCodeUrl) return ['code' => 310020, 'msg' => '上传到OSS失败', 'data' => []];
@@ -469,7 +585,8 @@ class UsersService
      */
     public function getUserTeams($teamId)
     {
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'parent_id', 'account_id']);
+        $fields = ['id', 'parent_id', 'account_id'];
+        $users  = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', $fields);
 
         return $this->getUserTeamTree($users, $pid = 0);
     }
@@ -490,15 +607,53 @@ class UsersService
         return $list;
     }
 
-    public function getUserParent($userId)
+    public function getUserParent($userId,array &$userParent)
     {
-        static $list = [];
         $users = (new UsersModel())->first(['id' => $userId], ['id', 'account_id', 'parent_id']);
         if ( !empty($users)) {
-            $list[] = $users;
-            $users->parent_id > 0 && $this->getUserParent($users->parent_id);
+            $userParent[] = $users;
+            $users->parent_id > 0 && $this->getUserParent($users->parent_id,$userParent);
         }
 
-        return $list;
+        return $userParent;
+    }
+
+
+    /**
+     * 检查用户招募码是否正常
+     * @param string $recruitCode
+     *
+     * @return array
+     */
+    public function checkUserRecruitCode($recruitCode = '')
+    {
+        if ( !$recruitCode) {
+            return ['code' => 310201, 'msg' => '招募码不能为空', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
+        }
+
+        $user = $this->model->fetchRow(['recruit_code' => $recruitCode]);
+
+        if ( !$user) {
+            return ['code' => 310202, 'msg' => '无效招募码', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
+        }
+        if ( !$user->is_enable) {
+            return ['code' => 310203, 'msg' => '异常招募码', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
+        }
+
+        $role = (new RoleModel())->first(['id' => $user->role_id]);
+
+        if ($role && $role->has_advisory_rewards) {
+            return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 1]];
+        }
+
+        return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 0]];
+    }
+
+    public function sendQyWechatMsg($accountId, $content)
+    {
+        $config   = config('yly.QywechatConfig');
+        $qyconfig = ['corpid' => $config['corpid'], 'corpsecret' => $config['sfe']['corpsecret']];
+
+        //(new InsiderService($qyconfig))->pushTextMsg('ChengHongTao',$content);
     }
 }

@@ -4,12 +4,12 @@ namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\SFE\CreditsModel;
 use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\MarketOrderGoodsModel;
 use App\Http\Index\V1\Models\MarketCommissionsModel;
 use App\Http\Index\V1\Models\RenRenModel;
-use App\Http\Index\V1\Models\MarketOrderXuefenFailModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\SFE\CreditsService;
 use App\Http\Index\V1\Models\SFE\SnapsHotModel;
@@ -104,12 +104,12 @@ class OrderXueFen extends Base
             $log = $orderGoodsModel->first(['order_sn' => $order['orderSn'], 'oid' => $goods['oid']]);
 
             if ( !empty($log)) {
-                continue;
+                //continue;
             }
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
 
-            if ( !empty($itemCom) && time() - strtotime($itemCom->commission_time) < 864000) {
+            if ( !empty($itemCom) && $itemCom->last_effect_time > date("Y-m-d")) {
                 $commissionUser = [
                     'from_account_id'         => $itemCom->from_account_id,
                     'commission_time'         => $itemCom->commission_time,
@@ -117,7 +117,7 @@ class OrderXueFen extends Base
                     'log_id'                  => $itemCom->log_id,
                     'is_effective_commission' => 1,
                 ];
-            } else if ( !empty($largeCom && time() - strtotime($largeCom->commission_time) < 864000)) {
+            } else if ( !empty($largeCom && $largeCom->last_effect_time > date("Y-m-d"))) {
                 $commissionUser = [
                     'from_account_id'         => $largeCom->from_account_id,
                     'commission_time'         => $largeCom->commission_time,
@@ -172,8 +172,13 @@ class OrderXueFen extends Base
     public function getCommissionsByType($paramUser, $filter = [])
     {
         //commission_type:4:id,3:tag,2:group,1:全场
-        $fields = ['from_account_id', 'commission_type', 'commission_shop', 'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id'];
-        $user   = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
+        $fields = [
+            'from_account_id', 'commission_type', 'commission_shop',
+            'commission_id', 'source_code', 'agent_role', 'commission_time', 'log_id',
+            'last_effect_time'
+        ];
+
+        $user = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
 
         return $user;
     }
@@ -249,18 +254,20 @@ class OrderXueFen extends Base
      */
     public function operateGoodsXueFen(array $params)
     {
-        $setting = (new CreditsService())->getCreditsByItem($params['itemId']);
+        $setting = (new CreditsService())->getCreditsSetting($params['itemId']);
 
         $filter = [
             'hcp_accountid' => $params['agent_accountId'],
             'is_effective'  => 1,
+            'type'          => 1
         ];
 
         $fields = [
-            'u.id', 'u.account_id', 'role.title as role_title', 'role.role_category', 'com.last_time',
-            'role.role_jifen_code', 'role.jifen_effect_days'
+            'u.id', 'u.account_id', 'role.role_jifen_key as roleKey', 'role.role_category', 'com.last_time',
+            'role.role_jifen_code as roleJifenCode', 'role.jifen_effect_days'
         ];
-        $sales  = (new DistributionModel())->getHcpSales($filter, $fields);
+
+        $sales = (new DistributionModel())->getHcpSales($filter, $fields);
 
         $snap = [
             'item_id'       => $params['itemId'],
@@ -278,11 +285,11 @@ class OrderXueFen extends Base
         if ( !empty($setting)) {
             foreach ($setting as $v) {
                 if ($v->score > 0) {
-                    $scoreTmp[$v->roleTitle] = $v->score;
+                    $scoreTmp[$v->roleKey] = $v->score;
                 } else if ($v->percent > 0) {
-                    $scoreTmp[$v->roleTitle] = $v->percent * $params['payment'];
+                    $scoreTmp[$v->roleKey] = $v->percent * $params['payment'];
                 } else {
-                    $scoreTmp[$v->roleTitle] = 0;
+                    $scoreTmp[$v->roleKey] = 0;
                 }
             }
         } else {
@@ -296,10 +303,11 @@ class OrderXueFen extends Base
             return FALSE;
         }
 
-        if (empty($sales)) {
-            $this->grantHcpXueFen($params, $scoreTmp);
-        } else {
+        $this->grantHcpXueFen($params, $scoreTmp);
+
+        if ( !empty($sales)) {
             $this->grantSalesXueFen($sales, $params, $scoreTmp);
+            unset($sales);
         }
 
         return TRUE;
@@ -315,38 +323,39 @@ class OrderXueFen extends Base
         }
 
         $userFilter = [
-            'user.account_id' => $params['agent_accountId'],
-            'role.title'      => 'hcp'
+            'user.account_id'     => $params['agent_accountId'],
+            'role.role_jifen_key' => 'hcp'
         ];
 
         $user = (new UsersModel())->findUser($userFilter);
 
-        if ( !empty($user->team_id)) {
+        if ( !empty($user->teamId)) {
 
-            $teamSetting = (new TeamModel())->getTeamSetting(['id' => $user->team_id, 'reward_type' => 'sellGoods']);
+            $teamSetting = (new TeamSettingModel())->queryTeamReward(['team_id' => $user->teamId, 'reward_type' => 'sellGoods']);
 
             if (empty($teamSetting) || empty($teamSetting->reward_setting)) {
 
-                $userFen = [
+                $jifenParams = [
                     'orderno'    => $params['orderSn'],
                     'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                     'module'     => 'market',
-                    'store_id'   => 33,
+                    'store_id'   => $user->roleJifenCode,
                     'account_id' => $params['agent_accountId'],
                     'operator'   => $params['oid'],
                     'score'      => $scoreTmp['hcp'] * $params['num'],
                     'remark'     => '订单分销',
                 ];
 
-                (new YlyxuefenService())->addXuefen($userFen);
+                (new YlyxuefenService())->addXuefen($jifenParams);
 
                 return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配直接发给关联HCP'];
             }
 
             $scoreSetting = json_decode($teamSetting->reward_setting, TRUE);
             krsort($scoreSetting);
-            $userTeams  = (new UsersService())->getUserTeams($user->team_id);
-            $userParent = (new UsersService())->getUserParent($user->id);
+            $userTeams  = (new UsersService())->getUserTeams($user->teamId);
+            $userParent = [];
+            (new UsersService())->getUserParent($user->id, $userParent);
 
             if (count($userParent) < $teamSetting->team_altitude) {
                 $num         = $teamSetting->team_altitude - count($userParent) + 1;
@@ -356,44 +365,44 @@ class OrderXueFen extends Base
                 $userSetting = 0;
             }
 
-            foreach ($userParent as $user) {
+            foreach ($userParent as $list) {
 
-                $userLevel = $userTeams[$user->account_id]->level;
+                $userLevel = $userTeams[$list->account_id]->level;
 
-                if ($user->account_id == $params['agent_accountId'] && $userSetting > 0) {
+                if ($list->account_id == $params['agent_accountId'] && $userSetting > 0) {
                     $score = $scoreTmp['hcp'] * $userSetting / 100;
                 } else {
                     $score = $scoreTmp['hcp'] * $scoreSetting[$userLevel] / 100;
                 }
 
-                $userFen = [
+                $jifenParams = [
                     'orderno'    => $params['orderSn'],
                     'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                     'module'     => 'market',
-                    'store_id'   => 33,
-                    'account_id' => $user->account_id,
+                    'store_id'   => $user->roleJifenCode,
+                    'account_id' => $list->account_id,
                     'operator'   => $params['oid'],
                     'score'      => $score * $params['num'],
                     'remark'     => '订单分销',
                 ];
 
-                (new YlyxuefenService())->addXuefen($userFen);
+                $this->payReward($jifenParams, FALSE);
             }
 
         } else {
 
-            $userFen = [
+            $jifenParams = [
                 'orderno'    => $params['orderSn'],
                 'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                 'module'     => 'market',
-                'store_id'   => 33,
+                'store_id'   => $user->roleJifenCode,
                 'account_id' => $params['agent_accountId'],
                 'operator'   => $params['oid'],
                 'score'      => $scoreTmp['hcp'] * $params['num'],
                 'remark'     => '订单分销',
             ];
 
-            (new YlyxuefenService())->addXuefen($userFen);
+            $this->payReward($jifenParams, FALSE);
         }
 
     }
@@ -405,18 +414,10 @@ class OrderXueFen extends Base
     {
         $creditsModel = new CreditsModel();
 
-        foreach ($sales as $k => &$sa) {
-            $catCredits = $creditsModel->getCreditsItem(['role_category' => $sa->role_category]);
+        foreach ($sales as $k => $sa) {
+            $catCredits = $creditsModel->getCreditsItem(['role_category' => $sa->role_category, 'item_id' => $params['itemId']]);
 
             if ( !empty($catCredits)) {
-                if ($catCredits->score > 0) {
-                    $scoreTmp[$sa->role_title] = $catCredits->score;
-                } else if ($catCredits->percent > 0) {
-                    $scoreTmp[$sa->role_title] = $catCredits->percent * $params['payment'];
-                } else {
-                    $scoreTmp[$sa->role_title] = 0;
-                }
-
                 if (isset($sales[$k + 1]) && $sales[$k]->role_category == $sales[$k + 1]->role_category) {
                     if ($sales[$k]->last_time >= $sales[$k + 1]->last_time) {
                         unset($sales[$k + 1]);
@@ -424,26 +425,35 @@ class OrderXueFen extends Base
                         unset($sales[$k]);
                     }
                 }
+
+                if ( !empty($scoreTmp[$sa->roleKey])) {
+                    $scoreTmp[$sa->roleKey];
+                } else if ($catCredits->score > 0) {
+                    $scoreTmp[$sa->roleKey] = $catCredits->score;
+                } else if ($catCredits->percent > 0) {
+                    $scoreTmp[$sa->roleKey] = $catCredits->percent * $params['payment'];
+                } else {
+                    $scoreTmp[$sa->roleKey] = 0;
+                }
             }
         }
 
         foreach ($sales as $v) {
-
-            if (empty($scoreTmp[$v->role_title]) || $scoreTmp[$v->role_title] <= 0) {
+            if (empty($scoreTmp[$v->roleKey]) || $scoreTmp[$v->roleKey] <= 0) {
                 return ['code' => 86410, 'data' => [], 'msg' => '未设置HCP分佣'];
             }
 
             $userFilter = [
-                'user.account_id' => $v->account_id,
-                'role.title'      => $v->role_title
+                'user.account_id'     => $v->account_id,
+                'role.role_jifen_key' => $v->roleKey
             ];
 
             $user = (new UsersModel())->findUser($userFilter);
 
             //存在团队先处理团队分佣
-            if ( !empty($user->team_id)) {
+            if ( !empty($user->teamId)) {
 
-                $teamSetting = (new TeamModel())->getTeamSetting(['team_id' => $user->team_id, 'reward_type' => 'sellGoods']);
+                $teamSetting = (new TeamSettingModel())->queryTeamReward(['team_id' => $user->teamId, 'reward_type' => 'sellGoods']);
 
                 if (empty($teamSetting) || empty($teamSetting->reward_setting)) {
                     return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配'];
@@ -451,8 +461,9 @@ class OrderXueFen extends Base
 
                 $scoreSetting = json_decode($teamSetting->reward_setting, TRUE);
                 krsort($scoreSetting);
-                $userTeams  = (new UsersService())->getUserTeams($user->team_id);
-                $userParent = (new UsersService())->getUserParent($user->id);
+                $userTeams  = (new UsersService())->getUserTeams($user->teamId);
+                $userParent = [];
+                (new UsersService())->getUserParent($user->id, $userParent);
 
                 if (count($userParent) < $teamSetting->team_altitude) {
                     $num         = $teamSetting->team_altitude - count($userParent) + 1;
@@ -462,48 +473,63 @@ class OrderXueFen extends Base
                     $userSetting = 0;
                 }
 
-                foreach ($userParent as $user) {
+                foreach ($userParent as $list) {
+                    $userLevel = $userTeams[$list->account_id]->level;
 
-                    $userLevel = $userTeams[$user->account_id]->level;
-
-                    if ($user->account_id == $params['agent_accountId'] && $userSetting > 0) {
-                        $score = $scoreTmp[$v->role_title] * $userSetting / 100;
+                    if ($list->account_id == $v->account_id && $userSetting > 0) {
+                        $score = $scoreTmp[$v->roleKey] * $userSetting / 100;
                     } else {
-                        $score = $scoreTmp[$v->role_title] * $scoreSetting[$userLevel] / 100;
+                        $score = $scoreTmp[$v->roleKey] * $scoreSetting[$userLevel] / 100;
                     }
 
-                    $userFen = [
+                    $jifenParams = [
                         'orderno'            => $params['orderSn'],
                         'remark'             => !empty($params['remark']) ? $params['remark'] : '',
                         'module'             => 'market',
-                        'store_id'           => $v->role_jifen_code,
-                        'account_id'         => $user->account_id,
+                        'store_id'           => $v->roleJifenCode,
+                        'account_id'         => $list->account_id,
                         'operator'           => $params['oid'],
                         'score'              => $score * $params['num'],
                         'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                         'remark'             => '订单分销',
                     ];
 
-                    (new YlyxuefenService())->addXuefen($userFen);
+                    $this->payReward($jifenParams);
                 }
 
             } else {
 
-                $userFen = [
+                $jifenParams = [
                     'orderno'            => $params['orderSn'],
                     'remark'             => !empty($params['remark']) ? $params['remark'] : '',
                     'module'             => 'market',
-                    'store_id'           => $v->role_jifen_code,
+                    'store_id'           => $v->roleJifenCode,
                     'account_id'         => $v->account_id,
                     'operator'           => $params['oid'],
-                    'score'              => $scoreTmp[$v->role_title] * $params['num'],
+                    'score'              => $scoreTmp[$v->roleKey] * $params['num'],
                     'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                     'remark'             => '订单分销',
                 ];
 
-                (new YlyxuefenService())->addXuefen($userFen);
+                $this->payReward($jifenParams);
             }
+        }
 
+        unset($sales);
+    }
+
+    /**
+     * 佣金发放并且发送企业微信消息
+     * @param $jifenParams
+     * @param $pushMsg
+     */
+    private function payReward(array $jifenParams, $pushMsg = TRUE)
+    {
+        $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
+
+        if ($jifenRes['code'] == 200 && $pushMsg) {
+            $msg = "佣金收益提醒:\n佣金:¥{$jifenParams['score']}";
+            (new UsersService())->sendQyWechatMsg($jifenParams['account_id'], $msg);
         }
     }
 }

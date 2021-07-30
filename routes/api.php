@@ -247,11 +247,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/sfe/team/set_team_manager', 'SalesEffectiveController@setTeamManager');
     $router->get('/sfe/team/get_team_by_user', 'SalesEffectiveController@getTeamByUser');
     $router->get('/sfe/team/scan_team', 'SalesEffectiveController@scanTeam');
+    $router->post('/sfe/team/remove_user', 'SalesEffectiveController@removeUserFromTeam');
 
     $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
     $router->get('/sfe/user/user_info', 'SalesEffectiveController@findUser');
     $router->get('/sfe/users', 'SalesEffectiveController@userList');
     $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
+    $router->get('/sfe/user/get_distribution_list', 'SalesEffectiveController@getDistributionList');
+    $router->post('/sfe/user/update_distribution', 'SalesEffectiveController@updateDistribution');
     $router->get('/sfe/user/check_distribution', 'SalesEffectiveController@checkDistribution');
     $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
     $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
@@ -266,11 +269,17 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
 
     $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
+    $router->get('/sfe/user/get_my_hcp_counts', 'SalesEffectiveController@myHcpCounts');
     $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
     $router->get('/sfe/user/get_my_team', 'SalesEffectiveController@myTeam');
     $router->post('/sfe/user/set_team_reward', 'SalesEffectiveController@setTeamReward');
     $router->get('/sfe/user', 'SalesEffectiveController@userInfo');
     $router->get('/sfe/user/my_visit_qrcode', 'SalesEffectiveController@myVisitQrcode');
+    $router->get('/sfe/user/my_recruit_code', 'SalesEffectiveController@myRecruitCode');
     $router->get('/sfe/user/refresh_visit_qrcode', 'SalesEffectiveController@refreshMyVisitQrcode');
 
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1/manager'], function ($router) {
+    $router->get('/sfe/user/check_recruit_code', 'SalesEffectiveController@checkUserRecruitCode');
 });

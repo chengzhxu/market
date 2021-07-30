@@ -20,7 +20,6 @@ use Illuminate\Support\Facades\Log;
 class TeamService
 {
     private $model;
-    private $teamNums = 0;
 
     public function __construct(TeamModel $model)
     {
@@ -37,7 +36,7 @@ class TeamService
     public function getTeamList($params = [])
     {
         $where = [];
-        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
+        !empty($params['teamName']) && $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
@@ -119,7 +118,10 @@ class TeamService
                 }
             }
 
-            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) && $params['teamAltitude'] != count($params['rewardSetting'])) return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) &&
+                $params['teamAltitude'] != count($params['rewardSetting'])) {
+                return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+            }
 
             $settingModel = new TeamSettingModel();
 
@@ -192,8 +194,7 @@ class TeamService
         try {
             $user = (new UsersModel())->findUserById($managerId);
             if ( !$user) return ['code' => 310132, 'msg' => '未找到对应的用户信息'];
-            if ($user->is_lock) return ['code' => 310133, 'msg' => '用户为锁定状态，请联系管理员'];
-            if ($user->is_enable != 1) return ['code' => 310133, 'msg' => '用户未启用，请联系管理员'];
+            if ( !$user->is_enable) return ['code' => 310133, 'msg' => '用户未启用，请联系管理员'];
             if ($user->team_id != $teamId) return ['code' => 310134, 'msg' => '该用户不属于当前团队'];
 
             $team = $this->model->findTeamById($teamId);
@@ -205,7 +206,9 @@ class TeamService
                 ];
                 if ($this->model->fetchRow($where)) return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
 
-                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) return ['code' => 310137, 'msg' => '操作失败！'];
+                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) {
+                    return ['code' => 310137, 'msg' => '操作失败！'];
+                }
             }
         } catch (\Exception $e) {
             Log::error($e->getMessage());
@@ -255,8 +258,7 @@ class TeamService
 
         $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
 
-        $teamTree           = $this->getTeamTree($user->team_id, $user->id);
-        $team['myTeamNums'] = $this->teamNums;
+        $teamTree = $this->getTeamTree($user->team_id);
 
         return ['team' => $team, 'teamTree' => $teamTree];
     }
@@ -326,8 +328,12 @@ class TeamService
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
-        $users = json_decode(json_encode($users), TRUE);
+        $fields = [
+            'id', 'mobile', 'head_img as headImg', 'real_name as realName', 'title',
+            'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime'
+        ];
+        $users  = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', $fields);
+        $users  = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users, $parentId, 0);
     }
@@ -342,7 +348,6 @@ class TeamService
 
             foreach ($userList as $key => $user) {
                 if ($user['parent_id'] == $pid) {
-                    $this->teamNums++;
                     $user['level']      = $level;
                     $children           = $this->transTeamTree($userList, $user['id'], $level);
                     $user['childCount'] = count($children);

@@ -23,13 +23,13 @@ class CreditsService
 {
     public function getMyCredits(array $params, $getList = FALSE)
     {
-        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_lock' => 0]);
+        $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_enable' => 1]);
 
         if (empty($userInfo)) return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
 
         $xfParams = [
             'account_id' => $userInfo->accountId,
-            'mchid'      => $userInfo->roleName,
+            'mchid'      => $userInfo->roleJifenKey,
         ];
 
         if ($getList) {
@@ -67,6 +67,23 @@ class CreditsService
         return $result[$itemId];
     }
 
+
+    /**
+     * 获取商品佣金积分配置
+     * @param int $itemId
+     *
+     * @return array
+     */
+    public function getCreditsSetting($itemId = 0)
+    {
+        if ( !$itemId) return [];
+
+        $fields = ['c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.role_jifen_key as roleKey'];
+        $result = (new CreditsModel())->getCreditsByItem($itemId, $fields);
+
+        return $result;
+    }
+
     /**
      * 新增商品佣金积分配置
      * @param int $params
@@ -85,7 +102,9 @@ class CreditsService
             $roleArr                  = [];
 
             foreach ($params['scoreArr'] as $row) {
-                if ( !isset($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                if ( !isset($row['roleId']) || !intval($row['roleId']) || !isset($row['score']) || !isset($row['percent'])) {
+                    return ['code' => 310021, 'msg' => '角色积分格式错误'];
+                }
                 if (in_array($row['roleId'], $roleArr)) return ['code' => 310021, 'msg' => '角色设置重复'];
 
                 $data[]    = [
@@ -104,7 +123,9 @@ class CreditsService
             $roleCategoryData = [];
             $roleCategoryArr  = isset($params['roleCategoryArr']) ? $params['roleCategoryArr'] : [];
             foreach ($roleCategoryArr as $row) {
-                if ( !isset($row['roleCategory']) || !isset($row['score']) || !isset($row['percent'])) return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
+                if ( !isset($row['roleCategory']) || !$row['roleCategory'] || !isset($row['score']) || !isset($row['percent'])) {
+                    return ['code' => 310025, 'msg' => '角色分类积分格式错误'];
+                }
 
                 $roleCategoryData[] = [
                     'item_id'       => $params['itemId'],
@@ -126,7 +147,9 @@ class CreditsService
             //删除旧的角色分类配置信息
             $roleCategoryCreditsModel->delRoleCategoryCredits($delWhere);
 
-            if ($roleCategoryData && !$roleCategoryCreditsModel->addRoleCategoryCredits($roleCategoryData)) return ['code' => 310023, 'msg' => '角色分类积分配置信息添加失败'];
+            if ($roleCategoryData && !$roleCategoryCreditsModel->addRoleCategoryCredits($roleCategoryData)) {
+                return ['code' => 310023, 'msg' => '角色分类积分配置信息添加失败'];
+            }
 
             DB::commit();
         } catch (\Exception $e) {

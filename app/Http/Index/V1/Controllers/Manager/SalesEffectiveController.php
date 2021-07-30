@@ -63,11 +63,15 @@ class SalesEffectiveController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'id'           => 'int',
-                'title'        => 'required',
-                'roleCategory' => 'required',
-                'jifenCode'    => 'required',
-                'remark'       => ''
+                'id'                 => 'int',
+                'title'              => 'required',
+                'roleJifenKey'       => 'required',
+                'roleCategory'       => 'required',
+                'jifenCode'          => 'required',
+                'jifenEffectDays'    => 'int|gt:0',
+                'hcpEffectDays'      => 'int|gt:0',
+                'hasAdvisoryRewards' => 'int|between:0,1',
+                'remark'             => ''
             ]
         );
 
@@ -172,6 +176,25 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
+     * 用户移除团队
+     */
+    public function removeUserFromTeam()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'userId' => 'int|required',
+                'teamId' => 'int|required'
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->userService->removeUserFromTeam($params['userId'], $params['teamId']);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
      * 获取用户选择列表
      */
     public function getUserSelect()
@@ -200,22 +223,53 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 扫描销售二维码 - 绑定与HCP的关联关系
+     * 检查用户招募码 - 中台使用
      */
-    public function scanUserQrCode()
+    public function checkUserRecruitCode()
     {
-        $accountId = (isset($this->request->ylyAuthUser) && $this->request->ylyAuthUser['accountId']) ? $this->request->ylyAuthUser['accountId'] : 0;  // 当前用户
-        if ( !$accountId) {
-            return self::response([], '当前用户解析失败', 400);
-        }
-
         $valida = $this->validateCheck($params = $this->request->input(),
-            ['userId' => 'int|required']
+            ['recruitCode' => 'required']
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $result = $this->disService->bindDistribution($params, $accountId);
+        $result = $this->userService->checkUserRecruitCode($params['recruitCode']);
+
+        return $this->response($result['data'], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 获取销售和HCP的绑定关系列表
+     */
+    public function getDistributionList()
+    {
+        $params = $this->request->input();
+
+        $result = $this->disService->getDistributionList($params);
+
+        return $this->response($result);
+    }
+
+
+    /**
+     * 更新销售与HCP的绑定关系
+     */
+    public function updateDistribution()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'id'           => 'int|required',
+                'userId'       => 'int|required',
+                'hcpAccountId' => 'int|required',
+                'isEffective'  => 'int',
+                'lastTime'     => ''
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->updateDistribution($params);
 
         return $this->response([], $result['msg'], $result['code']);
     }
@@ -245,15 +299,6 @@ class SalesEffectiveController extends BaseController
 
 
     /**
-     * 用户注册
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function userRegister()
-    {
-        return $this->response();
-    }
-
-    /**
      * 更新用户状态 - 锁定 / 启用
      */
     public function updateUserStatus()
@@ -261,7 +306,6 @@ class SalesEffectiveController extends BaseController
         $valida = $this->validateCheck($params = $this->request->all(),
             [
                 'id'       => 'int|required',
-                'isLock'   => 'int|between:0,1',
                 'isEnable' => 'int|between:0,1',
             ]
         );
