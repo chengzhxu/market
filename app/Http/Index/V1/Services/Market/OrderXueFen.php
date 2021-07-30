@@ -104,7 +104,7 @@ class OrderXueFen extends Base
             $log = $orderGoodsModel->first(['order_sn' => $order['orderSn'], 'oid' => $goods['oid']]);
 
             if ( !empty($log)) {
-                //continue;
+                continue;
             }
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
