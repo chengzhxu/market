@@ -607,12 +607,12 @@ class UsersService
         return $list;
     }
 
-    public function getUserParent($userId,array &$userParent)
+    public function getUserParent($userId, array &$userParent)
     {
         $users = (new UsersModel())->first(['id' => $userId], ['id', 'account_id', 'parent_id']);
         if ( !empty($users)) {
             $userParent[] = $users;
-            $users->parent_id > 0 && $this->getUserParent($users->parent_id,$userParent);
+            $users->parent_id > 0 && $this->getUserParent($users->parent_id, $userParent);
         }
 
         return $userParent;
@@ -631,22 +631,26 @@ class UsersService
             return ['code' => 310201, 'msg' => '招募码不能为空', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
         }
 
-        $user = $this->model->fetchRow(['recruit_code' => $recruitCode]);
+        $fields = [
+            'mobile', 'account_id as accountId', 'role_id as roleId'
+        ];
 
-        if ( !$user) {
-            return ['code' => 310202, 'msg' => '无效招募码', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
-        }
-        if ( !$user->is_enable) {
-            return ['code' => 310203, 'msg' => '异常招募码', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
+        $user = $this->model->fetchRow(['recruit_code' => $recruitCode, 'is_enable' => 1], $fields);
+
+        if (empty($user)) {
+            return ['code' => 310202, 'msg' => '无效招募码', 'data' => []];
         }
 
-        $role = (new RoleModel())->first(['id' => $user->role_id]);
+        $role = (new RoleModel())->first(['id' => $user->roleId]);
+
+        $user->isEffective        = 1;
+        $user->hasAdvisoryRewards = 0;
 
         if ($role && $role->has_advisory_rewards) {
-            return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 1]];
+            $user->hasAdvisoryRewards = 1;
         }
 
-        return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 0]];
+        return ['code' => 200, 'msg' => 'success', 'data' => $user];
     }
 
     public function sendQyWechatMsg($accountId, $content)
