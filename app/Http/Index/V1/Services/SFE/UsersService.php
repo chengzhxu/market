@@ -616,7 +616,7 @@ class UsersService
     public function checkUserRecruitCode($recruitCode = '')
     {
         if ( !$recruitCode) {
-            return ['code' => 310201, 'msg' => '招募码不能为空', 'data' => ['isEffective' => 0, 'hasAdvisoryRewards' => 0]];
+            return ['code' => 310201, 'msg' => '招募码不能为空', 'data' => []];
         }
 
         $fields = [
