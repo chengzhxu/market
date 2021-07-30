@@ -321,15 +321,6 @@ class SalesEffectiveController extends BaseController
 
 
     /**
-     * 用户注册
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function userRegister()
-    {
-        return $this->response();
-    }
-
-    /**
      * 更新用户状态 - 锁定 / 启用
      */
     public function updateUserStatus()
@@ -337,7 +328,6 @@ class SalesEffectiveController extends BaseController
         $valida = $this->validateCheck($params = $this->request->all(),
             [
                 'id'       => 'int|required',
-                'isLock'   => 'int|between:0,1',
                 'isEnable' => 'int|between:0,1',
             ]
         );
