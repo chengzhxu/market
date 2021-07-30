@@ -46,8 +46,10 @@ class DistributionModel extends BaseModel
      */
     public function getDistributionList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective', 'com.last_time as lastTime', 'com.type',
-            'u.id as userId', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
+        $fields = [
+            'com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective',
+            'com.last_time as lastTime', 'com.type', 'u.id as userId', 'u.account_id as accountId',
+            'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
         ];
 
         $db = DB::connection()

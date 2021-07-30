@@ -36,7 +36,7 @@ class TeamService
     public function getTeamList($params = [])
     {
         $where = [];
-        if (isset($params['teamName']) && !empty($params['teamName'])) $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
+        !empty($params['teamName']) && $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
@@ -118,7 +118,10 @@ class TeamService
                 }
             }
 
-            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) && $params['teamAltitude'] != count($params['rewardSetting'])) return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+            if (isset($params['teamAltitude']) && isset($params['rewardSetting']) &&
+                $params['teamAltitude'] != count($params['rewardSetting'])) {
+                return ['code' => 310011, 'msg' => '分佣设置和层级不匹配'];
+            }
 
             $settingModel = new TeamSettingModel();
 
@@ -203,7 +206,9 @@ class TeamService
                 ];
                 if ($this->model->fetchRow($where)) return ['code' => 310136, 'msg' => '用户所属团队异常，请联系管理员'];
 
-                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) return ['code' => 310137, 'msg' => '操作失败！'];
+                if ( !$this->model->updateTeam(['manager_id' => $managerId], ['id' => $teamId])) {
+                    return ['code' => 310137, 'msg' => '操作失败！'];
+                }
             }
         } catch (\Exception $e) {
             Log::error($e->getMessage());
@@ -323,8 +328,12 @@ class TeamService
     {
         if ( !$teamId) return [];
 
-        $users = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', ['id', 'mobile', 'head_img as headImg', 'real_name as realName', 'title', 'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime']);
-        $users = json_decode(json_encode($users), TRUE);
+        $fields = [
+            'id', 'mobile', 'head_img as headImg', 'real_name as realName', 'title',
+            'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime'
+        ];
+        $users  = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', $fields);
+        $users  = json_decode(json_encode($users), TRUE);
 
         return $this->transTeamTree($users, $parentId, 0);
     }

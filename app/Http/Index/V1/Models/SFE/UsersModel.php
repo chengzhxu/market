@@ -58,9 +58,12 @@ class UsersModel extends BaseModel
      */
     public function getUsersList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title', 'u.permissions_level as permissionsLevel', 'u.recruit_code as recruitCode',
-            'u.head_img as headImg', 'u.role_id as roleId', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward', 'u.join_team_time as joinTeamTime',
-            'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId', 'u.introducer_id as introducerId', 'r.title as roleTitle', 't.team_name as teamName'
+        $fields = [
+            'u.id', 'u.account_id as accountId', 'u.mobile', 'u.real_name as realName', 'u.title',
+            'u.permissions_level as permissionsLevel', 'u.recruit_code as recruitCode', 'u.head_img as headImg',
+            'u.role_id as roleId', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward',
+            'u.join_team_time as joinTeamTime', 'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId',
+            'u.introducer_id as introducerId', 'r.title as roleTitle', 't.team_name as teamName'
         ];
 
         $db = DB::connection($this->conn)
