@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\QywecahatModel;
+use App\Http\Index\V1\Services\QyWechat\InsiderService;
 
 class UsersService
 {
@@ -579,16 +580,15 @@ class UsersService
         return $list;
     }
 
-    public function getUserParent($userId)
+    public function getUserParent($userId,array &$userParent)
     {
-        static $list = [];
         $users = (new UsersModel())->first(['id' => $userId], ['id', 'account_id', 'parent_id']);
         if ( !empty($users)) {
-            $list[] = $users;
-            $users->parent_id > 0 && $this->getUserParent($users->parent_id);
+            $userParent[] = $users;
+            $users->parent_id > 0 && $this->getUserParent($users->parent_id,$userParent);
         }
 
-        return $list;
+        return $userParent;
     }
 
 
@@ -612,5 +612,13 @@ class UsersService
         if ($role && $role->has_advisory_rewards) return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 1]];
 
         return ['code' => 200, 'msg' => '', 'data' => ['isEffective' => 1, 'hasAdvisoryRewards' => 0]];
+    }
+
+    public function sendQyWechatMsg($accountId, $content)
+    {
+        $config   = config('yly.QywechatConfig');
+        $qyconfig = ['corpid' => $config['corpid'], 'corpsecret' => $config['sfe']['corpsecret']];
+
+        //(new InsiderService($qyconfig))->pushTextMsg('ChengHongTao',$content);
     }
 }
