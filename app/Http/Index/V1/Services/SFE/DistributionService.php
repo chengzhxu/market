@@ -203,16 +203,16 @@ class DistributionService
 
 
     /**
-     * 检查绑定关系
+     * 检查绑定关系 - 移除过期维护关系
      */
-    public function checkDistribution()
+    public function checkHcpDistribution()
     {
-        $set   = ['is_effective' => 0];
         $where = [
-            ['last_time', '<', date('Y-m-d H:i:s')]
+            ['last_time', '<', date('Y-m-d H:i:s')],
+            ['type', '=', 1]
         ];
 
-        $this->model->updateDistribution($set, $where);
+        $this->model->delDistribution($where);
     }
 
 

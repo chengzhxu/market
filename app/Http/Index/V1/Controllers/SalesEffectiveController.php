@@ -72,7 +72,7 @@ class SalesEffectiveController extends BaseController
      */
     public function myVisitQrcode()
     {
-        $result = $this->userService->getUserQrCode($this->sfeUser->accountId);
+        $result = $this->userService->getQrcodeByAccount($this->sfeUser->accountId);
 
         return $this->response($result);
     }
@@ -92,7 +92,7 @@ class SalesEffectiveController extends BaseController
      */
     public function refreshMyVisitQrcode()
     {
-        $result = $this->userService->refreshAccountQrcode($this->sfeUser->accountId);
+        $result = $this->userService->getQrcodeByAccount($this->sfeUser->accountId);
 
         return $this->response($result);
     }

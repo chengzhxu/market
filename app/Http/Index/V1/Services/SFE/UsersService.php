@@ -318,20 +318,6 @@ class UsersService
 
 
     /**
-     * 获取销售个人二维码
-     * @param int $accountId
-     *
-     * @return string
-     */
-    public function getUserQrCode($accountId = 0)
-    {
-        if ( !$accountId) return [];
-
-        return $this->model->fetchRow(['account_id' => $accountId], ['qrcode_url']);
-    }
-
-
-    /**
      * 销售个人招募码
      * @param int $accountId
      *
@@ -358,12 +344,12 @@ class UsersService
 
 
     /**
-     * 销售创建/刷新二维码
+     * 获取销售二维码
      * @param int $accountId
      *
      * @return array
      */
-    public function refreshAccountQrcode($accountId = 0)
+    public function getQrcodeByAccount($accountId = 0)
     {
         $qrCodeUrl = '';
 
@@ -480,6 +466,8 @@ class UsersService
 
             $set = ['parent_id' => 0, 'team_id' => 0];
             if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310205, 'msg' => '移除团队失败'];
+
+            $this->updateTeamAltitude($teamId);    //更新团队层级
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -491,7 +479,7 @@ class UsersService
 
 
     /**
-     * 生成销售个人二维码
+     * 获取/生成销售个人二维码
      * @param int $userId
      * @param string $target_url
      *
@@ -607,12 +595,12 @@ class UsersService
         return $list;
     }
 
-    public function getUserParent($userId,array &$userParent)
+    public function getUserParent($userId, array &$userParent)
     {
         $users = (new UsersModel())->first(['id' => $userId], ['id', 'account_id', 'parent_id']);
         if ( !empty($users)) {
             $userParent[] = $users;
-            $users->parent_id > 0 && $this->getUserParent($users->parent_id,$userParent);
+            $users->parent_id > 0 && $this->getUserParent($users->parent_id, $userParent);
         }
 
         return $userParent;

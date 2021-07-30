@@ -147,6 +147,22 @@ class DistributionModel extends BaseModel
             ->update($set);
     }
 
+    /**
+     * 移除绑定关系
+     * @param array $where
+     *
+     * @return bool
+     */
+    public function delDistribution($where = [])
+    {
+        if ( !$where) return TRUE;
+
+        return DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where($where)
+            ->delete();
+    }
+
 
     /**
      * 获取销售的 HCP
