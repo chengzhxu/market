@@ -185,7 +185,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
     $router->get('/qywechat/oauth/callback', 'WechatController@qywechatOauthCallback');
-    $router->get('/test', 'TestController@testScore');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
