@@ -153,7 +153,8 @@ class MiddleUser
             'user_id'        => $userId,
             'user_accountid' => $userAccountId,
             'is_effective'   => 1,
-            'last_time'      => $last_time
+            'last_time'      => $last_time,
+            'scan_time'      => date('Y-m-d H:i:s')
         ];
 
         return $this->distributionModel->addDataGetId($data);
