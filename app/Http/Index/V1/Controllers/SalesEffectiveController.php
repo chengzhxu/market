@@ -98,25 +98,6 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * HCP扫码后访问的地址
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function scanResult()
-    {
-        $valida = $this->validateCheck($params = $this->request->input(),
-            ['userId' => 'int|required']
-        );
-
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 400);
-        }
-
-        $result = $this->disService->bindDistribution($params, $this->sfeUser->accountId);
-
-        return $this->response([], $result['msg'], $result['code']);
-    }
-
-    /**
      * 我的活跃HCP个数
      */
     public function myHcpCounts()

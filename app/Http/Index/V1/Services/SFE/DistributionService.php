@@ -12,7 +12,9 @@
 namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\DistributionModel;
+use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
 use App\Http\Index\V1\Models\SFE\VisitingLogModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
@@ -42,12 +44,22 @@ class DistributionService
         !empty($params['hcpAccountId']) && $where[] = ['com.hcp_accountid', 'like', '%' . $params['hcpAccountId'] . '%'];
         !empty($params['accountId']) && $where[] = ['u.account_id', 'like', '%' . $params['accountId'] . '%'];
         !empty($params['isEffective']) && $where[] = ['com.is_effective', '=', $params['isEffective']];
-        !empty($params['type']) && $where[] = ['com.type', '=', $params['type']];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        [$result, $counts] = $this->model->getDistributionList($where, $page, $pageSize);
+        $type   = isset($params['type']) ? intval($params['type']) : 1;
+        $result = [];
+        $counts = 0;
+
+        switch ($type) {
+            case 1:         //维护关系
+                [$result, $counts] = $this->model->getDistributionList($where, $page, $pageSize);
+                break;
+            case 2:         //招募关系
+                [$result, $counts] = (new DistributionRecruitModel())->getDistributionList($where, $page, $pageSize);
+                break;
+        }
 
         return [
             'list'     => $result,
@@ -95,8 +107,7 @@ class DistributionService
 
             $where = [
                 'hcp_accountid' => $hcpAccountId,
-                'user_id'       => $userId,
-                'type'          => 1
+                'user_id'       => $userId
             ];
 
             $row = $this->model->fetchRow($where);
@@ -106,13 +117,13 @@ class DistributionService
                     'user_id'        => $userId,
                     'user_accountid' => $user->accountId,
                     'is_effective'   => 1,
-                    'type'           => 1,
-                    'last_time'      => $nextTime
+                    'last_time'      => $nextTime,
+                    'scan_time'      => date('Y-m-d H:i:s')
                 ];
 
                 $res = $this->model->saveDistribution($data);
             } else {     //刷新联系 - 延长有效期
-                $set = ['last_time' => $nextTime, 'is_effective' => 1];
+                $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
                 $res = $this->model->updateDistribution($set, $where);
             }
 
@@ -145,12 +156,25 @@ class DistributionService
     {
         DB::beginTransaction();
         try {
-            if ( !isset($params['id'])) return ['code' => 310300, 'msg' => '参数传入失败'];
+            if ( !isset($params['id']) || !isset($params['type'])) return ['code' => 310300, 'msg' => '参数传入失败'];
 
-            $distribution = $this->model->first(['id' => $params['id']]);
+            $model = NULL;
+
+            switch ($params['type']) {
+                case 1:           //维护关系
+                    $model = $this->model;
+                    break;
+                case 2:
+                    $model = new DistributionRecruitModel();
+                    break;
+            }
+
+            if ( !$model) return ['code' => 310301, 'msg' => '关系类型传入失败'];
+
+            $distribution = $model->first(['id' => $params['id']]);
             if ( !$distribution) return ['code' => 310301, 'msg' => '关系获取失败'];
 
-            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $distribution->type);
+            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $params['type']);
             if ($res['code'] != 200) return $res;
 
             $user = $res['user'];
@@ -163,7 +187,7 @@ class DistributionService
                 'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
             ];
 
-            if ( !$this->model->updateDistribution($set, ['id' => $distribution->id])) {
+            if ( !$model->updateDistribution($set, ['id' => $distribution->id])) {
                 return ['code' => 310302, 'msg' => '关系重新绑定失败'];
             }
         } catch (\Exception $e) {
@@ -185,17 +209,31 @@ class DistributionService
         if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
         if ($user->isEnable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
 
-        //判断 hcp 是否重复绑定相同角色
-        $where = [
-            ['d.hcp_accountid', '=', $hcpAccountId],
-            ['u.role_id', '=', $user->roleId],
-            ['d.user_id', '!=', $userId],
-            ['d.is_effective', '=', 1],
-            ['d.type', '=', $type],
-            ['d.id', '!=', $distributionId]
-        ];
-        if ($this->model->fetchUserRow($where)) {
-            return ['code' => 310123, 'msg' => '扫码失败，您已与其他【' . $user->roleName . '】绑定了关系'];
+        $res = [];
+        switch ($type) {
+            case 1:        //维护
+                $where = [
+                    ['d.hcp_accountid', '=', $hcpAccountId],
+                    ['u.role_id', '=', $user->roleId],
+                    ['d.user_id', '!=', $userId],
+                    ['d.is_effective', '=', 1],
+                    ['d.id', '!=', $distributionId]
+                ];
+                $res   = $this->model->fetchUserRow($where);
+                break;
+            case 2:        //招募
+                $where = [
+                    ['d.hcp_accountid', '=', $hcpAccountId],
+                    ['u.role_id', '=', $user->roleId],
+                    ['d.user_id', '!=', $userId],
+                    ['d.id', '!=', $distributionId]
+                ];
+                $res   = (new DistributionRecruitModel())->fetchUserRow($where);
+                break;
+        }
+
+        if ($res) {
+            return ['code' => 310123, 'msg' => '操作失败，您已与其他【' . $user->roleName . '】绑定了关系'];
         }
 
         return ['code' => 200, 'user' => $user];
@@ -207,12 +245,12 @@ class DistributionService
      */
     public function checkHcpDistribution()
     {
+        $set   = ['is_effective' => 0];
         $where = [
-            ['last_time', '<', date('Y-m-d H:i:s')],
-            ['type', '=', 1]
+            ['last_time', '<', date('Y-m-d H:i:s')]
         ];
 
-        $this->model->delDistribution($where);
+        $this->model->updateDistribution($set, $where);
     }
 
 
@@ -226,7 +264,17 @@ class DistributionService
     {
         if ( !$accountId) return 0;
 
-        return $this->model->getHcpCounts(['user_accountid' => $accountId]);
+        $disHcpAccountList = $this->model->getHcpAccountId($accountId);
+        $disHcpAccountList = json_decode(json_encode($disHcpAccountList), TRUE);
+        $disHcpAccountIds  = array_column($disHcpAccountList, 'hcpAccountid');
+
+        $disRecruitHcpAccountList = (new DistributionRecruitModel())->getHcpAccountId($accountId);
+        $disRecruitHcpAccountList = json_decode(json_encode($disRecruitHcpAccountList), TRUE);
+        $disRecruitHcpAccountIds  = array_column($disRecruitHcpAccountList, 'hcpAccountid');
+
+        $hcpAccountIdArr = array_unique(array_merge($disHcpAccountIds, $disRecruitHcpAccountIds));
+
+        return count($hcpAccountIdArr);
     }
 
 
@@ -241,46 +289,103 @@ class DistributionService
     {
         if ( !$accountId) return [];
 
-        $orderCol  = 'update_time';
-        $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';;
-        $type = isset($params['type']) ? intval($params['type']) : 1;    //类型  1：维护； 2：招募
-
-        $where = [
-            ['user_accountid', '=', $accountId],
-            ['is_effective', '=', 1],
-            ['type', '=', $type]
-        ];
-
-        switch ($type) {
-            case 1:
-                $orderCol = 'update_time';
-                $where[]  = ['last_time', '>=', date('Y-m-d H:i:s')];
-                break;
-            case 2:
-                $orderCol = 'create_time';
-                break;
-        }
+        $type   = isset($params['type']) ? intval($params['type']) : 1;    //类型  1：维护； 2：招募
+        $status = isset($params['status']) ? intval($params['status']) : 0;    //  0：所有； 1：失效
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 30;
+
+        $tcWhere  = ['user_accountid', '=', $accountId];   //获取总数量
+        $dWhere[] = $tcWhere;
+        $rWhere   = [
+            ['r.user_accountid', '=', $accountId],
+            ['d.user_accountid', '=', $accountId]
+        ];
+
+        if ($status) {              //失效关系
+            $dWhere[] = ['is_effective', '=', 0];
+            $rWhere[] = ['d.is_effective', '=', 0];
+        }
 
         if (isset($params['month']) && !empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
 
-            $where[] = ['update_time', '>=', $monthStart];
-            $where[] = ['update_time', '<=', $monthEnd];
+            $dWhere[] = ['scan_time', '>=', $monthStart];
+            $dWhere[] = ['scan_time', '<=', $monthEnd];
+
+            $rWhere[] = ['r.create_time', '>=', $monthStart];
+            $rWhere[] = ['r.create_time', '<=', $monthEnd];
         }
 
-        // TODO 根据 hcpAccountId 到中台获取对应的 HCP 信息
-        [$result, $counts] = $this->model->getHcpList($where, $page, $pageSize, $orderCol, $direction);
+        $result      = [];
+        $counts      = 0;
+        $totalCounts = 0;
+
+        switch ($type) {
+            case 1:         //维护关系
+                $orderCol  = 'last_time';
+                $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
+
+                [$result, $counts] = $this->model->getHcpList($dWhere, $page, $pageSize, $orderCol, $direction);
+                $totalCounts = $this->model->getHcpCounts([$tcWhere]);
+                break;
+            case 2:        //招募关系
+                $orderCol  = (isset($params['orderCol']) && intval($params['orderCol']) == 2) ? 'd.last_time' : 'r.create_time';
+                $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
+
+                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere, $page, $pageSize, $orderCol, $direction);
+                $totalCounts = (new DistributionRecruitModel())->getHcpCounts([$tcWhere]);
+                break;
+        }
+
+        $result        = json_decode(json_encode($result), TRUE);
+        $accountIdList = $result ? array_column($result, 'hcpAccountId') : [];
+
+        $hcpList = $this->tranceHcpList($result);
+        $result  = $accountIdList ? (new MiddleService())->getMiddleDocList($accountIdList) : [];
+
+        foreach ($result as &$row) {
+            $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
+
+            $hcp = $hcpList[$row['accountId']];
+            $row = array_merge($row, $hcp);
+        }
 
         return [
-            'list'     => $result,
-            'page'     => $page,
-            'pageSize' => $pageSize,
-            'count'    => $counts
+            'list'        => $result,
+            'page'        => $page,
+            'pageSize'    => $pageSize,
+            'count'       => $counts,
+            'totalCounts' => $totalCounts
         ];
+    }
+
+
+    private function tranceHcpList($hcpList = [])
+    {
+        $result = [];
+        $now    = date('Y-m-d H:i:s');
+
+        foreach ($hcpList as $row) {
+            $diffDays     = 0;
+            $effectiveTip = '已失效';
+
+            if ($row['isEffective'] == 1) {
+                $diffDays     = diffDays($now, $row['lastTime']);
+                $effectiveTip = '还剩' . $diffDays . '天失效';
+            }
+            $row['diffDays']     = $diffDays;
+            $row['effectiveTip'] = $effectiveTip;
+
+            $row['lastTime']      = date('Y.m.d', strtotime($row['lastTime']));
+            $row['scanTime']      = date('Y.m.d', strtotime($row['scanTime']));
+            $row['effectiveTime'] = $row['scanTime'] . '-' . $row['lastTime'];
+
+            $result[$row['hcpAccountId']] = $row;
+        }
+
+        return $result;
     }
 
 

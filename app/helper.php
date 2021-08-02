@@ -494,3 +494,26 @@ if ( !function_exists('getMicrotime')) {
         return (float)sprintf('%.0f', (floatval($s1) + floatval($s2)) * 1000);
     }
 }
+
+/**
+ * 计算2个日期相差多少天
+ *
+ * @param $startDate
+ * @param $endDate
+ * @return mixed
+ * @author   Dylan
+ * @datetime 2020/4/16 20:02
+ *
+ */
+if ( !function_exists('diffDays')) {
+    function diffDays($startDate, $endDate = NULL)
+    {
+        empty($endDate) && $endDate = date('Y-m-d');
+
+        $startDate = date_create($startDate);
+        $endDate   = date_create($endDate);
+
+        return date_diff($endDate, $startDate)->days;
+    }
+}
+
