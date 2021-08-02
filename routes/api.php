@@ -267,7 +267,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
 
-    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
     $router->get('/sfe/user/get_my_hcp_counts', 'SalesEffectiveController@myHcpCounts');
     $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
     $router->get('/sfe/user/get_my_team', 'SalesEffectiveController@myTeam');
@@ -281,4 +280,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1/manager'], function ($router) {
     $router->get('/sfe/user/check_recruit_code', 'SalesEffectiveController@checkUserRecruitCode');
+});
+
+// SFE - 扫码创建与 HCP 的维护关系
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
+    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
 });

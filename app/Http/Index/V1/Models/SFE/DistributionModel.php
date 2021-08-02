@@ -48,7 +48,7 @@ class DistributionModel extends BaseModel
     {
         $fields = [
             'com.id', 'com.hcp_accountid as hcpAccountId', 'com.is_effective as isEffective',
-            'com.last_time as lastTime', 'com.type', 'u.id as userId', 'u.account_id as accountId',
+            'com.last_time as lastTime', 'u.id as userId', 'u.account_id as accountId',
             'u.mobile', 'u.real_name as realName', 'u.title', 'u.head_img as headImg'
         ];
 
@@ -176,7 +176,10 @@ class DistributionModel extends BaseModel
      */
     public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'desc', $direction = 'update_time')
     {
-        $fields = ['id', 'hcp_accountid as hcpAccountId'];
+        $fields = [
+            'hcp_accountid as hcpAccountId', 'is_effective as isEffective',
+            'last_time as lastTime', 'scan_time as scanTime'
+        ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName);
@@ -207,6 +210,23 @@ class DistributionModel extends BaseModel
 
         if ($where) $db->where($where);
 
-        return $db->count(DB::raw('DISTINCT(hcp_accountid)'));
+        return $db->count();
+    }
+
+
+    /**
+     * 获取销售绑定的 HCP AccountId
+     * @param int $userAccountId
+     *
+     * @return int
+     */
+    public function getHcpAccountId($userAccountId = 0)
+    {
+        if ( !$userAccountId) return [];
+
+        return $db = DB::connection($this->conn)
+            ->table($this->tableName)
+            ->where('user_accountid', '=', $userAccountId)
+            ->get(['hcp_accountid as hcpAccountid']);
     }
 }

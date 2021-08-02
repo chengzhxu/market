@@ -459,6 +459,25 @@ class MiddleService
 
 
     /**
+     * 通过 account_id 批量查询医生信息
+     * @param array $accountIdList
+     *
+     * @return array
+     */
+    public function getMiddleDocList($accountIdList = [])
+    {
+        $result = $this->request('/yly-user/v1/doctorInfo/detailList', $accountIdList, 'post');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+
+    /**
      * 注册用户
      * @param array $data
      *
