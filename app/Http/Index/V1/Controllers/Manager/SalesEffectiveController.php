@@ -275,11 +275,11 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 检查销售和HCP的绑定关系
+     * 检查销售和HCP的维护关系
      */
-    public function checkDistribution()
+    public function checkHcpDistribution()
     {
-        $this->disService->checkDistribution();
+        $this->disService->checkHcpDistribution();
 
         return $this->response();
     }

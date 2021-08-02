@@ -237,4 +237,23 @@ class CreditsService
 
         return $result;
     }
+
+
+    public function getHcpCredits($itemId, $price = 0)
+    {
+        $item  = (new CreditsModel())->first(['item_id' => $itemId], ['score', 'percent']);
+        $score = 0;
+
+        if (empty($item)) {
+            return $score;
+        }
+
+        if ($item->score > 0) {
+            $score = $item->score;
+        } else if ($item->percent > 0) {
+            $score = intval($item->percent / 100 * $price);
+        }
+
+        return $score;
+    }
 }

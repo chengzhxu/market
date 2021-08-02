@@ -119,11 +119,9 @@ class MiddleUser
             ['type', '=', $type]
         ];
 
-        if ($this->distributionModel->fetchRow($where)) {
-            return TRUE;
-        }
+        $row = $this->distributionModel->fetchRow($where);
 
-        return FALSE;
+        return $row ? $row : NULL;
     }
 
 
