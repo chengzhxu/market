@@ -620,7 +620,7 @@ class UsersService
         }
 
         $fields = [
-            'mobile', 'account_id as accountId', 'role_id as roleId'
+            'mobile', 'account_id as accountId', 'role_id as roleId', 'real_name as realName'
         ];
 
         $user = $this->model->fetchRow(['recruit_code' => $recruitCode, 'is_enable' => 1], $fields);
