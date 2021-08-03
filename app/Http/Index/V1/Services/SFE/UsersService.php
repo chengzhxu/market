@@ -643,9 +643,13 @@ class UsersService
 
     public function sendQyWechatMsg($accountId, $content)
     {
-        $config   = config('yly.QywechatConfig');
-        $qyconfig = ['corpid' => $config['corpid'], 'corpsecret' => $config['sfe']['corpsecret']];
+        $user = $this->model->getUserQyWechatInfo(['u.account_id' => $accountId]);
 
-        //(new InsiderService($qyconfig))->pushTextMsg('ChengHongTao',$content);
+        if(!empty($user)){
+            $config   = config('yly.QywechatConfig');
+            $qyconfig = ['corpid' => $config['corpid'], 'corpsecret' => $config['sfe']['corpsecret']];
+
+            (new InsiderService($qyconfig))->pushTextMsg($user->userid, $content);
+        }
     }
 }
