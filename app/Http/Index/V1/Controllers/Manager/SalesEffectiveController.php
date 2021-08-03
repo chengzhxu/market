@@ -122,6 +122,12 @@ class SalesEffectiveController extends BaseController
 
         $result = $this->userService->getUsersList($params);
 
+        if ( !empty($result['list'])) {
+            foreach ($result['list'] as &$v) {
+                $v->accountId = (string)$v->accountId;
+            }
+        }
+
         return $this->response($result);
     }
 

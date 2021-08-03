@@ -16,6 +16,7 @@ use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\Market\FenXiao;
 use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
@@ -27,7 +28,7 @@ class MiddleUser
 
     /**
      * 中台医生一级审核通过事件通知
-     * @param array $params
+     * @params array $params
      */
     public function docVerifyPass(array $params)
     {
@@ -111,6 +112,27 @@ class MiddleUser
         return ['data' => [], 'code' => 200, 'msg' => ''];
     }
 
+    /**
+     * 中台用户注册触发分销事件
+     * @param array $params
+     * @return array|void
+     */
+    public function userCreate(array $params)
+    {
+        if (empty($params['fromAccountId']) || empty($params['accountId'])) {
+            return ['data' => [], 'code' => 310049, 'msg' => '分销关系参数不全'];
+        }
+        
+        $data = [
+            'fromAccountId'  => $params['fromAccountId'],
+            'accountId'      => $params['accountId'],
+            'commissionTime' => date("Y-m-d H:i:s"),
+            'commissionType' => 1,
+            'sourceCode'     => 6,
+        ];
+
+        return (new FenXiao())->save($data);
+    }
 
     /**
      * 维护关系
@@ -153,7 +175,8 @@ class MiddleUser
             'user_id'        => $userId,
             'user_accountid' => $userAccountId,
             'is_effective'   => 1,
-            'last_time'      => $last_time
+            'last_time'      => $last_time,
+            'scan_time'      => date('Y-m-d H:i:s')
         ];
 
         return $this->distributionModel->addDataGetId($data);
