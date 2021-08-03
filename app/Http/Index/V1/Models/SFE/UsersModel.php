@@ -193,4 +193,19 @@ class UsersModel extends BaseModel
             ->where('team_id', '=', $teamId)
             ->count(DB::raw('DISTINCT(parent_id)'));
     }
+
+    /**
+     * 查找企业微信用户信息
+     * @param $filter
+     * @param $fields
+     * @return \Illuminate\Database\Eloquent\Model|null|object|static
+     */
+    public function getUserQyWechatInfo($filter, $fields = ['qy.*'])
+    {
+        return DB::connection($this->conn)
+            ->table($this->tableName, 'u')
+            ->join('market_qywecaht_users as qy', 'u.mobile', '=', 'qy.mobile')
+            ->where($filter)
+            ->first($fields);
+    }
 }
