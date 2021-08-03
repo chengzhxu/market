@@ -259,7 +259,6 @@ class OrderXueFen extends Base
         $filter = [
             'hcp_accountid' => $params['agent_accountId'],
             'is_effective'  => 1,
-            'type'          => 1
         ];
 
         $fields = [
