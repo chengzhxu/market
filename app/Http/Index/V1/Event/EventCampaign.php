@@ -53,25 +53,9 @@ class EventCampaign
      */
     public function addUser($params)
     {
-        $data = [];
-
         if ( !isset($params['mobile'])) return FALSE;
 
-        $data['mobile'] = $params['mobile'];
-
-        if (isset($params['accountId'])) {
-            $data['accountId'] = $params['accountId'];
-        }
-
-        if (isset($params['nickname'])) {
-            $data['nickname'] = $params['nickname'];
-        }
-
-        if (isset($params['origin'])) {
-            $data['origin'] = $params['origin'];
-        }
-
-        return $data;
+        return $params;
     }
 
     /**

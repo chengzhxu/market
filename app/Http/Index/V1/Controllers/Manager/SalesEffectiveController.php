@@ -122,6 +122,12 @@ class SalesEffectiveController extends BaseController
 
         $result = $this->userService->getUsersList($params);
 
+        if ( !empty($result['list'])) {
+            foreach ($result['list'] as &$v) {
+                $v->accountId = (string)$v->accountId;
+            }
+        }
+
         return $this->response($result);
     }
 
@@ -263,13 +269,34 @@ class SalesEffectiveController extends BaseController
                 'userId'       => 'int|required',
                 'hcpAccountId' => 'int|required',
                 'isEffective'  => 'int',
-                'lastTime'     => ''
+                'lastTime'     => '',
+                'type'         => 'int|required'
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->disService->updateDistribution($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * HCP扫码后访问的地址
+     */
+    public function scanResult()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['userId' => 'int|required']
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $accountId = $this->request->ylyAuthUser['accountId'];
+
+        $result = $this->disService->bindDistribution($params, $accountId);
 
         return $this->response([], $result['msg'], $result['code']);
     }
