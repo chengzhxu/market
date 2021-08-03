@@ -187,7 +187,7 @@ class UsersService
     /**
      * 生成用户招募码
      */
-    private function createUserRecruitCode()
+    public function createUserRecruitCode()
     {
         $recruitCode = randomKeys(4, TRUE);
 

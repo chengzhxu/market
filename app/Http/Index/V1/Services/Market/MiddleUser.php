@@ -18,6 +18,7 @@ use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Market\FenXiao;
 use App\Http\Index\V1\Services\SFE\DistributionService;
+use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
@@ -49,13 +50,15 @@ class MiddleUser
             if ( !$docInfo) return ['data' => [], 'code' => 310043, 'msg' => '医生信息获取失败'];
 
             if ( !$userModel->fetchRow(['account_id' => $params['hcpAccountId']])) {     //hcp 写入 sfe_users
-                $hcpUser = [
-                    'account_id' => $params['hcpAccountId'],
-                    'mobile'     => isset($docInfo['phone']) ? $docInfo['phone'] : '',
-                    'real_name'  => isset($docInfo['realName']) ? $docInfo['realName'] : '',
-                    'title'      => isset($docInfo['positionName']) ? $docInfo['positionName'] : '',
-                    'head_img'   => isset($docInfo['avatar']) ? $docInfo['avatar'] : '',
-                    'role_id'    => 1
+                $recruitCode = (new UsersService())->createUserRecruitCode();
+                $hcpUser     = [
+                    'account_id'   => $params['hcpAccountId'],
+                    'mobile'       => isset($docInfo['phone']) ? $docInfo['phone'] : '',
+                    'real_name'    => isset($docInfo['realName']) ? $docInfo['realName'] : '',
+                    'title'        => isset($docInfo['positionName']) ? $docInfo['positionName'] : '',
+                    'head_img'     => isset($docInfo['avatar']) ? $docInfo['avatar'] : '',
+                    'role_id'      => 1,
+                    'recruit_code' => $recruitCode
                 ];
                 $userModel->addUser($hcpUser);
             }
@@ -122,7 +125,7 @@ class MiddleUser
         if (empty($params['fromAccountId']) || empty($params['accountId'])) {
             return ['data' => [], 'code' => 310049, 'msg' => '分销关系参数不全'];
         }
-        
+
         $data = [
             'fromAccountId'  => $params['fromAccountId'],
             'accountId'      => $params['accountId'],
