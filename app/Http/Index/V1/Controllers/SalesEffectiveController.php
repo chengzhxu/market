@@ -33,7 +33,7 @@ class SalesEffectiveController extends BaseController
         $this->teamService = $teamService;
         $this->userService = $userService;
         $qyWechatUser      = $this->request->qyWechatUser;
-        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
+        $user              = (new UsersService())->getUserItem(['mobile' => '15876235946']);
 
         if ( !empty($user)) {
             $this->sfeUser = $user;
@@ -166,13 +166,13 @@ class SalesEffectiveController extends BaseController
             'pageSize' => 'int',
         ]);
 
-        $params['page']      = !empty($params['page']) ? $params['page'] : 1;
-        $params['pageSize']  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
-        $params['accountId'] = $this->sfeUser->accountId;
+        $params['page']     = !empty($params['page']) ? $params['page'] : 1;
+        $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+        $params['userId']   = $this->sfeUser->id;
 
-        $res = (new CreditsService())->getMyCredits($params, TRUE);
+        $res = (new CreditsService())->getMyCreditsLog($params, TRUE);
 
-        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
 
