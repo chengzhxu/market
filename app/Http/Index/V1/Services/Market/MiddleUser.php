@@ -16,12 +16,10 @@ use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
-use App\Http\Index\V1\Services\Market\FenXiao;
 use App\Http\Index\V1\Services\SFE\DistributionService;
 use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\ServiceProvider;
 
 class MiddleUser
 {
@@ -34,22 +32,20 @@ class MiddleUser
     public function docVerifyPass(array $params)
     {
         try {
-            if ( !isset($params['recruitCode']) || !$params['recruitCode']
-                || !isset($params['hcpAccountId']) || !$params['hcpAccountId']) {
+            if (empty($params['hcpAccountId'])) {
                 return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
             }
 
             $userModel = new UsersModel();
-            $user      = $userModel->fetchRow(['recruit_code' => $params['recruitCode']]);
-            if ( !$user) return ['data' => [], 'code' => 310041, 'msg' => '无效的招募码'];
-            if ( !$user->is_enable) return ['data' => [], 'code' => 310042, 'msg' => '用户未启用，请联系管理员'];
+            $hcp       = $userModel->first(['account_id' => $params['hcpAccountId'], 'role_id' => 1]);
 
-            //验证 hcpAccountId 是否有效
+            if ( !empty($hcp)) {
+                return ['data' => [], 'code' => 310041, 'msg' => '用户已创建'];
+            }
+
             $docInfo = (new MiddleService())->getMiddleDocInfo($params['hcpAccountId']);
-            //TODO 获取并验证医生信息
-            if ( !$docInfo) return ['data' => [], 'code' => 310043, 'msg' => '医生信息获取失败'];
 
-            if ( !$userModel->fetchRow(['account_id' => $params['hcpAccountId']])) {     //hcp 写入 sfe_users
+            if ( !empty($docInfo)) {
                 $recruitCode = (new UsersService())->createUserRecruitCode();
                 $hcpUser     = [
                     'account_id'   => $params['hcpAccountId'],
@@ -60,52 +56,76 @@ class MiddleUser
                     'role_id'      => 1,
                     'recruit_code' => $recruitCode
                 ];
-                $userModel->addUser($hcpUser);
+
+                $userModel->addDataGetId($hcpUser);
             }
 
             $this->distributionModel = new DistributionModel();
+            $recruitModel            = new DistributionRecruitModel();
 
-            //建立招募关系
-            if ( !$this->validateDisRecruit($user->id, $params['hcpAccountId'])) {     //不存在关系，则创建
-                $disService = new DistributionService($this->distributionModel);
-                $res        = $disService->validateDistribution($user->id, $params['hcpAccountId'], 0, 2);   //验证角色绑定关系
-                if ($res && $res['code'] != 200) {
-                    return $res;
+            if ( !empty($params['recruitCode'])) {
+                $sfeUser = $userModel->first(['recruit_code' => $params['recruitCode']]);
+
+                if (empty($sfeUser)) {
+                    return ['data' => [], 'code' => 310041, 'msg' => '招募人不存在'];
                 }
 
-                if ( !$this->insertDisRecruit($params['hcpAccountId'], $user->id, $user->account_id)) {   //不存在记录则创建
-                    return ['data' => [], 'code' => 310044, 'msg' => '招募失败，请联系管理员'];
+                $log = $recruitModel->first(['hcp_accountid' => $params['hcpAccountId']]);
+
+                if (empty($log)) {
+                    $recruitData = [
+                        'hcp_accountid'  => $params['hcpAccountId'],
+                        'user_id'        => $sfeUser->id,
+                        'user_accountid' => $sfeUser->account_id
+                    ];
+
+                    $recruitModel->addData($recruitData);
                 }
 
-                //建立维护关系
-                $res2 = $disService->validateDistribution($user->id, $params['hcpAccountId']);   //验证角色关系绑定
-                if ($res2 && $res2['code'] != 200) {
-                    return $res;
+                $disLog = $this->distributionModel->first([
+                    'hcp_accountid' => $params['hcpAccountId'], 'user_id' => $sfeUser->id
+                ]);
+
+                if ($sfeUser->role_id != 1 && empty($disLog)) {     //不存在则创建
+                    $disData = [
+                        'hcp_accountid'  => $params['hcpAccountId'],
+                        'user_id'        => $sfeUser->id,
+                        'user_accountid' => $sfeUser->account_id,
+                        'last_time'      => date("Y-m-d H:i:s", strtotime('+ 30 day'))
+                    ];
+
+                    $this->distributionModel->addData($disData);
                 }
 
-                if ( !$this->validateDis($user->id, $params['hcpAccountId'])) {     //不存在则创建
-                    $role     = (new RoleModel())->first(['id' => $user->role_id]);
-                    $disDays  = ($role && $role->hcp_effect_days) ? $role->hcp_effect_days : 30;    //维护有效期
-                    $lastTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
-                    $this->insertDis($params['hcpAccountId'], $user->id, $user->account_id, $lastTime);
-                }
+                if ($sfeUser->introducer_id) {   //给推荐人绑定关系
+                    $introducer = $userModel->first(['id' => $sfeUser->introducer_id, 'is_enable' => 1]);
 
-                if ($user->introducer_id) {   //给推荐人绑定关系
-                    $res3 = $disService->validateDistribution($user->introducer_id, $params['hcpAccountId']);   //验证角色关系绑定
-                    if ($res3 && $res3['code'] != 200) {
-                        return $res;
+                    if ( !empty($introducer) && $introducer->role_id != 1 && $introducer->role_id != $sfeUser->role_id) {
+
+                        $disLog = $this->distributionModel->first([
+                            'hcp_accountid' => $params['hcpAccountId'], 'user_id' => $introducer->id
+                        ]);
+
+                        if (empty($disLog)) {
+
+                            $introducerRole = (new RoleModel())->first(['id' => $introducer->role_id]);
+                            $disDays        = ($introducerRole && $introducerRole->hcp_effect_days) ? $introducerRole->hcp_effect_days : 30;
+                            $lastTime       = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
+
+                            $disData = [
+                                'hcp_accountid'  => $params['hcpAccountId'],
+                                'user_id'        => $introducer->id,
+                                'user_accountid' => $introducer->account_id,
+                                'last_time'      => $lastTime
+                            ];
+
+                            $this->distributionModel->addData($disData);
+                        }
                     }
-
-                    $introducer = $res3['user'];
-                    if ( !$this->validateDis($user->introducer_id, $params['hcpAccountId'])) {    //不存在则创建
-                        $introducerRole = (new RoleModel())->first(['id' => $introducer->roleId]);
-                        $disDays        = ($introducerRole && $introducerRole->hcp_effect_days) ? $introducerRole->hcp_effect_days : 30;    //维护有效期
-                        $lastTime       = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
-
-                        $this->insertDis($params['hcpAccountId'], $user->introducer_id, $introducer->accountId, $lastTime);
-                    }
                 }
+
             }
+
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
