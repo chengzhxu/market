@@ -413,7 +413,9 @@ class UsersService
     public function updateUserStatus($userId = 0, $params = [])
     {
         try {
-            if ( !$userId) return ['code' => 310020, 'msg' => '用户传入失败'];
+            if ( !$userId || !isset($params['isEnable'])) {
+                return ['code' => 310020, 'msg' => '用户传入失败'];
+            }
 
             if ( !$this->model->findUserById($userId)) {
                 return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
@@ -423,13 +425,7 @@ class UsersService
                 return ['code' => 310021, 'msg' => '用户存在下级，无法执行该操作'];
             }
 
-            $set = [];
-            if (isset($params['isEnable'])) {
-                $set[] = ['is_enable' => intval($params['isEnable'])];
-            }
-            if ( !$set) {
-                return ['code' => 310022, 'msg' => '参数传入失败'];
-            }
+            $set = ['is_enable' => intval($params['isEnable'])];
 
             if ( !$this->model->updateUser($set, ['id' => $userId])) {
                 return ['code' => 310023, 'msg' => '更新用户状态失败'];
@@ -451,23 +447,23 @@ class UsersService
      *
      * @return array
      */
-    public function removeUserFromTeam($userId = 0, $teamId = 0)
+    public function removeUserFromTeam($userId = 0)
     {
         try {
-            if ( !$userId || !$teamId) return ['code' => 310200, 'msg' => '参数传入失败'];
+            if ( !$userId) return ['code' => 310200, 'msg' => '参数传入失败'];
 
             $user = $this->model->findUserById($userId);
-            if ( !$user) return ['code' => 310201, 'msg' => '用户获取失败'];
-            if ($user->team_id != $teamId) return ['code' => 310202, 'msg' => '该用户不属于此团队'];
+            if (empty($user) || $user->team_id == 0) {
+                return ['code' => 310201, 'msg' => '用户获取失败'];
+            }
+
             if ($this->model->fetchRow(['parent_id' => $userId])) return ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
 
-            $team = (new TeamModel())->findTeamById($teamId);
-            if ( !$team) return ['code' => 310204, 'msg' => '团队获取失败'];
+            if ( !$this->model->updateUser(['parent_id' => 0, 'team_id' => 0], ['id' => $userId])) {
+                return ['code' => 310205, 'msg' => '移除团队失败'];
+            }
 
-            $set = ['parent_id' => 0, 'team_id' => 0];
-            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310205, 'msg' => '移除团队失败'];
-
-            $this->updateTeamAltitude($teamId);    //更新团队层级
+            $this->updateTeamAltitude($user->team_id);    //更新团队层级
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
