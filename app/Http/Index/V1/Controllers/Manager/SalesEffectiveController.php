@@ -345,15 +345,6 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
-     * 删除用户
-     * @return \App\Http\Base\Controllers\json
-     */
-    public function destoryUser()
-    {
-        return $this->response();
-    }
-
-    /**
      * 查看团队结构(树状结构)
      * @return \App\Http\Base\Controllers\json
      */

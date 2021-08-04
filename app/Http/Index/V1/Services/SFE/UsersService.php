@@ -509,8 +509,14 @@ class UsersService
                 return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
             }
 
-            $qrCodeData = base64_encode(json_encode(['base_url' => $target_url]));
+            $qrcodeParams = [
+                'type'   => 'api',
+                'method' => 'GET',
+                'apiUrl' => $target_url,
+                'params' => []
+            ];
 
+            $qrCodeData   = base64_encode(json_encode($qrcodeParams));
             $qr_code_file = (new BaseService())->createQrCode($qrCodeData, $qr_code_path, $file_name);
 
             $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
@@ -645,7 +651,7 @@ class UsersService
     {
         $user = $this->model->getUserQyWechatInfo(['u.account_id' => $accountId]);
 
-        if(!empty($user)){
+        if ( !empty($user)) {
             $config   = config('yly.QywechatConfig');
             $qyconfig = ['corpid' => $config['corpid'], 'corpsecret' => $config['sfe']['corpsecret']];
 

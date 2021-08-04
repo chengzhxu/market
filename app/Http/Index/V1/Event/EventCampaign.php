@@ -97,6 +97,7 @@ class EventCampaign
             $goodsId = $order['itemId'];
             $goods   = [
                 'id'      => $goodsId, //必传
+                'title'   => $order['title'], //必传
                 'oid'     => $order['oid'], //必传
                 'num'     => $order['num'], //必传
                 'payment' => $order['payment'],

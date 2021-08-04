@@ -3,7 +3,6 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use App\Http\Index\V1\Models\SFE\CreditsModel;
-use App\Http\Index\V1\Models\SFE\TeamModel;
 use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +14,7 @@ use App\Http\Index\V1\Services\SFE\CreditsService;
 use App\Http\Index\V1\Models\SFE\SnapsHotModel;
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
+use App\Http\Index\V1\Models\SFE\ReportsModel;
 
 class OrderXueFen extends Base
 {
@@ -49,39 +49,6 @@ class OrderXueFen extends Base
         unset($order['goods']);
 
         return $this->handlePlaceOrder($order, $orderGoods);
-    }
-
-    /**
-     * 添加订单日志记录
-     *
-     * @param array $order
-     * @param array $goods
-     * @param array $commissionUser
-     * @return int
-     */
-    public function addOrderGoodsRecord($order, $goods, $commissionUser = [])
-    {
-        $marketOrderGoodsModel = new MarketOrderGoodsModel();
-
-        $log = [
-            'goods_id'            => $goods['id'],
-            'oid'                 => $goods['oid'],
-            'goods_num'           => $goods['num'],
-            'order_sn'            => $order['orderSn'],
-            'order_source'        => $order['sourceCode'],
-            'order_status'        => $order['orderStatus'],
-            'consumer_unionid'    => isset($order['unionid']) ? $order['unionid'] : '',
-            'consumer_account_id' => isset($order['accountId']) ? $order['accountId'] : '',
-        ];
-
-        if ( !empty($commissionUser)) {
-            $log['commission_time']         = $commissionUser['commission_time'];
-            $log['doctor_account_id']       = $commissionUser['from_account_id'];
-            $log['commission_log_id']       = $commissionUser['log_id'];
-            $log['is_effective_commission'] = $commissionUser['is_effective_commission'];;
-        }
-
-        return $marketOrderGoodsModel->addDataGetId($log);
     }
 
     /**
@@ -143,6 +110,7 @@ class OrderXueFen extends Base
                     'orderGoodsId'    => $logId,
                     'orderSn'         => $order['orderSn'],
                     'oid'             => $goods['oid'],
+                    'title'           => $goods['title'],
                     'itemId'          => $goods['id'],
                     'num'             => $goods['num'],
                     'payment'         => $goods['payment'],
@@ -181,6 +149,40 @@ class OrderXueFen extends Base
         $user = (new MarketCommissionsModel())->getCommissions($paramUser, $filter, $fields);
 
         return $user;
+    }
+
+
+    /**
+     * 添加订单日志记录
+     *
+     * @param array $order
+     * @param array $goods
+     * @param array $commissionUser
+     * @return int
+     */
+    public function addOrderGoodsRecord($order, $goods, $commissionUser = [])
+    {
+        $marketOrderGoodsModel = new MarketOrderGoodsModel();
+
+        $log = [
+            'goods_id'            => $goods['id'],
+            'oid'                 => $goods['oid'],
+            'goods_num'           => $goods['num'],
+            'order_sn'            => $order['orderSn'],
+            'order_source'        => $order['sourceCode'],
+            'order_status'        => $order['orderStatus'],
+            'consumer_unionid'    => isset($order['unionid']) ? $order['unionid'] : '',
+            'consumer_account_id' => isset($order['accountId']) ? $order['accountId'] : '',
+        ];
+
+        if ( !empty($commissionUser)) {
+            $log['commission_time']         = $commissionUser['commission_time'];
+            $log['doctor_account_id']       = $commissionUser['from_account_id'];
+            $log['commission_log_id']       = $commissionUser['log_id'];
+            $log['is_effective_commission'] = $commissionUser['is_effective_commission'];;
+        }
+
+        return $marketOrderGoodsModel->addDataGetId($log);
     }
 
 
@@ -343,9 +345,10 @@ class OrderXueFen extends Base
                     'operator'   => $params['oid'],
                     'score'      => $scoreTmp['hcp'] * $params['num'],
                     'remark'     => '订单分销',
+                    'title'      => $params['title']
                 ];
 
-                (new YlyxuefenService())->addXuefen($jifenParams);
+                $this->payReward($jifenParams, FALSE);
 
                 return ['code' => 86412, 'data' => [], 'msg' => '未设置团队佣金分配直接发给关联HCP'];
             }
@@ -383,6 +386,7 @@ class OrderXueFen extends Base
                     'operator'   => $params['oid'],
                     'score'      => $score * $params['num'],
                     'remark'     => '订单分销',
+                    'title'      => $params['title']
                 ];
 
                 $this->payReward($jifenParams, FALSE);
@@ -399,6 +403,7 @@ class OrderXueFen extends Base
                 'operator'   => $params['oid'],
                 'score'      => $scoreTmp['hcp'] * $params['num'],
                 'remark'     => '订单分销',
+                'title'      => $params['title']
             ];
 
             $this->payReward($jifenParams, FALSE);
@@ -491,6 +496,10 @@ class OrderXueFen extends Base
                         'score'              => $score * $params['num'],
                         'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                         'remark'             => '订单分销',
+                        'user_id'            => $list->id,
+                        'agent_accountId'    => $params['agent_accountId'],
+                        'item_id'            => $params['itemId'],
+                        'title'              => $params['title']
                     ];
 
                     $this->payReward($jifenParams);
@@ -508,6 +517,10 @@ class OrderXueFen extends Base
                     'score'              => $scoreTmp[$v->roleKey] * $params['num'],
                     'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                     'remark'             => '订单分销',
+                    'user_id'            => $v->id,
+                    'agent_accountId'    => $params['agent_accountId'],
+                    'item_id'            => $params['itemId'],
+                    'title'              => $params['title']
                 ];
 
                 $this->payReward($jifenParams);
@@ -526,7 +539,27 @@ class OrderXueFen extends Base
     {
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
 
+        $id          = 0;
+        $reportsMode = new ReportsModel();
+
+        if ($pushMsg) {
+
+            $data = [
+                'user_id'        => $jifenParams['user_id'],
+                'hcp_account_id' => $jifenParams['agent_accountId'],
+                'order_sn'       => $jifenParams['orderno'],
+                'item_id'        => $jifenParams['item_id'],
+                'operator'       => $jifenParams['operator'],
+                'account_id'     => $jifenParams['account_id'],
+                'score'          => $jifenParams['score'],
+                'title'          => $jifenParams['title'],
+            ];
+
+            $id = $reportsMode->addDataGetId($data);
+        }
+
         if ($jifenRes['code'] == 200 && $pushMsg) {
+            $id && $reportsMode->updateDataKV(['id' => $id], ['reward_res' => 2]);
             $msg = "佣金收益提醒:\n佣金:¥{$jifenParams['score']}";
             (new UsersService())->sendQyWechatMsg($jifenParams['account_id'], $msg);
         }
