@@ -90,18 +90,7 @@ class DistributionService
             $res = $this->validateDistribution($userId, $hcpAccountId);
             if ($res['code'] != 200) return $res;
 
-            $user = $res['user'];
-//            $roleName = $user->roleName;
-
-//            $disDays = 30;
-//            if ($roleName == 'DP' || $roleName == 'dp') {     //DP 招募
-//                $disDays = intval(config('app.sfeDistributionDPDays')) ?? 30;   //有效期
-//            } else if ($roleName == 'PC' || $roleName == 'pc') {   //PC 招募
-//                $disDays = intval(config('app.sfeDistributionPCDays')) ?? 45;   //有效期
-//            } else {
-//                return ['code' => 310122, 'msg' => '用户角色不在招募范围内'];
-//            }
-
+            $user     = $res['user'];
             $disDays  = $user->hcpEffectDays ?? 30;    //维护有效期
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 

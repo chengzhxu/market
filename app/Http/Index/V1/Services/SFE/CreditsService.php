@@ -17,11 +17,13 @@ use App\Http\Index\V1\Models\SFE\RoleModel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
+use App\Http\Index\V1\Models\SFE\ReportsModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class CreditsService
 {
-    public function getMyCredits(array $params, $getList = FALSE)
+    public function getMyCredits(array $params)
     {
         $userInfo = (new UsersModel())->findUser(['user.account_id' => $params['accountId'], 'user.is_enable' => 1]);
 
@@ -32,18 +34,59 @@ class CreditsService
             'mchid'      => $userInfo->roleJifenKey,
         ];
 
-        if ($getList) {
-            $xfParams['page'] = $params['page'];
-            $xfParams['size'] = $params['pageSize'];
+        $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
 
-            $credits = (new YlyxuefenService())->queryXuefenList($xfParams);
-        } else {
-            $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
+        if ($credits['code'] != 200) {
+            return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
         }
 
-        if ($credits['code'] != 200) return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
-
         return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 佣金明细
+     * @param array $params
+     * @return array
+     */
+    public function getMyCreditsLog(array $params)
+    {
+        $userInfo = (new UsersModel())->first(['id' => $params['userId'], 'is_enable' => 1]);
+
+        if (empty($userInfo)) {
+            return ['data' => [], 'code' => 71001, 'msg' => '用户不存在或已关闭'];
+        }
+
+        $filter = [
+            'user_id'    => $userInfo->id,
+            'reward_res' => 2,
+        ];
+
+        [$count, $list] = (new ReportsModel())->getUserReports($filter, $params['page'], $params['pageSize']);
+
+        $result = [
+            'page'     => $params['page'],
+            'pageSize' => $params['pageSize'],
+            'list'     => $list,
+            'count'    => $count
+        ];
+
+        $middleServie = new MiddleService();
+
+        if ( !empty($result['list'])) {
+
+            foreach ($result['list'] as $k => &$v) {
+
+                $v->hcpInfo = [];
+                $hcp        = $middleServie->getMiddleUserByCache($v->hcpAccountId);
+
+                if ( !empty($hcp)) {
+                    $v->hcpInfo['realName'] = $hcp['realName'];
+                    $v->hcpInfo['avatar']   = $hcp['avatar'];
+                }
+            }
+        }
+
+        return ['data' => $result, 'code' => 200, 'msg' => 'success'];
     }
 
 
@@ -86,7 +129,7 @@ class CreditsService
 
     /**
      * 新增商品佣金积分配置
-     * @param int $params
+     * @params int $params
      *
      * @return array
      */
