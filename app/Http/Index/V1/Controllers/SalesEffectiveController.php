@@ -131,6 +131,20 @@ class SalesEffectiveController extends BaseController
         return $this->response($result);
     }
 
+    public function getRetinue()
+    {
+        $params = $this->validate($this->request, [
+            'parentId' => 'int|required',
+        ]);
+
+        $params['userId'] = $this->sfeUser->id;
+
+        $result = $this->teamService->getTeamRetinue($params);
+
+        return $this->response($result);
+    }
+
+
     /**
      * 设置团队佣金
      */
