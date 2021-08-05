@@ -50,6 +50,9 @@ class CreditsService
      */
     public function getMyCreditsLog(array $params)
     {
+        $params['page']     = !empty($params['page']) ? $params['page'] : 1;
+        $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
         $userInfo = (new UsersModel())->first(['id' => $params['userId'], 'is_enable' => 1]);
 
         if (empty($userInfo)) {
@@ -57,9 +60,11 @@ class CreditsService
         }
 
         $filter = [
-            'user_id'    => $userInfo->id,
-            'reward_res' => 2,
+            'log.user_id'    => $userInfo->id,
+            'log.reward_res' => 2,
         ];
+
+        !empty($params['type']) && $filter['type'] = intval($params['type']);
 
         [$count, $list] = (new ReportsModel())->getUserReports($filter, $params['page'], $params['pageSize']);
 
@@ -69,7 +74,8 @@ class CreditsService
             'list'     => $list,
             'count'    => $count
         ];
-
+             
+        $result['statistics'] = (new ReportsModel())->getStatistics($userInfo->id) ;
         $middleServie = new MiddleService();
 
         if ( !empty($result['list'])) {

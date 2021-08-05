@@ -165,11 +165,10 @@ class SalesEffectiveController extends BaseController
         $params = $this->validate($this->request, [
             'page'     => 'int',
             'pageSize' => 'int',
+            'type'     => 'int'
         ]);
 
-        $params['page']     = !empty($params['page']) ? $params['page'] : 1;
-        $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
-        $params['userId']   = $this->sfeUser->id;
+        $params['userId'] = $this->sfeUser->id;
 
         $res = (new CreditsService())->getMyCreditsLog($params, TRUE);
 

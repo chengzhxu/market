@@ -40,4 +40,12 @@ class ReportsModel extends BaseModel
 
         return [$count, $db->orderBy('log.id', 'desc')->get($fields)->toArray()];
     }
+
+    public function getStatistics($userId)
+    {
+        $query = "SELECT count(type) as num,type FROM market_sfe_reports WHERE user_id = {$userId}";
+        $query .= " GROUP BY type";
+
+        return DB::connection()->select($query);
+    }
 }
