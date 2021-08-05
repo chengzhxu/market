@@ -82,7 +82,7 @@ class SalesEffectiveController extends BaseController
      */
     public function myRecruitCode()
     {
-        $result = $this->userService->getUserRecruitCode($this->sfeUser->accountId);
+        $result = $this->userService->getUserRecruitCode($this->sfeUser->id);
 
         return $this->response(isset($result['data']) ? $result['data'] : [], $result['msg'], $result['code']);
     }

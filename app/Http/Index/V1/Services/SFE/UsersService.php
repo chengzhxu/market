@@ -22,7 +22,7 @@ use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\QywecahatModel;
 use App\Http\Index\V1\Services\QyWechat\InsiderService;
 
-class UsersService
+class UsersService extends BaseService
 {
     private $model;
 
@@ -319,22 +319,19 @@ class UsersService
 
     /**
      * 销售个人招募码
-     * @param int $accountId
-     *
+     * @param int $userId
      * @return string
      */
-    public function getUserRecruitCode($accountId = 0)
+    public function getUserRecruitCode($userId = 0)
     {
-        if ( !$accountId) return ['code' => 310330, 'msg' => '参数传入失败'];
+        if ( !$userId) return ['code' => 310330, 'msg' => '参数传入失败'];
 
-        $user = $this->model->fetchRow(['account_id' => $accountId]);
+        $user = $this->model->fetchRow(['id' => $userId]);
         if ( !$user) return ['code' => 310331, 'msg' => '用户获取失败'];
-
-        if ( !$user->is_enable) return ['code' => 310332, 'msg' => '用户未启用'];
 
         if ( !$user->recruit_code) {
             $recruitCode = $this->createUserRecruitCode();
-            $this->model->updateUser(['recruit_code' => $recruitCode], ['account_id' => $accountId]);
+            $this->model->updateUser(['recruit_code' => $recruitCode], ['id' => $userId]);
         } else {
             $recruitCode = $user->recruit_code;
         }
@@ -413,7 +410,9 @@ class UsersService
     public function updateUserStatus($userId = 0, $params = [])
     {
         try {
-            if ( !$userId) return ['code' => 310020, 'msg' => '用户传入失败'];
+            if ( !$userId || !isset($params['isEnable'])) {
+                return ['code' => 310020, 'msg' => '用户传入失败'];
+            }
 
             if ( !$this->model->findUserById($userId)) {
                 return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
@@ -423,13 +422,7 @@ class UsersService
                 return ['code' => 310021, 'msg' => '用户存在下级，无法执行该操作'];
             }
 
-            $set = [];
-            if (isset($params['isEnable'])) {
-                $set[] = ['is_enable' => intval($params['isEnable'])];
-            }
-            if ( !$set) {
-                return ['code' => 310022, 'msg' => '参数传入失败'];
-            }
+            $set = ['is_enable' => intval($params['isEnable'])];
 
             if ( !$this->model->updateUser($set, ['id' => $userId])) {
                 return ['code' => 310023, 'msg' => '更新用户状态失败'];
@@ -451,23 +444,23 @@ class UsersService
      *
      * @return array
      */
-    public function removeUserFromTeam($userId = 0, $teamId = 0)
+    public function removeUserFromTeam($userId = 0)
     {
         try {
-            if ( !$userId || !$teamId) return ['code' => 310200, 'msg' => '参数传入失败'];
+            if ( !$userId) return ['code' => 310200, 'msg' => '参数传入失败'];
 
             $user = $this->model->findUserById($userId);
-            if ( !$user) return ['code' => 310201, 'msg' => '用户获取失败'];
-            if ($user->team_id != $teamId) return ['code' => 310202, 'msg' => '该用户不属于此团队'];
+            if (empty($user) || $user->team_id == 0) {
+                return ['code' => 310201, 'msg' => '用户获取失败'];
+            }
+
             if ($this->model->fetchRow(['parent_id' => $userId])) return ['code' => 310203, 'msg' => '该用户存在下级，无法移除团队'];
 
-            $team = (new TeamModel())->findTeamById($teamId);
-            if ( !$team) return ['code' => 310204, 'msg' => '团队获取失败'];
+            if ( !$this->model->updateUser(['parent_id' => 0, 'team_id' => 0], ['id' => $userId])) {
+                return ['code' => 310205, 'msg' => '移除团队失败'];
+            }
 
-            $set = ['parent_id' => 0, 'team_id' => 0];
-            if ( !$this->model->updateUser($set, ['id' => $userId])) return ['code' => 310205, 'msg' => '移除团队失败'];
-
-            $this->updateTeamAltitude($teamId);    //更新团队层级
+            $this->updateTeamAltitude($user->team_id);    //更新团队层级
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -481,8 +474,6 @@ class UsersService
     /**
      * 获取/生成销售个人二维码
      * @param int $userId
-     * @param string $target_url
-     *
      * @return array
      */
     public function createUserQrCode($userId = 0)
@@ -496,17 +487,8 @@ class UsersService
             $appUrl     = config('app.url');
             $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId . '&date=' . date('Y-m-d');
 
-            $data = [
-                'userId' => $userId,
-                'times'  => date('Y-m-d')
-            ];
-
-            $file_name    = md5(json_encode($data)) . '.jpg';
-            $qr_code_path = storage_path('upload/qr_code/');
-            $qr_code_file = $qr_code_path . $file_name;
-
-            if (file_exists($qr_code_file) && $user->qrcode_url) {
-                return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
+            if ($user->qrcode_url && $user->qrcode_create_time == date("Ymd")) {
+                  return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
             }
 
             $qrcodeParams = [
@@ -517,12 +499,19 @@ class UsersService
             ];
 
             $qrCodeData   = base64_encode(json_encode($qrcodeParams));
-            $qr_code_file = (new BaseService())->createQrCode($qrCodeData, $qr_code_path, $file_name);
+            $qr_code_file = $this->createYlyQrCode($qrCodeData);
+            $qrCodeUrl    = $this->uploadImageByGw($qr_code_file);
 
-            $qrCodeUrl = $this->uploadQrCodeToOss($qr_code_file);
-            if ( !$qrCodeUrl) return ['code' => 310020, 'msg' => '上传到OSS失败', 'data' => []];
+            if ( !$qrCodeUrl) {
+                return ['code' => 310020, 'msg' => '维护码生成失败，请刷新重试', 'data' => []];
+            }
+            unlink($qr_code_file);
+            $data = [
+                'qrcode_url'         => $qrCodeUrl,
+                'qrcode_create_time' => date("Ymd")
+            ];
 
-            (new UsersModel())->updateUser(['qrcode_url' => $qrCodeUrl], ['id' => $userId]);
+            (new UsersModel())->updateUser($data, ['id' => $userId]);
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
@@ -536,20 +525,6 @@ class UsersService
         ];
     }
 
-
-    /**
-     * 二维码上传OSS
-     * @param null $qrCode 二维码
-     *
-     * @return string
-     */
-    public function uploadQrCodeToOss($qrCode = NULL)
-    {
-        if ( !$qrCode) return FALSE;
-
-        return (new BaseService())->uploadImageByGw($qrCode);
-
-    }
 
     public function saveQyWechatUser($params)
     {

@@ -188,14 +188,13 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'userId' => 'int|required',
-                'teamId' => 'int|required'
+                'userId' => 'int|required'
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $result = $this->userService->removeUserFromTeam($params['userId'], $params['teamId']);
+        $result = $this->userService->removeUserFromTeam($params['userId']);
 
         return $this->response([], $result['msg'], $result['code']);
     }
