@@ -267,6 +267,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/index', 'SalesEffectiveController@index');
     $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
+    $router->get('/sfe/credits/stat', 'SalesEffectiveController@getRewardStat');
 
     $router->get('/sfe/user/get_my_hcp_counts', 'SalesEffectiveController@myHcpCounts');
     $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
