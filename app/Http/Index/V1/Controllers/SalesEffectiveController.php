@@ -33,12 +33,13 @@ class SalesEffectiveController extends BaseController
         $this->teamService = $teamService;
         $this->userService = $userService;
         $qyWechatUser      = $this->request->qyWechatUser;
-        $user              = (new UsersService())->getUserItem(['mobile' => '15876235946']);
+        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
 
         if ( !empty($user)) {
             $this->sfeUser = $user;
         } else {
-            exit('暂无访问权限');
+            redirect('https://www.doctopia.com.cn');
+            exit();
         }
     }
 
@@ -61,9 +62,9 @@ class SalesEffectiveController extends BaseController
      */
     public function userInfo()
     {
-        $result = $this->userService->getUserByAccount($this->sfeUser->accountId);
+        $result = $this->userService->getUserInfo(['userId' => $this->sfeUser->id]);
 
-        return $this->response($result);
+        return $this->camelResponse($result);
     }
 
     /**
