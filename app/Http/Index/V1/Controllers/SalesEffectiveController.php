@@ -126,7 +126,7 @@ class SalesEffectiveController extends BaseController
      */
     public function myTeam()
     {
-        $result = $this->teamService->findTeamByAccount($this->sfeUser->accountId);
+        $result = $this->teamService->findTeamByAccount($this->sfeUser->id);
 
         return $this->response($result);
     }

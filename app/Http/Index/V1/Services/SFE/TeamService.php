@@ -239,17 +239,17 @@ class TeamService
 
     /**
      * 获取指定 Account 所属的团队信息
-     * @param int $accountId
+     * @param int $userId
      *
      * @return array
      */
-    public function findTeamByAccount($accountId = 0)
+    public function findTeamByAccount($userId = 0)
     {
-        if ( !$accountId) return [];
+        if ( !$userId) return [];
 
         $userModel = new UsersModel();
 
-        $user = $userModel->fetchRow(['account_id' => $accountId]);
+        $user = $userModel->first(['id' => $userId]);
         if ( !$user || !$user->team_id) return [];
 
         $team = $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
@@ -258,9 +258,7 @@ class TeamService
 
         $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
 
-        $teamTree = $this->getTeamTree($user->team_id);
-
-        return ['team' => $team, 'teamTree' => $teamTree];
+        return $team;
     }
 
     public function getTeamRetinue(array $params)
@@ -270,8 +268,8 @@ class TeamService
         }
 
         $user = (new UsersModel())->first(['id' => $params['userId']]);
-        
-        $teamTree = $this->getTeamTree($user->team_id,$params['parentId']);
+
+        $teamTree = $this->getTeamTree($user->team_id, $params['parentId']);
 
         return $teamTree;
     }
