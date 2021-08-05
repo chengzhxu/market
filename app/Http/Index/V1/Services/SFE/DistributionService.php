@@ -269,14 +269,14 @@ class DistributionService
 
     /**
      * 获取销售人员的 HCP
-     * @param int $accountId
+     * @param int $userId
      * @param array $params
      *
      * @return array
      */
-    public function getHcpListByAccount($accountId = 0, $params = [])
+    public function getHcpListByAccount($userId = 0, $params = [])
     {
-        if ( !$accountId) return [];
+        if ( !$userId) return [];
 
         $type   = isset($params['type']) ? intval($params['type']) : 1;    //类型  1：维护； 2：招募
         $status = isset($params['status']) ? intval($params['status']) : 0;    //  0：所有； 1：失效
@@ -284,11 +284,11 @@ class DistributionService
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 30;
 
-        $tcWhere  = ['user_accountid', '=', $accountId];   //获取总数量
+        $tcWhere  = ['user_id', '=', $userId];   //获取总数量
         $dWhere[] = $tcWhere;
         $rWhere   = [
-            ['r.user_accountid', '=', $accountId],
-            ['d.user_accountid', '=', $accountId]
+            ['r.user_id', '=', $userId],
+            ['d.user_id', '=', $userId]
         ];
 
         if ($status) {              //失效关系
@@ -296,7 +296,7 @@ class DistributionService
             $rWhere[] = ['d.is_effective', '=', 0];
         }
 
-        if (isset($params['month']) && !empty($params['month'])) {
+        if (!empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
 
@@ -330,7 +330,6 @@ class DistributionService
 
         $result        = json_decode(json_encode($result), TRUE);
         $accountIdList = $result ? array_column($result, 'hcpAccountId') : [];
-
         $hcpList = $this->tranceHcpList($result);
         $result  = $accountIdList ? (new MiddleService())->getMiddleDocList($accountIdList) : [];
 

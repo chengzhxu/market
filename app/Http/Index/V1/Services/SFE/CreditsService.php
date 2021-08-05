@@ -74,8 +74,7 @@ class CreditsService
             'list'     => $list,
             'count'    => $count
         ];
-             
-        $result['statistics'] = (new ReportsModel())->getStatistics($userInfo->id) ;
+
         $middleServie = new MiddleService();
 
         if ( !empty($result['list'])) {
@@ -93,6 +92,15 @@ class CreditsService
         }
 
         return ['data' => $result, 'code' => 200, 'msg' => 'success'];
+    }
+
+    public function statistics($params)
+    {
+        if (empty($params['userId'])) {
+            return [];
+        }
+
+        return (new ReportsModel())->getStatistics($params['userId']);
     }
 
 

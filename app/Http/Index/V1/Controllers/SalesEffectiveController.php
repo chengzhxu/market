@@ -116,7 +116,7 @@ class SalesEffectiveController extends BaseController
     {
         $params = $this->request->input();
 
-        $result = $this->disService->getHcpListByAccount($this->sfeUser->accountId, $params);
+        $result = $this->disService->getHcpListByAccount($this->sfeUser->id, $params);
 
         return $this->response($result);
     }
@@ -170,10 +170,17 @@ class SalesEffectiveController extends BaseController
 
         $params['userId'] = $this->sfeUser->id;
 
-        $res = (new CreditsService())->getMyCreditsLog($params, TRUE);
+        $res = (new CreditsService())->getMyCreditsLog($params);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
+    public function getRewardStat()
+    {
+        $params['userId'] = $this->sfeUser->id;
 
+        $res = (new CreditsService())->statistics($params);
+
+        return $this->response($res);
+    }
 }
