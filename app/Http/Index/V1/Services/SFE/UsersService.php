@@ -378,6 +378,7 @@ class UsersService extends BaseService
         $item = $this->model->findUser($filter);
 
         if ( !empty($item)) {
+            $item->mobile = substr_replace($item->mobile, '****', 3, 4);
             $reward       = (new CreditsService())->getMyCredits(['accountId' => $item->accountId]);
             $item->reward = $reward['data'];
             $item->hcpNum = (new DistributionService())->getHcpCountsByAccount($item->accountId);
