@@ -259,6 +259,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
     $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
     $router->get('/sfe/user/get_visiting_list', 'SalesEffectiveController@getVisitingList');
+    $router->get('/sfe/recruit/log', 'SalesEffectiveController@getRecruitLog');
 
 });
 
@@ -280,10 +281,11 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1/manager'], function ($router) {
+    //Job检查维护关系是否过期
     $router->get('/sfe/user/check_recruit_code', 'SalesEffectiveController@checkUserRecruitCode');
 });
 
-// SFE - 扫码创建与 HCP 的维护关系
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
+    // SFE - 扫码创建与 HCP 的维护关系
     $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
 });
