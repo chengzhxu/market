@@ -23,9 +23,9 @@ class DistributionService
 {
     private $model;
 
-    public function __construct(DistributionModel $disModel)
+    public function __construct()
     {
-        $this->model = $disModel;
+        $this->model = new DistributionModel();
     }
 
 

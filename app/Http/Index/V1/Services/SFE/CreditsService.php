@@ -37,7 +37,7 @@ class CreditsService
         $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
 
         if ($credits['code'] != 200) {
-            return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
+            return ['data' => ['totalScore' => 0], 'code' => 71003, 'msg' => '查询失败'];
         }
 
         return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
