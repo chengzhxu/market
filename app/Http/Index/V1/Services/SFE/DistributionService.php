@@ -296,7 +296,7 @@ class DistributionService
             $rWhere[] = ['d.is_effective', '=', 0];
         }
 
-        if (!empty($params['month'])) {
+        if ( !empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
 
@@ -328,16 +328,19 @@ class DistributionService
                 break;
         }
 
-        $result        = json_decode(json_encode($result), TRUE);
-        $accountIdList = $result ? array_column($result, 'hcpAccountId') : [];
-        $hcpList = $this->tranceHcpList($result);
-        $result  = $accountIdList ? (new MiddleService())->getMiddleDocList($accountIdList) : [];
+        $result = json_decode(json_encode($result), TRUE);
 
-        foreach ($result as &$row) {
-            $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
+        if ( !empty($result)) {
+            $hcpAccountList = array_column($result, 'hcpAccountId');
+            $hcpList        = $this->tranceHcpList($result);
+            $result         = (new MiddleService())->getMiddleDocList($hcpAccountList);
 
-            $hcp = $hcpList[$row['accountId']];
-            $row = array_merge($row, $hcp);
+            foreach ($result as &$row) {
+                $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
+
+                $hcp = $hcpList[$row['accountId']];
+                $row = array_merge($row, $hcp);
+            }
         }
 
         return [
