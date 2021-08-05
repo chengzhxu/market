@@ -85,23 +85,6 @@ class DistributionRecruitModel extends BaseModel
     }
 
     /**
-     * 获取数据
-     * @param array $where
-     * @param string[] $fields
-     *
-     * @return array
-     */
-    public function fetchRows($where = [], $fields = ['*'])
-    {
-        $db = DB::connection($this->conn)
-            ->table($this->tableName);
-
-        if ($where) $db->where($where);
-
-        return $db->get($fields);
-    }
-
-    /**
      * HCP 和销售人员关系
      */
     public function fetchUserRow($where = [])
@@ -191,7 +174,7 @@ class DistributionRecruitModel extends BaseModel
      *
      * @return array
      */
-    public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'desc', $direction = 'update_time')
+    public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'update_time', $direction = 'desc')
     {
         $fields = [
             'r.hcp_accountid as hcpAccountId', 'd.is_effective as isEffective',
@@ -212,6 +195,36 @@ class DistributionRecruitModel extends BaseModel
             ->get($fields);
 
         return [$list, $counts];
+    }
+
+
+    public function recruitLog($filter = [], $fields = [], $page = 0, $pageSize = 0, $isCount = TRUE)
+    {
+        if (empty($fields)) {
+            $fields = [
+                'log.user_accountid as accountId', 'log.hcp_accountid as hcpAccountId', 'u.mobile', 'log.id',
+                'u.real_name as realName', 'log.create_time as createTime', 'hcp.real_name as hcpName'
+            ];
+        }
+
+        $db = DB::connection()
+            ->table($this->tableName, 'log')
+            ->join('market_sfe_users as u', 'u.id', '=', 'log.user_id')
+            ->leftJoin('market_sfe_users as hcp', 'hcp.account_id', '=', 'log.hcp_accountid')
+            ->where($filter);
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        $list = $db->orderBy('log.id', 'desc')->get($fields)->toArray();
+
+        return [$list, $count];
     }
 
 

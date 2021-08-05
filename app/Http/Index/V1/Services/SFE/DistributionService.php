@@ -408,4 +408,45 @@ class DistributionService
             'count'    => $counts
         ];
     }
+
+    /**
+     * 获取我的招募记录
+     * @param array $params
+     * @return array
+     */
+    public function getRecruitList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
+
+        [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
+
+        $middleService = new MiddleService();
+        foreach ($result as $row) {
+
+            if (empty($row->hcpName)) {
+                $docInfo = $middleService->getMiddleDocInfo($row->accountId);
+
+                if ( !empty($docInfo)) {
+                    $docInfo      = (new UsersService())->createUserRecruitCode();
+                    $row->hcpName = $docInfo['realName'];
+                }
+            }
+
+            $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
 }
