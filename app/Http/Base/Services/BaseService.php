@@ -175,14 +175,14 @@ class BaseService
      *
      * @return string
      */
-    public function createQrCode($data = NULL, $filePath = '', $fileName = '', $size = 4)
+    public function createYlyQrCode($data = NULL, $filePath = '', $fileName = '', $size = 4)
     {
         if ( !$data) {
             return '';
         }
 
         if ( !$filePath) $filePath = storage_path('upload/qr_code/');
-        if ( !$fileName) $fileName = md5(time()) . '.jpg';
+        if ( !$fileName) $fileName = md5($data) . '.jpg';
 
         !file_exists($filePath) && mkdir($filePath, 0777, TRUE);
         $qr_code_file = $filePath . $fileName;

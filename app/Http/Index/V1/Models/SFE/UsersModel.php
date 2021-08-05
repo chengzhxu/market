@@ -170,7 +170,8 @@ class UsersModel extends BaseModel
     /**
      * 获取指定数据
      * @param array $where
-     * @param string[] $fields
+     * @param array $fields
+     * @return array
      */
     public function fetchRow($where = [], $fields = ['*'])
     {
