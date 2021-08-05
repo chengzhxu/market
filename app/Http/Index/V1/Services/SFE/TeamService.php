@@ -125,8 +125,6 @@ class TeamService
 
             $settingModel = new TeamSettingModel();
 
-//            $data['team_altitude'] = count($params['rewardSetting']);
-
             if ($id) {      // 编辑
                 $entity = $this->model->findTeamById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取团队失败'];
@@ -186,6 +184,7 @@ class TeamService
      * 设定Team管理者
      * @param int $teamId
      * @param int $managerId
+     * @return array
      */
     public function setTeamManager($teamId = 0, $managerId = 0)
     {
@@ -276,19 +275,19 @@ class TeamService
 
     /**
      * 销售设置团队佣金
-     * @param int $accountId
+     * @param int $userId
      * @param array $params
      *
      * @return array
      */
-    public function setTeamReward($accountId = 0, $params = [])
+    public function setTeamReward($userId = 0, $params = [])
     {
         try {
-            if ( !$accountId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
+            if ( !$userId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
             if ( !isset($params['teamId'])) return ['code' => 320011, 'msg' => '团队Id传入失败'];
             if ( !isset($params['rewardSetting'])) return ['code' => 320011, 'msg' => '佣金配置传入失败'];
 
-            $user = (new UsersModel())->fetchRow(['account_id' => $accountId]);
+            $user = (new UsersModel())->first(['id' => $userId]);
             if ( !$user) return ['code' => 320012, 'msg' => '用户获取失败'];
             if (intval($user->team_id) !== $params['teamId']) return ['code' => 320012, 'msg' => '用户与团队不匹配'];
 
@@ -308,6 +307,27 @@ class TeamService
         }
 
         return ['code' => 200, 'msg' => ''];
+    }
+
+    public function getTeamRewardSetting($params)
+    {
+        if (empty($params['rewardType']) || empty($params['userId'])) {
+            return [];
+        }
+
+        $user     = (new UsersModel())->first(['id' => $params['userId']]);
+        $itemInfo = (new TeamModel())->first(['id' => $user->team_id]);
+        $setting  = (new TeamSettingModel())->first(
+            ['team_id' => $user->team_id, 'reward_type' => $params['rewardType']],
+            ['reward_setting', 'reward_type']
+        );
+
+        if ( !empty($itemInfo)) {
+            $itemInfo->reward_type = $params['rewardType'];
+            $itemInfo->reward_setting = empty($setting)?[]:json_decode($setting->reward_setting);
+        }
+
+        return $itemInfo;
     }
 
 

@@ -131,6 +131,10 @@ class SalesEffectiveController extends BaseController
         return $this->response($result);
     }
 
+    /**
+     * 获取团队下级成员
+     * @return \App\Http\Base\Controllers\json
+     */
     public function getRetinue()
     {
         $params = $this->validate($this->request, [
@@ -144,6 +148,22 @@ class SalesEffectiveController extends BaseController
         return $this->response($result);
     }
 
+    /**
+     * 根据不同的类型获取团队配置
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getRewardSetting()
+    {
+        $params = $this->validate($this->request, [
+            'rewardType' => 'required',
+        ]);
+
+        $params['userId'] = $this->sfeUser->id;
+
+        $result = $this->teamService->getTeamRewardSetting($params);
+
+        return $this->camelResponse($result);
+    }
 
     /**
      * 设置团队佣金
@@ -152,7 +172,7 @@ class SalesEffectiveController extends BaseController
     {
         $params = $this->request->json()->all();
 
-        $result = $this->teamService->setTeamReward($this->sfeUser->accountId, $params);
+        $result = $this->teamService->setTeamReward($this->sfeUser->id, $params);
 
         return $this->response([], $result['msg'], $result['code']);
     }
