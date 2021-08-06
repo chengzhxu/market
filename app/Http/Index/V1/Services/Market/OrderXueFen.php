@@ -71,7 +71,7 @@ class OrderXueFen extends Base
             $log = $orderGoodsModel->first(['order_sn' => $order['orderSn'], 'oid' => $goods['oid']]);
 
             if ( !empty($log)) {
-                continue;
+               // continue;
             }
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
@@ -560,7 +560,7 @@ class OrderXueFen extends Base
 
         if ($jifenRes['code'] == 200 && $pushMsg) {
             $id && $reportsMode->updateDataKV(['id' => $id], ['reward_res' => 2]);
-            $msg = "佣金收益提醒:\n佣金:¥{$jifenParams['score']}";
+            $msg = "佣金收益提醒\n佣金：¥{$jifenParams['score']}\n商品：{$jifenParams['title']}";
             (new UsersService())->sendQyWechatMsg($jifenParams['account_id'], $msg);
         }
     }

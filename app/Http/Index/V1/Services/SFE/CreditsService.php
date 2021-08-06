@@ -37,7 +37,7 @@ class CreditsService
         $credits = (new YlyxuefenService())->queryTotalXuefen($xfParams);
 
         if ($credits['code'] != 200) {
-            return ['data' => [], 'code' => 71003, 'msg' => '查询失败'];
+            return ['data' => ['totalScore' => 0], 'code' => 71003, 'msg' => '查询失败'];
         }
 
         return ['data' => $credits['data'], 'code' => 200, 'msg' => 'success'];
@@ -50,6 +50,9 @@ class CreditsService
      */
     public function getMyCreditsLog(array $params)
     {
+        $params['page']     = !empty($params['page']) ? $params['page'] : 1;
+        $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
         $userInfo = (new UsersModel())->first(['id' => $params['userId'], 'is_enable' => 1]);
 
         if (empty($userInfo)) {
@@ -57,9 +60,11 @@ class CreditsService
         }
 
         $filter = [
-            'user_id'    => $userInfo->id,
-            'reward_res' => 2,
+            'log.user_id'    => $userInfo->id,
+            'log.reward_res' => 2,
         ];
+
+        !empty($params['type']) && $filter['type'] = intval($params['type']);
 
         [$count, $list] = (new ReportsModel())->getUserReports($filter, $params['page'], $params['pageSize']);
 
@@ -87,6 +92,15 @@ class CreditsService
         }
 
         return ['data' => $result, 'code' => 200, 'msg' => 'success'];
+    }
+
+    public function statistics($params)
+    {
+        if (empty($params['userId'])) {
+            return [];
+        }
+
+        return (new ReportsModel())->getStatistics($params['userId']);
     }
 
 

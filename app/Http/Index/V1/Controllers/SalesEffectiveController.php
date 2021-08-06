@@ -33,12 +33,13 @@ class SalesEffectiveController extends BaseController
         $this->teamService = $teamService;
         $this->userService = $userService;
         $qyWechatUser      = $this->request->qyWechatUser;
-        $user              = (new UsersService())->getUserItem(['mobile' => '15876235946']);
+        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
 
         if ( !empty($user)) {
             $this->sfeUser = $user;
         } else {
-            exit('暂无访问权限');
+            redirect('https://www.doctopia.com.cn');
+            exit();
         }
     }
 
@@ -61,9 +62,9 @@ class SalesEffectiveController extends BaseController
      */
     public function userInfo()
     {
-        $result = $this->userService->getUserByAccount($this->sfeUser->accountId);
+        $result = $this->userService->getUserInfo(['userId' => $this->sfeUser->id]);
 
-        return $this->response($result);
+        return $this->camelResponse($result);
     }
 
     /**
@@ -115,7 +116,7 @@ class SalesEffectiveController extends BaseController
     {
         $params = $this->request->input();
 
-        $result = $this->disService->getHcpListByAccount($this->sfeUser->accountId, $params);
+        $result = $this->disService->getHcpListByAccount($this->sfeUser->id, $params);
 
         return $this->response($result);
     }
@@ -125,10 +126,24 @@ class SalesEffectiveController extends BaseController
      */
     public function myTeam()
     {
-        $result = $this->teamService->findTeamByAccount($this->sfeUser->accountId);
+        $result = $this->teamService->findTeamByAccount($this->sfeUser->id);
 
         return $this->response($result);
     }
+
+    public function getRetinue()
+    {
+        $params = $this->validate($this->request, [
+            'parentId' => 'int|required',
+        ]);
+
+        $params['userId'] = $this->sfeUser->id;
+
+        $result = $this->teamService->getTeamRetinue($params);
+
+        return $this->response($result);
+    }
+
 
     /**
      * 设置团队佣金
@@ -164,16 +179,22 @@ class SalesEffectiveController extends BaseController
         $params = $this->validate($this->request, [
             'page'     => 'int',
             'pageSize' => 'int',
+            'type'     => 'int'
         ]);
 
-        $params['page']     = !empty($params['page']) ? $params['page'] : 1;
-        $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
-        $params['userId']   = $this->sfeUser->id;
+        $params['userId'] = $this->sfeUser->id;
 
-        $res = (new CreditsService())->getMyCreditsLog($params, TRUE);
+        $res = (new CreditsService())->getMyCreditsLog($params);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
+    public function getRewardStat()
+    {
+        $params['userId'] = $this->sfeUser->id;
 
+        $res = (new CreditsService())->statistics($params);
+
+        return $this->response($res);
+    }
 }

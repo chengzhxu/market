@@ -239,17 +239,17 @@ class TeamService
 
     /**
      * 获取指定 Account 所属的团队信息
-     * @param int $accountId
+     * @param int $userId
      *
      * @return array
      */
-    public function findTeamByAccount($accountId = 0)
+    public function findTeamByAccount($userId = 0)
     {
-        if ( !$accountId) return [];
+        if ( !$userId) return [];
 
         $userModel = new UsersModel();
 
-        $user = $userModel->fetchRow(['account_id' => $accountId]);
+        $user = $userModel->first(['id' => $userId]);
         if ( !$user || !$user->team_id) return [];
 
         $team = $this->transTeamSetting($this->model->getTeamInfo($user->team_id));
@@ -258,9 +258,20 @@ class TeamService
 
         $team['totalNums'] = $userModel->getUserCounts(['team_id' => $user->team_id]);     //团队数量
 
-        $teamTree = $this->getTeamTree($user->team_id);
+        return $team;
+    }
 
-        return ['team' => $team, 'teamTree' => $teamTree];
+    public function getTeamRetinue(array $params)
+    {
+        if ( !isset($params['parentId']) || empty($params['userId'])) {
+            return [];
+        }
+
+        $user = (new UsersModel())->first(['id' => $params['userId']]);
+
+        $teamTree = $this->getTeamTree($user->team_id, $params['parentId']);
+
+        return $teamTree;
     }
 
     /**
@@ -330,7 +341,7 @@ class TeamService
 
         $fields = [
             'id', 'mobile', 'head_img as headImg', 'real_name as realName', 'title',
-            'join_team_time as joinTeamTime', 'parent_id', 'create_time as createTime'
+            'join_team_time as joinTeamTime', 'parent_id as parentId', 'create_time as createTime'
         ];
         $users  = (new UsersModel())->search(['team_id' => $teamId], [], 'parent_id', $fields);
         $users  = json_decode(json_encode($users), TRUE);
@@ -347,7 +358,7 @@ class TeamService
             $level++;
 
             foreach ($userList as $key => $user) {
-                if ($user['parent_id'] == $pid) {
+                if ($user['parentId'] == $pid) {
                     $user['level']      = $level;
                     $children           = $this->transTeamTree($userList, $user['id'], $level);
                     $user['childCount'] = count($children);

@@ -23,9 +23,9 @@ class DistributionService
 {
     private $model;
 
-    public function __construct(DistributionModel $disModel)
+    public function __construct()
     {
-        $this->model = $disModel;
+        $this->model = new DistributionModel();
     }
 
 
@@ -269,14 +269,14 @@ class DistributionService
 
     /**
      * 获取销售人员的 HCP
-     * @param int $accountId
+     * @param int $userId
      * @param array $params
      *
      * @return array
      */
-    public function getHcpListByAccount($accountId = 0, $params = [])
+    public function getHcpListByAccount($userId = 0, $params = [])
     {
-        if ( !$accountId) return [];
+        if ( !$userId) return [];
 
         $type   = isset($params['type']) ? intval($params['type']) : 1;    //类型  1：维护； 2：招募
         $status = isset($params['status']) ? intval($params['status']) : 0;    //  0：所有； 1：失效
@@ -284,11 +284,11 @@ class DistributionService
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 30;
 
-        $tcWhere  = ['user_accountid', '=', $accountId];   //获取总数量
+        $tcWhere  = ['user_id', '=', $userId];   //获取总数量
         $dWhere[] = $tcWhere;
         $rWhere   = [
-            ['r.user_accountid', '=', $accountId],
-            ['d.user_accountid', '=', $accountId]
+            ['r.user_id', '=', $userId],
+            ['d.user_id', '=', $userId]
         ];
 
         if ($status) {              //失效关系
@@ -296,7 +296,7 @@ class DistributionService
             $rWhere[] = ['d.is_effective', '=', 0];
         }
 
-        if (isset($params['month']) && !empty($params['month'])) {
+        if ( !empty($params['month'])) {
             $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
             $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
 
@@ -328,17 +328,19 @@ class DistributionService
                 break;
         }
 
-        $result        = json_decode(json_encode($result), TRUE);
-        $accountIdList = $result ? array_column($result, 'hcpAccountId') : [];
+        $result = json_decode(json_encode($result), TRUE);
 
-        $hcpList = $this->tranceHcpList($result);
-        $result  = $accountIdList ? (new MiddleService())->getMiddleDocList($accountIdList) : [];
+        if ( !empty($result)) {
+            $hcpAccountList = array_column($result, 'hcpAccountId');
+            $hcpList        = $this->tranceHcpList($result);
+            $result         = (new MiddleService())->getMiddleDocList($hcpAccountList);
 
-        foreach ($result as &$row) {
-            $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
+            foreach ($result as &$row) {
+                $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
 
-            $hcp = $hcpList[$row['accountId']];
-            $row = array_merge($row, $hcp);
+                $hcp = $hcpList[$row['accountId']];
+                $row = array_merge($row, $hcp);
+            }
         }
 
         return [
@@ -397,6 +399,47 @@ class DistributionService
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
         foreach ($result as $row) {
+            $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+    /**
+     * 获取我的招募记录
+     * @param array $params
+     * @return array
+     */
+    public function getRecruitList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
+
+        [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
+
+        $middleService = new MiddleService();
+        foreach ($result as $row) {
+
+            if (empty($row->hcpName)) {
+                $docInfo = $middleService->getMiddleDocInfo($row->accountId);
+
+                if ( !empty($docInfo)) {
+                    $docInfo      = (new UsersService())->createUserRecruitCode();
+                    $row->hcpName = $docInfo['realName'];
+                }
+            }
+
             $row->accountId    = strval($row->accountId);
             $row->hcpAccountId = strval($row->hcpAccountId);
         }

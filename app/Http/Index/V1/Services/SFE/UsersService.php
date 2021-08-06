@@ -14,13 +14,13 @@ namespace App\Http\Index\V1\Services\SFE;
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\TeamModel;
-use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\QywecahatModel;
 use App\Http\Index\V1\Services\QyWechat\InsiderService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 
 class UsersService extends BaseService
 {
@@ -365,15 +365,26 @@ class UsersService extends BaseService
 
     /**
      * 获取销售个人信息
-     * @param int $accountId
-     *
+     * @param $params
      * @return array
      */
-    public function getUserByAccount($accountId = 0)
+    public function getUserInfo(array $params)
     {
-        if ( !$accountId) return [];
+        if ( !$params) return [];
 
-        return $this->model->findUser(['user.account_id' => $accountId]);
+        $filter = [];
+        !empty($params['userId']) && $filter['user.id'] = intval($params['userId']);
+
+        $item = $this->model->findUser($filter);
+
+        if ( !empty($item)) {
+            $item->mobile = substr_replace($item->mobile, '****', 3, 4);
+            $reward       = (new CreditsService())->getMyCredits(['accountId' => $item->accountId]);
+            $item->reward = $reward['data'];
+            $item->hcpNum = (new DistributionService())->getHcpCountsByAccount($item->accountId);
+        }
+
+        return $item;
     }
 
 
@@ -488,7 +499,7 @@ class UsersService extends BaseService
             $target_url = $appUrl . '/v1/sfe/user/scan_qrcode?userId=' . $userId . '&date=' . date('Y-m-d');
 
             if ($user->qrcode_url && $user->qrcode_create_time == date("Ymd")) {
-                  return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
+                return ['code' => 200, 'msg' => '', 'data' => ['qrCodeUrl' => $user->qrcode_url]];
             }
 
             $qrcodeParams = [
