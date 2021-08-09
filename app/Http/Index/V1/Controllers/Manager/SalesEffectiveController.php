@@ -410,14 +410,14 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'id'            => 'int',
+                'teamId'        => 'required|int',
                 'teamName'      => 'required',
                 'managerId'     => 'int',
                 'description'   => '',
                 'announcement'  => '',
                 'teamAltitude'  => 'int',
                 'rewardSetting' => '',
-                'rewardType'    => ''
+                'rewardType'    => 'required'
             ]
         );
 
