@@ -38,7 +38,9 @@ class SalesEffectiveController extends BaseController
         if ( !empty($user)) {
             $this->sfeUser = $user;
         } else {
-            redirect('https://www.doctopia.com.cn');
+            $url = config('yly.officetmpapp.host') . '/main/sfe/authority';
+
+            redirect($url);
             exit();
         }
     }
@@ -49,11 +51,8 @@ class SalesEffectiveController extends BaseController
      */
     public function index()
     {
-        //@TODO 等待接入移动端地址
-        print_r($this->request->qyWechatUser);
-        exit;
-
-        return redirect('https://www.doctopia.com.cn');
+        $url = config('yly.officetmpapp.host') . '/main/sfe/index';
+        return redirect($url);
     }
 
     /**
