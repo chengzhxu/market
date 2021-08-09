@@ -170,7 +170,11 @@ class SalesEffectiveController extends BaseController
      */
     public function setTeamReward()
     {
-        $params = $this->request->json()->all();
+        $params = $this->validate($this->request, [
+            'rewardType'    => 'required',
+            'rewardSetting' => 'required',
+            'teamId'        => 'required',
+        ]);
 
         $result = $this->teamService->setTeamReward($this->sfeUser->id, $params);
 
