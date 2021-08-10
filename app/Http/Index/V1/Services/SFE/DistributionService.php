@@ -87,8 +87,20 @@ class DistributionService
 
             if ($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
 
+            $log      = [
+                'hcp_accountid' => $hcpAccountId,
+                'users_id'      => $userId,
+                'is_effective'  => 0,
+                'users_ip'      => $_SERVER['REMOTE_ADDR']
+            ];
+            $logModel = new VisitingLogModel();
+
             $res = $this->validateDistribution($userId, $hcpAccountId);
-            if ($res['code'] != 200) return $res;
+            if ($res['code'] != 200) {
+                $logModel->addData($log);
+
+                return $res;
+            }
 
             $user     = $res['user'];
             $disDays  = $user->hcpEffectDays ?? 30;    //维护有效期
@@ -100,7 +112,7 @@ class DistributionService
             ];
 
             $row = $this->model->fetchRow($where);
-            if ( !$row) {     // 建立联系
+            if ( !$row) {
                 $data = [
                     'hcp_accountid'  => $hcpAccountId,
                     'user_id'        => $userId,
@@ -111,27 +123,25 @@ class DistributionService
                 ];
 
                 $res = $this->model->saveDistribution($data);
-            } else {     //刷新联系 - 延长有效期
-                $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
-                $res = $this->model->updateDistribution($set, $where);
+            } else {
+                $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
+
+                if (empty($recruit) || $recruit->create_time != date('Y-m-d H:i:s')) {
+                    $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
+                    $res = $this->model->updateDistribution($set, $where);
+                }
             }
 
-            if ( !$res) return ['code' => 310122, 'msg' => '操作失败'];
-
-            $log = [
-                'hcp_accountid' => $hcpAccountId,
-                'users_id'      => $userId,
-                'is_effective'  => 1,
-                'users_ip'      => $_SERVER['REMOTE_ADDR']
-            ];
-            (new VisitingLogModel())->addLog($log);
+            if ( !$res) return ['code' => 310122, 'msg' => '扫码失败请稍后重试'];
+            $log['is_effective'] = 1;
+            $logModel->addData($log);
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
-            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+            return ['code' => $e->getCode(), 'msg' => '扫码失败请稍后重试'];
         }
 
-        return ['code' => 200, 'msg' => ''];
+        return ['code' => 200, 'msg' => '扫码成功'];
     }
 
 
@@ -195,8 +205,10 @@ class DistributionService
     {
         //判断用户是否正常
         $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
-        if ( !$user) return ['code' => 310121, 'msg' => '未找到对应的用户信息'];
-        if ($user->isEnable != 1) return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+
+        if ( !$user || $user->isEnable != 1) {
+            return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+        }
 
         $res = [];
         switch ($type) {
