@@ -93,8 +93,7 @@ class TeamService
         try {
             $teamInfo = [
                 'description'  => $params['description'] ?? '',
-                'announcement' => $params['announcement'] ?? '',
-                'manager_id'   => $params['managerId'] ?? 0,
+                'announcement' => $params['announcement'] ?? ''
             ];
 
             !empty($params['teamName']) && $teamInfo['team_name'] = $params['teamName'];
@@ -103,6 +102,7 @@ class TeamService
                 $manager = (new UsersModel())->findUserById($params['managerId']);
                 if ( !$manager) return ['code' => 310018, 'msg' => '管理员信息获取失败'];
                 if ($manager->team_id != $params['teamId']) return ['code' => 310019, 'msg' => '管理员不是当前团队成员'];
+                $teamInfo['manager_id'] = $params['managerId'];
             }
 
             $rewardSetting = [];    //分佣配置
