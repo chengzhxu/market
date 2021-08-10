@@ -183,7 +183,10 @@ class DistributionRecruitModel extends BaseModel
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as r')
-            ->join('market_sfe_distribution as d', 'r.hcp_accountid', '=', 'd.hcp_accountid');
+            ->leftJoin('market_sfe_distribution as d', function ($join) {
+                $join->on('r.hcp_accountid', '=', 'd.hcp_accountid')
+                    ->where('d.user_id', '=', 'r.user_id');
+            });
 
         if ($where) {
             $db->where($where);

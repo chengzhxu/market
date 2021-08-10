@@ -282,13 +282,12 @@ class DistributionService
         $status = isset($params['status']) ? intval($params['status']) : 0;    //  0：所有； 1：失效
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
-        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 30;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
         $tcWhere  = ['user_id', '=', $userId];   //获取总数量
         $dWhere[] = $tcWhere;
         $rWhere   = [
             ['r.user_id', '=', $userId],
-            ['d.user_id', '=', $userId]
         ];
 
         if ($status) {              //失效关系
