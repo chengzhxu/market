@@ -91,7 +91,8 @@ class MiddleUser
                         'hcp_accountid'  => $params['hcpAccountId'],
                         'user_id'        => $sfeUser->id,
                         'user_accountid' => $sfeUser->account_id,
-                        'last_time'      => date("Y-m-d H:i:s", strtotime('+ 30 day'))
+                        'last_time'      => date("Y-m-d H:i:s", strtotime('+ 30 day')),
+                        'scan_time'      => date("Y-m-d H:i:s")
                     ];
 
                     $this->distributionModel->addData($disData);
@@ -116,7 +117,8 @@ class MiddleUser
                                 'hcp_accountid'  => $params['hcpAccountId'],
                                 'user_id'        => $introducer->id,
                                 'user_accountid' => $introducer->account_id,
-                                'last_time'      => $lastTime
+                                'last_time'      => $lastTime,
+                                'scan_time'      => date("Y-m-d H:i:s")
                             ];
 
                             $this->distributionModel->addData($disData);
