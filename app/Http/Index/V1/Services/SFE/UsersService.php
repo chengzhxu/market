@@ -539,8 +539,13 @@ class UsersService extends BaseService
 
     public function saveQyWechatUser($params)
     {
-        $model = new QywecahatModel();
-        $item  = $model->first(['mobile' => $params['mobile']]);
+        $model        = new QywecahatModel();
+        $sfeUserModel = new UsersModel();
+        $item         = $model->first(['mobile' => $params['mobile']]);
+        $sfeUser      = $sfeUserModel->first(['mobile' => $params['mobile'], 'is_enable' => 1]);
+        if ( !empty($sfeUser)) {
+            $sfeUserModel->updateDataKV(['id' => $sfeUser->id], ['head_img' => $params['avatar']]);
+        }
 
         if (empty($item)) {
 
