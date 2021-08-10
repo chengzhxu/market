@@ -367,7 +367,7 @@ class DistributionService
     private function tranceHcpList($hcpList = [])
     {
         $result = [];
-        $now    = date('Y-m-d H:i:s');
+        $now    = date('Y-m-d');
 
         foreach ($hcpList as $row) {
             $diffDays     = 0;
