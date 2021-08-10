@@ -15,6 +15,7 @@ use App\Http\Index\V1\Models\SFE\SnapsHotModel;
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\ReportsModel;
+use App\Http\Index\V1\Models\SFE\RoleModel;
 
 class OrderXueFen extends Base
 {
@@ -71,7 +72,7 @@ class OrderXueFen extends Base
             $log = $orderGoodsModel->first(['order_sn' => $order['orderSn'], 'oid' => $goods['oid']]);
 
             if ( !empty($log)) {
-               continue;
+                continue;
             }
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
@@ -393,12 +394,13 @@ class OrderXueFen extends Base
             }
 
         } else {
+            $role = (new RoleModel())->first(['id' => 1],['role_jifen_code']);
 
             $jifenParams = [
                 'orderno'    => $params['orderSn'],
                 'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                 'module'     => 'market',
-                'store_id'   => $user->roleJifenCode,
+                'store_id'   => $role->role_jifen_code,
                 'account_id' => $params['agent_accountId'],
                 'operator'   => $params['oid'],
                 'score'      => $scoreTmp['hcp'] * $params['num'],
