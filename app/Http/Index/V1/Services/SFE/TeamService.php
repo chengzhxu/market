@@ -60,7 +60,7 @@ class TeamService
         $teamSetting = json_decode(json_encode($teamSetting), TRUE);
 
         if ($teamSetting) {
-            $rewardSetting = json_encode((object)NULL);
+            $rewardSetting = new \stdClass();
             if (isset($teamSetting['rewardSetting']) && !empty($teamSetting['rewardSetting'])) {
                 $rewardSet     = [];
                 $rewardSetting = array_values(json_decode($teamSetting['rewardSetting'], TRUE));
@@ -173,12 +173,13 @@ class TeamService
      *
      * @return array
      */
-    public
-    function findTeamById($teamId = 0)
+    public function findTeamById($teamId = 0)
     {
         if ( !$teamId) return [];
 
-        return $this->transTeamSetting($this->model->getTeamInfo($teamId));
+        $data = $this->transTeamSetting($this->model->getTeamInfo($teamId));
+
+        return $data;
     }
 
     /**
@@ -187,8 +188,7 @@ class TeamService
      * @param int $managerId
      * @return array
      */
-    public
-    function setTeamManager($teamId = 0, $managerId = 0)
+    public function setTeamManager($teamId = 0, $managerId = 0)
     {
         if ( !$teamId || !$managerId) return ['code' => 310131, 'msg' => '参数传入失败'];
 
@@ -226,8 +226,7 @@ class TeamService
      *
      * @return array
      */
-    public
-    function getTeamByUser($userId = 0)
+    public function getTeamByUser($userId = 0)
     {
         if ( !$userId) return [];
 
@@ -243,8 +242,7 @@ class TeamService
      *
      * @return array
      */
-    public
-    function findTeamByAccount($userId = 0)
+    public function findTeamByAccount($userId = 0)
     {
         if ( !$userId) return [];
 
@@ -262,8 +260,7 @@ class TeamService
         return $team;
     }
 
-    public
-    function getTeamRetinue(array $params)
+    public function getTeamRetinue(array $params)
     {
         if ( !isset($params['parentId']) || empty($params['userId'])) {
             return [];
@@ -283,8 +280,7 @@ class TeamService
      *
      * @return array
      */
-    public
-    function setTeamReward($userId = 0, $params = [])
+    public function setTeamReward($userId = 0, $params = [])
     {
         try {
             if ( !$userId) return ['code' => 320010, 'msg' => '用户AccountId传入失败'];
@@ -317,8 +313,7 @@ class TeamService
         return ['code' => 200, 'msg' => ''];
     }
 
-    public
-    function getTeamRewardSetting($params)
+    public function getTeamRewardSetting($params)
     {
         if (empty($params['rewardType']) || empty($params['userId'])) {
             return [];
@@ -345,8 +340,7 @@ class TeamService
      *
      * @return array
      */
-    public
-    function getTeamSelect($teamName = '')
+    public function getTeamSelect($teamName = '')
     {
         $where = [];
         if ($teamName) $where[] = ['team_name', 'like', '%' . $teamName . '%'];
@@ -363,8 +357,7 @@ class TeamService
      *
      * @return array
      */
-    public
-    function getTeamTree($teamId = 0, $parentId = 0)
+    public function getTeamTree($teamId = 0, $parentId = 0)
     {
         if ( !$teamId) return [];
 
@@ -378,8 +371,7 @@ class TeamService
         return $this->transTeamTree($users, $parentId, 0);
     }
 
-    private
-    function transTeamTree($userList = [], $pid = 0, $level = 0)
+    private function transTeamTree($userList = [], $pid = 0, $level = 0)
     {
         $result = [];
 
