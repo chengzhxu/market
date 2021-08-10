@@ -404,7 +404,7 @@ class UsersService extends BaseService
         !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
         !empty($params['teamId']) && $where[] = ['team_id', '=', $params['teamId']];
 
-        $size = (isset($params['size']) && intval($params['size']) > 0) ? $params['size'] : 30;
+        $size = (isset($params['size']) && intval($params['size']) > 0) ? $params['size'] : 10;
 
         $fields = ['id', 'mobile', 'real_name as realName'];
 
