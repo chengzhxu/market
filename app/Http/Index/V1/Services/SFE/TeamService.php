@@ -35,7 +35,11 @@ class TeamService
      */
     public function getTeamList($params = [])
     {
-        $where = [];
+        $where = [
+            ['t.team_altitude', '>', 0],
+            ['set.reward_type', '=', 'sellGoods']
+        ];
+        
         !empty($params['teamName']) && $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
