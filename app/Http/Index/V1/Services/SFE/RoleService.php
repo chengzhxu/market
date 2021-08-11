@@ -81,30 +81,22 @@ class RoleService
             $id = isset($params['id']) ? intval($params['id']) : 0;
 
             $roleKeyWhere = [
-                ['role_jifen_key', '=', $params['roleJifenKey']],
+                ['role_jifen_code', '=', $params['jifenCode']],
                 ['id', '!=', $id]
             ];
-            if ($this->model->first($roleKeyWhere)) return ['code' => 310005, 'msg' => 'roleJifenKey 已存在'];
+            if ($this->model->first($roleKeyWhere)) return ['code' => 310005, 'msg' => '佣金code已存在'];
 
-            $titleWhere = [
-                ['title', '=', $params['title']],
-                ['id', '!=', $id]
-            ];
-            if ($this->model->first($titleWhere)) return ['code' => 310005, 'msg' => 'title 已存在'];
-
-            if ($id) {      // 编辑
+            if ($id) {
+                // 编辑
                 $entity = $this->model->findRoleById($id);
                 if ( !$entity) return ['code' => 310001, 'msg' => '获取角色失败'];
                 if ($entity->roleJifenKey && $entity->roleJifenKey !== $params['roleJifenKey']) {
                     return ['code' => 310002, 'msg' => '角色key不允许更改'];
                 }
 
-                !empty($params['jifenEffectDays']) && $data['jifen_effect_days'] = intval($params['jifenEffectDays']);
-                !empty($params['hcpEffectDays']) && $data['hcp_effect_days'] = intval($params['hcpEffectDays']);
-                !empty($params['hasAdvisoryRewards']) && $data['has_advisory_rewards'] = intval($params['hasAdvisoryRewards']);
-
                 $res = $this->model->updateRole($data, ['id' => $id]);
-            } else {        // 新增
+            } else {
+                // 新增
                 $res = $this->model->addRole($data);
             }
 
@@ -112,7 +104,7 @@ class RoleService
         } catch (\Exception $e) {
             Log::error($e->getMessage());
 
-            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+            return ['code' => $e->getCode(), 'msg' => '保存失败'];
         }
 
         return ['code' => 200, 'msg' => ''];
