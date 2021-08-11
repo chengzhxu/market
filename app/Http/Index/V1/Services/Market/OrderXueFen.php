@@ -482,6 +482,10 @@ class OrderXueFen extends Base
                 foreach ($userParent as $list) {
                     $userLevel = $userTeams[$list->account_id]->level;
 
+                    if(!isset($scoreSetting[$userLevel])){
+                        continue;
+                    }
+
                     if ($list->account_id == $v->account_id && $userSetting > 0) {
                         $score = $scoreTmp[$v->roleKey] * $userSetting / 100;
                     } else {
