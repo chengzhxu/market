@@ -319,8 +319,7 @@ class WechatController extends BaseController
                 }
             }
         }
-        Log::info('qywechatOauthCallback',[$params]);
 
-        redirect($params['callbackUrl']);
+        return redirect($params['callbackUrl']);
     }
 }

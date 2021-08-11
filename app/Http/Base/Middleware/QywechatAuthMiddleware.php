@@ -50,7 +50,7 @@ class QywechatAuthMiddleware
         $cookieKey = "yly_qywechatauth_" . $corpid;
 
         $yly_token  = $request->cookie($cookieKey);
-        $requestUrl = $request->root() . $request->getRequestUri();
+        $requestUrl = env('APP_URL') . $request->getRequestUri();
 
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
 
