@@ -55,6 +55,18 @@ class SalesEffectiveController extends BaseController
         return redirect($url);
     }
 
+    public function mychp()
+    {
+        $url = config('yly.officetmpapp.host') . '/main/sfe/hcp';
+        return redirect($url);
+    }
+
+    public function mysalary()
+    {
+        $url = config('yly.officetmpapp.host') . '/main/sfe/commission';
+        return redirect($url);
+    }
+
     /**
      * 个人信息
      * @return \App\Http\Base\Controllers\json

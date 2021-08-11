@@ -255,7 +255,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
     $router->get('/sfe/user/get_distribution_list', 'SalesEffectiveController@getDistributionList');
     $router->post('/sfe/user/update_distribution', 'SalesEffectiveController@updateDistribution');
-    $router->get('/sfe/user/check_hcp_distribution', 'SalesEffectiveController@checkHcpDistribution');
     $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
     $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
     $router->get('/sfe/user/get_visiting_list', 'SalesEffectiveController@getVisitingList');
@@ -266,6 +265,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['qywechatAuth'], 'prefix' => '/v1'], function ($router) {
 
     $router->get('/sfe/index', 'SalesEffectiveController@index');
+    $router->get('/sfe/mychp', 'SalesEffectiveController@mychp');
+    $router->get('/sfe/mymysalary', 'SalesEffectiveController@mysalary');
     $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
     $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
     $router->get('/sfe/credits/stat', 'SalesEffectiveController@getRewardStat');
@@ -283,9 +284,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1/manager'], function ($router) {
-    //Job检查维护关系是否过期
-    $router->get('/sfe/user/check_recruit_code', 'SalesEffectiveController@checkUserRecruitCode');
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+    //检查SFE维护关系
+    $router->post('/sfe/user/checkdistribution', 'SalesEffectiveController@checkHcpDistribution');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
