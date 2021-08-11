@@ -16,7 +16,7 @@ class WechatController extends BaseController
      * 微信回调
      *
      * @param Request $request
-     * @return
+     * @return string
      */
     public function callback(Request $request)
     {
@@ -319,7 +319,8 @@ class WechatController extends BaseController
                 }
             }
         }
+        Log::info('qywechatOauthCallback',[$params]);
 
-        return redirect($params['callbackUrl']);
+        redirect($params['callbackUrl']);
     }
 }

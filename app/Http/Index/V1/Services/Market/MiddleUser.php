@@ -70,6 +70,13 @@ class MiddleUser
                     return ['data' => [], 'code' => 310041, 'msg' => '招募人不存在'];
                 }
 
+                if ( !empty($docInfo)) {
+                    $day = date("Y-m-d");
+                    $msg = "恭喜您成功招募一名HCP\nHCP昵称：{$docInfo['realName']}\n";
+                    $msg .= "招募时间：{$day}";
+                    (new UsersService())->sendQyWechatMsg($sfeUser->account_id, $msg);
+                }
+
                 $log = $recruitModel->first(['hcp_accountid' => $params['hcpAccountId']]);
 
                 if (empty($log)) {
