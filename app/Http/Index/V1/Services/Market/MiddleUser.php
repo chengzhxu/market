@@ -86,12 +86,15 @@ class MiddleUser
                     'hcp_accountid' => $params['hcpAccountId'], 'user_id' => $sfeUser->id
                 ]);
 
-                if ($sfeUser->role_id != 1 && empty($disLog)) {     //不存在则创建
+                if ($sfeUser->role_id != 1 && empty($disLog)) {
+                    //不存在则创建
+                    $role = (new RoleModel())->first(['id' => $sfeUser->role_id]);
+
                     $disData = [
                         'hcp_accountid'  => $params['hcpAccountId'],
                         'user_id'        => $sfeUser->id,
                         'user_accountid' => $sfeUser->account_id,
-                        'last_time'      => date("Y-m-d H:i:s", strtotime('+ 30 day')),
+                        'last_time'      => date("Y-m-d H:i:s", strtotime("+ {$role->hcp_recruit_days} day")),
                         'scan_time'      => date("Y-m-d H:i:s")
                     ];
 
@@ -110,7 +113,7 @@ class MiddleUser
                         if (empty($disLog)) {
 
                             $introducerRole = (new RoleModel())->first(['id' => $introducer->role_id]);
-                            $disDays        = ($introducerRole && $introducerRole->hcp_effect_days) ? $introducerRole->hcp_effect_days : 30;
+                            $disDays        = $introducerRole->hcp_recruit_days;
                             $lastTime       = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
 
                             $disData = [

@@ -42,7 +42,8 @@ class RoleService
         $fields = [
             'id', 'title', 'role_jifen_key as roleJifenKey', 'role_category as roleCategory', 'remark',
             'role_jifen_code as jifenCode', 'jifen_effect_days as jifenEffectDays',
-            'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards'
+            'hcp_effect_days as hcpEffectDays', 'has_advisory_rewards as hasAdvisoryRewards',
+            'hcp_recruit_days as hcpRecruitDays',
         ];
 
         [$result, $counts] = $this->model->getRoleList($where, $fields, $page, $pageSize);
@@ -73,6 +74,7 @@ class RoleService
                 'role_jifen_code'      => $params['jifenCode'],
                 'jifen_effect_days'    => $params['jifenEffectDays'] ?? 7,
                 'hcp_effect_days'      => $params['hcpEffectDays'] ?? 30,
+                'hcp_recruit_days'      => $params['hcpRecruitDays'] ?? 30,
                 'has_advisory_rewards' => $params['hasAdvisoryRewards'] ?? 1
             ];
 
