@@ -342,16 +342,46 @@ class DistributionService
         $result = json_decode(json_encode($result), TRUE);
 
         if ( !empty($result)) {
+
             $hcpAccountList = array_column($result, 'hcpAccountId');
-            $hcpList        = $this->tranceHcpList($result);
-            $result         = (new MiddleService())->getMiddleDocList($hcpAccountList);
+            $middleDoc      = (new MiddleService())->getMiddleDocList($hcpAccountList);
+            $middleDocList  = [];
 
-            foreach ($result as &$row) {
-                $row['createTime'] = date('Y.m.d', strtotime($row['createTime']));
-
-                $hcp = $hcpList[$row['accountId']];
-                $row = array_merge($row, $hcp);
+            if ( !empty($result)) {
+                foreach ($middleDoc as $v) {
+                    $middleDocList[$v['accountId']] = [
+                        'accountId'      => $v['accountId'],
+                        'realName'       => $v['realName'],
+                        'hospitalName'   => $v['hospitalName'],
+                        'departmentName' => $v['departmentName'],
+                        'verifyStatus'   => $v['verifyStatus'],
+                        'createTime'     => $v['createTime'],
+                        'avatar'         => $v['avatar'],
+                    ];
+                }
             }
+
+            foreach ($result as $k => &$v) {
+                $diffDays     = 0;
+                $effectiveTip = '已失效';
+
+                if ($v['isEffective'] == 1) {
+                    $diffDays     = diffDays(date('Y-m-d'), $v['lastTime']);
+                    $effectiveTip = '还剩' . $diffDays . '天失效';
+                }
+
+                $v['diffDays']     = $diffDays;
+                $v['effectiveTip'] = $effectiveTip;
+
+                $v['lastTime']      = date('Y.m.d', strtotime($v['lastTime']));
+                $v['scanTime']      = date('Y.m.d', strtotime($v['scanTime']));
+                $v['effectiveTime'] = $v['scanTime'] . '-' . $v['lastTime'];
+
+                if (isset($middleDocList[$v['hcpAccountId']])) {
+                    $v = array_merge($v, $middleDocList[$v['hcpAccountId']]);
+                }
+            }
+
         }
 
         return [
