@@ -9,12 +9,21 @@ use App\Http\Index\V1\Models\Market\EventLogModel;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Redis;
 
 class EventService extends BaseService
 {
 
     public function push($eventArr)
     {
+        $cacheKey = 'market:eventPush' . md5(json_encode($eventArr));
+
+        if ( !Redis::setnx($cacheKey, 1)) {
+            return ['data' => [], 'msg' => 'please wait for the results', 'code' => 200];
+        } else {
+            Redis::expire($cacheKey, 3);
+        }
+
         $eventType   = $eventArr['eventType'];
         $eventSource = $eventArr['eventSource'];
         $eventData   = $eventArr['eventData'];
@@ -36,6 +45,11 @@ class EventService extends BaseService
             'event_source'   => $eventArr['eventSource'],
             'event_time'     => $eventArr['eventTime'],
         ];
+
+        $eventModel = new EventLogModel();
+        if ( !empty($eventModel->first(['event_id' => $eventArr['eventId']]))) {
+            return ['code' => 200];
+        }
 
         $eventLog = array_merge($eventLog, $eventUser);
         (new EventLogModel())->addLog($eventLog);
