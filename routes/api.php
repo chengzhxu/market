@@ -287,6 +287,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
     //检查SFE维护关系
     $router->post('/sfe/user/checkdistribution', 'SalesEffectiveController@checkHcpDistribution');
+    //查询某个邀请码是否有效
+    $router->get('/sfe/recruitcode/check', 'SalesEffectiveController@checkUserRecruitCode');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
