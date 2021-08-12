@@ -197,7 +197,6 @@ class OrderXueFen extends Base
     {
         if (
             empty($order['sourceCode']) ||
-            empty($order['payment']) ||
             empty($order['orderSn']) ||
             empty($order['goods'])
         ) {
@@ -211,10 +210,7 @@ class OrderXueFen extends Base
             'orderno' => $order['orderSn']
         ];
 
-        $orderGoods = $order['goods'];
-        unset($order['goods']);
-
-        foreach ($orderGoods as $goods) {
+        foreach ($order['goods'] as $goods) {
             $jifenLog = (new RenRenModel())->queryScoreList(['orderno' => $order['orderSn'], 'operator' => $goods['oid']]);
 
             if (empty($jifenLog)) {
@@ -238,7 +234,9 @@ class OrderXueFen extends Base
 
                 $res = (new YlyxuefenService())->addXuefen($params, 0);
 
-                if (empty($res['code']) || $res['code'] != 200) {
+                if ( !empty($res['code']) && $res['code'] == 200) {
+                    $this->deductReward($params, FALSE);
+                } else {
                     Log::error('佣金回收失败', ['params' => $params, 'res' => $res]);
                 }
             }
@@ -394,7 +392,7 @@ class OrderXueFen extends Base
             }
 
         } else {
-            $role = (new RoleModel())->first(['id' => 1],['role_jifen_code']);
+            $role = (new RoleModel())->first(['id' => 1], ['role_jifen_code']);
 
             $jifenParams = [
                 'orderno'    => $params['orderSn'],
@@ -482,7 +480,7 @@ class OrderXueFen extends Base
                 foreach ($userParent as $list) {
                     $userLevel = $userTeams[$list->account_id]->level;
 
-                    if(!isset($scoreSetting[$userLevel])){
+                    if ( !isset($scoreSetting[$userLevel])) {
                         continue;
                     }
 
@@ -568,6 +566,31 @@ class OrderXueFen extends Base
             $id && $reportsMode->updateDataKV(['id' => $id], ['reward_res' => 2]);
             $msg = "佣金收益提醒\n佣金：¥{$jifenParams['score']}\n商品：{$jifenParams['title']}";
             (new UsersService())->sendQyWechatMsg($jifenParams['account_id'], $msg);
+        }
+    }
+
+    private function deductReward(array $jifenParams, $pushMsg = TRUE)
+    {
+        $reportsMode = new ReportsModel();
+
+        $filter = [
+            'order_sn'   => $jifenParams['orderno'],
+            'operator'   => $jifenParams['operator'],
+            'account_id' => $jifenParams['account_id'],
+            'reward_res' => 2
+        ];
+
+        $item = $reportsMode->first($filter);
+
+        if ( !empty($item)) {
+
+            $deduct          = json_decode(json_encode($item), TRUE);
+            $deduct['score'] = -1 * $deduct['score'];
+            unset($deduct['id']);
+            unset($deduct['create_time']);
+            unset($deduct['update_time']);
+
+            $reportsMode->addData($deduct);
         }
     }
 }
