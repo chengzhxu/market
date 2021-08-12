@@ -36,8 +36,7 @@ class TeamService
     public function getTeamList($params = [])
     {
         $where = [
-            ['t.team_altitude', '>', 0],
-            ['set.reward_type', '=', 'sellGoods']
+            ['t.team_altitude', '>', 0]
         ];
         
         !empty($params['teamName']) && $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
@@ -46,10 +45,6 @@ class TeamService
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
         [$result, $counts] = $this->model->getTeamList($where, $page, $pageSize);
-
-        foreach ($result as &$row) {
-            $row = $this->transTeamSetting($row);
-        }
 
         return [
             'list'     => $result,

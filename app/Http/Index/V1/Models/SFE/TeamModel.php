@@ -23,29 +23,32 @@ class TeamModel extends BaseModel
     /**
      * 获取团队列表
      * @param array $where
-     * @param string[] $fields
+     * @param int $page
+     * @param int $pageSize
      *
      * @return array
      */
-    public function getTeamList($where = [])
+    public function getTeamList($where = [], $page, $pageSize)
     {
         $fields = [
             't.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement',
-            'u.real_name as managerName', 't.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting',
-            'set.reward_type as rewardType'
+            'u.real_name as managerName', 't.team_altitude as teamAltitude'
         ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
-            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id')
-            ->leftJoin('market_sfe_team_setting as set', 'set.team_id', '=', 't.id');
+            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id');
 
         if ($where) {
             $db->where($where);
         }
 
         $counts = $db->count();
-        $list   = $db->get($fields)->toArray();
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+        $list = $db->get($fields)->toArray();
 
         return [$list, $counts];
     }
