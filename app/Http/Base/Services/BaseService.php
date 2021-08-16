@@ -71,7 +71,7 @@ class BaseService
     {
         $gwConfig = config("app.pushMsg");
         $url      = $gwConfig['host'] . '/yly-system/v1/oss/upload';
-        $param    = ['bucket' => $gwConfig['uploadBucket'], 'type' => $gwConfig['uploadType'], $gwConfig['uploadAppType']];
+        $param    = ['bucket' => $gwConfig['uploadBucket'], 'type' => $gwConfig['uploadType']];
         $result   = curlFile($url, $param, $filename);
 
         if (empty($result)) {
