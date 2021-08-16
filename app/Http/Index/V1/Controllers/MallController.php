@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Market\FenXiao;
+use App\Http\Index\V1\Services\YouZanService;
 
 class MallController extends BaseController
 {
@@ -71,20 +72,30 @@ class MallController extends BaseController
 
                 (new FenXiao())->save($commissionData);
             }
+
+            if ( !empty($params['targetUrl'])) {
+                $pathArr = parse_url($params['targetUrl']);
+                parse_str($pathArr['query'], $querrArray);
+
+                if ( !empty($querrArray['alias'])) {
+                    $goods = (new YouZanService())->getGoodsDetailAlias(trim($querrArray['alias']));
+
+                    if ( !empty($goods)) {
+                        $commissionData['commissionType'] = 4;
+                        $commissionData['commissionId']   = $goods['data']['goods']['id'];
+
+                        (new FenXiao())->save($commissionData);
+                    }
+                }
+            }
         }
 
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
 
         if ( !empty($params['itemId'])) {
             $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
+            !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
 
-            if ( !empty($goods)) {
-                !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
-
-                if (intval($goods['newCustomerPrice']) > 0 && !empty($goods['couponId'])) {
-                    $url = config('market_host') . "/v1/mobile/newcustomer/marketsales?itemId=" . $goods['itemId'];
-                }
-            }
         } else if ( !empty($params['targetUrl'])) {
             $url = $params['targetUrl'];
         }
@@ -103,7 +114,9 @@ class MallController extends BaseController
             if ((strpos($pathArr['path'], '/wscgoods/detail/') !== FALSE || strpos($pathArr['path'], '/showcase/detail/'))
                 && isset($pathArr['query']) && strpos($pathArr['query'], 'alias=') === FALSE) {
                 parse_str($pathArr['query'], $querrArray);
-                $querrArray = array_merge($querrArray, ['alias' => str_replace(['/wscgoods/detail/', '/showcase/detail/'], ['', ''], $pathArr['path'])]);
+                $querrArray = array_merge($querrArray,
+                    ['alias' => str_replace(['/wscgoods/detail/', '/showcase/detail/'], ['', ''], $pathArr['path'])]
+                );
 
                 $params['targetUrl'] = $pathArr['scheme'] . '://' . $pathArr['host'] . $pathArr['path'] . '?' . http_build_query($querrArray);
             }
