@@ -122,17 +122,16 @@ class DistributionService
                     'scan_time'      => date('Y-m-d H:i:s')
                 ];
 
-                $res = $this->model->saveDistribution($data);
+                $this->model->saveDistribution($data);
             } else {
                 $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
 
-                if (empty($recruit) || date("Y-m-d",$recruit->create_time) != date("Y-m-d")) {
+                if (empty($recruit) || date("Y-m-d",strtotime($recruit->create_time)) != date("Y-m-d")) {
                     $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
-                    $res = $this->model->updateDistribution($set, $where);
+                    $this->model->updateDistribution($set, $where);
                 }
             }
 
-            if ( !$res) return ['code' => 310122, 'msg' => '扫码失败请稍后重试'];
             $log['is_effective'] = 1;
             $logModel->addData($log);
         } catch (\Exception $e) {
