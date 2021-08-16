@@ -77,7 +77,7 @@ class OrderXueFen extends Base
 
             $itemCom = $this->getCommissionsByType($paramUser, ['commission_type' => 4, 'commission_id' => $goods['id']]);
 
-            if ( !empty($itemCom) && $itemCom->last_effect_time > date("Y-m-d")) {
+            if ( !empty($itemCom) && $itemCom->last_effect_time > date("Y-m-d H:i:s")) {
                 $commissionUser = [
                     'from_account_id'         => $itemCom->from_account_id,
                     'commission_time'         => $itemCom->commission_time,
@@ -85,7 +85,7 @@ class OrderXueFen extends Base
                     'log_id'                  => $itemCom->log_id,
                     'is_effective_commission' => 1,
                 ];
-            } else if ( !empty($largeCom && $largeCom->last_effect_time > date("Y-m-d"))) {
+            } else if ( !empty($largeCom && $largeCom->last_effect_time > date("Y-m-d H:i:s"))) {
                 $commissionUser = [
                     'from_account_id'         => $largeCom->from_account_id,
                     'commission_time'         => $largeCom->commission_time,
