@@ -264,8 +264,10 @@ class DistributionService
                 } else {
                     $docInfo = (new MiddleService())->getMiddleDocInfo($v->hcpAccountId);
                     if ( !empty($docInfo)) {
-                        $msg = "维护时间到期提醒:\nHCP昵称：{$docInfo['realName']}\n";
-                        $msg .= "到期时间：{$v->lastTime}\n";
+                        $dayNum = diffDays(date("Y-m-d"),$v->lastTime);
+                        $msg = "你有1位维护的HCP，将在{$dayNum}天后失效:\nHCP姓名：{$docInfo['realName']}\n";
+                        $msg .= "HCP医院：{$docInfo['hospitalName']}\n维护有效期至：{$v->lastTime}\n";
+                        $msg .= "备注：失效后无法产生新的佣金，记得去找HCP扫维护码！";
                         (new UsersService())->sendQyWechatMsg($v->accountId, $msg);
 
                         $this->model->updateDataKV(['id' => $v->id], ['remind_date' => $remindDate]);
@@ -415,34 +417,6 @@ class DistributionService
             'totalCounts' => $totalCounts
         ];
     }
-
-
-    private function tranceHcpList($hcpList = [])
-    {
-        $result = [];
-        $now    = date('Y-m-d');
-
-        foreach ($hcpList as $row) {
-            $diffDays     = 0;
-            $effectiveTip = '已失效';
-
-            if ($row['isEffective'] == 1) {
-                $diffDays     = diffDays($now, $row['lastTime']);
-                $effectiveTip = '还剩' . $diffDays . '天失效';
-            }
-            $row['diffDays']     = $diffDays;
-            $row['effectiveTip'] = $effectiveTip;
-
-            $row['lastTime']      = date('Y.m.d', strtotime($row['lastTime']));
-            $row['scanTime']      = date('Y.m.d', strtotime($row['scanTime']));
-            $row['effectiveTime'] = $row['scanTime'] . '-' . $row['lastTime'];
-
-            $result[$row['hcpAccountId']] = $row;
-        }
-
-        return $result;
-    }
-
 
     /**
      * 获取销售拜访记录
