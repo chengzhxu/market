@@ -246,13 +246,15 @@ class DistributionService
      */
     public function checkHcpDistribution()
     {
-        $date = date("Y-m-d H:i:s");
+        $date       = date("Y-m-d H:i:s");
+        $remindDate = date("Ymd");
 
         $where = [
             ['com.last_time', '<', date('Y-m-d H:i:s', time() + 3600 * 72)],
-            ['com.is_effective', '=', 1]
+            ['com.is_effective', '=', 1],
+            ['com.remind_date', '<>', $remindDate]
         ];
-
+        
         [$result, $counts] = $this->model->getDistributionList($where, 1, 50);
 
         if ( !empty($result)) {
@@ -265,6 +267,8 @@ class DistributionService
                         $msg = "维护时间到期提醒:\nHCP昵称：{$docInfo['realName']}\n";
                         $msg .= "到期时间：{$v->lastTime}\n";
                         (new UsersService())->sendQyWechatMsg($v->accountId, $msg);
+
+                        $this->model->updateDataKV(['id' => $v->id], ['remind_date' => $remindDate]);
                     }
                 }
             }
