@@ -254,7 +254,7 @@ class DistributionService
             ['com.is_effective', '=', 1],
             ['com.remind_date', '<>', $remindDate]
         ];
-        
+
         [$result, $counts] = $this->model->getDistributionList($where, 1, 50);
 
         if ( !empty($result)) {
@@ -264,10 +264,10 @@ class DistributionService
                 } else {
                     $docInfo = (new MiddleService())->getMiddleDocInfo($v->hcpAccountId);
                     if ( !empty($docInfo)) {
-                        $dayNum = diffDays(date("Y-m-d"),$v->lastTime);
-                        $msg = "你有1位维护的HCP，将在{$dayNum}天后失效:\nHCP姓名：{$docInfo['realName']}\n";
-                        $msg .= "HCP医院：{$docInfo['hospitalName']}\n维护有效期至：{$v->lastTime}\n";
-                        $msg .= "备注：失效后无法产生新的佣金，记得去找HCP扫维护码！";
+                        $dayNum = diffDays(date("Y-m-d"), $v->lastTime);
+                        $msg    = "你有1位维护的HCP，将在{$dayNum}天后失效:\nHCP姓名：{$docInfo['realName']}\n";
+                        $msg    .= "HCP医院：{$docInfo['hospitalName']}\n维护有效期至：{$v->lastTime}\n";
+                        $msg    .= "备注：失效后无法产生新的佣金，记得去找HCP扫维护码！";
                         (new UsersService())->sendQyWechatMsg($v->accountId, $msg);
 
                         $this->model->updateDataKV(['id' => $v->id], ['remind_date' => $remindDate]);
