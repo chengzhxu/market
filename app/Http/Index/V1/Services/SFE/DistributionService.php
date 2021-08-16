@@ -126,7 +126,7 @@ class DistributionService
             } else {
                 $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
 
-                if (empty($recruit) || $recruit->create_time != date('Y-m-d H:i:s')) {
+                if (empty($recruit) || date("Y-m-d",$recruit->create_time) != date("Y-m-d")) {
                     $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
                     $res = $this->model->updateDistribution($set, $where);
                 }
