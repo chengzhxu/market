@@ -69,11 +69,13 @@ class MiddleUser
                 if (empty($sfeUser)) {
                     return ['data' => [], 'code' => 310041, 'msg' => '招募人不存在'];
                 }
+                $role     = (new RoleModel())->first(['id' => $sfeUser->role_id]);
+                $lastTime = date("Y-m-d", strtotime("+ {$role->hcp_recruit_days} day"));
 
                 if ( !empty($docInfo)) {
                     $day = date("Y-m-d");
-                    $msg = "恭喜您成功招募一名HCP\nHCP昵称：{$docInfo['realName']}\n";
-                    $msg .= "招募时间：{$day}";
+                    $msg = "你已成功邀请新的HCP入驻，维护有效期至{$lastTime}\nHCP姓名：{$docInfo['realName']}\n";
+                    $msg .= "HCP医院：{$docInfo['hospitalName']}\nHCP注册日期：{$day}\n审核通过日期：{$day}";
                     (new UsersService())->sendQyWechatMsg($sfeUser->account_id, $msg);
                 }
 
@@ -95,8 +97,6 @@ class MiddleUser
 
                 if ($sfeUser->role_id != 1 && empty($disLog)) {
                     //不存在则创建
-                    $role = (new RoleModel())->first(['id' => $sfeUser->role_id]);
-
                     $disData = [
                         'hcp_accountid'  => $params['hcpAccountId'],
                         'user_id'        => $sfeUser->id,

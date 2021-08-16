@@ -480,7 +480,7 @@ class OrderXueFen extends Base
                 foreach ($userParent as $list) {
                     $userLevel = $userTeams[$list->account_id]->level;
 
-                    if ( !isset($scoreSetting[$userLevel])) {
+                    if ( !isset($scoreSetting[$userLevel]) ||  empty($scoreSetting[$userLevel])) {
                         continue;
                     }
 
@@ -562,9 +562,13 @@ class OrderXueFen extends Base
             $id = $reportsMode->addDataGetId($data);
         }
 
+        $url = config('yly.officetmpapp.host') . '/main/sfe/commission';
+
         if ($jifenRes['code'] == 200 && $pushMsg) {
             $id && $reportsMode->updateDataKV(['id' => $id], ['reward_res' => 2]);
-            $msg = "佣金收益提醒\n佣金：¥{$jifenParams['score']}\n商品：{$jifenParams['title']}";
+            $msg = "恭喜，你有1笔新的商品佣金，收益{$jifenParams['score']}元\n";
+            $msg .= "商品名称：{$jifenParams['title']}\n";
+            $msg .= "备注：更多订单信息请查看<a href=\"{$url}\">佣金明细</a>";
             (new UsersService())->sendQyWechatMsg($jifenParams['account_id'], $msg);
         }
     }
