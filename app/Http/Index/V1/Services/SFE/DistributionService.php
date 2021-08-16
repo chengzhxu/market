@@ -79,8 +79,14 @@ class DistributionService
      */
     public function bindDistribution($params = [], $hcpAccountId = 0)
     {
-        if ( !isset($params['userId']) || !$hcpAccountId) return ['code' => 310120, 'msg' => '参数传入失败'];
+        if ( !isset($params['userId']) || !$hcpAccountId) return ['code' => 310120, 'msg' => '二维码错误'];
 
+        $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+        }
+        
         try {
             $userId = $params['userId'];
             $date   = isset($params['date']) ? $params['date'] : '';
