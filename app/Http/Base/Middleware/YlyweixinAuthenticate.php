@@ -38,7 +38,7 @@ class YlyweixinAuthenticate
     public function handle($request, Closure $next, $guard = NULL)
     {
         $yly_wxauth = $request->cookie('yly_auth');
-        $requestUrl = urlencode($request->root() . $request->getRequestUri());
+        $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
 
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
 
