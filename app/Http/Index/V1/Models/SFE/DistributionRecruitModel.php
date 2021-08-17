@@ -167,6 +167,7 @@ class DistributionRecruitModel extends BaseModel
     /**
      * 获取销售的 HCP
      * @param array $where
+     * @param int $userId
      * @param int $page
      * @param int $pageSize
      * @param string $orderCol
@@ -174,7 +175,7 @@ class DistributionRecruitModel extends BaseModel
      *
      * @return array
      */
-    public function getHcpList($where = [], $page = 1, $pageSize = 10, $orderCol = 'update_time', $direction = 'desc')
+    public function getHcpList($where = [], $userId, $page = 1, $pageSize = 10, $orderCol = 'update_time', $direction = 'desc')
     {
         $fields = [
             'r.hcp_accountid as hcpAccountId', 'd.is_effective as isEffective',
@@ -183,9 +184,9 @@ class DistributionRecruitModel extends BaseModel
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as r')
-            ->leftJoin('market_sfe_distribution as d', function ($join) {
+            ->leftJoin('market_sfe_distribution as d', function ($join) use ($userId) {
                 $join->on('r.hcp_accountid', '=', 'd.hcp_accountid')
-                    ->where('d.user_id', '=', 'r.user_id');
+                    ->where('d.user_id', '=', $userId);
             });
 
         if ($where) {

@@ -364,7 +364,7 @@ class DistributionService
                 $orderCol  = (isset($params['orderCol']) && intval($params['orderCol']) == 2) ? 'd.last_time' : 'r.create_time';
                 $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
 
-                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere, $page, $pageSize, $orderCol, $direction);
+                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere,$userId, $page, $pageSize, $orderCol, $direction);
                 $totalCounts = (new DistributionRecruitModel())->getHcpCounts([$tcWhere]);
                 break;
         }
