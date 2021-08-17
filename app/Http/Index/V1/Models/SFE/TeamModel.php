@@ -125,8 +125,8 @@ class TeamModel extends BaseModel
 
         $fields = [
             't.id', 't.team_name as teamName', 't.manager_id as managerId', 't.description', 't.announcement',
-            'u.real_name as managerName', 'set.id as teamRewardId', 't.team_altitude as teamAltitude',
-            'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
+            'u.real_name as managerName', 'u.mobile as managerMobile', 'set.id as teamRewardId',
+            't.team_altitude as teamAltitude', 'set.reward_setting as rewardSetting', 'set.reward_type as rewardType'
         ];
 
         $db = DB::connection($this->conn)
