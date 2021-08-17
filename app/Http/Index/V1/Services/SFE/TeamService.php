@@ -38,7 +38,7 @@ class TeamService
         $where = [
             ['t.team_altitude', '>', 0]
         ];
-        
+
         !empty($params['teamName']) && $where[] = ['t.team_name', 'like', '%' . $params['teamName'] . '%'];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
@@ -298,7 +298,9 @@ class TeamService
             $data = [
                 'teamId'        => $params['teamId'],
                 'rewardSetting' => $params['rewardSetting'],
-                'rewardType'    => $params['rewardType']
+                'rewardType'    => $params['rewardType'],
+                'description'   => $team['description'],
+                'announcement'  => $team['announcement']
             ];
 
             return $this->saveTeam($data);
