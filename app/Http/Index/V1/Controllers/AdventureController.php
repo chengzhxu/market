@@ -533,8 +533,6 @@ class AdventureController extends BaseController
         ini_set('max_execution_time', 300);
         $res = $this->adventureService->adventureLottery($params);
 
-        Log::info('adventureLotteryEnd', ['date' => date("Y-m-d H:i:s")]);
-
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 }
