@@ -39,9 +39,8 @@ class SalesEffectiveController extends BaseController
             $this->sfeUser = $user;
         } else {
             $url = config('yly.officetmpapp.host') . '/main/sfe/authority';
-
-            redirect($url);
-            exit();
+            header("Location: $url");
+            lumenExit();
         }
     }
 
