@@ -33,7 +33,7 @@ class SalesEffectiveController extends BaseController
         $this->teamService = $teamService;
         $this->userService = $userService;
         $qyWechatUser      = $this->request->qyWechatUser;
-        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile]);
+        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile, 'is_enable' => 1]);
 
         if ( !empty($user)) {
             $this->sfeUser = $user;
@@ -52,18 +52,21 @@ class SalesEffectiveController extends BaseController
     public function index()
     {
         $url = config('yly.officetmpapp.host') . '/main/sfe/index';
+
         return redirect($url);
     }
 
     public function mychp()
     {
         $url = config('yly.officetmpapp.host') . '/main/sfe/hcp';
+
         return redirect($url);
     }
 
     public function mysalary()
     {
         $url = config('yly.officetmpapp.host') . '/main/sfe/commission';
+
         return redirect($url);
     }
 
