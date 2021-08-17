@@ -86,7 +86,7 @@ class DistributionService
         if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
-        
+
         try {
             $userId = $params['userId'];
             $date   = isset($params['date']) ? $params['date'] : '';
@@ -132,7 +132,7 @@ class DistributionService
             } else {
                 $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
 
-                if (empty($recruit) || date("Y-m-d",strtotime($recruit->create_time)) != date("Y-m-d")) {
+                if (empty($recruit) || date("Y-m-d", strtotime($recruit->create_time)) != date("Y-m-d")) {
                     $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
                     $this->model->updateDistribution($set, $where);
                 }
@@ -364,7 +364,7 @@ class DistributionService
                 $orderCol  = (isset($params['orderCol']) && intval($params['orderCol']) == 2) ? 'd.last_time' : 'r.create_time';
                 $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
 
-                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere,$userId, $page, $pageSize, $orderCol, $direction);
+                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere, $userId, $page, $pageSize, $orderCol, $direction);
                 $totalCounts = (new DistributionRecruitModel())->getHcpCounts([$tcWhere]);
                 break;
         }
@@ -384,6 +384,7 @@ class DistributionService
                         'realName'       => $v['realName'],
                         'hospitalName'   => $v['hospitalName'],
                         'departmentName' => $v['departmentName'],
+                        'positionName'   => $v['positionName'],
                         'verifyStatus'   => $v['verifyStatus'],
                         'createTime'     => $v['createTime'],
                         'avatar'         => $v['avatar'],
