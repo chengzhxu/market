@@ -132,5 +132,27 @@ class MallController extends BaseController
         return $data;
     }
 
+    public function checkOrders()
+    {
+        $params = $this->request->input();
+
+        $filter = [
+            'start_created' => $params['startTime'] ?? '2021-08-17 10:00:00',
+            'end_created'   => $params['endTime'] ?? '2021-08-18 23:00:00',
+            'page_size'     => 200
+        ];
+
+        $data = (new YouZanService())->searchOrders($filter);
+
+        if ( !empty($data['full_order_info_list'])) {
+            foreach ($data['full_order_info_list'] as $v) {
+                if ($v['full_order_info']['order_info']['pay_type'] > 0) {
+                    $data['orders'][] = $v['full_order_info']['order_info']['tid'];
+                }
+            }
+        }
+
+        return $this->response($data);
+    }
 
 }

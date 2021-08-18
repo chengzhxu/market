@@ -143,6 +143,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/hipp/invitelog', 'PartnerController@getInviteLog');
     //喜宝佣金发放
     $router->get('/hipp/jifengrant', 'PartnerController@jifenGrant');
+    //有赞订单核对
+    $router->get('/youzan/orders/check', 'MallController@checkOrders');
 });
 
 

@@ -502,4 +502,30 @@ class YouZanService
 
         return $result['data'];
     }
+
+
+    /**
+     * 有赞订单搜索
+     * @param $params
+     * @return array
+     */
+    public function searchOrders($params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.trades.sold.get',
+            'apiVersion' => '4.0.1',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => $params
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || $result['code'] != 200) {
+            return ['full_order_info_list' => [], 'total_results' => 0];
+        }
+
+        return $result['data'];
+
+    }
 }
