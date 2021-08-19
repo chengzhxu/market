@@ -497,9 +497,7 @@ class SalesEffectiveController extends BaseController
      */
     public function creditsSetting()
     {
-        $params = $this->request->json()->all();
-
-        $valida = $this->validateCheck($params,
+        $params = $this->validate($this->request,
             [
                 'itemId'          => 'int|required',
                 'title'           => 'required',
@@ -508,10 +506,10 @@ class SalesEffectiveController extends BaseController
                 'type'            => 'required',
                 'scoreArr'        => 'required',
                 'roleCategoryArr' => ''
+            ], [
+                'scoreArr.required' => '佣金设置不能为空'
             ]
         );
-
-        if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $result = $this->creditsService->addItemCredits($params);
 

@@ -468,6 +468,7 @@ class DistributionService
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
         !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
 
         [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
@@ -514,6 +515,7 @@ class DistributionService
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
         isset($params['isEffective']) && $where[] = ['log.is_effective', '=', $params['isEffective']];
         !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
 

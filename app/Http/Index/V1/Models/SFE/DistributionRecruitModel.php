@@ -208,13 +208,14 @@ class DistributionRecruitModel extends BaseModel
             $fields = [
                 'log.user_accountid as accountId', 'log.hcp_accountid as hcpAccountId', 'u.mobile', 'log.id',
                 'log.user_id as userId', 'u.real_name as realName', 'log.create_time as createTime',
-                'hcp.real_name as hcpName'
+                'hcp.real_name as hcpName', 'r.title as roleName', 'r.id as roleId'
             ];
         }
 
         $db = DB::connection()
             ->table($this->tableName, 'log')
             ->join('market_sfe_users as u', 'u.id', '=', 'log.user_id')
+            ->join('market_sfe_role as r', 'u.role_id', '=', 'r.id')
             ->leftJoin('market_sfe_users as hcp', 'hcp.account_id', '=', 'log.hcp_accountid')
             ->where($filter);
 
