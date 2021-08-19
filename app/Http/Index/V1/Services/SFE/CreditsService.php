@@ -242,24 +242,12 @@ class CreditsService
             $countsWhere[] = ['title', 'like', '%' . $params['title'] . '%'];
         }
 
-        $creditsModel             = new CreditsModel();
-        $roleCategoryCreditsModel = new RoleCategoryCreditsModel();
+        $creditsModel = new CreditsModel();
 
         [$creditsItemArr, $counts] = json_decode(json_encode($creditsModel->getCreditsItemList($where, $page, $pageSize)), TRUE);
-
-        $itemIdArr  = array_column($creditsItemArr, 'itemId');
-        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemIdArr)), TRUE);
-
-        $roleCategoryCreditsData = json_decode(json_encode($roleCategoryCreditsModel->getRoleCategoryCreditsByItem($itemIdArr)), TRUE);
-        $roleCategoryCreditsRes  = [];
-        foreach ($roleCategoryCreditsData as $row) {
-            $roleCategoryCreditsRes[$row['itemId']][] = $row;
-        }
-
-        $result = $this->tranceCreditsDetail($creditsArr, $roleCategoryCreditsRes);
-
+        
         return [
-            'list'     => array_values($result),
+            'list'     => $creditsItemArr,
             'page'     => $page,
             'pageSize' => $pageSize,
             'count'    => $counts,

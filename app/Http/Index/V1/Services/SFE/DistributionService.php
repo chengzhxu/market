@@ -477,14 +477,58 @@ class DistributionService
 
             if (empty($row->hcpName)) {
                 $docInfo = $middleService->getMiddleDocInfo($row->accountId);
-
                 if ( !empty($docInfo)) {
-                    $docInfo      = (new UsersService())->createUserRecruitCode();
                     $row->hcpName = $docInfo['realName'];
                 }
             }
 
+            $filter            = [
+                'user_id'       => $row->userId,
+                'hcp_accountid' => $row->hcpAccountId,
+                'is_effective'  => 1
+            ];
+            $row->connect      = $this->model->first($filter, ['scan_time', 'last_time']);
             $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+
+    /**
+     * 获取我的招募记录
+     * @param array $params
+     * @return array
+     */
+    public function getCorrelationList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        isset($params['isEffective']) && $where[] = ['log.is_effective', '=', $params['isEffective']];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
+
+        [$result, $counts] = $this->model->getDisList($where, $fields = [], $page, $pageSize);
+
+        $middleService = new MiddleService();
+        foreach ($result as $row) {
+
+            if (empty($row->hcpName)) {
+                $docInfo = $middleService->getMiddleDocInfo($row->accountId);
+                if ( !empty($docInfo)) {
+                    $row->hcpName = $docInfo['realName'];
+                }
+            }
+
             $row->hcpAccountId = strval($row->hcpAccountId);
         }
 

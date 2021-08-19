@@ -229,4 +229,36 @@ class DistributionModel extends BaseModel
             ->where('user_accountid', '=', $userAccountId)
             ->get(['hcp_accountid as hcpAccountid']);
     }
+
+    public function getDisList($filter = [], $fields = [], $page = 1, $pageSize = 10, $isCount = TRUE)
+    {
+        if (empty($fields)) {
+            $fields = [
+                'log.scan_time as scanTime', 'log.last_time as lastTime', 'log.hcp_accountid as hcpAccountId',
+                'u.mobile', 'log.id', 'log.user_id as userId', 'u.real_name as realName',
+                'log.is_effective as isEffective', 'hcp.real_name as hcpName', 'r.title as roleName'
+            ];
+        }
+
+        $db = DB::connection()
+            ->table($this->tableName, 'log')
+            ->join('market_sfe_users as u', 'u.id', '=', 'log.user_id')
+            ->join('market_sfe_role as r', 'u.role_id', '=', 'r.id')
+            ->leftJoin('market_sfe_users as hcp', 'hcp.account_id', '=', 'log.hcp_accountid')
+            ->where($filter);
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        $list = $db->orderBy('log.hcp_accountid')
+            ->get($fields)->toArray();
+
+        return [$list, $count];
+    }
 }

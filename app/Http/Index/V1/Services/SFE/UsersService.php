@@ -146,7 +146,18 @@ class UsersService extends BaseService
                     ['role_id', '=', $params['roleId']]
                 ];
 
-                if ($this->model->fetchRow($mobileWhere)) return ['code' => 310019, 'msg' => '手机号已存在'];
+                if ($this->model->first($mobileWhere)) {
+                    return ['code' => 310019, 'msg' => '该手机号已创建此角色'];
+                }
+
+                $mobileWhere = [
+                    ['mobile', '=', $params['mobile']],
+                    ['is_enable', '=', 1]
+                ];
+
+                if ($this->model->first($mobileWhere)) {
+                    return ['code' => 310019, 'msg' => '此手机号已注册，请关闭该手机号对应的其他角色'];
+                }
 
                 // 新增
                 $accountData = [
@@ -429,12 +440,24 @@ class UsersService extends BaseService
                 return ['code' => 310020, 'msg' => '用户传入失败'];
             }
 
-            if ( !$this->model->findUserById($userId)) {
+            $user = $this->model->first(['id' => $userId]);
+            if (empty($user)) {
                 return ['code' => 310021, 'msg' => '未找到对应的用户信息'];
             }
 
-            if ($this->model->fetchRow(['parent_id' => $userId])) {
+            if ($this->model->first(['parent_id' => $userId])) {
                 return ['code' => 310021, 'msg' => '用户存在下级，无法执行该操作'];
+            }
+
+            if (intval($params['isEnable']) === 1) {
+                $mobileWhere = [
+                    'mobile'    => $user->mobile,
+                    'is_enable' => 1
+                ];
+
+                if ($this->model->first($mobileWhere)) {
+                    return ['code' => 310022, 'msg' => '手机号已启用其他角色，请关闭该手机号对应的其他角色'];
+                }
             }
 
             $set = ['is_enable' => intval($params['isEnable'])];

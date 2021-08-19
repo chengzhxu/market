@@ -62,18 +62,16 @@ class CreditsModel extends BaseModel
      */
     public function getCreditsItemList($where = [], $page = 1, $pageSize = 10)
     {
-        $fields = ['c.item_id as itemId'];
+        $fields = ['c.id', 'c.item_id as itemId', 'c.title', 'c.thumb_img as thumbImg', 'c.detail_url as detailUrl'];
 
-        $db = DB::connection($this->conn)
-            ->table($this->tableName . ' as c')
-            ->join('market_sfe_role as r', 'c.role_id', 'r.id');
+        $db = DB::connection($this->conn)->table($this->tableName . ' as c');
 
         if ($where) $db->where($where);
 
         $counts = $db->count(DB::raw('DISTINCT(item_id)'));
-        $list   = $db->orderBy('c.id', 'desc')
-            ->groupBy('c.item_id')
+        $list   = $db->groupBy('c.item_id')
             ->forPage($page, $pageSize)
+            ->orderBy('c.id', 'desc')
             ->get($fields)->toArray();
 
         return [$list, $counts];

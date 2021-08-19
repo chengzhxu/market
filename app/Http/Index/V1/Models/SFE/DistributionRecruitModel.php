@@ -202,12 +202,13 @@ class DistributionRecruitModel extends BaseModel
     }
 
 
-    public function recruitLog($filter = [], $fields = [], $page = 0, $pageSize = 0, $isCount = TRUE)
+    public function recruitLog($filter = [], $fields = [], $page = 1, $pageSize = 10, $isCount = TRUE)
     {
         if (empty($fields)) {
             $fields = [
                 'log.user_accountid as accountId', 'log.hcp_accountid as hcpAccountId', 'u.mobile', 'log.id',
-                'u.real_name as realName', 'log.create_time as createTime', 'hcp.real_name as hcpName'
+                'log.user_id as userId', 'u.real_name as realName', 'log.create_time as createTime',
+                'hcp.real_name as hcpName'
             ];
         }
 

@@ -259,6 +259,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
     $router->get('/sfe/user/get_visiting_list', 'SalesEffectiveController@getVisitingList');
     $router->get('/sfe/recruit/log', 'SalesEffectiveController@getRecruitLog');
+    $router->get('/sfe/correlation/log', 'SalesEffectiveController@correlationLog');
 
 });
 

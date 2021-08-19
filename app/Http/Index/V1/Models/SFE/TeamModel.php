@@ -48,7 +48,7 @@ class TeamModel extends BaseModel
         if ($page > 0) {
             $db->forPage($page, $pageSize);
         }
-        $list = $db->get($fields)->toArray();
+        $list = $db->orderBy('t.id', 'DESC')->get($fields)->toArray();
 
         return [$list, $counts];
     }

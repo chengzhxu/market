@@ -46,6 +46,13 @@ class TeamService
 
         [$result, $counts] = $this->model->getTeamList($where, $page, $pageSize);
 
+        if ( !empty($result)) {
+            $userModel = new UsersModel();
+            foreach ($result as $v) {
+                $v->usersNum = $userModel->count(['team_id' => $v->id]);
+            }
+        }
+
         return [
             'list'     => $result,
             'page'     => $page,

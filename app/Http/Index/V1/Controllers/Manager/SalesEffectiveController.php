@@ -326,13 +326,26 @@ class SalesEffectiveController extends BaseController
 
 
     /**
-     * 获取销售和hcp拜访记录
+     * 招募列表
      */
     public function getRecruitLog()
     {
         $params = $this->request->input();
 
         $result = $this->disService->getRecruitList($params);
+
+        return $this->response($result);
+    }
+
+
+    /**
+     * 维护关系列表
+     */
+    public function correlationLog()
+    {
+        $params = $this->request->input();
+
+        $result = $this->disService->getCorrelationList($params);
 
         return $this->response($result);
     }
