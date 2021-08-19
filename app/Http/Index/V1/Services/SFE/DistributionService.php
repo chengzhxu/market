@@ -476,7 +476,7 @@ class DistributionService
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
-                $docInfo = $middleService->getMiddleDocInfo($row->accountId);
+                $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
                     $row->hcpName = $docInfo['realName'];
                 }
@@ -523,7 +523,7 @@ class DistributionService
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
-                $docInfo = $middleService->getMiddleDocInfo($row->accountId);
+                $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
                     $row->hcpName = $docInfo['realName'];
                 }
