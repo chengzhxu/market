@@ -32,12 +32,13 @@ class TeamModel extends BaseModel
     {
         $fields = [
             't.id', 't.manager_id as managerId', 't.team_name as teamName', 't.description', 't.announcement',
-            'u.real_name as managerName', 't.team_altitude as teamAltitude'
+            'u.real_name as managerName', 'r.title as roleName', 't.team_altitude as teamAltitude'
         ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as t')
-            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id');
+            ->leftJoin('market_sfe_users as u', 't.manager_id', '=', 'u.id')
+            ->leftJoin('market_sfe_role as r', 'u.role_id', '=', 'r.id');
 
         if ($where) {
             $db->where($where);
