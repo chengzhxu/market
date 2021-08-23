@@ -467,6 +467,7 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
         !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
@@ -514,6 +515,7 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
         isset($params['isEffective']) && $where[] = ['log.is_effective', '=', $params['isEffective']];
