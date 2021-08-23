@@ -134,6 +134,28 @@ class FenXiao extends Base
         ];
     }
 
+    /**
+     * 中台用户注册触发分销事件
+     * @param array $params
+     * @return array|void
+     */
+    public function userCreate(array $params)
+    {
+        if (empty($params['fromAccountId']) || empty($params['accountId'])) {
+            return ['data' => [], 'code' => 310049, 'msg' => '分销关系参数不全'];
+        }
+
+        $data = [
+            'fromAccountId'  => $params['fromAccountId'],
+            'accountId'      => $params['accountId'],
+            'commissionTime' => date("Y-m-d H:i:s"),
+            'commissionType' => 1,
+            'sourceCode'     => 6,
+        ];
+
+        return $this->save($data);
+    }
+
     public function getAttentionWhiteList($accountId)
     {
         $redisKey = 'market:fenxiaowhite:id:' . $accountId;
@@ -163,7 +185,7 @@ class FenXiao extends Base
             4 => 12,
             5 => 12,
             6 => 0.1,
-            7 => 0.1,
+            7 => 12,
             8 => 12,
         ];
 
