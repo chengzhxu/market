@@ -245,7 +245,7 @@ class CreditsService
         $creditsModel = new CreditsModel();
 
         [$creditsItemArr, $counts] = json_decode(json_encode($creditsModel->getCreditsItemList($where, $page, $pageSize)), TRUE);
-        
+
         return [
             'list'     => $creditsItemArr,
             'page'     => $page,
@@ -286,7 +286,7 @@ class CreditsService
 
     public function getHcpCredits($itemId, $price = 0)
     {
-        $item  = (new CreditsModel())->first(['item_id' => $itemId], ['score', 'percent']);
+        $item  = (new CreditsModel())->first(['item_id' => $itemId, 'role_id' => 1], ['score', 'percent']);
         $score = 0;
 
         if (empty($item)) {
