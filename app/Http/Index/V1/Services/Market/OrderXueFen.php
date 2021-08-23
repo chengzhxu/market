@@ -337,7 +337,6 @@ class OrderXueFen extends Base
 
                 $jifenParams = [
                     'orderno'    => $params['orderSn'],
-                    'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                     'module'     => 'market',
                     'store_id'   => $user->roleJifenCode,
                     'account_id' => $params['agent_accountId'],
@@ -378,7 +377,6 @@ class OrderXueFen extends Base
 
                 $jifenParams = [
                     'orderno'    => $params['orderSn'],
-                    'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                     'module'     => 'market',
                     'store_id'   => $user->roleJifenCode,
                     'account_id' => $list->account_id,
@@ -396,7 +394,6 @@ class OrderXueFen extends Base
 
             $jifenParams = [
                 'orderno'    => $params['orderSn'],
-                'remark'     => !empty($params['remark']) ? $params['remark'] : '',
                 'module'     => 'market',
                 'store_id'   => $role->role_jifen_code,
                 'account_id' => $params['agent_accountId'],
@@ -513,7 +510,6 @@ class OrderXueFen extends Base
 
                 $jifenParams = [
                     'orderno'            => $params['orderSn'],
-                    'remark'             => !empty($params['remark']) ? $params['remark'] : '',
                     'module'             => 'market',
                     'store_id'           => $v->roleJifenCode,
                     'account_id'         => $v->account_id,
