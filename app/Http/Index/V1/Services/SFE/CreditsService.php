@@ -114,7 +114,8 @@ class CreditsService
     {
         if ( !$itemId) return [];
 
-        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($itemId)), TRUE);
+        $filter     = ['item_id' => $itemId, 'type' => 'sellGoods'];
+        $creditsArr = json_decode(json_encode((new CreditsModel())->getCreditsByItem($filter)), TRUE);
 
         $roleCategoryArr = (new RoleCategoryCreditsModel())->getRoleCategoryCreditsByItem($itemId);
 
@@ -128,15 +129,17 @@ class CreditsService
     /**
      * 获取商品佣金积分配置
      * @param int $itemId
+     * @param string $type
      *
      * @return array
      */
-    public function getCreditsSetting($itemId = 0)
+    public function getCreditsSetting($itemId = 0, $type = 'sellGoods')
     {
         if ( !$itemId) return [];
 
         $fields = ['c.role_id as roleId', 'c.type', 'c.score', 'c.percent', 'r.role_jifen_key as roleKey'];
-        $result = (new CreditsModel())->getCreditsByItem($itemId, $fields);
+        $filter = ['item_id' => $itemId, 'type' => $type];
+        $result = (new CreditsModel())->getCreditsByItem($filter, $fields);
 
         return $result;
     }
@@ -230,17 +233,17 @@ class CreditsService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        $where       = [];
-        $countsWhere = [];
+        $where = [];
 
         if ( !empty($params['itemId'])) {
-            $where[]       = ['c.item_id', 'like', '%' . $params['itemId'] . '%'];
-            $countsWhere[] = ['item_id', 'like', '%' . $params['itemId'] . '%'];
+            $where[] = ['c.item_id', 'like', '%' . $params['itemId'] . '%'];
         }
+        
         if ( !empty($params['title'])) {
-            $where[]       = ['c.title', 'like', '%' . $params['title'] . '%'];
-            $countsWhere[] = ['title', 'like', '%' . $params['title'] . '%'];
+            $where[] = ['c.title', 'like', '%' . $params['title'] . '%'];
         }
+
+        $where[] = ['c.type', '=', empty($params['type']) ? 'sellGoods' : $params['type']];
 
         $creditsModel = new CreditsModel();
 
