@@ -22,13 +22,16 @@ class CreditsModel extends BaseModel
 
     /**
      * 获取商品佣金积分配置
-     * @param null $itemId
+     * @param $filter
+     * @param $fields
      *
      * @return array
      */
-    public function getCreditsByItem($itemId = NULL, $fields = [])
+    public function getCreditsByItem(array $filter, $fields = [])
     {
-        if ( !$itemId) return [];
+        if (empty($filter)) {
+            return [];
+        }
 
         if (empty($fields)) {
             $fields = [
@@ -40,13 +43,8 @@ class CreditsModel extends BaseModel
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as c')
-            ->leftJoin('market_sfe_role as r', 'c.role_id', 'r.id');
-
-        if (is_array($itemId)) {
-            $db->whereIn('c.item_id', $itemId);
-        } else {
-            $db->where('c.item_id', '=', $itemId);
-        }
+            ->leftJoin('market_sfe_role as r', 'c.role_id', 'r.id')
+            ->where($filter);
 
         return $db->get($fields)->toArray();
     }
