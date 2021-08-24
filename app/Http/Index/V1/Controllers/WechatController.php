@@ -3,11 +3,12 @@
 namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
-use http\Client\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\WechatService;
 use App\Http\Index\V1\Services\GwPushMsgService;
+use App\Http\Index\V1\Services\QyWechat\InsiderService;
+use App\Http\Index\V1\Services\SFE\UsersService;
 
 class WechatController extends BaseController
 {
@@ -15,7 +16,7 @@ class WechatController extends BaseController
      * 微信回调
      *
      * @param Request $request
-     * @return
+     * @return string
      */
     public function callback(Request $request)
     {
@@ -276,7 +277,7 @@ class WechatController extends BaseController
 
     /**
      * 生成微信二维码
-     * @param Request $request
+     * @params Request $request
      */
     public function createQrcode(Request $request)
     {
@@ -294,5 +295,31 @@ class WechatController extends BaseController
         $result = (new WechatService())->createQrcode($params['ruleId']);
 
         return $this->response($result['data'], $result['msg'], $result['code']);
+    }
+
+    public function qywechatOauthCallback(Request $request)
+    {
+        $params = $request->input();
+        $config = ['corpid' => $params['corpid'], 'corpsecret' => config('yly.QywechatConfig.sfe.corpsecret')];
+
+        if ( !empty($params['code'])) {
+            $qyWechatService = (new InsiderService($config));
+            $qyuser          = $qyWechatService->getuserinfo($params['code']);
+
+            if ( !empty($qyuser) && !empty($qyuser['UserId'])) {
+                $userInfo = $qyWechatService->userInfo($qyuser['UserId']);
+
+                if ( !empty($userInfo)) {
+                    $userInfo['corpid'] = $params['corpid'];
+
+                    if ((new UsersService())->saveQyWechatUser($userInfo)) {
+                        $cookieKey = "yly_qywechatauth_" . $params['corpid'];
+                        setcookie($cookieKey, encrypt(json_encode($userInfo)), time() + 259200, '/', 'doctopia.com.cn');
+                    };
+                }
+            }
+        }
+
+        return redirect($params['callbackUrl']);
     }
 }

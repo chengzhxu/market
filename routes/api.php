@@ -132,11 +132,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/activity/sign_in', 'ActivityController@signIn');
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
-    // 活动入口
-    $router->post('/activity/new/sign_in', 'ActivityController@signIn');
-});
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
     //查询模板列表
     $router->post('/wechat/msgs', 'WechatController@getMsgList');
@@ -189,22 +184,24 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/api'], function ($router) {
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
+    $router->get('/qywechat/oauth/callback', 'WechatController@qywechatOauthCallback');
     $router->get('/hipp/participate/status', 'PartnerController@webCheckStatus');
 });
 
-/*************** 钉钉补学分流程接口 *************************/
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
+    /*** 钉钉补学分流程接口 ***/
     $router->get('/processinstance', 'DingdingToolsController@getProcessinstance');
     $router->get('/processinstance/deduct', 'DingdingToolsController@getDeductProcessItems');
     $router->get('/process/list', 'DingdingToolsController@getProcessItems');
     $router->get('/process/item', 'DingdingToolsController@getProcessItem');
     $router->post('/process/send', 'DingdingToolsController@sendCredits');
 
-    /**** 喜宝后台管理 ****/
+    /*** 喜宝后台管理 ***/
     $router->get('/mall/partnerqrcode', 'PartnerController@getQrcodeList');
     $router->get('/mall/invitelog', 'PartnerController@getHipplogList');
     $router->post('/mall/hipp/invitecheck', 'PartnerController@inviteLogCheck');
     $router->post('/mall/hipp/qrcodecheck', 'PartnerController@partnerqrcodeCheck');
+
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
@@ -232,4 +229,70 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/medical/order/save', 'MedicalController@saveOrder');
     $router->post('/medical/cancel', 'MedicalController@cancel');
     $router->get('/medical/report', 'MedicalController@report');
+
+    /*** SFE后台管理 ***/
+    $router->get('/sfe/roles', 'SalesEffectiveController@roleList');
+    $router->post('/sfe/role', 'SalesEffectiveController@saveRole');
+    $router->get('/sfe/role/info', 'SalesEffectiveController@findRole');
+    $router->get('/sfe/role/get_role_select', 'SalesEffectiveController@getRoleSelect');
+
+    $router->post('/sfe/credits', 'SalesEffectiveController@creditsSetting');
+    $router->get('/sfe/credits/item_info', 'SalesEffectiveController@findItemCredits');
+    $router->get('/sfe/credits', 'SalesEffectiveController@creditsList');
+
+    $router->post('/sfe/team', 'SalesEffectiveController@saveTeam');
+    $router->get('/sfe/team/info', 'SalesEffectiveController@findTeam');
+    $router->get('/sfe/teams', 'SalesEffectiveController@teamList');
+    $router->get('/sfe/team/get_team_select', 'SalesEffectiveController@getTeamSelect');
+    $router->post('/sfe/team/set_team_manager', 'SalesEffectiveController@setTeamManager');
+    $router->get('/sfe/team/get_team_by_user', 'SalesEffectiveController@getTeamByUser');
+    $router->get('/sfe/team/scan_team', 'SalesEffectiveController@scanTeam');
+    $router->post('/sfe/team/remove_user', 'SalesEffectiveController@removeUserFromTeam');
+
+    $router->post('/sfe/user', 'SalesEffectiveController@saveUser');
+    $router->get('/sfe/user/user_info', 'SalesEffectiveController@findUser');
+    $router->get('/sfe/users', 'SalesEffectiveController@userList');
+    $router->get('/sfe/user/create_qrcode', 'SalesEffectiveController@createUserQrCode');
+    $router->get('/sfe/user/get_distribution_list', 'SalesEffectiveController@getDistributionList');
+    $router->post('/sfe/user/update_distribution', 'SalesEffectiveController@updateDistribution');
+    $router->get('/sfe/user/get_user_select', 'SalesEffectiveController@getUserSelect');
+    $router->post('/sfe/user/update_user_status', 'SalesEffectiveController@updateUserStatus');
+    $router->get('/sfe/user/get_visiting_list', 'SalesEffectiveController@getVisitingList');
+    $router->get('/sfe/recruit/log', 'SalesEffectiveController@getRecruitLog');
+    $router->get('/sfe/correlation/log', 'SalesEffectiveController@correlationLog');
+
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['qywechatAuth'], 'prefix' => '/v1'], function ($router) {
+
+    $router->get('/sfe/index', 'SalesEffectiveController@index');
+    $router->get('/sfe/mychp', 'SalesEffectiveController@mychp');
+    $router->get('/sfe/mymysalary', 'SalesEffectiveController@mysalary');
+    $router->get('/sfe/credits', 'SalesEffectiveController@myReward');
+    $router->get('/sfe/credits/list', 'SalesEffectiveController@myRewardLog');
+    $router->get('/sfe/credits/stat', 'SalesEffectiveController@getRewardStat');
+    $router->get('/sfe/team/retinue', 'SalesEffectiveController@getRetinue');
+    $router->get('/sfe/team/rewardsetting', 'SalesEffectiveController@getRewardSetting');
+
+    $router->get('/sfe/user/get_my_hcp_counts', 'SalesEffectiveController@myHcpCounts');
+    $router->get('/sfe/user/get_my_hcp', 'SalesEffectiveController@myHcpList');
+    $router->get('/sfe/user/get_my_team', 'SalesEffectiveController@myTeam');
+    $router->post('/sfe/user/set_team_reward', 'SalesEffectiveController@setTeamReward');
+    $router->get('/sfe/user', 'SalesEffectiveController@userInfo');
+    $router->get('/sfe/user/my_visit_qrcode', 'SalesEffectiveController@myVisitQrcode');
+    $router->get('/sfe/user/my_recruit_code', 'SalesEffectiveController@myRecruitCode');
+    $router->get('/sfe/user/refresh_visit_qrcode', 'SalesEffectiveController@refreshMyVisitQrcode');
+
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {
+    //检查SFE维护关系
+    $router->post('/sfe/user/checkdistribution', 'SalesEffectiveController@checkHcpDistribution');
+    //查询某个邀请码是否有效
+    $router->get('/sfe/recruitcode/check', 'SalesEffectiveController@checkUserRecruitCode');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['signAuth'], 'prefix' => '/v1'], function ($router) {
+    // SFE - 扫码创建与 HCP 的维护关系
+    $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
 });

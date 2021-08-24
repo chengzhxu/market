@@ -1,8 +1,6 @@
 <?php
 
-
 namespace App\Http\Index\V1\Models;
-
 
 use App\Http\Base\Models\BaseModel;
 use App\Http\Base\Models\YlyDatabase\BaseToolsModel;
@@ -44,8 +42,17 @@ class RenRenModel extends BaseModel
         return DB::connection('db_conf')
             ->table('we888.ims_mc_credit101_record')
             ->where($filter)
-            ->orderBy('id','DESC')
+            ->orderBy('id', 'DESC')
             ->first();
     }
 
+    public function queryScoreList($filter, $field = ['*'])
+    {
+        return DB::connection()
+            ->table('we888.ims_mc_credit101_record')
+            ->where($filter)
+            ->orderBy('id', 'DESC')
+            ->get($field)
+            ->toArray();
+    }
 }

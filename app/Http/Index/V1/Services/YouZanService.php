@@ -84,8 +84,8 @@ class YouZanService
 
     /**
      * 同步添加标签
-     * @param $mobile
-     * @param $tagName
+     * @params $mobile
+     * @params $tagName
      * @return array|bool|string
      */
     public function updateTagByFansId($fansId, $isNew)
@@ -389,7 +389,7 @@ class YouZanService
     {
         $cacheKey = 'market:youzanCouponDetail:' . $couponId;
         if (Redis::exists($cacheKey) && $useCache) {
-            return json_decode(Redis::get($cacheKey),TRUE);
+            return json_decode(Redis::get($cacheKey), TRUE);
         }
 
         $yzParams = [
@@ -406,7 +406,7 @@ class YouZanService
 
         if ( !empty($data) && isset($data['code']) && $data['code'] == 200) {
             Redis::setex($cacheKey, 3600, $result);
-        }else{
+        } else {
             return [];
         }
 
@@ -432,10 +432,42 @@ class YouZanService
         $result = json_decode($result, TRUE);
 
         if (empty($result) || empty($result['data']['items'])) {
-            return [];
+            return ['items' => [], 'count' => 0];
         }
 
         return $result['data'];
+    }
+
+    /**
+     * 通过商品别名获取有赞商品
+     * @param $alias
+     * @param bool $useCache
+     * @return array|mixed
+     */
+    public function getGoodsDetailAlias($alias, $useCache = TRUE)
+    {
+        $cacheKey = 'market:getGoodsDetailAlias:' . $alias;
+        if (Redis::exists($cacheKey) && $useCache) {
+            return json_decode(Redis::get($cacheKey), TRUE);
+        }
+
+        $yzParams = [
+            'apiName'    => 'youzan.item.detail.api.Item.alias',
+            'apiVersion' => '1.0.0',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => ['alias' => $alias]
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $data   = json_decode($result, TRUE);
+
+        if ( !empty($data) && isset($data['code']) && $data['code'] == 200) {
+            Redis::setex($cacheKey, 7200, $result);
+        } else {
+            return [];
+        }
+
+        return $data;
     }
 
     /**
@@ -464,9 +496,36 @@ class YouZanService
 
         if (empty($result)) {
             Log::info('YouZanService', ['params' => $yzParams, 'result' => $result]);
+
             return [];
         }
 
         return $result['data'];
+    }
+
+
+    /**
+     * 有赞订单搜索
+     * @param $params
+     * @return array
+     */
+    public function searchOrders($params)
+    {
+        $yzParams = [
+            'apiName'    => 'youzan.trades.sold.get',
+            'apiVersion' => '4.0.1',
+            'kdtId'      => $this->config['kdtId'],
+            'params'     => $params
+        ];
+
+        $result = httpPostJson($this->config['url'], $yzParams);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || $result['code'] != 200) {
+            return ['full_order_info_list' => [], 'total_results' => 0];
+        }
+
+        return $result['data'];
+
     }
 }

@@ -1,0 +1,51 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  QywecahatModel.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/21 13:12
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Models\SFE;
+
+use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
+
+class ReportsModel extends BaseModel
+{
+    protected $tableName = 'market_sfe_reports';
+
+    public function getUserReports($filter, $page, $pageSize, $fields = [], $isCount = TRUE)
+    {
+        empty($fields) && $fields = [
+            'log.type', 'log.hcp_account_id as hcpAccountId', 'log.order_sn', 'log.title',
+            'log.score', 'log.create_time as createTime'
+        ];
+
+        $db = DB::connection()
+            ->table($this->tableName, 'log')
+            ->where($filter);
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return [$count, $db->orderBy('log.id', 'desc')->get($fields)->toArray()];
+    }
+
+    public function getStatistics($userId)
+    {
+        $query = "SELECT count(type) as num,type FROM market_sfe_reports WHERE user_id = {$userId}";
+        $query .= " GROUP BY type";
+
+        return DB::connection()->select($query);
+    }
+}

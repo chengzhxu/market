@@ -2,37 +2,39 @@
 
 use Illuminate\Support\Facades\Log;
 
-if (! function_exists('Q')) {
+if ( !function_exists('Q')) {
     function Q(...$args)
     {
         $count = count($args);
-        if($count > 1){
-            $obj = null;
-            if(isset($args[0]->{$args[1]})){
+        if ($count > 1) {
+            $obj = NULL;
+            if (isset($args[0]->{$args[1]})) {
                 $obj = $args[0]->{$args[1]};
-            }elseif(isset($args[0][$args[1]])){
+            } else if (isset($args[0][$args[1]])) {
                 $obj = $args[0][$args[1]];
             }
-            if($count > 2){
-                for($i = 2; $i < $count; $i++){
-                    if(!isset($obj->{$args[$i]})){
-                        if(isset($obj[$args[$i]])){
+            if ($count > 2) {
+                for ($i = 2; $i < $count; $i++) {
+                    if ( !isset($obj->{$args[$i]})) {
+                        if (isset($obj[$args[$i]])) {
                             $obj = $obj[$args[$i]];
-                        }else{
-                            return null;
+                        } else {
+                            return NULL;
                         }
-                    }else{
+                    } else {
                         $obj = $obj->{$args[$i]};
                     }
                 }
             }
+
             return $obj;
         }
-        return $args[0] ?? null;
+
+        return $args[0] ?? NULL;
     }
 }
 
-if (!function_exists('httpCurl')) {
+if ( !function_exists('httpCurl')) {
     function httpCurl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
     {
         $ch = curl_init();
@@ -42,40 +44,42 @@ if (!function_exists('httpCurl')) {
 
         if ($requestType == 'post') {
             curl_setopt($ch, CURLOPT_POST, 1);
-            if (!empty($param)) {
+            if ( !empty($param)) {
                 curl_setopt($ch, CURLOPT_POSTFIELDS, $param);
             }
         }
 
-        if (strpos($url, 'https') === true) {
+        if (strpos($url, 'https') === TRUE) {
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
         }
 
-        if (!empty($header)) {
+        if ( !empty($header)) {
             curl_setopt($ch, CURLOPT_HTTPHEADER, $header);
         }
 
-        $data = curl_exec($ch);
+        $data  = curl_exec($ch);
         $error = curl_errno($ch);
         if ($error) {
             \Log::error(['url' => $url, 'header' => $header, 'param' => $param, 'error' => curl_error($ch)]);
+
             return "";
         }
 
         curl_close($ch);
+
         return $data;
     }
 }
 
-if (!function_exists('httpGet')) {
+if ( !function_exists('httpGet')) {
     function httpGet($url, $param, $header = [], $timeOut = 20)
     {
-        if (!empty($param) && is_array($param)) {
+        if ( !empty($param) && is_array($param)) {
             $param = http_build_query($param);
         }
 
-        if (!empty($param)) {
+        if ( !empty($param)) {
             $url .= "?" . $param;
         }
 
@@ -83,21 +87,21 @@ if (!function_exists('httpGet')) {
     }
 }
 
-if (!function_exists('httpPost')) {
+if ( !function_exists('httpPost')) {
     function httpPost($url, array $param, $header = [], $timeOut = 20)
     {
         return httpCurl($url, $param, $header, $timeOut, 'post');
     }
 }
 
-if (!function_exists('httpPostJson')) {
+if ( !function_exists('httpPostJson')) {
     function httpPostJson($url, $data, $header = [], $timeOut = 20)
     {
         if (is_array($data)) {
             $data = json_encode($data, JSON_UNESCAPED_UNICODE);
         }
 
-        $header     = array_merge($header, [
+        $header = array_merge($header, [
             'Content-Type: application/json',
             'Content-Length: ' . strlen($data),
         ]);
@@ -106,11 +110,11 @@ if (!function_exists('httpPostJson')) {
     }
 }
 
-if (!function_exists('httpGetJson')) {
+if ( !function_exists('httpGetJson')) {
     function httpGetJson($url, array $param, $header = [], $timeOut = 20)
     {
-        $data = json_encode($param, JSON_UNESCAPED_UNICODE);
-        $header     = array_merge($header, [
+        $data   = json_encode($param, JSON_UNESCAPED_UNICODE);
+        $header = array_merge($header, [
             'Content-Type: application/json',
             'Content-Length: ' . strlen($data),
         ]);
@@ -119,10 +123,10 @@ if (!function_exists('httpGetJson')) {
     }
 }
 
-if (!function_exists('httpPostJsonStrParam')) {
+if ( !function_exists('httpPostJsonStrParam')) {
     function httpPostJsonStrParam($url, string $data, $header = [], $timeOut = 20)
     {
-        $header     = array_merge($header, [
+        $header = array_merge($header, [
             'Content-Type: application/json',
             'Content-Length: ' . strlen($data),
         ]);
@@ -131,7 +135,7 @@ if (!function_exists('httpPostJsonStrParam')) {
     }
 }
 
-if (!function_exists('httpPostUrlencoded')) {
+if ( !function_exists('httpPostUrlencoded')) {
     function httpPostUrlencoded($url, $param, $header = [], $timeOut = 20)
     {
         $param  = http_build_query($param);
@@ -145,35 +149,35 @@ if (!function_exists('httpPostUrlencoded')) {
 
 function curlMultiOneUrl($url, $param, $header = [], $timeOut = 20, $requestType = 'get')
 {
-    $chList = array();
+    $chList    = [];
     $curlMulti = curl_multi_init();
-    $curl = $url;
+    $curl      = $url;
     foreach ($param as $k => $v) {
         $chList[$k] = curl_init();
 
         if ($requestType == 'get') {
-            $curl  = $url . '?' . http_build_query($v);
+            $curl = $url . '?' . http_build_query($v);
         }
 
         curl_setopt($chList[$k], CURLOPT_URL, $curl);
-        curl_setopt($chList[$k], CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($chList[$k], CURLOPT_RETURNTRANSFER, TRUE);
         curl_setopt($chList[$k], CURLOPT_TIMEOUT, $timeOut);
 
         if ($requestType == 'post') {
             curl_setopt($chList[$k], CURLOPT_POST, 1);
-            if (!empty($v)) {
+            if ( !empty($v)) {
                 curl_setopt($chList[$k], CURLOPT_POSTFIELDS, $v);
             }
         }
 
-        if (!empty($header)) {
+        if ( !empty($header)) {
             curl_setopt($chList[$k], CURLOPT_HTTPHEADER, $header);
         }
 
         curl_multi_add_handle($curlMulti, $chList[$k]);
     }
 
-    $active = null;
+    $active = NULL;
 
     do {
         $mrc = curl_multi_exec($curlMulti, $active);
@@ -197,12 +201,13 @@ function curlMultiOneUrl($url, $param, $header = [], $timeOut = 20, $requestType
     }
 
     curl_multi_close($curlMulti);
+
     return $data;
 }
 
 function curlMultiOneUrlJson($url, array $param, $header = [], $timeOut = 20, $requestType = 'post')
 {
-    if (!empty($param)) {
+    if ( !empty($param)) {
         foreach ($param as $k => $v) {
             $param[$k] = json_encode($v, JSON_UNESCAPED_UNICODE);
         }
@@ -211,7 +216,7 @@ function curlMultiOneUrlJson($url, array $param, $header = [], $timeOut = 20, $r
     return curlMultiOneUrl($url, $param, $header, $timeOut, $requestType);
 }
 
-if (!function_exists('xml2Json')) {
+if ( !function_exists('xml2Json')) {
     /**
      * xml 转json
      *
@@ -220,13 +225,13 @@ if (!function_exists('xml2Json')) {
      */
     function xml2Json($xml)
     {
-        $temp = json_decode(json_encode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA), JSON_UNESCAPED_UNICODE), true);
+        $temp = json_decode(json_encode(simplexml_load_string($xml, 'SimpleXMLElement', LIBXML_NOCDATA), JSON_UNESCAPED_UNICODE), TRUE);
 
-        return json_decode($temp[0], true);
+        return json_decode($temp[0], TRUE);
     }
 }
 
-if (!function_exists('transformToCameKeys')) {
+if ( !function_exists('transformToCameKeys')) {
 
     function transformToCameKeys(&$array)
     {
@@ -255,26 +260,26 @@ if (!function_exists('transformToCameKeys')) {
     }
 }
 
-if (!function_exists('wyethMobileMD5')) {
+if ( !function_exists('wyethMobileMD5')) {
 
     // 惠氏手机号加密
     function wyethMobileMD5($mobile)
     {
-        $str = mb_convert_encoding($mobile, 'UCS-2le','utf8');
+        $str = mb_convert_encoding($mobile, 'UCS-2le', 'utf8');
 
         return substr(md5($str), 8, 16);
     }
 }
 
-if (!function_exists('dingNotify')) {
+if ( !function_exists('dingNotify')) {
     /**
      * 方法描述
      *
-     * @param  string  $content
+     * @param string $content
      * @return \Psr\Http\Message\ResponseInterface|string
      * @throws \GuzzleHttp\Exception\GuzzleException
      */
-    function dingNotify($content = '',$access_token = NULL)
+    function dingNotify($content = '', $access_token = NULL)
     {
         if (empty($content)) {
             return '';
@@ -287,9 +292,9 @@ if (!function_exists('dingNotify')) {
             ],
         ];
 
-        if($access_token){
-            $url = "https://oapi.dingtalk.com/robot/send?access_token=" .$access_token;
-        }else{
+        if ($access_token) {
+            $url = "https://oapi.dingtalk.com/robot/send?access_token=" . $access_token;
+        } else {
             $url = "https://oapi.dingtalk.com/robot/send?access_token=" . config('app.dingNotify.token');
         }
 
@@ -297,31 +302,31 @@ if (!function_exists('dingNotify')) {
     }
 }
 
-if (!function_exists('lumenExit')) {
+if ( !function_exists('lumenExit')) {
     function lumenExit()
     {
         exit;
     }
 }
 
-if (!function_exists('getClientIp')) {
+if ( !function_exists('getClientIp')) {
 
     function getClientIp()
     {
         if (isset($_SERVER['HTTP_X_FORWARDED_FOR']) && $_SERVER['HTTP_X_FORWARDED_FOR'] && strtolower($_SERVER['HTTP_X_FORWARDED_FOR']) !== 'unknown') {//浏览当前页面的用户计算机的网关
             $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-            if (strpos($ip, '::ffff:') !== false) {
+            if (strpos($ip, '::ffff:') !== FALSE) {
                 $ip = str_replace('::ffff:', '', $ip);
             }
             $arr = explode(',', $ip);
             $pos = array_search('unknown', $arr);
-            if (false !== $pos) {
+            if (FALSE !== $pos) {
                 unset($arr[$pos]);
             }
             $ip = trim($arr[0]);
-        } elseif (isset($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP'] && strtolower($_SERVER['HTTP_X_REAL_IP']) !== 'unknown') {//nginx 代理模式下，获取客户端真实IP
+        } else if (isset($_SERVER['HTTP_X_REAL_IP']) && $_SERVER['HTTP_X_REAL_IP'] && strtolower($_SERVER['HTTP_X_REAL_IP']) !== 'unknown') {//nginx 代理模式下，获取客户端真实IP
             $ip = strtolower($_SERVER['HTTP_X_REAL_IP']);
-        } elseif (isset($_SERVER['REMOTE_ADDR'])) {
+        } else if (isset($_SERVER['REMOTE_ADDR'])) {
             $ip = $_SERVER['REMOTE_ADDR'];//浏览当前页面的用户计算机的ip地址
         } else {
             $ip = '';
@@ -333,18 +338,18 @@ if (!function_exists('getClientIp')) {
 }
 
 /*移动端判断*/
-if (!function_exists('isMobile')) {
+if ( !function_exists('isMobile')) {
     function isMobile()
     {
         // 如果有HTTP_X_WAP_PROFILE则一定是移动设备
         if (isset($_SERVER['HTTP_X_WAP_PROFILE'])) {
-            return true;
+            return TRUE;
         }
 
         // 如果via信息含有wap则一定是移动设备,部分服务商会屏蔽该信息
         if (isset($_SERVER['HTTP_VIA'])) {
             // 找不到为flase,否则为true
-            return stristr($_SERVER['HTTP_VIA'], "wap") ? true : false;
+            return stristr($_SERVER['HTTP_VIA'], "wap") ? TRUE : FALSE;
         }
 
         // 脑残法，判断手机发送的客户端标志,兼容性有待提高
@@ -353,7 +358,7 @@ if (!function_exists('isMobile')) {
 
             // 从HTTP_USER_AGENT中查找手机浏览器的关键字
             if (preg_match("/(" . implode('|', $clientkeywords) . ")/i", strtolower($_SERVER['HTTP_USER_AGENT']))) {
-                return true;
+                return TRUE;
             }
         }
 
@@ -361,35 +366,35 @@ if (!function_exists('isMobile')) {
         if (isset($_SERVER['HTTP_ACCEPT'])) {
             // 如果只支持wml并且不支持html那一定是移动设备
             // 如果支持wml和html但是wml在html之前则是移动设备
-            if ((strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') !== false) && (strpos($_SERVER['HTTP_ACCEPT'], 'text/html') === false || (strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') < strpos($_SERVER['HTTP_ACCEPT'], 'text/html')))) {
-                return true;
+            if ((strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') !== FALSE) && (strpos($_SERVER['HTTP_ACCEPT'], 'text/html') === FALSE || (strpos($_SERVER['HTTP_ACCEPT'], 'vnd.wap.wml') < strpos($_SERVER['HTTP_ACCEPT'], 'text/html')))) {
+                return TRUE;
             }
         }
 
-        return false;
+        return FALSE;
     }
 
 }
 
-if (!function_exists('randomKeys')) {
-    function randomKeys($length = 20, $number = false)
+if ( !function_exists('randomKeys')) {
+    function randomKeys($length = 20, $number = FALSE)
     {
         $pattern = $number ? '1234567890' : '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-        $key = '';
+        $key     = '';
         for ($i = 0; $i < $length; $i++) {
             $key .= $pattern{
-                mt_rand(0, strlen($pattern) - 1)};
+            mt_rand(0, strlen($pattern) - 1)};
         }
 
         return $key;
     }
 }
 
-if (!function_exists('getImg')) {
+if ( !function_exists('getImg')) {
     function getImg($url, $filename = '')
     {
         $hander = curl_init();
-        $fp = fopen($filename, 'wb');
+        $fp     = fopen($filename, 'wb');
         curl_setopt($hander, CURLOPT_URL, $url);
         curl_setopt($hander, CURLOPT_FILE, $fp);
         curl_setopt($hander, CURLOPT_HEADER, 0);
@@ -403,32 +408,34 @@ if (!function_exists('getImg')) {
     }
 }
 
-if (!function_exists('curlFile')) {
+if ( !function_exists('curlFile')) {
     function curlFile($url, $data, $file, $header = [], $timeOut = 20)
     {
         $data = array_merge($data, ['file' => new CURLFILE($file)]);
         $curl = curl_init();
         curl_setopt_array($curl, [
-            CURLOPT_URL => $url,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_ENCODING => "",
-            CURLOPT_MAXREDIRS => 10,
-            CURLOPT_TIMEOUT => $timeOut,
-            CURLOPT_FOLLOWLOCATION => true,
-            CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-            CURLOPT_CUSTOMREQUEST => "POST",
-            CURLOPT_POSTFIELDS => $data,
-            CURLOPT_HTTPHEADER => $header
+            CURLOPT_URL            => $url,
+            CURLOPT_RETURNTRANSFER => TRUE,
+            CURLOPT_ENCODING       => "",
+            CURLOPT_MAXREDIRS      => 10,
+            CURLOPT_TIMEOUT        => $timeOut,
+            CURLOPT_FOLLOWLOCATION => TRUE,
+            CURLOPT_HTTP_VERSION   => CURL_HTTP_VERSION_1_1,
+            CURLOPT_CUSTOMREQUEST  => "POST",
+            CURLOPT_POSTFIELDS     => $data,
+            CURLOPT_HTTPHEADER     => $header
         ]);
 
-        $data = curl_exec($curl);
+        $data  = curl_exec($curl);
         $error = curl_errno($curl);
         if ($error) {
             \Log::error(['url' => $url, 'header' => $header, 'param' => $data, 'error' => curl_error($curl)]);
+
             return "";
         }
 
         curl_close($curl);
+
         return $data;
     }
 }
@@ -449,42 +456,64 @@ if ( !function_exists('confusedNickname')) {
         $strLen = mb_strlen($name, 'UTF-8');
 
         if ($strLen >= 3) {
-            $name = mb_substr($name, 0, 1, 'utf-8').str_repeat($str, 2).mb_substr($name, 3, 10, 'utf-8');;
-        } else if($strLen == 2){
-            $name = mb_substr($name, 0, 1, 'utf-8').$str;
+            $name = mb_substr($name, 0, 1, 'utf-8') . str_repeat($str, 2) . mb_substr($name, 3, 10, 'utf-8');;
+        } else if ($strLen == 2) {
+            $name = mb_substr($name, 0, 1, 'utf-8') . $str;
         }
 
         return $name;
     }
 }
 
-
-if (!function_exists('getHost')) {
+if ( !function_exists('getHost')) {
     function getHost()
     {
-            if (!empty($_SERVER['REQUEST_SCHEME'])) {
-                $http = $_SERVER['REQUEST_SCHEME'];
-            } else if ($_SERVER['SERVER_PORT']) {
-                $http = isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == '443' ? 'https://' : 'http://';
-            } else {
-                $http = 'https';
-            }
+        if ( !empty($_SERVER['REQUEST_SCHEME'])) {
+            $http = $_SERVER['REQUEST_SCHEME'];
+        } else if ($_SERVER['SERVER_PORT']) {
+            $http = isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == '443' ? 'https://' : 'http://';
+        } else {
+            $http = 'https';
+        }
 
-            if (!empty($_SERVER['HTTP_HOST'])) {
-                $host = $http . '://' . $_SERVER['HTTP_HOST'];
-            } else {
-                $host = $http . '://' . $_SERVER['SERVER_NAME'];
-            }
+        if ( !empty($_SERVER['HTTP_HOST'])) {
+            $host = $http . '://' . $_SERVER['HTTP_HOST'];
+        } else {
+            $host = $http . '://' . $_SERVER['SERVER_NAME'];
+        }
 
-            return $host;
+        return $host;
     }
 }
 
 if ( !function_exists('getMicrotime')) {
     function getMicrotime()
     {
-        list($s1, $s2) = explode(' ', microtime());
+        [$s1, $s2] = explode(' ', microtime());
 
         return (float)sprintf('%.0f', (floatval($s1) + floatval($s2)) * 1000);
     }
 }
+
+/**
+ * 计算2个日期相差多少天
+ *
+ * @param $startDate
+ * @param $endDate
+ * @return mixed
+ * @author   Dylan
+ * @datetime 2020/4/16 20:02
+ *
+ */
+if ( !function_exists('diffDays')) {
+    function diffDays($startDate, $endDate = NULL)
+    {
+        empty($endDate) && $endDate = date('Y-m-d');
+
+        $startDate = date_create($startDate);
+        $endDate   = date_create($endDate);
+
+        return date_diff($endDate, $startDate)->days;
+    }
+}
+

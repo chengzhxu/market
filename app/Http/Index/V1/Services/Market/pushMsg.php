@@ -2,12 +2,7 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
-use Illuminate\Support\Facades\Redis;
-use App\Http\Index\V1\Models\ConsumerModel;
-use App\Http\Base\Models\BaseModel\DoctorModel;
 use App\Http\Index\V1\Models\MarketCampaignPushMsgModel;
-use App\Http\Index\V1\Models\MarketCampaignPushLogModel;
-use App\Http\Index\V1\Models\TccQrLimitPoolModel;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\WechatTemplateModel;
 

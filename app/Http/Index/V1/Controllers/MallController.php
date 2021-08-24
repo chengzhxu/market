@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Market\FenXiao;
+use App\Http\Index\V1\Services\YouZanService;
 
 class MallController extends BaseController
 {
@@ -54,26 +55,47 @@ class MallController extends BaseController
 
             $commissionData = [
                 'unionid'        => !empty($user['unionid']) ? $user['unionid'] : '',
+                'accountId'      => !empty($user['accountId']) ? $user['accountId'] : '',
                 'fromAccountId'  => $params['accountId'],
+                'remark'         => 'skipShoping',
+                'agentRole'      => 'HCP',
                 'commissionType' => 1,
                 'commissionTime' => date("Y-m-d H:i:s")
             ];
 
             (new FenXiao())->save($commissionData);
+
+            if ( !empty($params['itemId'])) {
+
+                $commissionData['commissionType'] = 4;
+                $commissionData['commissionId']   = $params['itemId'];
+
+                (new FenXiao())->save($commissionData);
+            }
+
+            if ( !empty($params['targetUrl'])) {
+                $pathArr = parse_url($params['targetUrl']);
+                parse_str($pathArr['query'], $querrArray);
+
+                if ( !empty($querrArray['alias'])) {
+                    $goods = (new YouZanService())->getGoodsDetailAlias(trim($querrArray['alias']));
+
+                    if ( !empty($goods)) {
+                        $commissionData['commissionType'] = 4;
+                        $commissionData['commissionId']   = $goods['data']['goods']['id'];
+
+                        (new FenXiao())->save($commissionData);
+                    }
+                }
+            }
         }
 
         $url = 'https://shop43376772.youzan.com/v2/showcase/homepage?alias=MEhVSM4uFL';
 
         if ( !empty($params['itemId'])) {
             $goods = (new MiddleService)->getMarketSalesGoodsItem($params['itemId']);
+            !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
 
-            if ( !empty($goods)) {
-                !empty($goods['detailUrl']) && $url = $goods['detailUrl'];
-
-                if (intval($goods['newCustomerPrice']) > 0 && !empty($goods['couponId'])) {
-                    $url = config('market_host') . "/v1/mobile/newcustomer/marketsales?itemId=" . $goods['itemId'];
-                }
-            }
         } else if ( !empty($params['targetUrl'])) {
             $url = $params['targetUrl'];
         }
@@ -92,7 +114,9 @@ class MallController extends BaseController
             if ((strpos($pathArr['path'], '/wscgoods/detail/') !== FALSE || strpos($pathArr['path'], '/showcase/detail/'))
                 && isset($pathArr['query']) && strpos($pathArr['query'], 'alias=') === FALSE) {
                 parse_str($pathArr['query'], $querrArray);
-                $querrArray = array_merge($querrArray, ['alias' => str_replace(['/wscgoods/detail/', '/showcase/detail/'], ['', ''], $pathArr['path'])]);
+                $querrArray = array_merge($querrArray,
+                    ['alias' => str_replace(['/wscgoods/detail/', '/showcase/detail/'], ['', ''], $pathArr['path'])]
+                );
 
                 $params['targetUrl'] = $pathArr['scheme'] . '://' . $pathArr['host'] . $pathArr['path'] . '?' . http_build_query($querrArray);
             }
@@ -108,5 +132,27 @@ class MallController extends BaseController
         return $data;
     }
 
+    public function checkOrders()
+    {
+        $params = $this->request->input();
+
+        $filter = [
+            'start_created' => $params['startTime'] ?? '2021-08-17 10:00:00',
+            'end_created'   => $params['endTime'] ?? '2021-08-18 23:00:00',
+            'page_size'     => 200
+        ];
+
+        $data = (new YouZanService())->searchOrders($filter);
+
+        if ( !empty($data['full_order_info_list'])) {
+            foreach ($data['full_order_info_list'] as $v) {
+                if ($v['full_order_info']['order_info']['pay_type'] > 0) {
+                    $data['orders'][] = $v['full_order_info']['order_info']['tid'];
+                }
+            }
+        }
+
+        return $this->response($data);
+    }
 
 }

@@ -1,0 +1,546 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  DistributionService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2021/7/3 17:39
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\SFE;
+
+use App\Http\Index\V1\Models\SFE\DistributionModel;
+use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
+use App\Http\Index\V1\Models\SFE\VisitingLogModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\SFE\UsersModel;
+
+class DistributionService
+{
+    private $model;
+
+    public function __construct()
+    {
+        $this->model = new DistributionModel();
+    }
+
+
+    /**
+     * 获取销售和HCP的绑定关系列表
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getDistributionList($params = [])
+    {
+        $where = [];
+
+        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['hcpAccountId']) && $where[] = ['com.hcp_accountid', 'like', '%' . $params['hcpAccountId'] . '%'];
+        !empty($params['accountId']) && $where[] = ['u.account_id', 'like', '%' . $params['accountId'] . '%'];
+        !empty($params['isEffective']) && $where[] = ['com.is_effective', '=', $params['isEffective']];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $type   = isset($params['type']) ? intval($params['type']) : 1;
+        $result = [];
+        $counts = 0;
+
+        switch ($type) {
+            case 1:         //维护关系
+                [$result, $counts] = $this->model->getDistributionList($where, $page, $pageSize);
+                break;
+            case 2:         //招募关系
+                [$result, $counts] = (new DistributionRecruitModel())->getDistributionList($where, $page, $pageSize);
+                break;
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+
+    /**
+     * 绑定销售和HCP的关系
+     * @param array $params
+     * @param int $hcpAccountId
+     *
+     * @return array
+     */
+    public function bindDistribution($params = [], $hcpAccountId = 0)
+    {
+        if ( !isset($params['userId']) || !$hcpAccountId) return ['code' => 310120, 'msg' => '二维码错误'];
+
+        $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+        }
+
+        try {
+            $userId = $params['userId'];
+            $date   = isset($params['date']) ? $params['date'] : '';
+
+            if ($date != date('Y-m-d')) return ['code' => 310127, 'msg' => '二维码已过期'];
+
+            $log      = [
+                'hcp_accountid' => $hcpAccountId,
+                'users_id'      => $userId,
+                'is_effective'  => 0,
+                'users_ip'      => $_SERVER['REMOTE_ADDR']
+            ];
+            $logModel = new VisitingLogModel();
+
+            $res = $this->validateDistribution($userId, $hcpAccountId);
+            if ($res['code'] != 200) {
+                $logModel->addData($log);
+
+                return $res;
+            }
+
+            $user     = $res['user'];
+            $disDays  = $user->hcpEffectDays ?? 30;    //维护有效期
+            $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
+
+            $where = [
+                'hcp_accountid' => $hcpAccountId,
+                'user_id'       => $userId
+            ];
+
+            $row = $this->model->fetchRow($where);
+            if ( !$row) {
+                $data = [
+                    'hcp_accountid'  => $hcpAccountId,
+                    'user_id'        => $userId,
+                    'user_accountid' => $user->accountId,
+                    'is_effective'   => 1,
+                    'last_time'      => $nextTime,
+                    'scan_time'      => date('Y-m-d H:i:s')
+                ];
+
+                $this->model->saveDistribution($data);
+            } else {
+                $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
+
+                if (empty($recruit) || date("Y-m-d", strtotime($recruit->create_time)) != date("Y-m-d")) {
+                    $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
+                    $this->model->updateDistribution($set, $where);
+                }
+            }
+
+            $log['is_effective'] = 1;
+            $logModel->addData($log);
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => '扫码失败请稍后重试'];
+        }
+
+        return ['code' => 200, 'msg' => '扫码成功'];
+    }
+
+
+    /**
+     * 更新销售与HCP的绑定关系
+     * @param array $params
+     *
+     * @return array
+     */
+    public function updateDistribution($params = [])
+    {
+        DB::beginTransaction();
+        try {
+            if ( !isset($params['id']) || !isset($params['type'])) return ['code' => 310300, 'msg' => '参数传入失败'];
+
+            $model = NULL;
+
+            switch ($params['type']) {
+                case 1:           //维护关系
+                    $model = $this->model;
+                    break;
+                case 2:
+                    $model = new DistributionRecruitModel();
+                    break;
+            }
+
+            if ( !$model) return ['code' => 310301, 'msg' => '关系类型传入失败'];
+
+            $distribution = $model->first(['id' => $params['id']]);
+            if ( !$distribution) return ['code' => 310301, 'msg' => '关系获取失败'];
+
+            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $params['type']);
+            if ($res['code'] != 200) return $res;
+
+            $user = $res['user'];
+
+            $set = [
+                'hcp_accountid'  => $params['hcpAccountId'],
+                'user_id'        => $params['userId'],
+                'user_accountid' => $user->accountId,
+                'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
+                'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
+            ];
+
+            if ( !$model->updateDistribution($set, ['id' => $distribution->id])) {
+                return ['code' => 310302, 'msg' => '关系重新绑定失败'];
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+        DB::commit();
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    public function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0, $type = 1)
+    {
+        //判断用户是否正常
+        $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
+
+        if ( !$user || $user->isEnable != 1) {
+            return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
+        }
+
+        $res = [];
+        switch ($type) {
+            case 1:        //维护
+                $where = [
+                    ['d.hcp_accountid', '=', $hcpAccountId],
+                    ['u.role_id', '=', $user->roleId],
+                    ['d.user_id', '!=', $userId],
+                    ['d.is_effective', '=', 1],
+                    ['d.id', '!=', $distributionId]
+                ];
+                $res   = $this->model->fetchUserRow($where);
+                break;
+            case 2:        //招募
+                $where = [
+                    ['d.hcp_accountid', '=', $hcpAccountId],
+                    ['u.role_id', '=', $user->roleId],
+                    ['d.user_id', '!=', $userId],
+                    ['d.id', '!=', $distributionId]
+                ];
+                $res   = (new DistributionRecruitModel())->fetchUserRow($where);
+                break;
+        }
+
+        if ($res) {
+            return ['code' => 310123, 'msg' => '操作失败，您已与其他【' . $user->roleName . '】绑定了关系'];
+        }
+
+        return ['code' => 200, 'user' => $user];
+    }
+
+
+    /**
+     * 检查绑定关系 - 移除过期维护关系
+     */
+    public function checkHcpDistribution()
+    {
+        $date       = date("Y-m-d H:i:s");
+        $remindDate = date("Ymd");
+
+        $where = [
+            ['com.last_time', '<', date('Y-m-d H:i:s', time() + 3600 * 72)],
+            ['com.is_effective', '=', 1],
+            ['com.remind_date', '<>', $remindDate]
+        ];
+
+        [$result, $counts] = $this->model->getDistributionList($where, 1, 50);
+
+        if ( !empty($result)) {
+            foreach ($result as $v) {
+                if ($v->lastTime <= $date) {
+                    $this->model->updateDataKV(['id' => $v->id], ['is_effective' => 0]);
+                } else {
+                    $docInfo = (new MiddleService())->getMiddleDocInfo($v->hcpAccountId);
+                    if ( !empty($docInfo)) {
+                        $dayNum = diffDays(date("Y-m-d"), $v->lastTime);
+                        $msg    = "你有1位维护的HCP，将在{$dayNum}天后失效:\nHCP姓名：{$docInfo['realName']}\n";
+                        $msg    .= "HCP医院：{$docInfo['hospitalName']}\n维护有效期至：{$v->lastTime}\n";
+                        $msg    .= "备注：失效后无法产生新的佣金，记得去找HCP扫维护码！";
+                        (new UsersService())->sendQyWechatMsg($v->accountId, $msg);
+
+                        $this->model->updateDataKV(['id' => $v->id], ['remind_date' => $remindDate]);
+                    }
+                }
+            }
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 获取指定销售活跃HCP个数
+     * @param int $accountId
+     *
+     * @return int
+     */
+    public function getHcpCountsByAccount($accountId = 0)
+    {
+        if ( !$accountId) return 0;
+
+        $disHcpAccountList = $this->model->getHcpAccountId($accountId);
+        $disHcpAccountList = json_decode(json_encode($disHcpAccountList), TRUE);
+        $disHcpAccountIds  = array_column($disHcpAccountList, 'hcpAccountid');
+
+        $disRecruitHcpAccountList = (new DistributionRecruitModel())->getHcpAccountId($accountId);
+        $disRecruitHcpAccountList = json_decode(json_encode($disRecruitHcpAccountList), TRUE);
+        $disRecruitHcpAccountIds  = array_column($disRecruitHcpAccountList, 'hcpAccountid');
+
+        $hcpAccountIdArr = array_unique(array_merge($disHcpAccountIds, $disRecruitHcpAccountIds));
+
+        return count($hcpAccountIdArr);
+    }
+
+
+    /**
+     * 获取销售人员的 HCP
+     * @param int $userId
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getHcpListByAccount($userId = 0, $params = [])
+    {
+        if ( !$userId) return [];
+
+        $type   = isset($params['type']) ? intval($params['type']) : 1;    //类型  1：维护； 2：招募
+        $status = isset($params['status']) ? intval($params['status']) : 0;    //  0：所有； 1：失效
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $tcWhere  = ['user_id', '=', $userId];   //获取总数量
+        $dWhere[] = $tcWhere;
+        $rWhere   = [
+            ['r.user_id', '=', $userId],
+        ];
+
+        if ($status) {              //失效关系
+            $dWhere[] = ['is_effective', '=', 0];
+            $rWhere[] = ['d.is_effective', '=', 0];
+        }
+
+        if ( !empty($params['month'])) {
+            $monthStart = date('Y-m-d H:i:s', strtotime($params['month']));
+            $monthEnd   = date('Y-m-d 23:59:59', strtotime($params['month'] . " +1 month -1 day"));
+
+            $dWhere[] = ['scan_time', '>=', $monthStart];
+            $dWhere[] = ['scan_time', '<=', $monthEnd];
+
+            $rWhere[] = ['r.create_time', '>=', $monthStart];
+            $rWhere[] = ['r.create_time', '<=', $monthEnd];
+        }
+
+        $result      = [];
+        $counts      = 0;
+        $totalCounts = 0;
+
+        switch ($type) {
+            case 1:         //维护关系
+                $orderCol  = 'last_time';
+                $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
+
+                [$result, $counts] = $this->model->getHcpList($dWhere, $page, $pageSize, $orderCol, $direction);
+                $totalCounts = $this->model->getHcpCounts([$tcWhere]);
+                break;
+            case 2:        //招募关系
+                $orderCol  = (isset($params['orderCol']) && intval($params['orderCol']) == 2) ? 'd.last_time' : 'r.create_time';
+                $direction = (isset($params['orderBy']) && intval($params['orderBy']) == 2) ? 'asc' : 'desc';
+
+                [$result, $counts] = (new DistributionRecruitModel())->getHcpList($rWhere, $userId, $page, $pageSize, $orderCol, $direction);
+                $totalCounts = (new DistributionRecruitModel())->getHcpCounts([$tcWhere]);
+                break;
+        }
+
+        $result = json_decode(json_encode($result), TRUE);
+
+        if ( !empty($result)) {
+
+            $hcpAccountList = array_column($result, 'hcpAccountId');
+            $middleDoc      = (new MiddleService())->getMiddleDocList($hcpAccountList);
+            $middleDocList  = [];
+
+            if ( !empty($result)) {
+                foreach ($middleDoc as $v) {
+                    $middleDocList[$v['accountId']] = [
+                        'accountId'      => $v['accountId'],
+                        'realName'       => $v['realName'],
+                        'hospitalName'   => $v['hospitalName'],
+                        'departmentName' => $v['departmentName'],
+                        'positionName'   => $v['positionName'],
+                        'verifyStatus'   => $v['verifyStatus'],
+                        'createTime'     => $v['createTime'],
+                        'avatar'         => $v['avatar'],
+                    ];
+                }
+            }
+
+            foreach ($result as $k => &$v) {
+                $diffDays     = 0;
+                $effectiveTip = '已失效';
+
+                if ($v['isEffective'] == 1) {
+                    $diffDays     = diffDays(date('Y-m-d'), $v['lastTime']);
+                    $effectiveTip = '还剩' . $diffDays . '天失效';
+                }
+
+                $v['diffDays']     = $diffDays;
+                $v['effectiveTip'] = $effectiveTip;
+
+                $v['lastTime']      = date('Y.m.d', strtotime($v['lastTime']));
+                $v['scanTime']      = date('Y.m.d', strtotime($v['scanTime']));
+                $v['effectiveTime'] = $v['scanTime'] . '-' . $v['lastTime'];
+
+                if (isset($middleDocList[$v['hcpAccountId']])) {
+                    $v = array_merge($v, $middleDocList[$v['hcpAccountId']]);
+                }
+            }
+
+        }
+
+        return [
+            'list'        => $result,
+            'page'        => $page,
+            'pageSize'    => $pageSize,
+            'count'       => $counts,
+            'totalCounts' => $totalCounts
+        ];
+    }
+
+    /**
+     * 获取销售拜访记录
+     * @param array $params
+     *
+     * @return array
+     */
+    public function getUserVisitingList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+
+        [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
+
+        foreach ($result as $row) {
+            $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+    /**
+     * 获取我的招募记录
+     * @param array $params
+     * @return array
+     */
+    public function getRecruitList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
+        !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
+
+        [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
+
+        $middleService = new MiddleService();
+        foreach ($result as $row) {
+
+            if (empty($row->hcpName)) {
+                $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
+                if ( !empty($docInfo)) {
+                    $row->hcpName = $docInfo['realName'];
+                }
+            }
+
+            $filter            = [
+                'user_id'       => $row->userId,
+                'hcp_accountid' => $row->hcpAccountId,
+                'is_effective'  => 1
+            ];
+            $row->connect      = $this->model->first($filter, ['scan_time', 'last_time']);
+            $row->accountId    = strval($row->accountId);
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+
+
+    /**
+     * 获取我的招募记录
+     * @param array $params
+     * @return array
+     */
+    public function getCorrelationList($params = [])
+    {
+        $where = [];
+
+        $page     = isset($params['page']) ? $params['page'] : 1;
+        $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
+
+        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
+        !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
+        !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
+        isset($params['isEffective']) && $where[] = ['log.is_effective', '=', $params['isEffective']];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', $params['realName'] . '%'];
+
+        [$result, $counts] = $this->model->getDisList($where, $fields = [], $page, $pageSize);
+
+        $middleService = new MiddleService();
+        foreach ($result as $row) {
+
+            if (empty($row->hcpName)) {
+                $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
+                if ( !empty($docInfo)) {
+                    $row->hcpName = $docInfo['realName'];
+                }
+            }
+
+            $row->hcpAccountId = strval($row->hcpAccountId);
+        }
+
+        return [
+            'list'     => $result,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+            'count'    => $counts
+        ];
+    }
+}

@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Market;
 
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class OrderPartner
 {
@@ -24,21 +25,32 @@ class OrderPartner
     public function syncOrderEvent($order)
     {
         $orderGoods = $order['goods'];
-        $mjService = new MjOrderService();
-        $miGoods = $mjService->getMjConnectGoods();
+        $mjService  = new MjOrderService();
+        $miGoods    = $mjService->getMjConnectGoods();
 
         $hasMjGoods = 0;
         foreach ($orderGoods as $goods) {
-            if(in_array($goods['id'],$miGoods)){
+            if (in_array($goods['id'], $miGoods)) {
                 $hasMjGoods = 1;
             }
         }
 
-        if($hasMjGoods == 1){
-            if($order['orderStatus'] == 1 && $mjService->MjDtcFengkong($order['ordeSn'])){
-                return $mjService->pushOrder($order['ordeSn'],$order);
-            }elseif ($order['orderStatus'] == 2){
-                return $mjService->pushRefundOrder($order['refundOrder']);
+        if ($order['orderStatus'] == 1 && !empty($order['accountId'])) {
+
+            $event = [
+                'tid'        => $order['orderSn'],
+                'accountId'  => (string)$order['accountId'],
+                'finishTime' => date('Y-m-d H:i:s'),
+            ];
+
+            (new MiddleService())->pushEvent($event, 'SHOPPING', 'FINISH_SHOPPING');
+        }
+
+        if ($hasMjGoods == 1) {
+            if ($order['orderStatus'] == 1 && $mjService->MjDtcFengkong($order['orderSn'])) {
+                $mjService->pushOrder($order['orderSn'], $order);
+            } else if ($order['orderStatus'] == 2) {
+                $mjService->pushRefundOrder($order['refundOrder']);
             }
         }
 

@@ -9,6 +9,8 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use App\Http\Index\V1\Services\Common\MiddleService;
 
 class TestController extends BaseController
 {
@@ -29,9 +31,9 @@ class TestController extends BaseController
 //            $d                = rand(1, 5);
 //            $date             = date('Y-m-d', strtotime("+$d day", strtotime($date)));
 //            $val['babybirth'] = $date;
-            $val['babybirth'] = date('Y-m-d',strtotime($val['babybirth']));
+            $val['babybirth'] = date('Y-m-d', strtotime($val['babybirth']));
 
-            $result           = httpPostJson($url, $val, $header);
+            $result = httpPostJson($url, $val, $header);
             Log::info(($key + 1) . '>>>>>>>>>' . $val['mobile'], ['result' => $result, 'val' => $val]);
         }
         // $result = httpPostJson($url, $data, $header);
@@ -68,5 +70,24 @@ class TestController extends BaseController
         }
 
         return $arr;
+    }
+
+    public function testScore()
+    {
+        $db    = DB::connection('db_conf');
+        $items = $db->table('test_score')->where(['take' => 1, 'account_id' => 0])->limit(50)->get()->toArray();
+
+        foreach ($items as $v) {
+            $middleUser = (new MiddleService())->getMiddleUserByMobile($v->mobile);
+            $middleUser = json_decode($middleUser, TRUE);
+
+            if ( !empty($middleUser['code']) && $middleUser['code'] == 200 && !empty($middleUser['data']['id'])) {
+                $account_id = $middleUser['data']['id'];
+                $db->table('test_score')->where(['mobile' => $v->mobile])->update(['account_id' => $account_id]);
+
+            }
+        }
+
+        echo 11;
     }
 }
