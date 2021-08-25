@@ -644,10 +644,10 @@ class UsersService extends BaseService
         }
 
         $fields = [
-            'mobile', 'account_id as accountId', 'role_id as roleId', 'real_name as realName'
+            'mobile', 'account_id as accountId', 'role_id as roleId', 'real_name as realName', 'is_enable as isEnable'
         ];
 
-        $user = $this->model->fetchRow(['recruit_code' => $recruitCode, 'is_enable' => 1], $fields);
+        $user = $this->model->fetchRow(['recruit_code' => $recruitCode], $fields);
 
         if (empty($user)) {
             return ['code' => 310202, 'msg' => '无效招募码', 'data' => []];
@@ -655,9 +655,13 @@ class UsersService extends BaseService
 
         $role = (new RoleModel())->first(['id' => $user->roleId]);
 
-        $user->isEffective        = 1;
+        $user->isEffective        = 0;
         $user->hasAdvisoryRewards = 0;
 
+        if ($user->isEnable == 1) {
+            $user->isEffective = 1;
+        }
+        
         if ($role && $role->has_advisory_rewards) {
             $user->hasAdvisoryRewards = 1;
         }
