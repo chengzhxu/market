@@ -112,9 +112,9 @@ class WechatService extends BaseService
             }
         }
 
-//        if(!$rule && $rules){
-//            $rule = $rules[0];
-//        }
+        if(!$rule && $rules){
+            $rule = $rules[0];
+        }
 
         if (empty($rule)) {
             Log::error(['param' => $param, 'rules' => $rule, 'msg' => '未匹配到模板']);
@@ -378,15 +378,6 @@ class WechatService extends BaseService
 
         $scenePattern        = $this->push_msg_prefix . '_scene_ptr_';
         $wechatTemplateModel = new WechatTemplateModel();
-//        if (isset($param['userId']) && !empty($param['userId'])) {
-//            $scenePattern .= $param['userId'];
-//            $rule         = $wechatTemplateModel->getFirstData($wechatTemplateModel->table, [['scene_pattern', 'like', $scenePattern . '%']], ['id', 'temp_id'], 'db_conf');
-//            if ( !empty($rule)) {
-//                return $this->updateRule($param);
-//            }
-//        } else {
-//            $scenePattern .= time();
-//        }
 
         try {
             $pushContent  = str_replace(['{docid}', '{sgdocid}'], ['{#1}', '{#1}'], $param['pushContent']);
@@ -399,12 +390,6 @@ class WechatService extends BaseService
             ];
 
             $tempId = $wechatTemplateModel->addDataGetId($templateData, $wechatTemplateModel->templateTable, 'db_conf');
-
-//        if (isset($param['activitySource']) && !empty($param['activitySource'])) {
-//            $scenePattern .= '_' . $param['activitySource'];
-//        } else {
-//            $scenePattern .= '_' . $tempId;
-//        }
 
             $wechat   = $this->wechats[$param['wechatCode']];
             $ruleData = [

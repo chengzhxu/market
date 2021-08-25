@@ -20,7 +20,7 @@ class HandleTemplateParamService
         $scenes = explode('_', $param['eventKey']);
 
         $wechatTemplateModel = new WechatTemplateModel();
-        $res = $wechatTemplateModel->getFirstData('t_wx_consumer_info', [
+        $res                 = $wechatTemplateModel->getFirstData('t_wx_consumer_info', [
             'id' => $scenes[1]
         ], ['rel_doctor_id']);
 
@@ -48,6 +48,7 @@ class HandleTemplateParamService
     public function activityParam($param)
     {
         $data = explode("_", $param['eventKey']);
+
         return [
             1 => !empty($data[2]) ? $data[2] : ''
         ];
@@ -58,8 +59,8 @@ class HandleTemplateParamService
      * @param $param
      * @return array
      */
-    public function getcpParam($param){
-
+    public function getcpParam($param)
+    {
         list($scenestr, $cpid, $accountId) = explode("_", $param['eventKey']);
 
         (new WechatTemplateModel())->addData([
@@ -67,21 +68,31 @@ class HandleTemplateParamService
             'scene_str' => $param['eventKey'],
             'openid'    => $param['openid'],
             'from_str'  => $accountId,
-        ],'market_wechat_scan_log');
+        ], 'market_wechat_scan_log');
 
         $cacheKey = 'market:getcpParam:posterType' . $cpid;
 
         if (Redis::exists($cacheKey)) {
             $type = Redis::get($cacheKey);
-        }else{
+        } else {
             $poster_type = (new WechatTemplateModel())->getFirstData('outpatients.t_standard_cp', [
                 'id' => $cpid
             ], ['poster_type']);
-            $type = !empty($poster_type->poster_type)?$poster_type->poster_type:1;
+            $type        = !empty($poster_type->poster_type) ? $poster_type->poster_type : 1;
             Redis::setex($cacheKey, 7200, $type);
         }
 
         if ($type == 1) {
+
+            if (in_array($cpid, [45])) {
+                return [
+                    'cpid'        => $cpid,
+                    'accountId'   => $accountId,
+                    'title'       => '快来测测你加老公是不是高质量男性',
+                    'description' => '天啦，我家老公居然是言听计从小奶狗',
+                    'picUrl'      => 'https://appimg.doctopia.com.cn/ylyoss-app/1/202108/head/bf6bcf2b7971d499cd1d634788d99c9b.jpg',
+                ];
+            }
 
             return [
                 'cpid'        => $cpid,
