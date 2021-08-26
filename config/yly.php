@@ -42,11 +42,18 @@ return [
         ],
     ],
 
-
     //微信配置
-    'wxconfig'=>[
-        'consumer'=>[
-            'appId'=> env('CONSUMER_WXAPPID', 'wx3974f739033844bc')
+    'wxconfig' => [
+        'consumer'     => [
+            'appId' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc')
+        ],
+        'advisoryMini' => [
+            'appId' => env('ADVISORYMINI_WXAPPID', 'wx15db71ed8013c60d'),
+            'title' => '轻咨询小程序'
+        ],
+        'vaccinationMini' => [
+            'appId' => env('VACCINATIONMINI_WXAPPID', 'wx15db71ed8013c60d'),
+            'title' => '产检疫苗小程序',
         ],
     ],
 
