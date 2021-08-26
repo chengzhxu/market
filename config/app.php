@@ -219,9 +219,6 @@ return [
     'groupWhiteDoctor' => [
         'doctorid' => '8708'
     ],
-    'orderNotAddXuefen' => [
-        'platform' => ['merchant_3rd','other']
-    ],
     'wyethDTC' => [
         'tag' => '惠氏新客'
     ],
@@ -253,20 +250,7 @@ return [
         'doctorOriginName' => env('DOCTOR_ORIGIN_NAME', '布谷医护工作站'),
         'consumerOriginName' => env('CONSUMER_ORIGIN_NAME', '布谷孕育')
     ],
-    'mp_hcpb' => [
-        'subscribe_quick_start_url'       => env('MP_HCPB_SUBSCRIBE_QUICK_START_URL'),
-        // 快速认证
-        'subscribe_quick_auth_url'        => env('MP_HCPB_SUBSCRIBE_QUICK_AUTH_URL'),
-        // 邀请宝妈
-        'subscribe_invite_consumer_url'   => env('MP_HCPB_SUBSCRIBE_INVITE_CONSUMER_URL'),
-        // 101优选
-        'subscribe_shop101_url'           => env('MP_HCPB_SUBSCRIBE_SHOP101_URL'),
-        // 熊小猫
-        'subscribe_shop_xiongxiaomao_url' => env('MP_HCPB_SUBSCRIBE_SHOP_XIONGXIAOMAO_URL'),
-    ],
-    //'fenXiaoTime' => '-24 hours'
+
     'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE),
 
-    'sfeDistributionDPDays' => env('SFE_DISTRIBUTION_DP_DAYS', 30),
-    'sfeDistributionPCDays' => env('SFE_DISTRIBUTION_PC_DAYS', 45),
 ];
