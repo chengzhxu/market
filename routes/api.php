@@ -282,6 +282,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/user/my_visit_qrcode', 'SalesEffectiveController@myVisitQrcode');
     $router->get('/sfe/user/my_recruit_code', 'SalesEffectiveController@myRecruitCode');
     $router->get('/sfe/user/refresh_visit_qrcode', 'SalesEffectiveController@refreshMyVisitQrcode');
+    $router->get('/sfe/user/miniPoster', 'SalesEffectiveController@getMiniPoster');
 
 });
 
