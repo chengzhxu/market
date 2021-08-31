@@ -314,7 +314,7 @@ class WechatController extends BaseController
 
                     if ((new UsersService())->saveQyWechatUser($userInfo)) {
                         $cookieKey = "yly_qywechatauth_" . $params['corpid'];
-                        setcookie($cookieKey, encrypt(json_encode($userInfo)), time() + 259200, '/', 'doctopia.com.cn');
+                        setcookie($cookieKey, encrypt(json_encode($userInfo)), time() + 600, '/', 'doctopia.com.cn');
                     };
                 }
             }

@@ -54,6 +54,7 @@ class UsersService extends BaseService
         !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
         !empty($params['isEnable']) && $where[] = ['is_enable', '=', $params['isEnable']];
         !empty($params['accountId']) && $where[] = ['account_id', '=', $params['accountId']];
+        !empty($params['recruitCode']) && $where[] = ['recruit_code', '=', $params['recruitCode']];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
@@ -657,11 +658,12 @@ class UsersService extends BaseService
 
         $user->isEffective        = 0;
         $user->hasAdvisoryRewards = 0;
+        $user->roleName           = $role->title;
 
         if ($user->isEnable == 1) {
             $user->isEffective = 1;
         }
-        
+
         if ($role && $role->has_advisory_rewards) {
             $user->hasAdvisoryRewards = 1;
         }
