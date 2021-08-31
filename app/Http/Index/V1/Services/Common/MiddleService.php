@@ -496,4 +496,49 @@ class MiddleService
 
         return $result['data'];
     }
+
+    /**
+     * 生成小程序码
+     * @param array $params
+     * @return array
+     */
+    public function getMiniQRCode(array $params)
+    {
+        $data = [
+            'appId'         => $params['appId'],
+            'inviterId'     => $params['inviterId'],
+            'inviterRole'   => $params['inviterRole'],
+            'inviteChannel' => $params['inviteChannel']
+        ];
+
+        !empty($params['page']) && $data['page'] = $params['page'];
+        $result = $this->request('/yly-wx/wx/app/createBusinessQRCode', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+
+    /**
+     * 查询小程序用户风险等级
+     * @param $accountId
+     * @return array
+     */
+    public function getUserRiskRank($accountId)
+    {
+        $data = ['accountId' => $accountId];
+
+        $result = $this->request('/yly-wx/wx/app/getUserReisterRisk', $data, 'get');
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data'];
+    }
 }

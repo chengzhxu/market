@@ -66,8 +66,8 @@ class EventService extends BaseService
 
         $param = $this->buildCampaignParams($eventType, $eventSource, $eventData);
         if (FALSE === $param) {
-            $message = 'campaign param build error, eventArr=' . ToolsUtil::jsonEncode($eventArr);
-            Log::error($message);
+            $message = 'campaign param build error';
+            Log::error($message,[$eventType,$eventData]);
 
             return ['code' => 3005203, 'msg' => $message];
         }

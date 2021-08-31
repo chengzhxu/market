@@ -2,6 +2,7 @@
 
 namespace App\Http\Index\V1\Services\Market;
 
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Redis;
 
 class Base
@@ -12,34 +13,22 @@ class Base
      * @param bigint $accountId
      * @return void
      */
-    public function getAgentRole($accountId, $unionid = '')
+    public function getAgentRole($accountId)
     {
-        if (empty($accountId) && empty($unionid)) {
+        if (empty($accountId)) {
             return '';
         }
 
-        $key      = !empty($accountId) ? $accountId : $unionid;
-        $cacheKey = 'market:usrole:' . $key;
+        $cacheKey = 'market:getAgentRole:' . $accountId;
         if (Redis::exists($cacheKey)) {
             return Redis::get($cacheKey);
         }
 
-        //查询hcp角色
-        $doctorWhere = [
-            'verify_status' => 1,
-            'is_delete'     => 0
-        ];
+        $doctor = (new MiddleService())->getMiddleDocInfo($accountId);
 
-        if ( !empty($accountId)) {
-            $doctorWhere['account_id'] = $accountId;
-        } else {
-            $doctorWhere['unionid'] = $unionid;
-        }
-
-        $doctor = (new \App\Http\Index\V1\Models\DoctorModel())->findDoctor($doctorWhere);
-        if ( !empty($doctor) && !empty($doctor->account_id)) {
-            $role = 'HCP:' . $doctor->account_id;
-            Redis::setex($cacheKey, 86400, $role);
+        if ( !empty($doctor) && $doctor['appVerifyStatus'] == 3) {
+            $role = 'HCP:' . $doctor['accountId'];
+            Redis::setex($cacheKey, 43200, $role);
 
             return $role;
         }
