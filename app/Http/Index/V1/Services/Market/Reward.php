@@ -25,8 +25,15 @@ class Reward
      */
     public function miniRecruit(array $params)
     {
-        if ((empty($params['fromAccountId']) && empty($params['fromUserId'])) || empty($params['registerSource'])) {
+        if ((empty($params['fromAccountId']) && empty($params['fromUserId'])) || empty($params['registerSource'])
+            || empty($params['accountId'])) {
             return ['data' => [], 'code' => 31050, 'msg' => '无上级用户暂不发放佣金'];
+        }
+
+        $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
+
+        if(!empty($risk) && $risk['risk'] != 0){
+            return ['data' => [], 'code' => 31051, 'msg' => '风险用户暂不发放佣金'];
         }
 
         $params['type']   = 'miniRecruit';
@@ -47,12 +54,18 @@ class Reward
      */
     public function appLogin(array $params)
     {
+        $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
+
+        if(!empty($risk) && $risk['risk'] != 0){
+            return ['data' => [], 'code' => 31053, 'msg' => '风险用户暂不发放佣金'];
+        }
+
         $params['type']   = 'appLogin';
         $params['itemId'] = 'MP1010002';
         $service          = $this->serviceDevice($params);
 
         if (empty($service)) {
-            return ['data' => [], 'code' => 31053, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
+            return ['data' => [], 'code' => 31054, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
         return $service->payoffHandle($params);
@@ -66,14 +79,20 @@ class Reward
      */
     public function completedVaccineBooked(array $params)
     {
-        if (empty($params['accountId']) || empty($params['accountId'])) {
-            return ['data' => [], 'code' => 31050, 'msg' => '参数错误'];
+        if (empty($params['accountId']) || empty($params['finishTime'])) {
+            return ['data' => [], 'code' => 31055, 'msg' => '参数错误'];
+        }
+
+        $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
+
+        if(!empty($risk) && $risk['risk'] != 0){
+            return ['data' => [], 'code' => 31056, 'msg' => '风险用户暂不发放佣金'];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
         if (empty($user) || empty($user['registerFrom'])) {
-            return ['data' => [], 'code' => 31051, 'msg' => '未找到用户来源'];
+            return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
         }
 
         $params['registerSource'] = $user['registerFrom'];
@@ -85,7 +104,7 @@ class Reward
         $service = $this->serviceDevice($params);
 
         if (empty($service)) {
-            return ['data' => [], 'code' => 31054, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
+            return ['data' => [], 'code' => 31058, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
         return $service->payoffHandle($params);
@@ -98,14 +117,20 @@ class Reward
      */
     public function completedSpecialVaccine(array $params)
     {
-        if (empty($params['accountId']) || empty($params['accountId'])) {
-            return ['data' => [], 'code' => 31050, 'msg' => '参数错误'];
+        if (empty($params['accountId']) || empty($params['finishTime'])) {
+            return ['data' => [], 'code' => 31059, 'msg' => '参数错误'];
+        }
+
+        $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
+
+        if(!empty($risk) && $risk['risk'] != 0){
+            return ['data' => [], 'code' => 31060, 'msg' => '风险用户暂不发放佣金'];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
         if (empty($user) || empty($user['registerFrom'])) {
-            return ['data' => [], 'code' => 31051, 'msg' => '未找到用户来源'];
+            return ['data' => [], 'code' => 31061, 'msg' => '未找到用户来源'];
         }
 
         $params['registerSource'] = $user['registerFrom'];

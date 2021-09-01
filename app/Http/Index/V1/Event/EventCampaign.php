@@ -302,6 +302,7 @@ class EventCampaign
         if ((empty($params['fromAccountId']) && empty($params['fromUserId']))
             || empty($params['registerSource'])
             || empty($params['identity'])
+            || empty($params['accountId'])
         ) {
             return FALSE;
         }
