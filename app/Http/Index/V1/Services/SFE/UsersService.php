@@ -698,9 +698,9 @@ class UsersService extends BaseService
             'inviterId'     => $params['userId'],
             'inviterRole'   => 'SFE',
             'inviteChannel' => 'SFE',
-            'page'          => '',
+            'page'          => 'pages/map/index',
         ];
-
+        
         $res = (new MiddleService())->getMiniQRCode($miniData);
 
         if (empty($res)) {
