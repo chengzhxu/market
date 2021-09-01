@@ -186,6 +186,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
     $router->get('/qywechat/oauth/callback', 'WechatController@qywechatOauthCallback');
     $router->get('/hipp/participate/status', 'PartnerController@webCheckStatus');
+    $router->get('/hcp/campaign/poster', 'PartnerController@webCheckStatus');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
@@ -210,6 +211,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/mall/posterurl', 'PartnerController@getQrcodePoster');
     //查询喜宝参与状态
     $router->get('/mall/attendstatus', 'PartnerController@getAttendStatus');
+    //获取小程序招募海报
+    $router->get('/activity/miniposter', 'ActivityController@getMiniPoster');
     //获取商品分享链接
     $router->get('/mall/sharematerial', 'MallController@getShareMaterial');
     //商城跳板
