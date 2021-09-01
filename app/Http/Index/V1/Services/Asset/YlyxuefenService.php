@@ -18,7 +18,6 @@ class YlyxuefenService
 {
     const STORERECORD_URL = 'index/ylycredits/storeRecord';
     const REFUNDRECORD_URL = 'index/ylycredits/refundRecord';
-    const GETSHOPXUEFENACCOUNTID_URL = 'index/ylycredits/getShopXueFenAccountId';
     const GETOWNEDCREDITS_URL = 'index/ylycredits/getOwnedCredits';
     const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
 
@@ -31,7 +30,7 @@ class YlyxuefenService
 
 
     /**
-     * 添加医学分
+     * 添加/扣除医学分
      *
      * @param array $params
      * @return void
@@ -125,42 +124,6 @@ class YlyxuefenService
 
         $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
         $resJson      = httpPostJson($this->config['host'] . self::GETCREDITSLIST_URL, $data);
-        $res          = json_decode($resJson, TRUE);
-
-        if (empty($res) || empty($res['code'])) {
-            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
-
-            return ['code' => 400, 'msg' => '请求学分服务失败'];
-        }
-
-        if ($res['code'] != 200) {
-            Log::error(['msg' => '查询学分失败', 'params' => $data, 'res' => $res]);
-        }
-
-        return $res;
-    }
-
-
-    /**
-     * 通过订单号查询学分
-     *
-     * @return void
-     */
-    public function getShopXueFen($params)
-    {
-        if (empty($params['orderno']) || empty($params['operator'])) {
-            return ['code' => 400, 'msg' => '参数错误'];
-        }
-
-        $data = [
-            'orderno'   => $params['orderno'],
-            'operator'  => $params['operator'],
-            'nonce_str' => randomKeys(6),
-            'key'       => 'yly_consumer'
-        ];
-
-        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
-        $resJson      = httpPostJson($this->config['host'] . self::GETSHOPXUEFENACCOUNTID_URL, $data);
         $res          = json_decode($resJson, TRUE);
 
         if (empty($res) || empty($res['code'])) {

@@ -671,6 +671,11 @@ class UsersService extends BaseService
         return ['code' => 200, 'msg' => 'success', 'data' => $user];
     }
 
+    /**
+     * 发送企业微信消息
+     * @param $accountId
+     * @param $content
+     */
     public function sendQyWechatMsg($accountId, $content)
     {
         $user = $this->model->getUserQyWechatInfo(['u.account_id' => $accountId]);
@@ -681,5 +686,29 @@ class UsersService extends BaseService
 
             (new InsiderService($qyconfig))->pushTextMsg($user->userid, $content);
         }
+    }
+
+    /**
+     * 获取小程序招募海报
+     * @param $params
+     * @return array
+     */
+    public function getMiniRecruitPoster(array $params)
+    {
+        $miniData = [
+            'appId'         => config('yly.wxconfig.advisoryMini.appId'),
+            'inviterId'     => $params['userId'],
+            'inviterRole'   => 'SFE',
+            'inviteChannel' => 'SFE',
+            'page'          => 'pages/map/index',
+        ];
+        
+        $res = (new MiddleService())->getMiniQRCode($miniData);
+
+        if (empty($res)) {
+            return ['code' => 310206, 'msg' => 'success', 'data' => []];
+        }
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res]];
     }
 }

@@ -226,6 +226,10 @@ class SalesEffectiveController extends BaseController
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
+    /**
+     * 获取订单统计
+     * @return \App\Http\Base\Controllers\json
+     */
     public function getRewardStat()
     {
         $params['userId'] = $this->sfeUser->id;
@@ -233,5 +237,23 @@ class SalesEffectiveController extends BaseController
         $res = (new CreditsService())->statistics($params);
 
         return $this->response($res);
+    }
+
+    /**
+     * 获取小程序海报
+     * $type  标识需要获取哪个小程序的海报
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getMiniPoster()
+    {
+        $params = $this->validate($this->request, [
+            'type' => 'required',
+        ]);
+
+        $params['userId'] = $this->sfeUser->id;
+
+        $res = (new UsersService())->getMiniRecruitPoster($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 }
