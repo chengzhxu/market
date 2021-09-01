@@ -11,6 +11,7 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\YouZanService;
@@ -588,5 +589,39 @@ class ActivityService
             'activityNum'     => $activityNum, // 活动总数
             'userActivityNum' => $activityNum - $userActivityNum, // 未参加活动数量
         ]);
+    }
+
+
+    public function getCampaignList($params)
+    {
+        $result = [
+            'xibao' => [
+                'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
+                'type'      => 'webView',
+                'url'       => 'https://mp.weixin.qq.com/mp/homepage?__biz=MzU0NjgzMDg2NQ==&hid=13&sn=d473210c65e7ebcbca174880091a422c',
+                'params'    => [
+                    'path' => ''
+                ],
+            ],
+
+            'vaccine' => [
+                'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
+                'type'      => 'webView',
+                'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
+                'params'    => [
+                    'path' => ''
+                ],
+            ]
+        ];
+
+        $hippRes = (new MarketingAssistantService())->getRate(['type' => 1, 'accountId' => $params['accountId']]);
+
+        if ($hippRes['data']['status'] == 2) {
+            $result['xibao']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/03.png';
+            $result['xibao']['type']      = 'img';
+            $result['xibao']['url']       = $hippRes['data']['posterUrl'];
+        }
+
+        return $result;
     }
 }
