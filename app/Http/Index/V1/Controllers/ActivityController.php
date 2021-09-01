@@ -7,9 +7,9 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Activity\Actuator;
+use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
 
@@ -33,8 +33,8 @@ class ActivityController extends BaseController
             /**
              * 签到加锁，防止并发操作
              */
-            if (!empty($mobile) && $method == 'signIn') {
-                if (!ToolsUtil::redisLock($lockKey)) {
+            if ( !empty($mobile) && $method == 'signIn') {
+                if ( !ToolsUtil::redisLock($lockKey)) {
                     return $this->response((object)[], '请勿重复操作', 500);
                 }
             }
@@ -42,10 +42,50 @@ class ActivityController extends BaseController
             $result = (new Actuator())->handle($postParams, $user);
 
             ToolsUtil::redisUnLock($lockKey);
+
             return $this->response((isset($result['data']) && !empty($result['data'])) ? $result['data'] : (object)[], $result['msg'] ?? 'success', $result['code'] ?? 200);
         } catch (\Exception $e) {
             ToolsUtil::redisUnLock($lockKey);
+
             return $this->response((object)[], $e->getMessage(), $e->getCode() ?: 500);
         }
+    }
+
+    /**
+     * 获取小程序招募海报
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getMiniPoster(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'type');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 81007);
+        }
+
+        $res = [
+            'posterUrl' => 'https://d-appimg.doctopia.com.cn/ylyoss-dev-app/1/202108/head/ae3ad4168291548165c7441a2da90172.jpg'
+        ];
+
+        return $this->response($res);
+    }
+
+    /**
+     * 查询HCP已参与的活动
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function hcpCampaignList(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'accountId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new MarketingAssistantService())->getRate($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 }

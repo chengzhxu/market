@@ -54,6 +54,10 @@ class PartnerController extends BaseController
         return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
+    /**
+     * 轻咨询小程序查是是否参与喜宝活动
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
     public function webCheckStatus()
     {
         $valida = $this->validateCheck($params = $this->request->input(), 'accountId');
@@ -61,7 +65,7 @@ class PartnerController extends BaseController
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);
         }
-
+        
         $params['type'] = 1;
         $res            = (new MarketingAssistantService())->getRate($params);
 
