@@ -8,6 +8,7 @@
 namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Activity\ActivityService;
 use App\Http\Index\V1\Services\Activity\Actuator;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
@@ -84,8 +85,8 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new MarketingAssistantService())->getRate($params);
-
-        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+        $res = (new ActivityService())->getCampaignList($params);
+        
+        return $this->camelResponse($res);
     }
 }

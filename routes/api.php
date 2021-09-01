@@ -186,7 +186,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/blade-auth/oauth/token', 'MsgController@app');
     $router->get('/qywechat/oauth/callback', 'WechatController@qywechatOauthCallback');
     $router->get('/hipp/participate/status', 'PartnerController@webCheckStatus');
-    $router->get('/hcp/campaign/poster', 'PartnerController@webCheckStatus');
+    $router->get('/hcp/campaign/list', 'ActivityController@hcpCampaignList');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
