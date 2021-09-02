@@ -596,25 +596,7 @@ class ActivityService
 
     public function getCampaignList($params)
     {
-        $result = [
-            'xibao' => [
-                'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
-                'type'      => 'webView',
-                'url'       => 'https://mp.weixin.qq.com/mp/homepage?__biz=MzU0NjgzMDg2NQ==&hid=13&sn=d473210c65e7ebcbca174880091a422c',
-                'params'    => [
-                    'path' => ''
-                ],
-            ],
-
-            'vaccine' => [
-                'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
-                'type'      => 'webView',
-                'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
-                'params'    => [
-                    'path' => ''
-                ],
-            ]
-        ];
+        $result = [];
 
         $hippRes = (new MarketingAssistantService())->getRate(['type' => 1, 'accountId' => $params['accountId']]);
 
@@ -622,6 +604,43 @@ class ActivityService
             $result['xibao']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/03.png';
             $result['xibao']['type']      = 'img';
             $result['xibao']['url']       = $hippRes['data']['posterUrl'];
+            $result['xibao']['params']    = ['path' => ''];
+        }
+
+        $config  = config('yly.wxconfig.vaccinationMini');
+        $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => $config['qrcodeType']]);
+
+        if ( !empty($niniRes)) {
+            $result['vaccine']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/04.png';
+            $result['vaccine']['type']      = 'miniProgram';
+            $result['vaccine']['url']       = $niniRes->poster_url;
+            $result['vaccine']['params']    = [
+                'appId'      => $config['appId'],
+                'path'       => "pages/map/index?code={$niniRes->qrcode_id}",
+                'envVersion' => $config['envVersion']
+            ];
+        }
+
+        if (empty($result)) {
+            $result = [
+                'xibao' => [
+                    'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
+                    'type'      => 'webView',
+                    'url'       => 'https://mp.weixin.qq.com/mp/homepage?__biz=MzU0NjgzMDg2NQ==&hid=13&sn=d473210c65e7ebcbca174880091a422c',
+                    'params'    => [
+                        'path' => ''
+                    ],
+                ],
+
+                'vaccine' => [
+                    'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
+                    'type'      => 'webView',
+                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
+                    'params'    => [
+                        'path' => ''
+                    ],
+                ]
+            ];
         }
 
         return $result;
