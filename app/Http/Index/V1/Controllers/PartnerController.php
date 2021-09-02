@@ -65,7 +65,7 @@ class PartnerController extends BaseController
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);
         }
-        
+
         $params['type'] = 1;
         $res            = (new MarketingAssistantService())->getRate($params);
 
@@ -78,7 +78,8 @@ class PartnerController extends BaseController
      */
     public function getQrcodeList()
     {
-        $params = $this->request->input();
+        $params         = $this->request->input();
+        $params['type'] = 1;
 
         $data = (new MarketingAssistantService())->qrcodeItems($params);
 

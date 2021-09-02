@@ -44,16 +44,18 @@ return [
 
     //微信配置
     'wxconfig' => [
-        'consumer'     => [
+        'consumer'        => [
             'appId' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc')
         ],
-        'advisoryMini' => [
+        'advisoryMini'    => [
             'appId' => env('ADVISORYMINI_WXAPPID', 'wx15db71ed8013c60d'),
-            'title' => '轻咨询小程序'
+            'title' => '轻咨询小程序',
+            'qrcodeType' => 3,
         ],
         'vaccinationMini' => [
-            'appId' => env('VACCINATIONMINI_WXAPPID', 'wx15db71ed8013c60d'),
-            'title' => '产检疫苗小程序',
+            'appId'      => env('VACCINATIONMINI_WXAPPID', 'wxe88df2012820d59f'),
+            'title'      => '产检疫苗小程序',
+            'qrcodeType' => 2,
         ],
     ],
 

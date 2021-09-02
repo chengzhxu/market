@@ -404,6 +404,7 @@ class MarketingAssistantService
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
         !empty($params['qrcodeId']) && $filter[] = ['qrcode_id', '=', $params['qrcodeId']];
         !empty($params['status']) && $filter[] = ['status', '=', $params['status']];
+        !empty($params['type']) && $filter[] = ['type', '=', $params['type']];
 
         if ( !empty($params['attendTime'])) {
             $filter[] = ['attend_time', '>=', $params['attendTime'][0]];

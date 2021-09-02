@@ -702,13 +702,13 @@ class UsersService extends BaseService
             'inviteChannel' => 'SFE',
             'page'          => 'pages/map/index',
         ];
-        
+
         $res = (new MiddleService())->getMiniQRCode($miniData);
 
         if (empty($res)) {
             return ['code' => 310206, 'msg' => 'success', 'data' => []];
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res]];
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res['qrCodeUrl']]];
     }
 }
