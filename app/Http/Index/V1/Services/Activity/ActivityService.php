@@ -11,6 +11,8 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Http\Index\V1\Controllers\H5Editor\ImageController;
+use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
 use Illuminate\Support\Facades\Log;
@@ -623,5 +625,102 @@ class ActivityService
         }
 
         return $result;
+    }
+
+    public function getHcpMiniPoster($params)
+    {
+        if (empty($params['accountId'] || empty($params['type']))) {
+            return ['data' => [], 'code' => 62016, 'msg' => '您还未审核认证，暂不能参加此活动'];
+        }
+
+        $middleService = new MiddleService();
+        $qrcodeModel   = new PartnerQrcodeModel();
+        $middleDocInfo = $middleService->getMiddleDocInfo($params['accountId']);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+        }
+
+        $config = config('yly.wxconfig.' . trim($params['type']));
+
+        if (empty($config)) {
+            return ['data' => [], 'code' => 62017, 'msg' => '活动暂未开启'];
+        }
+
+        $item = $qrcodeModel->first(['account_id' => $params['accountId'], 'type' => $config['qrcodeType']]);
+
+        if ( !empty($item) && !empty($item->poster_url)) {
+            return ['data' => ['poster_url' => $item->poster_url], 'code' => 200, 'msg' => 'success'];
+        }
+
+        $miniData = [
+            'appId'         => $config['appId'],
+            'inviterId'     => $params['accountId'],
+            'inviterRole'   => 'HCP',
+            'inviteChannel' => 'WX_APP_VACCINE',
+            'page'          => 'pages/map/index',
+        ];
+
+        $miniQrcode = $middleService->getMiniQRCode($miniData);
+
+        if (empty($miniQrcode)) {
+            return ['data' => [], 'code' => 62018, 'msg' => '系统繁忙请稍后再试'];
+        }
+
+        $userInfo = <<<EOF
+{$middleDocInfo['departmentName']} | {$middleDocInfo['positionName']}
+{$middleDocInfo['hospitalName']}
+EOF;
+
+        $imgFilter = [
+            'masterImg' => 'https://appimg.doctopia.com.cn/pregnant/chanjianyimiao/masterimg.png',
+            'avatar'    => $middleDocInfo['avatar'],
+            'nickName'  => $middleDocInfo['realName'],
+            'userInfo'  => $userInfo,
+            'qrcode'    => $miniQrcode['qrCodeUrl']
+        ];
+
+        if (empty($item)) {
+
+            $data = [
+                'account_id'  => $params['accountId'],
+                'mobile'      => $params['mobile'],
+                'user_name'   => $middleDocInfo['realName'],
+                'qr_code'     => $miniQrcode['qrCodeUrl'],
+                'qrcode_id'   => $miniQrcode['businessCode'],
+                'type'        => $config['qrcodeType'],
+                'attend_time' => date("Y-m-d H:i:s"),
+            ];
+
+            $id = $qrcodeModel->addDataGetId($data);
+
+            if ($id) {
+
+                $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
+
+                if ($url == FALSE) {
+                    return ['data' => [], 'code' => 62019, 'msg' => '系统繁忙请稍后再试'];
+                }
+
+                $qrcodeModel->updateDataKV(['id' => $id], ['poster_url' => $url]);
+
+                return ['data' => ['poster_url' => $url], 'code' => 200, 'msg' => 'success'];
+            }
+
+        } else {
+
+            $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
+
+            if ($url == FALSE) {
+                return ['data' => [], 'code' => 62022, 'msg' => '系统繁忙请稍后再试'];
+            }
+
+            $qrcodeModel->updateDataKV(['id' => $item->id], ['poster_url' => $url]);
+
+            return ['data' => ['poster_url' => $url], 'code' => 200, 'msg' => 'success'];
+        }
+
+        return ['data' => [], 'code' => 62023, 'msg' => 'success'];
+
     }
 }

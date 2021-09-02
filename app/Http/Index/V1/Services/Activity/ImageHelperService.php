@@ -1,0 +1,174 @@
+<?php
+/**
+ * This is not a free software, can not be copied and/or distributed.
+ * @copyright   翎医信息科技（上海）有限公司 ( http://www.doctopia.com.cn/)
+ * @filename：  imageHelperService.php
+ * @author：    Clien <clien.chen@doctopia.com.cn>
+ * @datetime：  2020/12/25 10:30
+ * @license    http://www.doctopia.com.cn/
+ * @since      Version 1.0.0
+ */
+
+namespace App\Http\Index\V1\Services\Activity;
+
+use App\Http\Base\Services\BaseService;
+
+class   ImageHelperService
+{
+    public function creatMiniPosterImage($params)
+    {
+        $parameter = [
+            'masterImg' => [
+                'thumb'  => $params['masterImg'],
+                'left'   => 0,
+                'top'    => 0,
+                'width'  => 610,
+                'height' => 836
+            ],
+            'avatar' => [
+                'thumb'  => $params['avatar'],
+                'left'   => 30,
+                'top'    => 30,
+                'width'  => 110,
+                'height' => 110
+            ],
+            'nickName'  => [
+                'text'   => $params['nickName'],
+                'left'   => 159,
+                'top'    => 39,
+                'size'   => 22,
+                'color'  => '#ffffff'
+            ],
+            'userInfo'  => [
+                'text'   => $params['userInfo'],
+                'left'   => 159,
+                'top'    => 81,
+                'size'   => 18,
+                'color'  => '#ffffff'
+            ],
+            'qrcode'    => [
+                'thumb'  => $params['qrcode'],
+                'left'   => 238,
+                'top'    => 593,
+                'width'  => 135,
+                'height' => 135
+            ]
+        ];
+
+        $localPath = $this->createMiniPosterImage($parameter);
+
+        $qrCodeUrl    = (new BaseService())->uploadImageByGw($localPath);
+        unlink($localPath);
+
+        if ( !$qrCodeUrl) {
+            return ['code' => 62020, 'msg' => '图片上传失败请重试', 'data' => []];
+        }
+
+        return $qrCodeUrl;
+    }
+
+    public function createMiniPosterImage($parameter)
+    {
+        $path = storage_path('mini/poster/');
+        !file_exists($path) && mkdir($path, 0777, TRUE);
+
+        $md5  = md5(json_encode($parameter));
+        $file = $md5 . ".png";
+        if ( !is_file($path . $file)) {
+            set_time_limit(0);
+            @ini_set("memory_limit", "256M");
+
+            $target = imagecreatetruecolor(610, 836);
+            $color  = imagecolorAllocate($target, 0, 0, 0);
+            imagefill($target, 0, 0, $color);
+            imagecopy($target, $target, 0, 0, 0, 0, 610, 836);
+            $qrcode = preg_replace("/\\/0\$/i", "/96", $parameter["qrcode"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["qrcode"], $qrcode);
+            $avatar = preg_replace("/\\/0\$/i", "/96", $parameter["avatar"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["avatar"], $avatar);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["masterImg"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["masterImg"], $thumb);
+            $target = $this->mergeText($target, $parameter["nickName"], $parameter["nickName"]["text"]);
+            $target = $this->mergeText($target, $parameter["userInfo"], $parameter["userInfo"]["text"]);
+
+            imagepng($target, $path . $file);
+            imagedestroy($target);
+
+        }
+
+        $img = $path . $file;
+
+        return $img;
+    }
+
+    private function createImage($imgurl)
+    {
+        ini_set("memory_limit", "-1");
+
+        if (strpos($imgurl, 'http')) {
+            $res = ($imgurl);
+
+            return imagecreatefromstring($res);
+        }
+
+        $imgurl = file_get_contents($imgurl);
+
+        return imagecreatefromstring($imgurl);
+    }
+
+    private function mergeImage($target, $data, $imgurl)
+    {
+        $img = $this->createImage($imgurl);
+        $w   = imagesx($img);
+        $h   = imagesy($img);
+        imagecopyresized($target, $img, $data["left"], $data["top"], 0, 0, $data["width"], $data["height"], $w, $h);
+        imagedestroy($img);
+
+        return $target;
+    }
+
+    private function mergeText($target, $data, $text, $center = FALSE)
+    {
+        $font   = base_path('public') . "/PingFang.ttc";
+        $colors = $this->hex2rgb($data["color"]);
+        $color  = imagecolorallocate($target, $colors["red"], $colors["green"], $colors["blue"]);
+        if ($center) {
+            $fontBox = imagettfbbox($data["size"], 0, $font, $data["text"]);
+            imagettftext($target, $data["size"], 0, ceil(($data["width"] - $fontBox[2]) / 2), $data["top"] + $data["size"], $color, $font, $text);
+        } else {
+            imagettftext($target, $data["size"], 0, $data["left"], $data["top"] + $data["size"], $color, $font, $text);
+        }
+
+        return $target;
+    }
+
+    private function mergeLine($target, $data)
+    {
+        $colors = $this->hex2rgb($data["color"]);
+        $color  = imagecolorallocate($target, $colors["red"], $colors["green"], $colors["blue"]);
+        ImageLine($target, $data["x1"], $data["y1"], $data["x2"], $data["y2"], $color);
+
+        return $target;
+    }
+
+    private function hex2rgb($colour)
+    {
+        if ($colour[0] == "#") {
+            $colour = substr($colour, 1);
+        }
+        if (strlen($colour) == 6) {
+            list($r, $g, $b) = [$colour[0] . $colour[1], $colour[2] . $colour[3], $colour[4] . $colour[5]];
+        } else {
+            if (strlen($colour) == 3) {
+                list($r, $g, $b) = [$colour[0] . $colour[0], $colour[1] . $colour[1], $colour[2] . $colour[2]];
+            } else {
+                return FALSE;
+            }
+        }
+        $r = hexdec($r);
+        $g = hexdec($g);
+        $b = hexdec($b);
+
+        return ["red" => $r, "green" => $g, "blue" => $b];
+    }
+}

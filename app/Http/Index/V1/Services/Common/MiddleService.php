@@ -516,6 +516,8 @@ class MiddleService
 
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {
+            Log::error('getMiniQRCode', ['params' => $params, 'res' => $result]);
+
             return [];
         }
 

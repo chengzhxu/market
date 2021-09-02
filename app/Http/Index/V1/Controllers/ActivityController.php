@@ -65,11 +65,12 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 81007);
         }
 
-        $res = [
-            'posterUrl' => 'https://d-appimg.doctopia.com.cn/ylyoss-dev-app/1/202108/head/ae3ad4168291548165c7441a2da90172.jpg'
-        ];
+        $params['accountId'] = $request->ylyAuthUser['accountId'];
+        $params['mobile']    = $request->ylyAuthUser['phone'];
 
-        return $this->response($res);
+        $res = (new ActivityService())->getHcpMiniPoster($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -86,7 +87,7 @@ class ActivityController extends BaseController
         }
 
         $res = (new ActivityService())->getCampaignList($params);
-        
+
         return $this->camelResponse($res);
     }
 }
