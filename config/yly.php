@@ -53,9 +53,10 @@ return [
             'qrcodeType' => 3,
         ],
         'vaccinationMini' => [
-            'appId'      => env('VACCINATIONMINI_WXAPPID', 'wxe88df2012820d59f'),
+            'appId'      => env('VACCINATIONMINI_WXAPPID', 'wx15db71ed8013c60d'),
             'title'      => '产检疫苗小程序',
             'qrcodeType' => 2,
+            'envVersion' => 'trial',
         ],
     ],
 

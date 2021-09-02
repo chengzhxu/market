@@ -624,6 +624,20 @@ class ActivityService
             $result['xibao']['url']       = $hippRes['data']['posterUrl'];
         }
 
+        $config  = config('yly.wxconfig.vaccinationMini');
+        $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => $config['qrcodeType']]);
+
+        if ( !empty($niniRes)) {
+            $result['vaccine']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/04.png';
+            $result['vaccine']['type']      = 'miniProgram';
+            $result['vaccine']['url']       = $niniRes->poster_url;
+            $result['vaccine']['params']    = [
+                'appId'      => $config['appId'],
+                'path'       => "pages/map/index?code={$niniRes->qrcode_id}",
+                'envVersion' => $config['envVersion']
+            ];
+        }
+
         return $result;
     }
 
