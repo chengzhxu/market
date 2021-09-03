@@ -91,7 +91,7 @@ class Reward
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
-        if (empty($user) || empty($user['registerFrom'])) {
+        if (empty($user) || empty($user['registerFrom']) || date("Ymd",$user['regTime']) != date("Ymd")) {
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
         }
 
@@ -129,7 +129,7 @@ class Reward
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
-        if (empty($user) || empty($user['registerFrom'])) {
+        if (empty($user) || empty($user['registerFrom']) || date("Ymd",$user['regTime']) != date("Ymd")) {
             return ['data' => [], 'code' => 31061, 'msg' => '未找到用户来源'];
         }
 
