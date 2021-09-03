@@ -26,6 +26,8 @@ class SfeRewardService implements Rewardface
      */
     public function payoffHandle(array $params)
     {
+        Log::info('SfeRewardService',$params);
+
         if (empty($params['itemId']) || empty($params['type']) || empty($params['fromUserId'])) {
             return ['code' => 31050, 'msg' => 'params is error'];
         }
