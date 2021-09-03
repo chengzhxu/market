@@ -287,7 +287,7 @@ class OrderXueFen extends Base
                 if ($v->score > 0) {
                     $scoreTmp[$v->roleKey] = $v->score;
                 } else if ($v->percent > 0) {
-                    $scoreTmp[$v->roleKey] = $v->percent * $params['payment'];
+                    $scoreTmp[$v->roleKey] = intval($v->percent * $params['payment'] / 100);
                 } else {
                     $scoreTmp[$v->roleKey] = 0;
                 }
