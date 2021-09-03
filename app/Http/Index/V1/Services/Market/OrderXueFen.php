@@ -285,9 +285,9 @@ class OrderXueFen extends Base
         if ( !empty($setting)) {
             foreach ($setting as $v) {
                 if ($v->score > 0) {
-                    $scoreTmp[$v->roleKey] = $v->score;
+                    $scoreTmp[$v->roleKey] = $v->score * $params['num'];
                 } else if ($v->percent > 0) {
-                    $scoreTmp[$v->roleKey] = $v->percent * $params['payment'];
+                    $scoreTmp[$v->roleKey] = intval($v->percent * $params['payment'] / 100);
                 } else {
                     $scoreTmp[$v->roleKey] = 0;
                 }
@@ -341,7 +341,7 @@ class OrderXueFen extends Base
                     'store_id'   => $user->roleJifenCode,
                     'account_id' => $params['agent_accountId'],
                     'operator'   => $params['oid'],
-                    'score'      => $scoreTmp['hcp'] * $params['num'],
+                    'score'      => $scoreTmp['hcp'],
                     'remark'     => '订单分销',
                     'title'      => $params['title']
                 ];
@@ -381,7 +381,7 @@ class OrderXueFen extends Base
                     'store_id'   => $user->roleJifenCode,
                     'account_id' => $list->account_id,
                     'operator'   => $params['oid'],
-                    'score'      => $score * $params['num'],
+                    'score'      => $score,
                     'remark'     => '订单分销',
                     'title'      => $params['title']
                 ];
@@ -398,7 +398,7 @@ class OrderXueFen extends Base
                 'store_id'   => $role->role_jifen_code,
                 'account_id' => $params['agent_accountId'],
                 'operator'   => $params['oid'],
-                'score'      => $scoreTmp['hcp'] * $params['num'],
+                'score'      => $scoreTmp['hcp'],
                 'remark'     => '订单分销',
                 'title'      => $params['title']
             ];
@@ -430,7 +430,7 @@ class OrderXueFen extends Base
                 if ( !empty($scoreTmp[$sa->roleKey])) {
                     $scoreTmp[$sa->roleKey];
                 } else if ($catCredits->score > 0) {
-                    $scoreTmp[$sa->roleKey] = $catCredits->score;
+                    $scoreTmp[$sa->roleKey] = $catCredits->score * $params['num'];
                 } else if ($catCredits->percent > 0) {
                     $scoreTmp[$sa->roleKey] = $catCredits->percent * $params['payment'];
                 } else {
@@ -477,7 +477,7 @@ class OrderXueFen extends Base
                 foreach ($userParent as $list) {
                     $userLevel = $userTeams[$list->account_id]->level;
 
-                    if ( !isset($scoreSetting[$userLevel]) ||  empty($scoreSetting[$userLevel])) {
+                    if ( !isset($scoreSetting[$userLevel]) || empty($scoreSetting[$userLevel])) {
                         continue;
                     }
 
@@ -494,7 +494,7 @@ class OrderXueFen extends Base
                         'store_id'           => $v->roleJifenCode,
                         'account_id'         => $list->account_id,
                         'operator'           => $params['oid'],
-                        'score'              => $score * $params['num'],
+                        'score'              => $score,
                         'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                         'remark'             => '订单分销',
                         'user_id'            => $list->id,
@@ -514,7 +514,7 @@ class OrderXueFen extends Base
                     'store_id'           => $v->roleJifenCode,
                     'account_id'         => $v->account_id,
                     'operator'           => $params['oid'],
-                    'score'              => $scoreTmp[$v->roleKey] * $params['num'],
+                    'score'              => $scoreTmp[$v->roleKey],
                     'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $v->jifen_effect_days * 86400),
                     'remark'             => '订单分销',
                     'user_id'            => $v->id,
