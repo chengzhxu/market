@@ -536,10 +536,12 @@ class MiddleService
 
         $result = $this->request('/yly-wx/wx/app/getUserReisterRisk', $data, 'get');
         $result = json_decode($result, TRUE);
-
+        Log::info('getUserRiskRank', ['params' => $data, 'res' => $result]);
         if ( !$result || $result['code'] != 200) {
             return [];
         }
+
+        $result['data']['risk'] = 0;
 
         return $result['data'];
     }
