@@ -20,6 +20,8 @@ class HcpRewardService implements Rewardface
 {
     public function payoffHandle(array $params)
     {
+        Log::info('HcpRewardService',$params);
+
         if (empty($params['itemId']) || empty($params['type']) || empty($params['fromAccountId'])) {
             return ['code' => 31050, 'msg' => 'params is error'];
         }
