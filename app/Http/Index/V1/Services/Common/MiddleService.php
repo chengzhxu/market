@@ -541,8 +541,6 @@ class MiddleService
             return [];
         }
 
-        $result['data']['risk'] = 0;
-
         return $result['data'];
     }
 }
