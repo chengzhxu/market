@@ -287,7 +287,7 @@ class OrderXueFen extends Base
                 if ($v->score > 0) {
                     $scoreTmp[$v->roleKey] = $v->score * $params['num'];
                 } else if ($v->percent > 0) {
-                    $scoreTmp[$v->roleKey] = intval($v->percent * $params['payment'] / 100);
+                    $scoreTmp[$v->roleKey] = number_format($v->percent * $params['payment'] / 100, 2);
                 } else {
                     $scoreTmp[$v->roleKey] = 0;
                 }
@@ -432,7 +432,7 @@ class OrderXueFen extends Base
                 } else if ($catCredits->score > 0) {
                     $scoreTmp[$sa->roleKey] = $catCredits->score * $params['num'];
                 } else if ($catCredits->percent > 0) {
-                    $scoreTmp[$sa->roleKey] = $catCredits->percent * $params['payment'];
+                    $scoreTmp[$sa->roleKey] = number_format($catCredits->percent * $params['payment'] / 100, 2);
                 } else {
                     $scoreTmp[$sa->roleKey] = 0;
                 }
