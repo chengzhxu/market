@@ -676,8 +676,8 @@ class ActivityService
             'appId'         => $config['appId'],
             'inviterId'     => $params['accountId'],
             'inviterRole'   => 'HCP',
-            'inviteChannel' => 'WX_APP_VACCINE',
-            'page'          => 'pages/map/index',
+            'inviteChannel' => $config['channel'],
+            'page'          => $config['page']
         ];
 
         $miniQrcode = $middleService->getMiniQRCode($miniData);
