@@ -11,6 +11,7 @@
 
 namespace App\Http\Index\V1\Services\Asset;
 
+use App\Http\Index\V1\Services\SFE\CreditsService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Asset\DingdingModel;
 use App\Http\Index\V1\Models\DoctorModel;
@@ -288,7 +289,7 @@ class DingdingTaskService
                 }
 
             } else {
-                $goods = (new MiddleService)->getMarketSalesGoodsItem($value['item_id']);
+                $goods = (new CreditsService())->getHcpCredits($value['item_id'],$value['payment'],$value['num']);
                 Log::info('getGoodsDetail:', $goods);
                 if ($goods) {
                     if ($owner['mchid'] == 'hcp') {
