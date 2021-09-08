@@ -289,16 +289,12 @@ class DingdingTaskService
                 }
 
             } else {
-                $goods = (new CreditsService())->getHcpCredits($value['item_id'], $value['payment'], $value['num']);
-                Log::info('getGoodsDetail:', ['item_id' => $value['item_id'], 'res' => $goods]);
-                if ($goods) {
-                    if ($owner['mchid'] == 'hcp') {
-                        $xuefenParams['score']    = $goods['hcpScore'];
-                        $xuefenParams['store_id'] = 33;
-                    } else {
-                        $xuefenParams['score']    = $goods['xiaobScore'];
-                        $xuefenParams['store_id'] = 48;
-                    }
+                $credits = (new CreditsService())->getHcpCredits($value['item_id'], $value['payment'], $value['num']);
+                Log::info('getGoodsDetail:', ['item_id' => $value['item_id'],'num'=>$value['num'] ,'res' => $credits]);
+                if ($credits) {
+
+                    $xuefenParams['score']    = $credits;
+                    $xuefenParams['store_id'] = 33;
 
                     if ($xuefenParams['score'] == 0) {
                         continue;
