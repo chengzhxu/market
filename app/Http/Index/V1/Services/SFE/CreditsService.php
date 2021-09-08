@@ -238,7 +238,7 @@ class CreditsService
         if ( !empty($params['itemId'])) {
             $where[] = ['c.item_id', 'like', '%' . $params['itemId'] . '%'];
         }
-        
+
         if ( !empty($params['title'])) {
             $where[] = ['c.title', 'like', '%' . $params['title'] . '%'];
         }
@@ -287,7 +287,7 @@ class CreditsService
     }
 
 
-    public function getHcpCredits($itemId, $price = 0)
+    public function getHcpCredits($itemId, $price = 0, $num = 1)
     {
         $item  = (new CreditsModel())->first(['item_id' => $itemId, 'role_id' => 1], ['score', 'percent']);
         $score = 0;
@@ -297,7 +297,7 @@ class CreditsService
         }
 
         if ($item->score > 0) {
-            $score = $item->score;
+            $score = $item->score * $num;
         } else if ($item->percent > 0) {
             $score = intval($item->percent / 100 * $price);
         }
