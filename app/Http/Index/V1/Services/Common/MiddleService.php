@@ -512,6 +512,8 @@ class MiddleService
         ];
 
         !empty($params['page']) && $data['page'] = $params['page'];
+        !empty($params['sceneExtendJson']) && $data['sceneExtendJson'] = $params['sceneExtendJson'];
+
         $result = $this->request('/yly-wx/wx/app/createBusinessQRCode', $data);
 
         $result = json_decode($result, TRUE);
