@@ -695,7 +695,7 @@ class UsersService extends BaseService
      */
     public function getMiniRecruitPoster(array $params)
     {
-        $config = config('yly.wxconfig..vaccinationMini');
+        $config = config('yly.wxconfig.vaccinationMini');
 
         $miniData = [
             'appId'         => $config['appId'],
