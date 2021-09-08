@@ -543,6 +543,10 @@ class MiddleService
             return [];
         }
 
+        if (env('EVENT_ENVIRONMENT') != 'pro') {
+            $result['data']['risk'] = 0;
+        }
+        
         return $result['data'];
     }
 }
