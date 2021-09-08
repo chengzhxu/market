@@ -179,14 +179,14 @@ class FenXiao extends Base
     public function getLastEffectTime($sourceCode)
     {
         $config = [
-            1 => 12,
-            2 => 12,
-            3 => 12,
-            4 => 12,
-            5 => 12,
+            1 => 24,
+            2 => 24,
+            3 => 24,
+            4 => 24,
+            5 => 24,
             6 => 0.1,
-            7 => 12,
-            8 => 12,
+            7 => 24,
+            8 => 24,
         ];
 
         if (isset($config[$sourceCode])) {
