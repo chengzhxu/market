@@ -543,6 +543,10 @@ class MiddleService
             return [];
         }
 
+        if (env('SQL_LOG_QUERY')) {
+            $result['data']['risk'] = 0;
+        }
+
         return $result['data'];
     }
 }
