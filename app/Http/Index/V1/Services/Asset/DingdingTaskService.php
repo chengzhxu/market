@@ -289,8 +289,8 @@ class DingdingTaskService
                 }
 
             } else {
-                $goods = (new CreditsService())->getHcpCredits($value['item_id'],$value['payment'],$value['num']);
-                Log::info('getGoodsDetail:', $goods);
+                $goods = (new CreditsService())->getHcpCredits($value['item_id'], $value['payment'], $value['num']);
+                Log::info('getGoodsDetail:', ['item_id' => $value['item_id'], 'res' => $goods]);
                 if ($goods) {
                     if ($owner['mchid'] == 'hcp') {
                         $xuefenParams['score']    = $goods['hcpScore'];
