@@ -681,7 +681,7 @@ class ActivityService
         ];
 
         $miniData['sceneExtendJson'] = ['showType' => 1];
-        $miniQrcode              = $middleService->getMiniQRCode($miniData);
+        $miniQrcode                  = $middleService->getMiniQRCode($miniData);
 
         if (empty($miniQrcode)) {
             return ['data' => [], 'code' => 62018, 'msg' => '系统繁忙请稍后再试'];
@@ -718,7 +718,7 @@ EOF;
 
                 $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
 
-                if ($url == FALSE) {
+                if (empty($url) || $url['code'] != 200) {
                     return ['data' => [], 'code' => 62019, 'msg' => '系统繁忙请稍后再试'];
                 }
 
@@ -731,7 +731,7 @@ EOF;
 
             $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
 
-            if ($url == FALSE) {
+            if (empty($url) || $url['code'] != 200) {
                 return ['data' => [], 'code' => 62022, 'msg' => '系统繁忙请稍后再试'];
             }
 
