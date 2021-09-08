@@ -607,8 +607,8 @@ class ActivityService
             $result['xibao']['params']    = ['path' => ''];
         }
 
-        $config  = config('yly.wxconfig.advisoryMini');
-        $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => $config['qrcodeType']]);
+        $config  = config('yly.wxconfig.vaccinationMini');
+        $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => 3]);
 
         if ( !empty($niniRes)) {
             $result['vaccine']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/04.png';
@@ -616,7 +616,7 @@ class ActivityService
             $result['vaccine']['url']       = $niniRes->poster_url;
             $result['vaccine']['params']    = [
                 'appId'      => $config['appId'],
-                'path'       => "pages/map/index?code={$niniRes->qrcode_id}",
+                'path'       => $config['page']."?code={$niniRes->qrcode_id}",
                 'envVersion' => $config['envVersion']
             ];
         }
