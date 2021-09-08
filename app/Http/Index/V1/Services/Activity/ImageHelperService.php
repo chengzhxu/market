@@ -25,7 +25,7 @@ class   ImageHelperService
                 'width'  => 610,
                 'height' => 836
             ],
-            'avatar' => [
+            'avatar'    => [
                 'thumb'  => $params['avatar'],
                 'left'   => 30,
                 'top'    => 30,
@@ -33,18 +33,18 @@ class   ImageHelperService
                 'height' => 110
             ],
             'nickName'  => [
-                'text'   => $params['nickName'],
-                'left'   => 159,
-                'top'    => 39,
-                'size'   => 22,
-                'color'  => '#ffffff'
+                'text'  => $params['nickName'],
+                'left'  => 159,
+                'top'   => 39,
+                'size'  => 22,
+                'color' => '#ffffff'
             ],
             'userInfo'  => [
-                'text'   => $params['userInfo'],
-                'left'   => 159,
-                'top'    => 81,
-                'size'   => 18,
-                'color'  => '#ffffff'
+                'text'  => $params['userInfo'],
+                'left'  => 159,
+                'top'   => 81,
+                'size'  => 18,
+                'color' => '#ffffff'
             ],
             'qrcode'    => [
                 'thumb'  => $params['qrcode'],
@@ -57,14 +57,14 @@ class   ImageHelperService
 
         $localPath = $this->createMiniPosterImage($parameter);
 
-        $qrCodeUrl    = (new BaseService())->uploadImageByGw($localPath);
+        $qrCodeUrl = (new BaseService())->uploadImageByGw($localPath);
         unlink($localPath);
 
         if ( !$qrCodeUrl) {
             return ['code' => 62020, 'msg' => '图片上传失败请重试', 'data' => []];
         }
 
-        return $qrCodeUrl;
+        return ['code' => 200, 'msg' => 'success', 'data' => ['url' => $qrCodeUrl]];;
     }
 
     public function createMiniPosterImage($parameter)
