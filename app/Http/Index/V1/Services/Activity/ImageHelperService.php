@@ -64,7 +64,7 @@ class   ImageHelperService
             return ['code' => 62020, 'msg' => '图片上传失败请重试', 'data' => []];
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['url' => $qrCodeUrl]];;
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];;
     }
 
     public function createMiniPosterImage($parameter)
