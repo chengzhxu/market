@@ -680,7 +680,8 @@ class ActivityService
             'page'          => $config['page']
         ];
 
-        $miniQrcode = $middleService->getMiniQRCode($miniData);
+        $miniData['sceneExtendJson'] = ['showType' => 1];
+        $miniQrcode              = $middleService->getMiniQRCode($miniData);
 
         if (empty($miniQrcode)) {
             return ['data' => [], 'code' => 62018, 'msg' => '系统繁忙请稍后再试'];
