@@ -626,7 +626,7 @@ class ActivityService
                 'xibao' => [
                     'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
                     'type'      => 'webView',
-                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100034272&idx=1&sn=18fbaf65a59bbfd0fdc900883fcf3460&chksm=7b55699e4c22e088896bdf6f27444b90e17eb4c015248cb9ac9a9b6d4e02089b1f3c768b2d76#rd',
+                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
                     'params'    => [
                         'path' => ''
                     ],
@@ -635,7 +635,7 @@ class ActivityService
                 'vaccine' => [
                     'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
                     'type'      => 'webView',
-                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
+                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100034272&idx=1&sn=18fbaf65a59bbfd0fdc900883fcf3460&chksm=7b55699e4c22e088896bdf6f27444b90e17eb4c015248cb9ac9a9b6d4e02089b1f3c768b2d76#rd',
                     'params'    => [
                         'path' => ''
                     ],
