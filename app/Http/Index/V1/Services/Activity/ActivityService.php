@@ -722,9 +722,9 @@ EOF;
                     return ['data' => [], 'code' => 62019, 'msg' => '系统繁忙请稍后再试'];
                 }
 
-                $qrcodeModel->updateDataKV(['id' => $id], ['poster_url' => $url]);
+                $qrcodeModel->updateDataKV(['id' => $id], ['poster_url' => $url['posterUrl']]);
 
-                return ['data' => ['poster_url' => $url], 'code' => 200, 'msg' => 'success'];
+                return ['data' => ['poster_url' => $url['posterUrl']], 'code' => 200, 'msg' => 'success'];
             }
 
         } else {
@@ -735,9 +735,9 @@ EOF;
                 return ['data' => [], 'code' => 62022, 'msg' => '系统繁忙请稍后再试'];
             }
 
-            $qrcodeModel->updateDataKV(['id' => $item->id], ['poster_url' => $url]);
+            $qrcodeModel->updateDataKV(['id' => $item->id], ['poster_url' => $url['posterUrl']]);
 
-            return ['data' => ['poster_url' => $url], 'code' => 200, 'msg' => 'success'];
+            return ['data' => ['poster_url' => $url['posterUrl']], 'code' => 200, 'msg' => 'success'];
         }
 
         return ['data' => [], 'code' => 62023, 'msg' => 'success'];
