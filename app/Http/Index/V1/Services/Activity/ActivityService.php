@@ -626,7 +626,7 @@ class ActivityService
                 'xibao' => [
                     'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
                     'type'      => 'webView',
-                    'url'       => 'https://mp.weixin.qq.com/mp/homepage?__biz=MzU0NjgzMDg2NQ==&hid=13&sn=d473210c65e7ebcbca174880091a422c',
+                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100034272&idx=1&sn=18fbaf65a59bbfd0fdc900883fcf3460&chksm=7b55699e4c22e088896bdf6f27444b90e17eb4c015248cb9ac9a9b6d4e02089b1f3c768b2d76#rd',
                     'params'    => [
                         'path' => ''
                     ],
