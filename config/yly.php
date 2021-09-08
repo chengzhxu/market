@@ -47,13 +47,17 @@ return [
         'consumer'        => [
             'appId' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc')
         ],
-        'advisoryMini'    => [
-            'appId' => env('ADVISORYMINI_WXAPPID', 'wx15db71ed8013c60d'),
-            'title' => '轻咨询小程序',
+        'advisoryMini' => [
+            'appId'      => env('ADVISORYMINI_WXAPPID', 'wx15db71ed8013c60d'),
+            'channel'    => 'WX_APP_CONSULT',
+            'page'       => 'pages/doctor/index',
+            'title'      => '轻咨询小程序',
             'qrcodeType' => 3,
         ],
         'vaccinationMini' => [
             'appId'      => env('VACCINATIONMINI_WXAPPID', 'wxae446a5dc61c3940'),
+            'channel'    => 'WX_APP_VACCINE',
+            'page'       => 'pages/map/index',
             'title'      => '产检疫苗小程序',
             'qrcodeType' => 2,
             'envVersion' => env('MINI_ENVVERSION', 'trial'),

@@ -695,12 +695,14 @@ class UsersService extends BaseService
      */
     public function getMiniRecruitPoster(array $params)
     {
+        $config = config('yly.wxconfig..vaccinationMini');
+
         $miniData = [
-            'appId'         => config('yly.wxconfig.vaccinationMini.appId'),
+            'appId'         => $config['appId'],
             'inviterId'     => $params['userId'],
             'inviterRole'   => 'SFE',
             'inviteChannel' => 'SFE',
-            'page'          => 'pages/map/index',
+            'page'          => $config['page'],
         ];
 
         $res = (new MiddleService())->getMiniQRCode($miniData);
