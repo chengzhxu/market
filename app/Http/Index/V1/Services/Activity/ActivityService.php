@@ -607,7 +607,7 @@ class ActivityService
             $result['xibao']['params']    = ['path' => ''];
         }
 
-        $config  = config('yly.wxconfig.vaccinationMini');
+        $config  = config('yly.wxconfig.advisoryMini');
         $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => $config['qrcodeType']]);
 
         if ( !empty($niniRes)) {
