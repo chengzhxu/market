@@ -14,13 +14,14 @@ namespace App\Http\Index\V1\Services\SFE;
 use App\Http\Base\Services\BaseService;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\TeamModel;
+use App\Http\Index\V1\Services\Activity\ImageHelperService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Models\SFE\QywecahatModel;
 use App\Http\Index\V1\Services\QyWechat\InsiderService;
-use App\Http\Index\V1\Services\SFE\DistributionService;
+use Illuminate\Support\Facades\Redis;
 
 class UsersService extends BaseService
 {
@@ -695,6 +696,11 @@ class UsersService extends BaseService
      */
     public function getMiniRecruitPoster(array $params)
     {
+        $cacheKey = 'market:vaccinationMiniPoster:' . $params['userId'];
+        if (Redis::exists($cacheKey)) {
+            return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
+        }
+
         $config = config('yly.wxconfig.vaccinationMini');
 
         $miniData = [
@@ -708,9 +714,22 @@ class UsersService extends BaseService
         $res = (new MiddleService())->getMiniQRCode($miniData);
 
         if (empty($res)) {
-            return ['code' => 310206, 'msg' => 'success', 'data' => []];
+            return ['code' => 310206, 'msg' => '系统繁忙请稍后再试', 'data' => []];
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res['qrCodeUrl']]];
+        $imgParams = [
+            'masterImg' => 'https://appimg.doctopia.com.cn/pregnant/chanjianyimiao/SFEmaster.png',
+            'qrcode'    => $res['qrCodeUrl']
+        ];
+
+        $poster = (new ImageHelperService())->createSfeMiniPoster($imgParams);
+
+        if ($poster['code'] != 200) {
+            return ['code' => 310207, 'msg' => '系统繁忙请稍后再试', 'data' => []];
+        }
+
+        Redis::setex($cacheKey, 604800, $poster['data']['posterUrl']);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $poster['data']['posterUrl']]];
     }
 }
