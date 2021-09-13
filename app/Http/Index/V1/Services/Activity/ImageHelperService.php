@@ -64,7 +64,7 @@ class   ImageHelperService
             return ['code' => 62020, 'msg' => '图片上传失败请重试', 'data' => []];
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];;
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
     public function createMiniPosterImage($parameter)
@@ -99,6 +99,60 @@ class   ImageHelperService
         $img = $path . $file;
 
         return $img;
+    }
+
+
+    public function createSfeMiniPoster($params)
+    {
+        $parameter = [
+            'masterImg' => [
+                'thumb'  => $params['masterImg'],
+                'left'   => 0,
+                'top'    => 0,
+                'width'  => 610,
+                'height' => 836
+            ],
+            'qrcode'    => [
+                'thumb'  => $params['qrcode'],
+                'left'   => 238,
+                'top'    => 593,
+                'width'  => 135,
+                'height' => 135
+            ]
+        ];
+
+        $path = storage_path('mini/poster/');
+        !file_exists($path) && mkdir($path, 0777, TRUE);
+
+        $md5  = md5(json_encode($parameter));
+        $file = $md5 . ".png";
+        if ( !is_file($path . $file)) {
+            set_time_limit(0);
+            @ini_set("memory_limit", "256M");
+
+            $target = imagecreatetruecolor(610, 836);
+            $color  = imagecolorAllocate($target, 0, 0, 0);
+            imagefill($target, 0, 0, $color);
+            imagecopy($target, $target, 0, 0, 0, 0, 610, 836);
+            $qrcode = preg_replace("/\\/0\$/i", "/96", $parameter["qrcode"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["qrcode"], $qrcode);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["masterImg"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["masterImg"], $thumb);
+
+            imagepng($target, $path . $file);
+            imagedestroy($target);
+
+        }
+
+        $localPath = $path . $file;
+
+        $qrCodeUrl = (new BaseService())->uploadImageByGw($localPath);
+        if ( !$qrCodeUrl) {
+            return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
+        }
+        unlink($localPath);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
     private function createImage($imgurl)
