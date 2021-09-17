@@ -15,7 +15,12 @@ use App\Http\Base\Services\BaseService;
 
 class   ImageHelperService
 {
-    public function creatMiniPosterImage($params)
+    /**
+     * 获取小程序招募海报
+     * @param $params
+     * @return array
+     */
+    public function getMiniPosterImage($params)
     {
         $parameter = [
             'masterImg' => [
@@ -67,7 +72,7 @@ class   ImageHelperService
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
-    public function createMiniPosterImage($parameter)
+    private function createMiniPosterImage($parameter)
     {
         $path = storage_path('mini/poster/');
         !file_exists($path) && mkdir($path, 0777, TRUE);
@@ -101,7 +106,11 @@ class   ImageHelperService
         return $img;
     }
 
-
+    /**
+     * SFE销售获取小程序招募海报
+     * @param $params
+     * @return array
+     */
     public function createSfeMiniPoster($params)
     {
         $parameter = [
