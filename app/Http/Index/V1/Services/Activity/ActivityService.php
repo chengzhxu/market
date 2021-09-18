@@ -751,7 +751,7 @@ EOF;
             return ['data' => [], 'code' => 62024, 'msg' => '数据错误，暂不能参加此活动'];
         }
 
-        $cacheKey = 'market:createGoodsPoster:' . $params['accountId'];
+        $cacheKey = 'market:createGoodsPoster:' . $params['accountId'].'-'.$params['itemId'];
         if (Redis::exists($cacheKey)) {
             return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
         }
