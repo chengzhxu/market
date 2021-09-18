@@ -21,6 +21,7 @@ use App\Http\Index\V1\Models\Activity\DapaiModel;
 use App\Http\Index\V1\Models\Activity\ActivityUserModel;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use Illuminate\Support\Facades\Redis;
 
 class ActivityService
 {
@@ -616,7 +617,7 @@ class ActivityService
             $result['vaccine']['url']       = $niniRes->poster_url;
             $result['vaccine']['params']    = [
                 'appId'      => $config['appId'],
-                'path'       => $config['page']."?code={$niniRes->qrcode_id}",
+                'path'       => $config['page'] . "?code={$niniRes->qrcode_id}",
                 'envVersion' => $config['envVersion']
             ];
         }
@@ -716,7 +717,7 @@ EOF;
 
             if ($id) {
 
-                $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
+                $url = (new ImageHelperService())->getMiniPosterImage($imgFilter);
 
                 if (empty($url) || $url['code'] != 200) {
                     return ['data' => [], 'code' => 62019, 'msg' => '系统繁忙请稍后再试'];
@@ -729,7 +730,7 @@ EOF;
 
         } else {
 
-            $url = (new ImageHelperService())->creatMiniPosterImage($imgFilter);
+            $url = (new ImageHelperService())->getMiniPosterImage($imgFilter);
 
             if (empty($url) || $url['code'] != 200) {
                 return ['data' => [], 'code' => 62022, 'msg' => '系统繁忙请稍后再试'];
@@ -742,5 +743,68 @@ EOF;
 
         return ['data' => [], 'code' => 62023, 'msg' => 'success'];
 
+    }
+
+    public function createGoodsPoster(array $params)
+    {
+        if (empty($params['accountId'] || empty($params['itemId']))) {
+            return ['data' => [], 'code' => 62024, 'msg' => '数据错误，暂不能参加此活动'];
+        }
+
+        $cacheKey = 'market:createGoodsPoster:' . $params['accountId'];
+        if (Redis::exists($cacheKey)) {
+            return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
+        }
+
+        $middleService = new MiddleService();
+        $middleDocInfo = $middleService->getMiddleDocInfo($params['accountId']);
+
+        if (empty($middleDocInfo)) {
+            return ['data' => [], 'code' => 62025, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+        }
+
+        $goodsDetail = $middleService->getMarketSalesGoodsItem($params['itemId']);
+
+        if (empty($goodsDetail)) {
+            return ['data' => [], 'code' => 62026, 'msg' => '未找到相关商品请重试'];
+        }
+
+        $target_url = config('yly.consumer.web_host');
+        $target_url .= "/v1/MarketSales/skipShoping?account_id={$params['accountId']}";
+        !empty($goodsDetail['detailUrl']) && $target_url .= "&itemId=" . $goodsDetail['itemId'];
+
+        $title[0]   = mb_substr($goodsDetail['title'], 0, 12, 'utf-8');
+        $title[1]   = mb_substr($goodsDetail['title'], 12, 10, 'utf-8');
+        $title      = <<<EOF
+{$title[0]}
+{$title[1]}...
+EOF;
+        $summary[0] = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
+        $summary[1] = mb_substr($goodsDetail['summary'], 12, 10, 'utf-8');
+        $summary    = <<<EOF
+        {$summary[0]}
+EOF;
+
+        $data = [
+            'targetUrl'  => $target_url,
+            'goodsImg'   => $goodsDetail['picUrl'],
+            'goodsTitle' => $title,
+            'summary'    => $summary,
+            'avatar'     => $middleDocInfo['avatar'],
+            'nickName'   => $middleDocInfo['realName'] . '医生向您推荐',
+            'masterImg'  => 'https://appimg.doctopia.com.cn/goodsposter/posterMaster.png',
+            'accountId'  => $params['accountId'],
+            'itemId'     => $params['itemId'],
+        ];
+
+        $res = (new ImageHelperService())->createGoodsPoster($data);
+
+        if ($res['code'] != 200) {
+            return ['code' => 62026, 'msg' => '系统繁忙请稍后再试', 'data' => []];
+        }
+
+        Redis::setex($cacheKey, 604800, $res['data']['posterUrl']);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res['data']['posterUrl']]];
     }
 }
