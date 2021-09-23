@@ -98,10 +98,10 @@ class ActivityController extends BaseController
      */
     public function getGoodsPoster(Request $request)
     {
-        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+        $params = $request->input();
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 82007);
+        if (empty($params) || (empty($params['itemId']) && empty($params['targetUrl']))) {
+            return $this->response([], '参数错误', 82007);
         }
 
         $params['accountId'] = $params['accountId'] ?? NULL;
