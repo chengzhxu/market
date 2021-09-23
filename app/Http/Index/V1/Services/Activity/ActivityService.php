@@ -747,11 +747,20 @@ EOF;
 
     public function createGoodsPoster(array $params)
     {
-        if (empty($params['accountId'] || empty($params['itemId']))) {
+        if (empty($params['accountId']) || (empty($params['itemId']) && empty($params['targetUrl']))) {
             return ['data' => [], 'code' => 62024, 'msg' => '数据错误，暂不能参加此活动'];
         }
 
-        $cacheKey = 'market:createGoodsPoster:' . $params['accountId'].'-'.$params['itemId'];
+        if (empty($params['itemId']) && !empty($params['targetUrl'])) {
+            $goodsItemId = $this->analysisGoodsItemId($params['targetUrl']);
+            if ($goodsItemId == FALSE) {
+                return ['data' => [], 'code' => 62027, 'msg' => '数据错误，暂不能参加此活动'];
+            }
+
+            $params['itemId'] = $goodsItemId;
+        }
+
+        $cacheKey = 'market:createGoodsPoster:' . $params['accountId'] . '-' . $params['itemId'];
         if (Redis::exists($cacheKey)) {
             return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
         }
@@ -806,5 +815,22 @@ EOF;
         Redis::setex($cacheKey, 604800, $res['data']['posterUrl']);
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $res['data']['posterUrl']]];
+    }
+
+
+    public function analysisGoodsItemId($targetUrl)
+    {
+        $pathArr = parse_url($targetUrl);
+        parse_str($pathArr['query'], $querrArray);
+
+        if ( !empty($querrArray['alias'])) {
+            $goods = (new YouZanService())->getGoodsDetailAlias(trim($querrArray['alias']));
+
+            if ( !empty($goods)) {
+                return $goods['data']['goods']['id'];
+            }
+        }
+
+        return FALSE;
     }
 }
