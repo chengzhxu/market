@@ -306,7 +306,7 @@ class   ImageHelperService
         if ( !$qrCodeUrl) {
             return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
         }
-        //unlink($localPath);
+        unlink($localPath);
         unlink($qrCode);
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
