@@ -69,7 +69,7 @@ return [
     'consumer' => [
         // 引导注册连接
         'register_url' => env('CONSUMER_REGISTER_URL', 'https://testconsumer.doctopia.com.cn/Mobile/Register/register_step1?type=9&callback='),
-        'web_host' => env('CONSUMER_WEB_HOST', 'https://t-wechat.doctopia.com.cn'),
+        'web_host' => env('CONSUMER_WEB_HOST', 'https://t-consumer.doctopia.com.cn'),
     ],
 
     'officetmpapp' => [

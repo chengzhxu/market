@@ -762,7 +762,7 @@ EOF;
 
         $cacheKey = 'market:createGoodsPoster:' . $params['accountId'] . '-' . $params['itemId'];
         if (Redis::exists($cacheKey)) {
-            return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
+            //return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
         }
 
         $middleService = new MiddleService();
@@ -782,28 +782,30 @@ EOF;
         $target_url .= "/v1/MarketSales/skipShoping?account_id={$params['accountId']}";
         !empty($goodsDetail['detailUrl']) && $target_url .= "&itemId=" . $goodsDetail['itemId'];
 
-        $title[0]   = mb_substr($goodsDetail['title'], 0, 12, 'utf-8');
-        $title[1]   = mb_substr($goodsDetail['title'], 12, 10, 'utf-8');
+        $title[0]   = mb_substr($goodsDetail['title'], 0, 14, 'utf-8');
+        $title[1]   = mb_substr($goodsDetail['title'], 14, 10, 'utf-8');
         $title      = <<<EOF
 {$title[0]}
-{$title[1]}...
+{$title[1]} . . .
 EOF;
-        $summary[0] = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
-        $summary[1] = mb_substr($goodsDetail['summary'], 12, 10, 'utf-8');
+        $summary[0] = mb_substr($goodsDetail['summary'], 0, 8, 'utf-8');
+        $summary[1] = mb_substr($goodsDetail['summary'], 8, 10, 'utf-8');
         $summary    = <<<EOF
-        {$summary[0]}
+{$summary[0]}
 EOF;
 
         $data = [
-            'targetUrl'  => $target_url,
-            'goodsImg'   => $goodsDetail['picUrl'],
-            'goodsTitle' => $title,
-            'summary'    => $summary,
-            'avatar'     => $middleDocInfo['avatar'],
-            'nickName'   => $middleDocInfo['realName'] . '医生向您推荐',
-            'masterImg'  => 'https://appimg.doctopia.com.cn/goodsposter/posterMaster.png',
-            'accountId'  => $params['accountId'],
-            'itemId'     => $params['itemId'],
+            'targetUrl'   => $target_url,
+            'goodsImg'    => $goodsDetail['picUrl'],
+            'price'       => $goodsDetail['price'],
+            'originPrice' => $goodsDetail['originPrice'],
+            'goodsTitle'  => $title,
+            'summary'     => $summary,
+            'avatar'      => $middleDocInfo['avatar'],
+            'nickName'    => $middleDocInfo['realName'] . '医生向您推荐',
+            'masterImg'   => 'https://appimg.doctopia.com.cn/goodsposter/posterMaster.png',
+            'accountId'   => $params['accountId'],
+            'itemId'      => $params['itemId'],
         ];
 
         $res = (new ImageHelperService())->createGoodsPoster($data);
