@@ -175,53 +175,88 @@ class   ImageHelperService
         $qrCode = $this->createQrcodeImg($params);
 
         $parameter = [
-            'masterImg' => [
+            'masterImg'   => [
                 'thumb'  => $params['masterImg'],
                 'left'   => 0,
                 'top'    => 0,
                 'width'  => 690,
                 'height' => 992
             ],
-            'avatar'    => [
+            'avatar'      => [
                 'thumb'  => $params['avatar'],
                 'left'   => 90,
                 'top'    => 94,
                 'width'  => 94,
                 'height' => 90
             ],
-            'goodsImg'  => [
+            'goodsImg'    => [
                 'thumb'  => $params['goodsImg'],
                 'left'   => 100,
                 'top'    => 210,
                 'width'  => 490,
                 'height' => 490
             ],
-            'qrcode'    => [
+            'qrcode'      => [
                 'thumb'  => $qrCode,
                 'left'   => 90,
                 'top'    => 816,
                 'width'  => 73.8,
                 'height' => 73.8
             ],
-            'nickName'  => [
+            'nickName'    => [
                 'text'  => $params['nickName'],
                 'left'  => 202,
                 'top'   => 90,
                 'size'  => 23,
                 'color' => '#333333'
             ],
-            'summary'  => [
+            'summary'     => [
                 'text'  => $params['summary'],
-                'left'  => 202,
+                'left'  => 329,
                 'top'   => 134,
                 'size'  => 18,
                 'color' => '#666666'
             ],
+            'recommend'   => [
+                'text'  => "推荐理由:",
+                'left'  => 227,
+                'top'   => 134,
+                'size'  => 18,
+                'color' => '#FF4E6C'
+            ],
+            'icon'        => [
+                'thumb'  => base_path('public') . "/xiaohongxin.png",
+                'left'   => 202,
+                'top'    => 134,
+                'width'  => 23,
+                'height' => 23
+            ],
             'goodsTitle'  => [
                 'text'  => $params['goodsTitle'],
-                'left'  => 94,
+                'left'  => 90,
                 'top'   => 720,
-                'size'  => 21,
+                'size'  => 18,
+                'color' => '#666666'
+            ],
+            'price'       => [
+                'text'  => "¥" . $params['price'],
+                'left'  => 470,
+                'top'   => 732,
+                'size'  => 24,
+                'color' => '#FF4E6C'
+            ],
+            'originPrice' => [
+                'text'  => "¥" . $params['originPrice'],
+                'left'  => 547,
+                'top'   => 739,
+                'size'  => 15,
+                'color' => '#666666'
+            ],
+            'line'        => [
+                'x1'    => 548,
+                'y1'    => 746,
+                'x2'    => 598,
+                'y2'    => 746,
                 'color' => '#666666'
             ]
 
@@ -247,9 +282,18 @@ class   ImageHelperService
             $target = $this->mergeImage($target, $parameter["goodsImg"], $goods);
             $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["masterImg"]["thumb"]);
             $target = $this->mergeImage($target, $parameter["masterImg"], $thumb);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["icon"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["icon"], $thumb);
             $target = $this->mergeText($target, $parameter["goodsTitle"], $parameter["goodsTitle"]["text"]);
             $target = $this->mergeText($target, $parameter["nickName"], $parameter["nickName"]["text"]);
             $target = $this->mergeText($target, $parameter["summary"], $parameter["summary"]["text"]);
+            $target = $this->mergeText($target, $parameter["recommend"], $parameter["recommend"]["text"]);
+            $target = $this->mergeText($target, $parameter["price"], $parameter["price"]["text"]);
+
+            if (intval(str_replace("¥", "", $parameter["originPrice"]["text"])) > 0) {
+                $target = $this->mergeText($target, $parameter["originPrice"], $parameter["originPrice"]["text"]);
+                $target = $this->mergeLine($target, $parameter["line"]);
+            }
 
             imagepng($target, $path . $file);
             imagedestroy($target);
@@ -262,7 +306,7 @@ class   ImageHelperService
         if ( !$qrCodeUrl) {
             return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
         }
-        unlink($localPath);
+        //unlink($localPath);
         unlink($qrCode);
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
@@ -273,7 +317,7 @@ class   ImageHelperService
         ini_set("memory_limit", "-1");
 
         if (strpos($imgurl, 'http') !== FALSE) {
-            $res = httpGet($imgurl,'');
+            $res = httpGet($imgurl, '');
 
             return imagecreatefromstring($res);
         }
