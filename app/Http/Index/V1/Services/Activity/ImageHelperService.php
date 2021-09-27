@@ -233,14 +233,14 @@ class   ImageHelperService
             ],
             'goodsTitle'  => [
                 'text'  => $params['goodsTitle'],
-                'left'  => 90,
+                'left'  => 91,
                 'top'   => 720,
                 'size'  => 18,
                 'color' => '#666666'
             ],
             'price'       => [
                 'text'  => "¥" . $params['price'],
-                'left'  => 470,
+                'left'  => 465,
                 'top'   => 732,
                 'size'  => 24,
                 'color' => '#FF4E6C'

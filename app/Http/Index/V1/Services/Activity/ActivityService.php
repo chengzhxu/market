@@ -782,11 +782,11 @@ EOF;
         $target_url .= "/v1/MarketSales/skipShoping?account_id={$params['accountId']}";
         !empty($goodsDetail['detailUrl']) && $target_url .= "&itemId=" . $goodsDetail['itemId'];
 
-        $title[0]   = mb_substr($goodsDetail['title'], 0, 14, 'utf-8');
-        $title[1]   = mb_substr($goodsDetail['title'], 14, 10, 'utf-8');
+        $title[0]   = mb_substr($goodsDetail['title'], 0, 19, 'utf-8');
+        $title[1]   = mb_substr($goodsDetail['title'], 19, 15, 'utf-8');
         $title      = <<<EOF
 {$title[0]}
-{$title[1]} . . .
+{$title[1]} ...
 EOF;
         $summary[0] = mb_substr($goodsDetail['summary'], 0, 8, 'utf-8');
         $summary[1] = mb_substr($goodsDetail['summary'], 8, 10, 'utf-8');
@@ -797,7 +797,7 @@ EOF;
         $data = [
             'targetUrl'   => $target_url,
             'goodsImg'    => $goodsDetail['picUrl'],
-            'price'       => $goodsDetail['price'],
+            'price'       => intval($goodsDetail['price']),
             'originPrice' => $goodsDetail['originPrice'],
             'goodsTitle'  => $title,
             'summary'     => $summary,
