@@ -116,7 +116,8 @@ class OrderXueFen extends Base
                     'num'             => $goods['num'],
                     'payment'         => $goods['payment'],
                     'agent_accountId' => $commissionUser['from_account_id'],
-                    'agent_role'      => $commissionUser['agent_role']
+                    'agent_role'      => $commissionUser['agent_role'],
+                    'consumerid'      => $paramUser['account_id'],
                 ];
 
                 $this->operateGoodsXueFen($data);
@@ -287,7 +288,7 @@ class OrderXueFen extends Base
                 if ($v->score > 0) {
                     $scoreTmp[$v->roleKey] = $v->score * $params['num'];
                 } else if ($v->percent > 0) {
-                    $scoreTmp[$v->roleKey] = number_format($v->percent * $params['payment'] / 100, 2);
+                    $scoreTmp[$v->roleKey] = sprintf("%.2f", $v->percent * $params['payment'] / 100);
                 } else {
                     $scoreTmp[$v->roleKey] = 0;
                 }
@@ -343,7 +344,8 @@ class OrderXueFen extends Base
                     'operator'   => $params['oid'],
                     'score'      => $scoreTmp['hcp'],
                     'remark'     => '订单分销',
-                    'title'      => $params['title']
+                    'title'      => $params['title'],
+                    'consumerid' => $params['consumerid']
                 ];
 
                 $this->payReward($jifenParams, FALSE);
@@ -383,7 +385,8 @@ class OrderXueFen extends Base
                     'operator'   => $params['oid'],
                     'score'      => $score,
                     'remark'     => '订单分销',
-                    'title'      => $params['title']
+                    'title'      => $params['title'],
+                    'consumerid' => $params['consumerid']
                 ];
 
                 $this->payReward($jifenParams, FALSE);
@@ -400,7 +403,8 @@ class OrderXueFen extends Base
                 'operator'   => $params['oid'],
                 'score'      => $scoreTmp['hcp'],
                 'remark'     => '订单分销',
-                'title'      => $params['title']
+                'title'      => $params['title'],
+                'consumerid' => $params['consumerid']
             ];
 
             $this->payReward($jifenParams, FALSE);
@@ -432,7 +436,7 @@ class OrderXueFen extends Base
                 } else if ($catCredits->score > 0) {
                     $scoreTmp[$sa->roleKey] = $catCredits->score * $params['num'];
                 } else if ($catCredits->percent > 0) {
-                    $scoreTmp[$sa->roleKey] = number_format($catCredits->percent * $params['payment'] / 100, 2);
+                    $scoreTmp[$sa->roleKey] = sprintf("%.2f", $catCredits->percent * $params['payment'] / 100);
                 } else {
                     $scoreTmp[$sa->roleKey] = 0;
                 }
@@ -500,7 +504,8 @@ class OrderXueFen extends Base
                         'user_id'            => $list->id,
                         'agent_accountId'    => $params['agent_accountId'],
                         'item_id'            => $params['itemId'],
-                        'title'              => $params['title']
+                        'title'              => $params['title'],
+                        'consumerid'         => $params['consumerid']
                     ];
 
                     $this->payReward($jifenParams);
@@ -520,7 +525,8 @@ class OrderXueFen extends Base
                     'user_id'            => $v->id,
                     'agent_accountId'    => $params['agent_accountId'],
                     'item_id'            => $params['itemId'],
-                    'title'              => $params['title']
+                    'title'              => $params['title'],
+                    'consumerid'         => $params['consumerid']
                 ];
 
                 $this->payReward($jifenParams);
