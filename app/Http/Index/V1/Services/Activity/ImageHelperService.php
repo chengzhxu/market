@@ -310,7 +310,7 @@ class   ImageHelperService
         unlink($localPath);
         unlink($qrCode);
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $localPath]];
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
     private function createImage($imgurl)
