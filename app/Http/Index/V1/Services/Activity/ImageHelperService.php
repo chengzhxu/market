@@ -180,7 +180,7 @@ class   ImageHelperService
                 'left'   => 0,
                 'top'    => 0,
                 'width'  => 690,
-                'height' => 992
+                'height' => 990
             ],
             'avatar'      => [
                 'thumb'  => $params['avatar'],
@@ -191,14 +191,14 @@ class   ImageHelperService
             ],
             'goodsImg'    => [
                 'thumb'  => $params['goodsImg'],
-                'left'   => 100,
+                'left'   => 104,
                 'top'    => 210,
                 'width'  => 490,
                 'height' => 490
             ],
             'qrcode'      => [
                 'thumb'  => $qrCode,
-                'left'   => 90,
+                'left'   => 80,
                 'top'    => 816,
                 'width'  => 73.8,
                 'height' => 73.8
@@ -233,22 +233,22 @@ class   ImageHelperService
             ],
             'goodsTitle'  => [
                 'text'  => $params['goodsTitle'],
-                'left'  => 91,
+                'left'  => 80,
                 'top'   => 720,
                 'size'  => 18,
                 'color' => '#666666'
             ],
             'price'       => [
                 'text'  => "¥" . $params['price'],
-                'left'  => 465,
-                'top'   => 732,
-                'size'  => 24,
+                'left'  => 478,
+                'top'   => 718,
+                'size'  => 26,
                 'color' => '#FF4E6C'
             ],
             'originPrice' => [
                 'text'  => "¥" . $params['originPrice'],
-                'left'  => 547,
-                'top'   => 739,
+                'left'  => 478,
+                'top'   => 770,
                 'size'  => 15,
                 'color' => '#666666'
             ],
@@ -271,10 +271,10 @@ class   ImageHelperService
             set_time_limit(0);
             @ini_set("memory_limit", "256M");
 
-            $target = imagecreatetruecolor(690, 992);
+            $target = imagecreatetruecolor(690, 990);
             $color  = imagecolorAllocate($target, 0, 0, 0);
             imagefill($target, 0, 0, $color);
-            imagecopy($target, $target, 0, 0, 0, 0, 690, 992);
+            imagecopy($target, $target, 0, 0, 0, 0, 690, 990);
             $qrcode = preg_replace("/\\/0\$/i", "/96", $parameter["qrcode"]["thumb"]);
             $target = $this->mergeImage($target, $parameter["qrcode"], $qrcode);
             $target = $this->mergeImage($target, $parameter["avatar"], $parameter["avatar"]["thumb"]);

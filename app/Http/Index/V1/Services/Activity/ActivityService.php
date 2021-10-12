@@ -762,7 +762,7 @@ EOF;
 
         $cacheKey = 'market:createGoodsPoster:' . $params['accountId'] . '-' . $params['itemId'];
         if (Redis::exists($cacheKey)) {
-            return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
+            //return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => Redis::get($cacheKey)]];
         }
 
         $middleService = new MiddleService();
