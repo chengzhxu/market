@@ -184,22 +184,22 @@ class   ImageHelperService
             ],
             'avatar'      => [
                 'thumb'  => $params['avatar'],
-                'left'   => 90,
-                'top'    => 94,
+                'left'   => 80,
+                'top'    => 82,
                 'width'  => 94,
                 'height' => 90
             ],
             'goodsImg'    => [
                 'thumb'  => $params['goodsImg'],
                 'left'   => 104,
-                'top'    => 210,
+                'top'    => 200,
                 'width'  => 490,
                 'height' => 490
             ],
             'qrcode'      => [
                 'thumb'  => $qrCode,
                 'left'   => 80,
-                'top'    => 816,
+                'top'    => 834,
                 'width'  => 73.8,
                 'height' => 73.8
             ],
@@ -247,16 +247,16 @@ class   ImageHelperService
             ],
             'originPrice' => [
                 'text'  => "¥" . $params['originPrice'],
-                'left'  => 478,
-                'top'   => 770,
+                'left'  => 498,
+                'top'   => 765,
                 'size'  => 15,
                 'color' => '#666666'
             ],
             'line'        => [
-                'x1'    => 548,
-                'y1'    => 746,
-                'x2'    => 598,
-                'y2'    => 746,
+                'x1'    => 498,
+                'y1'    => 772,
+                'x2'    => 548,
+                'y2'    => 772,
                 'color' => '#666666'
             ]
 
@@ -306,10 +306,11 @@ class   ImageHelperService
         if ( !$qrCodeUrl) {
             return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
         }
+
         unlink($localPath);
         unlink($qrCode);
 
-        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $localPath]];
     }
 
     private function createImage($imgurl)
