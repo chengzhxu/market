@@ -254,7 +254,7 @@ class   ImageHelperService
             ],
             'originPrice'  => [
                 'text'  => "¥" . $params['originPrice'],
-                'left'  => 498,
+                'left'  => 502,
                 'top'   => 765,
                 'size'  => 15,
                 'color' => '#666666'
