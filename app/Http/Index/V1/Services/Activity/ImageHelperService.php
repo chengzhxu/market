@@ -198,10 +198,10 @@ class   ImageHelperService
             ],
             'qrcode'      => [
                 'thumb'  => $qrCode,
-                'left'   => 80,
-                'top'    => 834,
-                'width'  => 73.8,
-                'height' => 73.8
+                'left'   => 80.9,
+                'top'    => 834.9,
+                'width'  => 75,
+                'height' => 75
             ],
             'nickName'    => [
                 'text'  => $params['nickName'],
