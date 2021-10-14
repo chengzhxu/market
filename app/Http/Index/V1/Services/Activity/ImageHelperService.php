@@ -12,10 +12,16 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Base\Services\BaseService;
+use Ylyphp\Middle\Log;
 
 class   ImageHelperService
 {
-    public function creatMiniPosterImage($params)
+    /**
+     * 获取小程序招募海报
+     * @param $params
+     * @return array
+     */
+    public function getMiniPosterImage($params)
     {
         $parameter = [
             'masterImg' => [
@@ -67,7 +73,7 @@ class   ImageHelperService
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
-    public function createMiniPosterImage($parameter)
+    private function createMiniPosterImage($parameter)
     {
         $path = storage_path('mini/poster/');
         !file_exists($path) && mkdir($path, 0777, TRUE);
@@ -101,7 +107,11 @@ class   ImageHelperService
         return $img;
     }
 
-
+    /**
+     * SFE销售获取小程序招募海报
+     * @param $params
+     * @return array
+     */
     public function createSfeMiniPoster($params)
     {
         $parameter = [
@@ -155,12 +165,160 @@ class   ImageHelperService
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
+    /**
+     * 创建商城分销海报
+     * @param array $params
+     * @return array
+     */
+    public function createGoodsPoster(array $params)
+    {
+        $qrCode = $this->createQrcodeImg($params);
+
+        $parameter = [
+            'masterImg'   => [
+                'thumb'  => $params['masterImg'],
+                'left'   => 0,
+                'top'    => 0,
+                'width'  => 690,
+                'height' => 990
+            ],
+            'avatar'      => [
+                'thumb'  => $params['avatar'],
+                'left'   => 80,
+                'top'    => 82,
+                'width'  => 94,
+                'height' => 90
+            ],
+            'goodsImg'    => [
+                'thumb'  => $params['goodsImg'],
+                'left'   => 104,
+                'top'    => 200,
+                'width'  => 490,
+                'height' => 490
+            ],
+            'qrcode'      => [
+                'thumb'  => $qrCode,
+                'left'   => 80,
+                'top'    => 834,
+                'width'  => 73.8,
+                'height' => 73.8
+            ],
+            'nickName'    => [
+                'text'  => $params['nickName'],
+                'left'  => 202,
+                'top'   => 90,
+                'size'  => 23,
+                'color' => '#333333'
+            ],
+            'summary'     => [
+                'text'  => $params['summary'],
+                'left'  => 329,
+                'top'   => 134,
+                'size'  => 18,
+                'color' => '#666666'
+            ],
+            'recommend'   => [
+                'text'  => "推荐理由:",
+                'left'  => 227,
+                'top'   => 134,
+                'size'  => 18,
+                'color' => '#FF4E6C'
+            ],
+            'icon'        => [
+                'thumb'  => base_path('public') . "/xiaohongxin.png",
+                'left'   => 202,
+                'top'    => 134,
+                'width'  => 23,
+                'height' => 23
+            ],
+            'goodsTitle'  => [
+                'text'  => $params['goodsTitle'],
+                'left'  => 80,
+                'top'   => 720,
+                'size'  => 18,
+                'color' => '#666666'
+            ],
+            'price'       => [
+                'text'  => "¥" . $params['price'],
+                'left'  => 478,
+                'top'   => 718,
+                'size'  => 26,
+                'color' => '#FF4E6C'
+            ],
+            'originPrice' => [
+                'text'  => "¥" . $params['originPrice'],
+                'left'  => 498,
+                'top'   => 765,
+                'size'  => 15,
+                'color' => '#666666'
+            ],
+            'line'        => [
+                'x1'    => 498,
+                'y1'    => 772,
+                'x2'    => 548,
+                'y2'    => 772,
+                'color' => '#666666'
+            ]
+
+        ];
+
+        $path = storage_path('goods/poster/');
+        !file_exists($path) && mkdir($path, 0777, TRUE);
+
+        $md5  = md5(json_encode($parameter));
+        $file = $md5 . ".png";
+        if ( !is_file($path . $file)) {
+            set_time_limit(0);
+            @ini_set("memory_limit", "256M");
+
+            $target = imagecreatetruecolor(690, 990);
+            $color  = imagecolorAllocate($target, 0, 0, 0);
+            imagefill($target, 0, 0, $color);
+            imagecopy($target, $target, 0, 0, 0, 0, 690, 990);
+            $qrcode = preg_replace("/\\/0\$/i", "/96", $parameter["qrcode"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["qrcode"], $qrcode);
+            $target = $this->mergeImage($target, $parameter["avatar"], $parameter["avatar"]["thumb"]);
+            $goods  = preg_replace("/\\/0\$/i", "/96", $parameter["goodsImg"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["goodsImg"], $goods);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["masterImg"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["masterImg"], $thumb);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["icon"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["icon"], $thumb);
+            $target = $this->mergeText($target, $parameter["goodsTitle"], $parameter["goodsTitle"]["text"]);
+            $target = $this->mergeText($target, $parameter["nickName"], $parameter["nickName"]["text"]);
+            $target = $this->mergeText($target, $parameter["summary"], $parameter["summary"]["text"]);
+            $target = $this->mergeText($target, $parameter["recommend"], $parameter["recommend"]["text"]);
+            $target = $this->mergeText($target, $parameter["price"], $parameter["price"]["text"]);
+
+            if (intval(str_replace("¥", "", $parameter["originPrice"]["text"])) > 0) {
+                $target = $this->mergeText($target, $parameter["originPrice"], $parameter["originPrice"]["text"]);
+                $target = $this->mergeLine($target, $parameter["line"]);
+            }
+
+            imagepng($target, $path . $file);
+            imagedestroy($target);
+
+        }
+
+        $localPath = $path . $file;
+
+        $qrCodeUrl = (new BaseService())->uploadImageByGw($localPath);
+        if ( !$qrCodeUrl) {
+            return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
+        }
+
+        unlink($localPath);
+        unlink($qrCode);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
+    }
+
     private function createImage($imgurl)
     {
         ini_set("memory_limit", "-1");
 
-        if (strpos($imgurl, 'http')) {
-            $res = ($imgurl);
+        if (strpos($imgurl, 'http') !== FALSE) {
+            $res = httpGet($imgurl, '');
 
             return imagecreatefromstring($res);
         }
@@ -225,4 +383,21 @@ class   ImageHelperService
 
         return ["red" => $r, "green" => $g, "blue" => $b];
     }
+
+    private function createQrcodeImg(array $params, $size = 4)
+    {
+        $filePath = storage_path('goods/qr_code/');
+        $fileName = md5(json_encode($params)) . '.jpg';
+
+        !file_exists($filePath) && mkdir($filePath, 0777, TRUE);
+        $qr_code_file = $filePath . $fileName;
+
+        /* 生成二维码 */
+        if ( !file_exists($qr_code_file)) {
+            \QRcode::png($params['targetUrl'], $qr_code_file, QR_ECLEVEL_L, $size, 1);
+        }
+
+        return $qr_code_file;
+    }
+
 }

@@ -213,6 +213,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/mall/attendstatus', 'PartnerController@getAttendStatus');
     //获取小程序招募海报
     $router->get('/activity/miniposter', 'ActivityController@getMiniPoster');
+    //获取商品分享海报
+    $router->get('/activity/goodsposter', 'ActivityController@getGoodsPoster');
     //获取商品分享链接
     $router->get('/mall/sharematerial', 'MallController@getShareMaterial');
     //商城跳板

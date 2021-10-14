@@ -38,7 +38,7 @@ return [
         // 服务类定义规则以type命名
         'type'         => [
             //'wyeth', // 惠氏
-            'Mj',       // 美赞臣
+            //'Mj',    // 美赞臣
         ],
     ],
 
@@ -69,6 +69,7 @@ return [
     'consumer' => [
         // 引导注册连接
         'register_url' => env('CONSUMER_REGISTER_URL', 'https://testconsumer.doctopia.com.cn/Mobile/Register/register_step1?type=9&callback='),
+        'web_host' => env('CONSUMER_WEB_HOST', 'https://t-consumer.doctopia.com.cn'),
     ],
 
     'officetmpapp' => [

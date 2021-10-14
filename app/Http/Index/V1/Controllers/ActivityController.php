@@ -90,4 +90,28 @@ class ActivityController extends BaseController
 
         return $this->camelResponse($res);
     }
+
+    /**
+     * 获取商品海报
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function getGoodsPoster(Request $request)
+    {
+        $params = $request->input();
+
+        if (empty($params) || (empty($params['itemId']) && empty($params['targetUrl']))) {
+            return $this->response([], '参数错误', 82007);
+        }
+
+        $params['accountId'] = $params['accountId'] ?? NULL;
+
+        if ( !empty($request->ylyAuthUser['accountId'])) {
+            $params['accountId'] = $request->ylyAuthUser['accountId'];
+        }
+
+        $res = (new ActivityService())->createGoodsPoster($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
 }
