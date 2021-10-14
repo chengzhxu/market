@@ -198,10 +198,10 @@ class   ImageHelperService
             ],
             'qrcode'      => [
                 'thumb'  => $qrCode,
-                'left'   => 80,
-                'top'    => 834,
-                'width'  => 73.8,
-                'height' => 73.8
+                'left'   => 80.9,
+                'top'    => 834.9,
+                'width'  => 75,
+                'height' => 75
             ],
             'nickName'    => [
                 'text'  => $params['nickName'],
@@ -307,8 +307,8 @@ class   ImageHelperService
             return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
         }
 
-        unlink($localPath);
-        unlink($qrCode);
+//        unlink($localPath);
+//        unlink($qrCode);
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
