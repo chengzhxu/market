@@ -799,7 +799,7 @@ EOF;
 EOF;
         }
 
-        $summary[0] = mb_substr($goodsDetail['summary'], 0, 15, 'utf-8');
+        $summary[0] = mb_substr($goodsDetail['summary'], 0, 14, 'utf-8');
         $summary    = <<<EOF
 {$summary[0]}
 EOF;

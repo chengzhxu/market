@@ -212,7 +212,7 @@ class   ImageHelperService
             ],
             'summary'     => [
                 'text'  => $params['summary'],
-                'left'  => 329,
+                'left'  => 336,
                 'top'   => 134,
                 'size'  => 18,
                 'color' => '#666666'
@@ -240,7 +240,7 @@ class   ImageHelperService
             ],
             'price'       => [
                 'text'  => "¥" . $params['price'],
-                'left'  => 478,
+                'left'  => 498,
                 'top'   => 718,
                 'size'  => 26,
                 'color' => '#FF4E6C'
@@ -255,9 +255,16 @@ class   ImageHelperService
             'line'        => [
                 'x1'    => 498,
                 'y1'    => 772,
-                'x2'    => 548,
+                'x2'    => 558,
                 'y2'    => 772,
                 'color' => '#666666'
+            ],
+            'separateLine'        => [
+                'x1'    => 460,
+                'y1'    => 718,
+                'x2'    => 460,
+                'y2'    => 786,
+                'color' => '#D8D8D8'
             ]
 
         ];
@@ -289,6 +296,7 @@ class   ImageHelperService
             $target = $this->mergeText($target, $parameter["summary"], $parameter["summary"]["text"]);
             $target = $this->mergeText($target, $parameter["recommend"], $parameter["recommend"]["text"]);
             $target = $this->mergeText($target, $parameter["price"], $parameter["price"]["text"]);
+            $target = $this->mergeLine($target, $parameter["separateLine"]);
 
             if (intval(str_replace("¥", "", $parameter["originPrice"]["text"])) > 0) {
                 $target = $this->mergeText($target, $parameter["originPrice"], $parameter["originPrice"]["text"]);
