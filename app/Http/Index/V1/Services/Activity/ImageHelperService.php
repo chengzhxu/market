@@ -267,9 +267,9 @@ class   ImageHelperService
                 'color' => '#666666'
             ],
             'separateLine' => [
-                'x1'    => 460,
+                'x1'    => 467,
                 'y1'    => 718,
-                'x2'    => 460,
+                'x2'    => 467,
                 'y2'    => 786,
                 'color' => '#D8D8D8'
             ]
