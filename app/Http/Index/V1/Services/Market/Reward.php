@@ -32,7 +32,7 @@ class Reward
 
         $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
 
-        if(!empty($risk) && $risk['risk'] != 0){
+        if ( !empty($risk) && $risk['risk'] != 0) {
             return ['data' => [], 'code' => 31051, 'msg' => '风险用户暂不发放佣金'];
         }
 
@@ -56,7 +56,7 @@ class Reward
     {
         $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
 
-        if(!empty($risk) && $risk['risk'] != 0){
+        if ( !empty($risk) && $risk['risk'] != 0) {
             return ['data' => [], 'code' => 31053, 'msg' => '风险用户暂不发放佣金'];
         }
 
@@ -85,13 +85,13 @@ class Reward
 
         $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
 
-        if(!empty($risk) && $risk['risk'] != 0){
+        if ( !empty($risk) && $risk['risk'] != 0) {
             return ['data' => [], 'code' => 31056, 'msg' => '风险用户暂不发放佣金'];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
-        if (empty($user) || empty($user['registerFrom']) || date("Ymd",$user['regTime']) != date("Ymd")) {
+        if (empty($user) || empty($user['registerFrom']) || date("Ymd", $user['regTime']) != date("Ymd")) {
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
         }
 
@@ -123,13 +123,13 @@ class Reward
 
         $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
 
-        if(!empty($risk) && $risk['risk'] != 0){
+        if ( !empty($risk) && $risk['risk'] != 0) {
             return ['data' => [], 'code' => 31060, 'msg' => '风险用户暂不发放佣金'];
         }
 
         $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
 
-        if (empty($user) || empty($user['registerFrom']) || date("Ymd",$user['regTime']) != date("Ymd")) {
+        if (empty($user) || empty($user['registerFrom']) || date("Ymd", $user['regTime']) != date("Ymd")) {
             return ['data' => [], 'code' => 31061, 'msg' => '未找到用户来源'];
         }
 
@@ -158,6 +158,12 @@ class Reward
                 break;
             case 'WX_APP_CONSULT':
                 if ( !empty($params['fromAccountId'])) {
+                    $service = new HcpRewardService();
+                }
+                break;
+            case 'WX_H5_CONSULT':
+                if ( !empty($params['fromAccountId'])) {
+                    $params['type'] == 'miniRecruit' && $params['itemId'] = 'MP1010005';
                     $service = new HcpRewardService();
                 }
                 break;
