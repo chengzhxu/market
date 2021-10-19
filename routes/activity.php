@@ -127,6 +127,22 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 });
 
+//医生邀请医生
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    //活动详情接口
+    $router->get('/activity/docinvite/item', 'ActivityController@getGoodsPoster');
+    //邀请记录接口
+    $router->get('/activity/docinvite/invitelog', 'ActivityController@getGoodsPoster');
+    //获取邀请海报接口
+    $router->post('/activity/docinvite/myposter', 'ActivityController@getGoodsPoster');
+    //保存注册信息接口
+    $router->post('/activity/docinvite/appoint', 'ActivityController@getGoodsPoster');
+    //获取验证码接口
+    $router->get('/activity/docinvite/verificationcode', 'ActivityController@getGoodsPoster');
+
+});
+
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     //提供给JAVA的活动接口
     $router->get('/adventure/info', 'AdventureController@activityInfo');
