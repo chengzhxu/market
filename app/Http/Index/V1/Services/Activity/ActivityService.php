@@ -799,10 +799,8 @@ EOF;
 EOF;
         }
 
-        $summary[0] = mb_substr($goodsDetail['summary'], 0, 15, 'utf-8');
-        $summary    = <<<EOF
-{$summary[0]}
-EOF;
+        $summary = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
+        $summaryTwo = mb_substr($goodsDetail['summary'], 12, 17, 'utf-8');
 
         $data = [
             'targetUrl'   => $target_url,
@@ -811,6 +809,7 @@ EOF;
             'originPrice' => $goodsDetail['originPrice'],
             'goodsTitle'  => $title,
             'summary'     => $summary,
+            'summaryTwo'  => $summaryTwo,
             'avatar'      => $middleDocInfo['avatar'],
             'nickName'    => $middleDocInfo['realName'] . '医生向您推荐',
             'masterImg'   => 'https://appimg.doctopia.com.cn/goodsposter/posterMaster.png',
