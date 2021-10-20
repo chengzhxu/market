@@ -114,4 +114,96 @@ class ActivityController extends BaseController
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
+
+    /**
+     * 医生邀请医生—活动详情
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteItem(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new ActivityService())->getCampaignList($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 医生邀请医生—邀请记录
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteLogs(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new ActivityService())->getCampaignList($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 医生邀请医生—活动海报
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInvitePoster(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new ActivityService())->getCampaignList($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 医生邀请医生—登记信息
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteAppoint(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->json()->all(),
+            'mobile'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new ActivityService())->getCampaignList($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 获取短信验证码
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function verificationcode(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'mobile');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new ActivityService())->getCampaignList($params);
+
+        return $this->camelResponse($res);
+    }
 }

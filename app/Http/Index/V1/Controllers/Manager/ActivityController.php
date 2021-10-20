@@ -26,30 +26,6 @@ class ActivityController extends BaseController
         $this->activityService = $activityService;
     }
 
-    //创建活动
-    public function createActivity()
-    {
-        return $this->response([], '');
-    }
-
-    //活动列表
-    public function activityItems()
-    {
-        return $this->response([], '');
-    }
-
-    //查询子活动详情
-    public function activityItem()
-    {
-        return $this->response([], '');
-    }
-
-    //创建子活动
-    public function subActivity()
-    {
-        return $this->response([], '');
-    }
-
     //创建活动商品
     public function createSubActivityGoods()
     {
@@ -145,5 +121,80 @@ class ActivityController extends BaseController
         return $this->response([], $data['msg'], $data['code']);
     }
 
-    
+
+    /**
+     * 医生邀请医生活动详情
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function docInviteActivityItem()
+    {
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = $this->activityService->updateGoodsStatus($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
+
+    /**
+     * 医生邀请医生活动列表
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function docInviteActivityList()
+    {
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = $this->activityService->updateGoodsStatus($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
+
+    /**
+     * 创建医生邀请医生活动
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function createDocInviteActivity()
+    {
+        $params = $this->request->json()->all();
+        $valida = $this->validateCheck($params, 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = $this->activityService->updateGoodsStatus($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
+
+    /**
+     * 修改医生邀请医生活动
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function saveDocInviteActivity()
+    {
+        $params = $this->request->json()->all();
+        $valida = $this->validateCheck($params, 'itemId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = $this->activityService->updateGoodsStatus($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
 }

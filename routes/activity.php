@@ -87,6 +87,13 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/goodsgroup/save', 'MallController@updateCLWO');
     $router->get('/yzgoods', 'MallController@getYZgoods');
     $router->get('/coupon/search', 'MallController@getCouponList');
+
+    //医生邀请医生
+    $router->get('/docinvite/item', 'ActivityController@docInviteActivityList');
+    $router->get('/docinvite/list', 'ActivityController@docInviteActivityItem');
+    $router->post('/docinvite/create', 'ActivityController@createDocInviteActivity');
+    $router->post('/docinvite/save', 'ActivityController@saveDocInviteActivity');
+
 });
 
 //移动端活动接口
@@ -130,15 +137,15 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 //医生邀请医生
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
     //活动详情接口
-    $router->get('/activity/docinvite/item', 'ActivityController@getGoodsPoster');
+    $router->get('/docinvite/item', 'ActivityController@docInviteItem');
     //邀请记录接口
-    $router->get('/activity/docinvite/invitelog', 'ActivityController@getGoodsPoster');
+    $router->get('/docinvite/invitelog', 'ActivityController@docInviteLogs');
     //获取邀请海报接口
-    $router->post('/activity/docinvite/myposter', 'ActivityController@getGoodsPoster');
+    $router->get('/docinvite/myposter', 'ActivityController@docInvitePoster');
     //保存注册信息接口
-    $router->post('/activity/docinvite/appoint', 'ActivityController@getGoodsPoster');
+    $router->post('/docinvite/appoint', 'ActivityController@docInviteAppoint');
     //获取验证码接口
-    $router->get('/activity/docinvite/verificationcode', 'ActivityController@getGoodsPoster');
+    $router->get('/verificationcode', 'ActivityController@verificationcode');
 
 });
 
