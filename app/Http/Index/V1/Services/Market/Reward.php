@@ -151,6 +151,8 @@ class Reward
 
         switch ($params['registerSource']) {
             case 'APP':
+            case 'YLY_APP_CONSUMER_ANDROID':
+            case 'YLY_APP_CONSUMER_IPHONE':
                 if ( !empty($params['fromAccountId']) && $params['type'] != 'miniRecruit') {
                     $params['type'] == 'appLogin' && $params['itemId'] = 'APP101001';
                     $service = new HcpRewardService();
