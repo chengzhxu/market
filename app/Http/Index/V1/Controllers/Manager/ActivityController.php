@@ -150,7 +150,7 @@ class ActivityController extends BaseController
     {
         $params = $this->request->input();
 
-        $data = (new DocInviteService())->inviteLogs($params);
+        $data = (new DocInviteService())->activityItems($params);
 
         return $this->camelResponse($data);
     }
@@ -163,15 +163,15 @@ class ActivityController extends BaseController
     public function createDocInviteActivity()
     {
         $params = $this->request->json()->all();
-        $valida = $this->validateCheck($params, 'itemId');
+        $valida = $this->validateCheck($params, 'title,rulesArr,startTime,endTime');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
         }
 
-        $data = $this->activityService->updateGoodsStatus($params);
+        (new DocInviteService())->saveActivity($params);
 
-        return $this->response([], $data['msg'], $data['code']);
+        return $this->response();
     }
 
 
@@ -182,15 +182,27 @@ class ActivityController extends BaseController
     public function saveDocInviteActivity()
     {
         $params = $this->request->json()->all();
-        $valida = $this->validateCheck($params, 'itemId');
+        $valida = $this->validateCheck($params, 'id,title,rulesArr,startTime,endTime');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
         }
 
-        $data = $this->activityService->updateGoodsStatus($params);
+        $data = (new DocInviteService())->saveActivity($params);
 
         return $this->response([], $data['msg'], $data['code']);
     }
 
+    /**
+     * 活动记录
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getDocInviteLos()
+    {
+        $params = $this->request->input();
+
+        $data = (new DocInviteService())->inviteLogs($params);
+
+        return $this->camelResponse($data);
+    }
 }

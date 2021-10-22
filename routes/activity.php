@@ -93,6 +93,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/docinvite/item', 'ActivityController@docInviteActivityItem');
     $router->post('/docinvite/create', 'ActivityController@createDocInviteActivity');
     $router->post('/docinvite/save', 'ActivityController@saveDocInviteActivity');
+    $router->get('/docinvite/logs', 'ActivityController@getDocInviteLos');
 
 });
 

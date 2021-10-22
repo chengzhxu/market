@@ -165,7 +165,7 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new ActivityService())->getCampaignList($params);
+        $res = (new DocInviteService())->userPoster($params);
 
         return $this->camelResponse($res);
     }
@@ -207,4 +207,6 @@ class ActivityController extends BaseController
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
+
+
 }
