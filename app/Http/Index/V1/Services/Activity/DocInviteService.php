@@ -35,7 +35,12 @@ class DocInviteService
 
     public function activityItem(array $params)
     {
+        $filter = ['id' => $params['itemId']];
 
+        $model = new DocInviteActivityModel();
+        $item = $model->first($filter);
+
+        return $item;
     }
 
 
@@ -47,7 +52,7 @@ class DocInviteService
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
         $model = new DocInviteLogModel();
-        $items  = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
         $count = $model->count($filter);
 
         return [

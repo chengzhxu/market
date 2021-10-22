@@ -136,9 +136,9 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 61001);
         }
 
-        $data = $this->activityService->updateGoodsStatus($params);
+        $data = (new DocInviteService())->activityItem($params);
 
-        return $this->response([], $data['msg'], $data['code']);
+        return $this->response($data);
     }
 
 
