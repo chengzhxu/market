@@ -549,4 +549,57 @@ class MiddleService
 
         return $result['data'];
     }
+
+    /**
+     * 获取短信验证码
+     * @param string $mobile
+     * @param int $businessId 1注册 2找回密码 3登录 4绑定手机号
+     * @return bool
+     */
+    public function getSmsCode($mobile, $businessId = 3)
+    {
+        $data = [
+            'businessId' => $businessId,
+            'identifier' => $mobile,
+        ];
+
+        $result = $this->request('/yly-push/v1/sms/sendCode', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('getSmsCode', ['params' => $mobile, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+
+    /**
+     * 验证短信验证码的合法性
+     * @param string $mobile
+     * @param string $code
+     * @param int $businessId 1注册 2找回密码 3登录 4绑定手机号
+     * @return bool
+     */
+    public function verifySmsCode($mobile, $code, $businessId = 3)
+    {
+        $data = [
+            'businessId' => $businessId,
+            'identifier' => $mobile,
+            'code'       => $code
+        ];
+
+        $result = $this->request('/yly-push/v1/sms/verifyCode', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('getSmsCode', ['params' => $mobile, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
 }

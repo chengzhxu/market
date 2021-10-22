@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Activity\DocInviteService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\ActivityService;
 
@@ -148,15 +149,10 @@ class ActivityController extends BaseController
     public function docInviteActivityList()
     {
         $params = $this->request->input();
-        $valida = $this->validateCheck($params, 'itemId');
 
-        if ($valida !== TRUE) {
-            return $this->response([], $valida, 61001);
-        }
+        $data = (new DocInviteService())->inviteLogs($params);
 
-        $data = $this->activityService->updateGoodsStatus($params);
-
-        return $this->response([], $data['msg'], $data['code']);
+        return $this->camelResponse($data);
     }
 
 

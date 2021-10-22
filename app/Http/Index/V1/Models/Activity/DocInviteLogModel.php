@@ -18,5 +18,5 @@ use Illuminate\Support\Facades\Log;
 
 class DocInviteLogModel extends BaseModel
 {
-    protected $tableName = 'market_activity_user';
+    protected $tableName = 'market_doctor_invite_log';
 }

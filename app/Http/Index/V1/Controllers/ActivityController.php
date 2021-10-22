@@ -13,6 +13,7 @@ use App\Http\Index\V1\Services\Activity\Actuator;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
+use App\Http\Index\V1\Services\Activity\DocInviteService;
 
 class ActivityController extends BaseController
 {
@@ -177,16 +178,16 @@ class ActivityController extends BaseController
     public function docInviteAppoint(Request $request)
     {
         $valida = $this->validateCheck($params = $request->json()->all(),
-            'mobile'
+            'mobile,verificationcode,realName,inviterId'
         );
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new ActivityService())->getCampaignList($params);
+        $res = (new DocInviteService())->attendActivity($params);
 
-        return $this->camelResponse($res);
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -202,8 +203,8 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new ActivityService())->getCampaignList($params);
+        $res = (new DocInviteService())->smsCode($params);
 
-        return $this->camelResponse($res);
+        return $this->response($res['data'], $res['msg'], $res['code']);
     }
 }

@@ -89,8 +89,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/coupon/search', 'MallController@getCouponList');
 
     //医生邀请医生
-    $router->get('/docinvite/item', 'ActivityController@docInviteActivityList');
-    $router->get('/docinvite/list', 'ActivityController@docInviteActivityItem');
+    $router->get('/docinvite/list', 'ActivityController@docInviteActivityList');
+    $router->get('/docinvite/item', 'ActivityController@docInviteActivityItem');
     $router->post('/docinvite/create', 'ActivityController@createDocInviteActivity');
     $router->post('/docinvite/save', 'ActivityController@saveDocInviteActivity');
 
