@@ -179,6 +179,11 @@ class DocInviteService
         return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
 
+    /**
+     * 生成医生邀请医生海报
+     * @param array $params
+     * @return array
+     */
     public function userPoster(array $params)
     {
         if (empty($params['accountId'] || empty($params['itemId']))) {
@@ -199,5 +204,28 @@ class DocInviteService
             return ['data' => ['poster_url' => $item->poster_url], 'code' => 200, 'msg' => 'success'];
         }
 
+    }
+
+
+    /**
+     * 查询是否展示邀请码界面
+     * @param array $params
+     * @return array
+     */
+    public function checkShowCode(array $params)
+    {
+        $data = ['isShowCode' => TRUE];
+
+        if (empty($params['mobile'])) {
+            return ['data' => $data, 'code' => 400, 'msg' => 'success'];
+        }
+
+        $item = (new DocInviteLogModel())->getItem(['l.mobile' => $params['mobile']]);
+
+        if ( !empty($item) && $item->end_time > date("Y-m-d H:i:s")) {
+            $data['isShowCode'] = FALSE;
+        }
+
+        return ['data' => $data, 'code' => 200, 'msg' => 'success'];
     }
 }

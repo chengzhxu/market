@@ -208,5 +208,21 @@ class ActivityController extends BaseController
         return $this->response($res['data'], $res['msg'], $res['code']);
     }
 
+    /**
+     * 查询是否跳过推荐码界面
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function queryIsShowCode(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'mobile');
 
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new DocInviteService())->checkShowCode($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
 }

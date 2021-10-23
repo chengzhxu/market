@@ -9,7 +9,6 @@
  * @since      Version 1.0.0
  */
 
-
 namespace App\Http\Index\V1\Models\Activity;
 
 use App\Http\Base\Models\BaseModel;
@@ -19,4 +18,20 @@ use Illuminate\Support\Facades\Log;
 class DocInviteLogModel extends BaseModel
 {
     protected $tableName = 'market_doctor_invite_log';
+
+    public function getItem($filter, $fields = '')
+    {
+        if ( !$fields) {
+            $fields = ['l.*', 'ac.start_time', 'ac.end_time'];
+        }
+
+        $item = DB::connection('db_conf')
+            ->table($this->tableName, 'l')
+            ->join('market_doctor_invite_activity as ac', 'ac.id', '=', 'l.activity_id')
+            ->where($filter)
+            ->orderBy('id', 'desc')
+            ->first($fields);
+
+        return $item;
+    }
 }
