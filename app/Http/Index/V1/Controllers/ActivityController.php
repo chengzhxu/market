@@ -141,23 +141,28 @@ class ActivityController extends BaseController
      */
     public function docInviteLogs(Request $request)
     {
-        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new ActivityService())->getCampaignList($params);
+        $params['accountId'] = $params['accountId'] ?? NULL;
+        if ( !empty($request->ylyAuthUser['accountId'])) {
+            $params['accountId'] = $request->ylyAuthUser['accountId'];
+        }
+        
+        $res = (new DocInviteService())->myInviteUsers($params);
 
         return $this->camelResponse($res);
     }
 
     /**
-     * 医生邀请医生—活动海报
+     * 医生邀请医生—获取分享参数
      * @param Request $request
      * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
      */
-    public function docInvitePoster(Request $request)
+    public function docInviteShareData(Request $request)
     {
         $valida = $this->validateCheck($params = $request->input(), 'itemId');
 
@@ -165,9 +170,15 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new DocInviteService())->userPoster($params);
+        $params['accountId'] = $params['accountId'] ?? NULL;
 
-        return $this->camelResponse($res);
+        if ( !empty($request->ylyAuthUser['accountId'])) {
+            $params['accountId'] = $request->ylyAuthUser['accountId'];
+        }
+
+        $res = (new DocInviteService())->userShareData($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
     }
 
     /**
@@ -178,7 +189,7 @@ class ActivityController extends BaseController
     public function docInviteAppoint(Request $request)
     {
         $valida = $this->validateCheck($params = $request->json()->all(),
-            'mobile,verificationcode,realName,inviterId'
+            'mobile,verificationcode,realName,inviterId,activityId'
         );
 
         if ($valida !== TRUE) {

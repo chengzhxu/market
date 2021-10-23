@@ -119,6 +119,37 @@ class DocInviteService
         ];
     }
 
+    public function myInviteUsers(array $params)
+    {
+        if (empty($params['accountId'])) {
+            return [];
+        }
+
+        $filter = ['inviter_account_id' => $params['accountId']];
+
+        $page     = isset($params['page']) ? intval($params['page']) : 1;
+        $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        $model = new DocInviteLogModel();
+        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count = $model->count($filter);
+
+        foreach ($items as &$v) {
+            $v->remark = $this->inviteSatusRemark($v->status);
+
+            if ($v->status == 8) {
+                $v->remark = "+{$v->score}学分";
+            }
+        }
+
+        return [
+            'list'     => $items,
+            'count'    => $count,
+            'page'     => $page,
+            'pageSize' => $pageSize,
+        ];
+    }
+
     /**
      * 获取短信验证码
      * @param array $params
@@ -158,19 +189,35 @@ class DocInviteService
             return ['code' => 41017, 'msg' => '参数错误,请检查', 'data' => []];
         }
 
-        $checkCode = (new MiddleService())->verifySmsCode($params['mobile'], $params['verificationcode']);
+        $middleService = new  MiddleService();
+        $logModel      = new DocInviteLogModel();
+        $acModel       = new DocInviteActivityModel();
+
+        $activity = $acModel->first(['id' => $params['activityId']]);
+
+        if (empty($activity)) {
+            return ['code' => 41018, 'msg' => '活动不存在', 'data' => []];
+        }
+
+        $checkCode = $middleService->verifySmsCode($params['mobile'], $params['verificationcode']);
         if ($checkCode == FALSE) {
             return ['code' => 41017, 'msg' => '请填写正确的验证码', 'data' => []];
         }
 
         $data = [
+            'activity_id'        => $params['activityId'],
             'mobile'             => $params['mobile'],
             'real_name'          => $params['realName'],
             'inviter_account_id' => $params['inviterId']
         ];
 
-        $model = new DocInviteLogModel();
-        $id    = $model->addDataGetId($data);
+        if (strtotime($activity->end_time) < time()) {
+            $data['status'] = 10;
+        } else if ( !empty($logModel->first(['activity_id' => $params['activityId'], 'mobile' => $params['mobile']]))) {
+            $data['status'] = 7;
+        }
+
+        $id = $logModel->addDataGetId($data);
 
         if ( !$id) {
             return ['code' => 41017, 'msg' => '系统繁忙请稍后再试', 'data' => []];
@@ -184,7 +231,7 @@ class DocInviteService
      * @param array $params
      * @return array
      */
-    public function userPoster(array $params)
+    public function userShareData(array $params)
     {
         if (empty($params['accountId'] || empty($params['itemId']))) {
             return ['data' => [], 'code' => 62016, 'msg' => '您还未审核认证，暂不能参加此活动'];
@@ -198,11 +245,45 @@ class DocInviteService
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
+        $shareData = [
+            'title'  => '和我一起加入布谷医生吧！',
+            'desc'   => '线上专属工作室，专业个性化的孕产和管理工具，实现线上线下一体的高效患者管理~',
+            'imgUrl' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteshare.png',
+            'link'   => 'https://www.baidu.com'
+        ];
+
         $item = $qrcodeModel->first(['account_id' => $params['accountId'], 'type' => 4]);
 
         if ( !empty($item) && !empty($item->poster_url)) {
-            return ['data' => ['poster_url' => $item->poster_url], 'code' => 200, 'msg' => 'success'];
+            $shareData['posterUrl'] = $item->poster_url;
+
+            return ['data' => $shareData, 'code' => 200, 'msg' => 'success'];
         }
+
+        $imgParams = [
+            'targetUrl' => 'https://www.baidu.com' . "?itemId={$params['itemId']}&accountId={$params['accountId']}",
+            'masterImg' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteMaterImg.png'
+        ];
+
+        $data = [
+            'account_id'  => $params['accountId'],
+            'mobile'      => $middleDocInfo['phone'],
+            'user_name'   => $middleDocInfo['realName'],
+            'type'        => 4,
+            'attend_time' => date("Y-m-d H:i:s"),
+        ];
+
+        $url = (new ImageHelperService())->getDocInvitePosterImage($imgParams);
+
+        if (empty($url) || $url['code'] != 200) {
+            return ['data' => [], 'code' => 62019, 'msg' => '系统繁忙请稍后再试'];
+        }
+        $data['qr_code']    = $url['data']['posterUrl'];
+        $data['poster_url'] = $url['data']['posterUrl'];
+        $qrcodeModel->addDataGetId($data);
+        $shareData['posterUrl'] = $url['data']['posterUrl'];
+
+        return ['data' => $shareData, 'code' => 200, 'msg' => 'success'];
 
     }
 
@@ -227,5 +308,23 @@ class DocInviteService
         }
 
         return ['data' => $data, 'code' => 200, 'msg' => 'success'];
+    }
+
+    private function inviteSatusRemark($status)
+    {
+        $remark = [
+            1  => '未注册',
+            2  => '未认证',
+            3  => '认证审核中',
+            4  => '未通过审核',
+            5  => '不符合活动规则',
+            6  => '邀请前已注册',
+            7  => '已被他人邀请',
+            8  => '学分已发放',
+            9  => '账号注销，学分已扣除',
+            10 => '活动已结束'
+        ];
+
+        return $remark[$status];
     }
 }

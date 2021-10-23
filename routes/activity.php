@@ -142,7 +142,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //邀请记录接口
     $router->get('/docinvite/invitelog', 'ActivityController@docInviteLogs');
     //获取邀请海报接口
-    $router->get('/docinvite/myposter', 'ActivityController@docInvitePoster');
+    $router->get('/docinvite/sharedata', 'ActivityController@docInviteShareData');
     //保存注册信息接口
     $router->post('/docinvite/appoint', 'ActivityController@docInviteAppoint');
     //获取验证码接口

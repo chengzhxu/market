@@ -16,7 +16,6 @@ use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
-use App\Http\Index\V1\Services\SFE\DistributionService;
 use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
@@ -147,5 +146,16 @@ class MiddleUser
         return ['data' => [], 'code' => 200, 'msg' => ''];
     }
 
-    
+    /**
+     * 医生二级审核事件
+     * @param array $params
+     * @return array
+     */
+    public function docRecheckPass(array $params)
+    {
+
+
+        return ['data' => [], 'code' => 200, 'msg' => ''];
+    }
+
 }
