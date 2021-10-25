@@ -22,14 +22,14 @@ class DocInviteLogModel extends BaseModel
     public function getItem($filter, $fields = '')
     {
         if ( !$fields) {
-            $fields = ['l.*', 'ac.start_time', 'ac.end_time'];
+            $fields = ['l.*', 'ac.start_time', 'ac.end_time','ac.rules'];
         }
 
         $item = DB::connection('db_conf')
             ->table($this->tableName, 'l')
             ->join('market_doctor_invite_activity as ac', 'ac.id', '=', 'l.activity_id')
             ->where($filter)
-            ->orderBy('id', 'desc')
+            ->orderBy('l.id', 'desc')
             ->first($fields);
 
         return $item;

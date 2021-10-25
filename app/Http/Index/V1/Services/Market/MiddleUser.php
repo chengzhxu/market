@@ -19,6 +19,7 @@ use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Services\Activity\DocInviteService;
 
 class MiddleUser
 {
@@ -147,15 +148,54 @@ class MiddleUser
     }
 
     /**
+     * 中台用户创建
+     *
+     * @return mixed
+     */
+    public function userRegister(array $params)
+    {
+        if (empty($params['mobile']) || empty($params['accountId'])) {
+            return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
+        }
+
+        (new DocInviteService())->milddleUserRegister($params['hcpAccountId']);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    /**
      * 医生二级审核事件
      * @param array $params
      * @return array
      */
     public function docRecheckPass(array $params)
     {
+        if (empty($params['hcpAccountId'])) {
+            return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
+        }
+
+        $res = (new DocInviteService())->makeInviteScore($params['hcpAccountId']);
+        Log::info('docRecheckPass',[$res,$params]);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+
+    }
 
 
-        return ['data' => [], 'code' => 200, 'msg' => ''];
+    /**
+     * 医生注销事件
+     * @param array $params
+     * @return array
+     */
+    public function docCloseAccount(array $params)
+    {
+        if (empty($params['hcpAccountId'])) {
+            return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
+        }
+
+        (new DocInviteService())->regainScore($params['hcpAccountId']);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
 }

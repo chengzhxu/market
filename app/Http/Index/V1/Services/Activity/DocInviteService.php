@@ -12,11 +12,13 @@
 namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\DocInviteActivityModel;
 use App\Http\Index\V1\Models\Activity\DocInviteLogModel;
 use Illuminate\Support\Facades\Redis;
+use function PHPSTORM_META\elementType;
 
 class DocInviteService
 {
@@ -41,7 +43,7 @@ class DocInviteService
             $rules[$v['departmentId']] = $v;
         }
 
-        $data['rules'] = json_encode($rules);
+        $data['rules'] = json_encode($rules, 256);
 
         if ( !empty($params['id'])) {
             $model->updateDataKV(['id' => $params['id']], $data);
@@ -119,6 +121,11 @@ class DocInviteService
         ];
     }
 
+    /**
+     * 我的邀请记录
+     * @param array $params
+     * @return array
+     */
     public function myInviteUsers(array $params)
     {
         if (empty($params['accountId'])) {
@@ -211,10 +218,18 @@ class DocInviteService
             'inviter_account_id' => $params['inviterId']
         ];
 
+        $middleUser = $middleService->getMiddleUserByMobile($params['mobile']);
+        !empty($middleUser['data']['id']) && $data['account_id'] = $middleUser['data']['id'];
+
         if (strtotime($activity->end_time) < time()) {
             $data['status'] = 10;
         } else if ( !empty($logModel->first(['activity_id' => $params['activityId'], 'mobile' => $params['mobile']]))) {
             $data['status'] = 7;
+        } else if ( !empty($middleUser) && !empty($middleUser['data']['id'])) {
+            $middlDoc = $middleService->getMiddleDocInfo($middleUser['data']['id']);
+            if ( !empty($middlDoc)) {
+                $data['status'] = 6;
+            }
         }
 
         $id = $logModel->addDataGetId($data);
@@ -308,6 +323,94 @@ class DocInviteService
         }
 
         return ['data' => $data, 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 二级审核通过发放学分
+     * @param int $accountId
+     * @return array
+     */
+    public function makeInviteScore($accountId)
+    {
+        $middleService = new MiddleService();
+        $middleDocInfo = $middleService->getMiddleDocInfo($accountId);
+
+        if (empty($middleDocInfo)) {
+            return ['data' => [], 'code' => 62020, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+        }
+
+        $logMode = new DocInviteLogModel();
+        $log     = $logMode->getItem(['l.mobile' => $middleDocInfo['phone']]);
+
+        if (empty($log)) {
+            return ['data' => [], 'code' => 62021, 'msg' => 'HCP未参加活动'];
+        }
+
+        if (strtotime($log->end_time) < strtotime($middleDocInfo['createTime'])) {
+            return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
+        }
+
+        if ($log->score > 0) {
+            return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
+        }
+
+        $rules = json_decode($log->rules, TRUE);
+        if ( !array_key_exists($middleDocInfo['departmentId'], $rules)) {
+            return ['data' => [], 'code' => 62025, 'msg' => '暂未配置医学分'];
+        }
+
+        $jifenParams = [
+            'module'     => 'market',
+            'account_id' => $log->inviter_account_id,
+            'store_id'   => 77,
+            'score'      => $rules[$middleDocInfo['departmentId']]['score'],
+            'remark'     => '邀请医生审核通过',
+        ];
+
+        $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
+
+        if ($jifenRes['code'] == 200) {
+            $setData = ['status' => 8, 'score' => $rules[$middleDocInfo['departmentId']]['score']];
+
+            $logMode->updateDataKV(['id' => $log->id], $setData);
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
+     * 用户注销回收学分
+     * @param int $accountId
+     * @return array
+     */
+    public function regainScore($accountId)
+    {
+        $middleService = new MiddleService();
+        $middleDocInfo = $middleService->getMiddleDocInfo($accountId);
+
+        if (empty($middleDocInfo)) {
+            return ['data' => [], 'code' => 62025, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+        }
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
+
+    /***
+     * 处理中台用户创建
+     * @param array $params
+     * @return array
+     */
+    public function milddleUserRegister(array $params)
+    {
+        if (empty($params['mobile']) || empty($params['accountId'])) {
+            return ['data' => [], 'code' => 62026, 'msg' => '参数传入失败'];
+        }
+
+        (new DocInviteLogModel())->updateDataKV(['mobile' => $params['mobile']], ['accountId' => $params['accountId']]);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
     private function inviteSatusRemark($status)

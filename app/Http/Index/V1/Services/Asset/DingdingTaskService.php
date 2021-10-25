@@ -334,7 +334,7 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62002];
         }
 
-        $consumer = json_decode((new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']), TRUE);
+        $consumer = (new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']);
 
         if (empty($consumer['code']) || empty($consumer['data']['id'])) {
             return ['data' => [], 'msg' => '用户不存在', 'code' => 62003];
@@ -392,7 +392,7 @@ class DingdingTaskService
             return ['data' => [], 'msg' => '未找到学分归属人', 'code' => 62006];
         }
 
-        $consumer = json_decode((new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']), TRUE);
+        $consumer = (new MiddleService())->getMiddleUserByMobile($params['consumer_mobile']);
 
         if (empty($consumer['code']) || empty($consumer['data']['id'])) {
             return ['data' => [], 'msg' => '用户不存在', 'code' => 62007];

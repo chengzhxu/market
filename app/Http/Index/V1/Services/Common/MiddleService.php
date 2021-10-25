@@ -125,7 +125,15 @@ class MiddleService
      */
     public function getMiddleUserByMobile($mobile)
     {
-        return $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
+        $result = $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || $result['code'] != 200 || empty($result['data']['id'])) {
+            Log::debug('getMiddleUserByMobile', ['params' => $mobile, 'res' => $result]);
+            return [];
+        }
+
+        return $result;
     }
 
 
