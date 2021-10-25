@@ -91,7 +91,22 @@ class DocInviteService
         $item  = $model->first($filter);
 
         if ( !empty($item)) {
-            $item->rules = json_decode($item->rules, TRUE);
+            if ( !empty($params['isMobile'])) {
+                $item->isOver    = strtotime($item->end_time) < time() ? TRUE : FALSE;
+                $rulesText = [];
+                foreach (json_decode($item->rules, TRUE) as $k => $v) {
+                    $rulesText[$v['score']][] = $v['departmentName'];
+                }
+
+                foreach ($rulesText as $k => $v) {
+                    $item->rulesArr[] = [
+                        'score' => $k,
+                        'text'  => "在".implode('、', $v).",可得{$k}学分"
+                    ];
+                }
+            }else{
+                $item->rules = json_decode($item->rules, TRUE);
+            }
         }
 
         return $item;

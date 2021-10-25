@@ -123,13 +123,15 @@ class ActivityController extends BaseController
      */
     public function docInviteItem(Request $request)
     {
-        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);
         }
 
-        $res = (new ActivityService())->getCampaignList($params);
+        $params['isMobile'] = TRUE;
+
+        $res = (new DocInviteService())->activityItem($params);
 
         return $this->camelResponse($res);
     }
@@ -151,7 +153,7 @@ class ActivityController extends BaseController
         if ( !empty($request->ylyAuthUser['accountId'])) {
             $params['accountId'] = $request->ylyAuthUser['accountId'];
         }
-        
+
         $res = (new DocInviteService())->myInviteUsers($params);
 
         return $this->camelResponse($res);

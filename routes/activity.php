@@ -138,7 +138,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 //医生邀请医生
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
     //活动详情接口
-    $router->get('/docinvite/item', 'ActivityController@docInviteItem');
+    $router->get('/docinvite/activityinfo', 'ActivityController@docInviteItem');
     //邀请记录接口
     $router->get('/docinvite/invitelog', 'ActivityController@docInviteLogs');
     //获取邀请海报接口
