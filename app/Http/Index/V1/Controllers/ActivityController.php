@@ -164,7 +164,7 @@ class ActivityController extends BaseController
      */
     public function docInviteShareData(Request $request)
     {
-        $valida = $this->validateCheck($params = $request->input(), 'itemId');
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 82007);

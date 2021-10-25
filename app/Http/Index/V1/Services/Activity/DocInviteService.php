@@ -248,7 +248,7 @@ class DocInviteService
      */
     public function userShareData(array $params)
     {
-        if (empty($params['accountId'] || empty($params['itemId']))) {
+        if (empty($params['accountId'] || empty($params['activityId']))) {
             return ['data' => [], 'code' => 62016, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
@@ -276,7 +276,7 @@ class DocInviteService
         }
 
         $imgParams = [
-            'targetUrl' => 'https://www.baidu.com' . "?itemId={$params['itemId']}&accountId={$params['accountId']}",
+            'targetUrl' => 'https://www.baidu.com' . "?activityId={$params['activityId']}&accountId={$params['accountId']}",
             'masterImg' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteMaterImg.png'
         ];
 
