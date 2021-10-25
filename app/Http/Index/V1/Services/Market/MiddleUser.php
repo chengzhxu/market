@@ -193,7 +193,8 @@ class MiddleUser
             return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
         }
 
-        (new DocInviteService())->regainScore($params['hcpAccountId']);
+        $res = (new DocInviteService())->regainScore($params['hcpAccountId']);
+        Log::info('docCloseAccount',[$res,$params]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }

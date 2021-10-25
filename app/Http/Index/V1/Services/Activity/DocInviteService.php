@@ -85,7 +85,7 @@ class DocInviteService
      */
     public function activityItem(array $params)
     {
-        $filter = ['id' => $params['itemId']];
+        $filter = ['id' => $params['activityId']];
 
         $model = new DocInviteActivityModel();
         $item  = $model->first($filter);
@@ -137,11 +137,21 @@ class DocInviteService
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
-        $model = new DocInviteLogModel();
-        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
-        $count = $model->count($filter);
+        $model         = new DocInviteLogModel();
+        $columns       = ['id', 'real_name', 'mobile', 'create_time', 'status', 'score', 'account_id'];
+        $items         = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id', $columns);
+        $count         = $model->count($filter);
+        $middleService = new  MiddleService();
 
         foreach ($items as &$v) {
+            $v->avatar  = "https://appimg.doctopia.com.cn/goodsposter/docinvite-defulthead.png";
+            $middleUser = $middleService->getMiddleUserByMobile($v->mobile);
+
+            if ( !empty($middleUser['avatar'])) {
+                $v->avatar = $middleUser['avatar'];
+            }
+
+            $v->mobile = substr_replace($v->mobile, '****', 3, 4);
             $v->remark = $this->inviteSatusRemark($v->status);
 
             if ($v->status == 8) {
@@ -364,14 +374,19 @@ class DocInviteService
             'module'     => 'market',
             'account_id' => $log->inviter_account_id,
             'store_id'   => 77,
+            'uniqueId'   => $accountId . '-docinvite',
             'score'      => $rules[$middleDocInfo['departmentId']]['score'],
-            'remark'     => '邀请医生审核通过',
+            'remark'     => '被邀请的医生审核通过',
         ];
 
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
 
         if ($jifenRes['code'] == 200) {
-            $setData = ['status' => 8, 'score' => $rules[$middleDocInfo['departmentId']]['score']];
+            $setData = [
+                'status'     => 8,
+                'account_id' => $accountId,
+                'score'      => $rules[$middleDocInfo['departmentId']]['score']
+            ];
 
             $logMode->updateDataKV(['id' => $log->id], $setData);
         }
@@ -387,11 +402,31 @@ class DocInviteService
      */
     public function regainScore($accountId)
     {
-        $middleService = new MiddleService();
-        $middleDocInfo = $middleService->getMiddleDocInfo($accountId);
+        $logMode = new DocInviteLogModel();
 
-        if (empty($middleDocInfo)) {
-            return ['data' => [], 'code' => 62025, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+        $log = $logMode->first([
+            ['account_id', '=', $accountId],
+            ['score', '>', 0]
+        ]);
+        if (empty($log)) {
+            return ['data' => [], 'code' => 62025, 'msg' => '未找到已发放的学分记录'];
+        }
+
+        $jifenParams = [
+            'module'     => 'market',
+            'account_id' => $log->inviter_account_id,
+            'store_id'   => 77,
+            'uniqueId'   => $accountId . '-docinvite',
+            'score'      => $log->score,
+            'remark'     => '被邀请的医生注销回收学分',
+        ];
+
+        $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams, 0);
+
+        if ($jifenRes['code'] == 200) {
+            $setData = ['status' => 9, 'score' => 0];
+
+            $logMode->updateDataKV(['id' => $log->id], $setData);
         }
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];

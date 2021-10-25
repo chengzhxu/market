@@ -130,7 +130,7 @@ class ActivityController extends BaseController
     public function docInviteActivityItem()
     {
         $params = $this->request->input();
-        $valida = $this->validateCheck($params, 'itemId');
+        $valida = $this->validateCheck($params, 'activityId');
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 61001);
