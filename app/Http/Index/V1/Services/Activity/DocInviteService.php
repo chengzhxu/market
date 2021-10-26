@@ -62,6 +62,7 @@ class DocInviteService
     public function activityItems(array $params)
     {
         $filter = [];
+        !empty($params['title']) && $filter['title'] = $params['title'];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -92,8 +93,8 @@ class DocInviteService
 
         if ( !empty($item)) {
             if ( !empty($params['isMobile'])) {
-                $item->isOver    = strtotime($item->end_time) < time() ? TRUE : FALSE;
-                $rulesText = [];
+                $item->isOver = strtotime($item->end_time) < time() ? TRUE : FALSE;
+                $rulesText    = [];
                 foreach (json_decode($item->rules, TRUE) as $k => $v) {
                     $rulesText[$v['score']][] = $v['departmentName'];
                 }
@@ -101,11 +102,11 @@ class DocInviteService
                 foreach ($rulesText as $k => $v) {
                     $item->rulesArr[] = [
                         'score' => $k,
-                        'text'  => "在".implode('、', $v).",可得{$k}学分"
+                        'text'  => "在" . implode('、', $v) . ",可得{$k}学分"
                     ];
                 }
-            }else{
-                $item->rules = json_decode($item->rules, TRUE);
+            } else {
+                $item->rulesArr = array_values(json_decode($item->rules, TRUE));
             }
         }
 
@@ -120,6 +121,9 @@ class DocInviteService
     public function inviteLogs(array $params)
     {
         $filter = [];
+
+        !empty($params['inviterAccountId']) && $filter['inviter_account_id'] = $params['inviterAccountId'];
+        !empty($params['status']) && $filter['status'] = $params['status'];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;

@@ -138,7 +138,7 @@ class ActivityController extends BaseController
 
         $data = (new DocInviteService())->activityItem($params);
 
-        return $this->response($data);
+        return $this->camelResponse($data);
     }
 
 
