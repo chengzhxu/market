@@ -33,9 +33,12 @@ class DocInviteService
     {
         $rules = [];
         $data  = [
-            'title'      => $params['title'],
-            'start_time' => $params['startTime'],
-            'end_time'   => $params['endTime'],
+            'title'          => $params['title'],
+            'share_title'    => $params['shareTitle'],
+            'desc'           => $params['desc'],
+            'share_thumbimg' => $params['shareThumbimg'],
+            'start_time'     => $params['startTime'],
+            'end_time'       => $params['endTime'],
         ];
 
         $model = new DocInviteActivityModel();
@@ -289,7 +292,7 @@ class DocInviteService
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
-        $targetUrl = config('yly.officetmpapp.host').'/main/doctor-invite/register';
+        $targetUrl = config('yly.officetmpapp.host') . '/main/doctor-invite/register';
         $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}&realName={$middleDocInfo['realName']}";
         $shareData = [
             'title'  => '和我一起加入布谷医生吧！',
