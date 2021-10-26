@@ -397,7 +397,7 @@ class DocInviteService
         }
 
         $rules = json_decode($log->rules, TRUE);
-        if ( !array_key_exists($middleDocInfo['departmentId'], $rules)) {
+        if ( !array_key_exists($middleDocInfo['firstLevelDepartmentCode'], $rules)) {
             return ['data' => [], 'code' => 62025, 'msg' => '暂未配置医学分'];
         }
 
@@ -406,7 +406,7 @@ class DocInviteService
             'account_id' => $log->inviter_account_id,
             'store_id'   => 77,
             'uniqueId'   => $accountId . '-docinvite',
-            'score'      => $rules[$middleDocInfo['departmentId']]['score'],
+            'score'      => $rules[$middleDocInfo['firstLevelDepartmentCode']]['score'],
             'remark'     => '被邀请的医生审核通过',
         ];
 
