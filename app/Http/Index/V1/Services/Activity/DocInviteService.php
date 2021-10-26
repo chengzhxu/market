@@ -290,7 +290,7 @@ class DocInviteService
         }
 
         $targetUrl = config('yly.officetmpapp.host').'/main/doctor-invite/register';
-        $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}";
+        $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}&realName={$middleDocInfo['realName']}";
         $shareData = [
             'title'  => '和我一起加入布谷医生吧！',
             'desc'   => '线上专属工作室，专业个性化的孕产和管理工具，实现线上线下一体的高效患者管理~',

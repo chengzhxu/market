@@ -203,6 +203,12 @@ class ActivityController extends BaseController
 
         $data = (new DocInviteService())->inviteLogs($params);
 
+        if ( !empty($data['list'])) {
+            foreach ($data['list'] as &$v) {
+                $v->inviter_account_id = (string)$v->inviter_account_id;
+            }
+        }
+
         return $this->camelResponse($data);
     }
 }
