@@ -292,12 +292,18 @@ class DocInviteService
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
+        $activity = (new DocInviteActivityModel())->first(['id'=>$params['activityId']]);
+
+        if(empty($activity)){
+            return ['data' => [], 'code' => 76004, 'msg' => '活动不存在'];
+        }
+
         $targetUrl = config('yly.officetmpapp.host') . '/main/doctor-invite/register';
         $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}&realName={$middleDocInfo['realName']}";
         $shareData = [
-            'title'  => '和我一起加入布谷医生吧！',
-            'desc'   => '线上专属工作室，专业个性化的孕产和管理工具，实现线上线下一体的高效患者管理~',
-            'imgUrl' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteshare.png',
+            'title'  => $activity->share_title,
+            'desc'   => $activity->desc,
+            'imgUrl' => $activity->share_thumbimg,
             'link'   => $targetUrl
         ];
 
