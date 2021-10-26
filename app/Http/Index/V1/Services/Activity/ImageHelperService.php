@@ -329,6 +329,61 @@ class   ImageHelperService
         return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
     }
 
+    public function getDocInvitePosterImage(array $params)
+    {
+        $qrCode = $this->createQrcodeImg($params, 8);
+
+        $parameter = [
+            'masterImg' => [
+                'thumb'  => $params['masterImg'],
+                'left'   => 0,
+                'top'    => 0,
+                'width'  => 975,
+                'height' => 1293
+            ],
+            'qrcode'    => [
+                'thumb'  => $qrCode,
+                'left'   => 363,
+                'top'    => 1017,
+                'width'  => 251,
+                'height' => 251
+            ]
+        ];
+
+        $path = storage_path('goods/poster/');
+        !file_exists($path) && mkdir($path, 0777, TRUE);
+
+        $md5  = md5(json_encode($parameter));
+        $file = $md5 . ".png";
+        if ( !is_file($path . $file)) {
+            set_time_limit(0);
+            @ini_set("memory_limit", "256M");
+
+            $target = imagecreatetruecolor(975, 1293);
+            $color  = imagecolorAllocate($target, 0, 0, 0);
+            imagefill($target, 0, 0, $color);
+            imagecopy($target, $target, 0, 0, 0, 0, 690, 990);
+            $qrcode = preg_replace("/\\/0\$/i", "/96", $parameter["qrcode"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["qrcode"], $qrcode);
+            $thumb  = preg_replace("/\\/0\$/i", "/96", $parameter["masterImg"]["thumb"]);
+            $target = $this->mergeImage($target, $parameter["masterImg"], $thumb);
+            imagepng($target, $path . $file);
+            imagedestroy($target);
+
+        }
+
+        $localPath = $path . $file;
+        $qrCodeUrl = (new BaseService())->uploadImageByGw($localPath);
+        if ( !$qrCodeUrl) {
+            return ['code' => 62021, 'msg' => '图片上传失败请重试', 'data' => []];
+        }
+
+        unlink($localPath);
+        unlink($qrCode);
+
+        return ['code' => 200, 'msg' => 'success', 'data' => ['posterUrl' => $qrCodeUrl]];
+    }
+
     private function createImage($imgurl)
     {
         ini_set("memory_limit", "-1");

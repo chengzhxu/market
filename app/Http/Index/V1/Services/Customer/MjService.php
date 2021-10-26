@@ -213,9 +213,8 @@ class MjService
         }
 
         $middleUser = (new MiddleService())->getMiddleUserByMobile($mobile);
-        $middleUser = json_decode($middleUser, TRUE);
 
-        if ( !empty($middleUser['code']) && $middleUser['code'] == 200 && !empty($middleUser['data']['id'])) {
+        if (!empty($middleUser['data']['id'])) {
 
             $account_id  = $middleUser['data']['id'];
             $nickName    = $middleUser['data']['nickName'];
