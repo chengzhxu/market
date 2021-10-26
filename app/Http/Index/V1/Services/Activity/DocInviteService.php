@@ -289,11 +289,13 @@ class DocInviteService
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
+        $targetUrl = config('yly.officetmpapp.host').'/main/doctor-invite/register';
+        $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}";
         $shareData = [
             'title'  => '和我一起加入布谷医生吧！',
             'desc'   => '线上专属工作室，专业个性化的孕产和管理工具，实现线上线下一体的高效患者管理~',
             'imgUrl' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteshare.png',
-            'link'   => 'https://www.baidu.com'
+            'link'   => $targetUrl
         ];
 
         $item = $qrcodeModel->first(['account_id' => $params['accountId'], 'type' => 4]);
@@ -305,7 +307,7 @@ class DocInviteService
         }
 
         $imgParams = [
-            'targetUrl' => 'https://www.baidu.com' . "?activityId={$params['activityId']}&accountId={$params['accountId']}",
+            'targetUrl' => $targetUrl,
             'masterImg' => 'https://appimg.doctopia.com.cn/goodsposter/docinviteMaterImg.png'
         ];
 
