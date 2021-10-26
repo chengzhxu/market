@@ -292,14 +292,14 @@ class DocInviteService
             return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
         }
 
-        $activity = (new DocInviteActivityModel())->first(['id'=>$params['activityId']]);
+        $activity = (new DocInviteActivityModel())->first(['id' => $params['activityId']]);
 
-        if(empty($activity)){
+        if (empty($activity)) {
             return ['data' => [], 'code' => 76004, 'msg' => '活动不存在'];
         }
 
         $targetUrl = config('yly.officetmpapp.host') . '/main/doctor-invite/register';
-        $targetUrl .= "?activityId={$params['activityId']}&accountId={$params['accountId']}&realName={$middleDocInfo['realName']}";
+        $targetUrl .= "?activityId={$params['activityId']}&inviterId={$params['accountId']}&realName={$middleDocInfo['realName']}";
         $shareData = [
             'title'  => $activity->share_title,
             'desc'   => $activity->desc,
@@ -335,6 +335,7 @@ class DocInviteService
         }
         $data['qr_code']    = $url['data']['posterUrl'];
         $data['poster_url'] = $url['data']['posterUrl'];
+        $data['qrcode_id']  = md5($targetUrl);
         $qrcodeModel->addDataGetId($data);
         $shareData['posterUrl'] = $url['data']['posterUrl'];
 
