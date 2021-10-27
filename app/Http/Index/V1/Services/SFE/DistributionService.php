@@ -183,14 +183,14 @@ class DistributionService
 
         $user = $res['user'];
 
-        $startTime = !empty($params['startTime']) ? $params['startTime'] : '';
-        if ( !$startTime) return '招募时间传入失败';
+        $scanTime = !empty($params['scanTime']) ? $params['scanTime'] : '';
+        if ( !$scanTime) return '招募时间传入失败';
 
         $lastTime = !empty($params['lastTime']) ? $params['lastTime'] : '';
         if ( !$lastTime) {
-            $lastTime = date('Y-m-d H:i:s', strtotime(30 . " days", strtotime($startTime)));
+            $lastTime = date('Y-m-d H:i:s', strtotime(30 . " days", strtotime($scanTime)));
         }
-        if (strtotime($lastTime) <= strtotime($startTime)) return '维护截止时间必须大于开始时间';
+        if (strtotime($lastTime) <= strtotime($scanTime)) return '维护截止时间必须大于开始时间';
 
         $isEffective = !empty($params['isEffective']) ? $params['isEffective'] : 1;
 
@@ -205,11 +205,11 @@ class DistributionService
                 'user_accountid' => $user->accountId,
                 'is_effective'   => $isEffective,
                 'last_time'      => $lastTime,
-                'scan_time'      => $startTime
+                'scan_time'      => $scanTime
             ];
             if ( !$this->model->saveDistribution($data)) return '维护关系创建失败';
         } else {
-            $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $startTime];
+            $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $scanTime];
             if ( !$this->model->updateDistribution($set, $where)) return '维护关系更新失败';
         }
 
