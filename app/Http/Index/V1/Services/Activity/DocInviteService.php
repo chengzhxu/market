@@ -270,6 +270,11 @@ class DocInviteService
             return ['code' => 41017, 'msg' => '系统繁忙请稍后再试', 'data' => []];
         }
 
+        $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
+        $content   = "您邀请的{$params['realName']}医生已受邀填写信息，点此查看\n跳转至活动页{$targetUrl}";
+
+        $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
+
         return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
 
@@ -407,7 +412,7 @@ class DocInviteService
             'store_id'   => 77,
             'uniqueId'   => $accountId . '-docinvite',
             'score'      => $rules[$middleDocInfo['firstLevelDepartmentCode']]['score'],
-            'remark'     => '被邀请的医生审核通过',
+            'remark'     => "name={$middleDocInfo['realName']};被邀请的医生审核通过",
         ];
 
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
@@ -420,6 +425,12 @@ class DocInviteService
             ];
 
             $logMode->updateDataKV(['id' => $log->id], $setData);
+            $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$log->activity_id}";
+            $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账";
+            $content   .= "\n跳转至活动页{$targetUrl}";
+
+            $middleService->imSendToDoc(['accountId' => $log->inviter_account_id, 'content' => $content,]);
+
         }
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
