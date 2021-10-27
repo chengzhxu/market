@@ -51,11 +51,11 @@ class UsersService extends BaseService
     {
         $where = [];
 
-        !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
-        !empty($params['realName']) && $where[] = ['real_name', 'like', '%' . $params['realName'] . '%'];
-        !empty($params['isEnable']) && $where[] = ['is_enable', '=', $params['isEnable']];
-        !empty($params['accountId']) && $where[] = ['account_id', '=', $params['accountId']];
-        !empty($params['recruitCode']) && $where[] = ['recruit_code', '=', $params['recruitCode']];
+        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
+        !empty($params['isEnable']) && $where[] = ['u.is_enable', '=', $params['isEnable']];
+        !empty($params['accountId']) && $where[] = ['u.account_id', '=', $params['accountId']];
+        !empty($params['recruitCode']) && $where[] = ['u.recruit_code', '=', $params['recruitCode']];
 
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;

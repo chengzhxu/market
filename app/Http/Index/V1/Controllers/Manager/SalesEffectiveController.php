@@ -295,7 +295,7 @@ class SalesEffectiveController extends BaseController
                 'isEffective'  => 'int',
                 'scanTime'     => '',
                 'lastTime'     => '',
-                'type'         => 'int|required'
+                'type'         => ''
             ]
         );
 
