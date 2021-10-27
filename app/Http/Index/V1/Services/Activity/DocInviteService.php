@@ -416,7 +416,7 @@ class DocInviteService
             $setData = [
                 'status'     => 8,
                 'account_id' => $accountId,
-                'score'      => $rules[$middleDocInfo['departmentId']]['score']
+                'score'      => $rules[$middleDocInfo['firstLevelDepartmentCode']]['score']
             ];
 
             $logMode->updateDataKV(['id' => $log->id], $setData);
