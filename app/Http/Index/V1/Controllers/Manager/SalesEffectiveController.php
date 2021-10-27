@@ -28,7 +28,7 @@ class SalesEffectiveController extends BaseController
     private $userService;
     private $disService;
 
-    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService,
+    public function __construct(Request     $Request, RoleService $roleService, CreditsService $creditsService,
                                 TeamService $teamService, UsersService $userService, DistributionService $disService)
     {
         $this->request        = $Request;
@@ -125,7 +125,8 @@ class SalesEffectiveController extends BaseController
 
         if ( !empty($result['list'])) {
             foreach ($result['list'] as &$v) {
-                $v->accountId = (string)$v->accountId;
+                $v->accountId           = (string)$v->accountId;
+                $v->introducerAccountId = (string)$v->introducerAccountId;
             }
         }
 
@@ -259,6 +260,29 @@ class SalesEffectiveController extends BaseController
 
 
     /**
+     * 创建销售与HCP的维护关系
+     */
+    public function createDistribution()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'userId'       => 'int|required',
+                'hcpAccountId' => 'int|required',
+                'isEffective'  => 'int',
+                'scanTime'     => '',
+                'lastTime'     => '',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->createDistribution($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
      * 更新销售与HCP的绑定关系
      */
     public function updateDistribution()
@@ -269,6 +293,7 @@ class SalesEffectiveController extends BaseController
                 'userId'       => 'int|required',
                 'hcpAccountId' => 'int|required',
                 'isEffective'  => 'int',
+                'scanTime'     => '',
                 'lastTime'     => '',
                 'type'         => 'int|required'
             ]
@@ -339,6 +364,31 @@ class SalesEffectiveController extends BaseController
 
 
     /**
+     * 创建招募关系
+     */
+    public function createRecruit()
+    {
+        $params = $this->request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'hcpAccountId' => 'required|int',
+                'userId'       => 'required|int',
+                'isBind'       => '',
+                'scanTime'     => '',
+                'lastTime'     => '',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->createDisRecruit($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
      * 维护关系列表
      */
     public function correlationLog()
@@ -348,6 +398,23 @@ class SalesEffectiveController extends BaseController
         $result = $this->disService->getCorrelationList($params);
 
         return $this->response($result);
+    }
+
+    /**
+     * 维护关系信息
+     */
+    public function findCorrelation()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            ['id' => 'int|required']
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->findCorrelation($params['id']);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
     }
 
     /**
@@ -544,6 +611,27 @@ class SalesEffectiveController extends BaseController
         $result = $this->creditsService->getCreditsList($params);
 
         return $this->response($result);
+    }
+
+
+    /**
+     * 删除商品佣金配置
+     */
+    public function delCreditsItem()
+    {
+        $params = $this->request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'itemId' => 'int|required',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->creditsService->delCreditsItem($params['itemId']);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 
 
