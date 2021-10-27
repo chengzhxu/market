@@ -249,7 +249,7 @@ class DistributionService
             if ($res['code'] != 200) return $res;
 
             $scanTime = isset($params['scanTime']) ? $params['scanTime'] : $distribution->scan_time;
-            $lastTime  = isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time;
+            $lastTime = isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time;
             if (strtotime($lastTime) <= strtotime($scanTime)) return ['code' => 310002, 'msg' => '维护截止时间必须大于开始时间'];
 
             $user = $res['user'];

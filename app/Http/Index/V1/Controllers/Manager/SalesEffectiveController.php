@@ -375,7 +375,7 @@ class SalesEffectiveController extends BaseController
                 'hcpAccountId' => 'required|int',
                 'userId'       => 'required|int',
                 'isBind'       => '',
-                'scanTime'    => '',
+                'scanTime'     => '',
                 'lastTime'     => '',
             ]
         );
