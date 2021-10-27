@@ -266,6 +266,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/sfe/user/get_visiting_list', 'SalesEffectiveController@getVisitingList');
     $router->get('/sfe/recruit/log', 'SalesEffectiveController@getRecruitLog');
     $router->post('/sfe/recruits', 'SalesEffectiveController@createRecruit');
+    $router->post('/sfe/distribution', 'SalesEffectiveController@createDistribution');
     $router->get('/sfe/correlation/log', 'SalesEffectiveController@correlationLog');
     $router->get('/sfe/correlation/item', 'SalesEffectiveController@findCorrelation');
 

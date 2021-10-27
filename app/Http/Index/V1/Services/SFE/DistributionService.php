@@ -151,6 +151,73 @@ class DistributionService
 
 
     /**
+     * 创建销售和HCP的维护关系
+     */
+    public function createDistribution(array $params)
+    {
+        DB::beginTransaction();
+        try {
+            $message = $this->saveDis($params);
+
+            if ($message) return ['code' => 410001, 'msg' => $message];
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    private function saveDis(array $params)
+    {
+        if (empty($params['hcpAccountId'])) return 'hcpAccountId 传入失败';
+        if (empty($params['userId'])) return 'userId 传入失败';
+
+        $res = $this->validateDistribution($params['userId'], $params['hcpAccountId']);
+        if ($res['code'] != 200) return $res['msg'];
+
+        $user = $res['user'];
+
+        $startTime = !empty($params['startTime']) ? $params['startTime'] : '';
+        if ( !$startTime) return '招募时间传入失败';
+
+        $lastTime = !empty($params['lastTime']) ? $params['lastTime'] : '';
+        if ( !$lastTime) {
+            $lastTime = date('Y-m-d H:i:s', strtotime(30 . " days", strtotime($startTime)));
+        }
+        if (strtotime($lastTime) <= strtotime($startTime)) return '维护截止时间必须大于开始时间';
+
+        $isEffective = !empty($params['isEffective']) ? $params['isEffective'] : 1;
+
+        $where = [
+            'hcp_accountid' => $params['hcpAccountId'],
+            'user_id'       => $params['userId']
+        ];
+        if ( !$this->model->fetchRow($where)) {
+            $data = [
+                'hcp_accountid'  => $params['hcpAccountId'],
+                'user_id'        => $params['userId'],
+                'user_accountid' => $user->accountId,
+                'is_effective'   => $isEffective,
+                'last_time'      => $lastTime,
+                'scan_time'      => $startTime
+            ];
+            if ( !$this->model->saveDistribution($data)) return '维护关系创建失败';
+        } else {
+            $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $startTime];
+            if ( !$this->model->updateDistribution($set, $where)) return '维护关系更新失败';
+        }
+
+        return '';
+    }
+
+
+    /**
      * 更新销售与HCP的绑定关系
      * @param array $params
      *
@@ -515,19 +582,12 @@ class DistributionService
     {
         $userId       = !empty($params['userId']) ? $params['userId'] : 0;
         $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : 0;
-        $startTime    = !empty($params['startTime']) ? $params['startTime'] : '';
 
         if ( !$userId) return ['code' => 410001, 'msg' => '销售ID传入失败'];
         if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP ID传入失败'];
-        if ( !$startTime) return ['code' => 410001, 'msg' => '招募时间传入失败'];
 
         DB::beginTransaction();
         try {
-            $lastTime = !empty($params['lastDime']) ? $params['lastDime'] : '';
-            if ( !$lastTime) {
-                $lastTime = date('Y-m-d H:i:s', strtotime(30 . " days", strtotime($startTime)));
-            }
-
             $user = (new UsersModel())->findUserById($userId);
             if ( !$user || $user->is_enable != 1) {
                 return ['code' => 410002, 'msg' => '用户未启用，请联系管理员'];
@@ -551,23 +611,11 @@ class DistributionService
                 return ['code' => 410005, 'msg' => '招募关系创建失败，请联系管理员'];
             }
 
-            $where = [
-                'hcp_accountid' => $hcpAccountId,
-                'user_id'       => $userId
-            ];
-            if ( !$this->model->fetchRow($where)) {
-                $data = [
-                    'hcp_accountid'  => $hcpAccountId,
-                    'user_id'        => $userId,
-                    'user_accountid' => $user->account_id,
-                    'is_effective'   => 1,
-                    'last_time'      => $lastTime,
-                    'scan_time'      => $startTime
-                ];
-                if ( !$this->model->saveDistribution($data)) return ['code' => 410006, 'msg' => '维护关系创建失败'];
-            } else {
-                $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $startTime];
-                if ( !$this->model->updateDistribution($set, $where)) return ['code' => 410007, 'msg' => '维护关系更新失败'];
+            $isBind = !empty($params['isBind']) ? $params['isBind'] : 0;
+            if ($isBind) {    //创建维护关系
+                $message = $this->saveDis($params);
+
+                if ($message) return ['code' => 410006, 'msg' => $message];
             }
 
             DB::commit();

@@ -260,6 +260,29 @@ class SalesEffectiveController extends BaseController
 
 
     /**
+     * 创建销售与HCP的维护关系
+     */
+    public function createDistribution()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'userId'       => 'int|required',
+                'hcpAccountId' => 'int|required',
+                'isEffective'  => 'int',
+                'startTime'    => '',
+                'lastTime'     => '',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->createDistribution($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
      * 更新销售与HCP的绑定关系
      */
     public function updateDistribution()
@@ -351,8 +374,9 @@ class SalesEffectiveController extends BaseController
             [
                 'hcpAccountId' => 'required|int',
                 'userId'       => 'required|int',
-                'startTime'    => 'required',
-                'lastDime'     => '',
+                'isBind'       => '',
+                'startTime'    => '',
+                'lastTime'     => '',
             ]
         );
 

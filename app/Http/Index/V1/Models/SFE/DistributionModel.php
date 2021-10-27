@@ -256,7 +256,7 @@ class DistributionModel extends BaseModel
             $db->forPage($page, $pageSize);
         }
 
-        $list = $db->orderBy('log.hcp_accountid')
+        $list = $db->orderBy('log.scan_time', 'desc')
             ->get($fields)->toArray();
 
         return [$list, $count];
