@@ -255,7 +255,7 @@ class DistributionService
             $user = $res['user'];
 
             $set = [
-                'hcp_accountid'  => $params['hcpAccountId'],
+                //'hcp_accountid'  => $params['hcpAccountId'],
                 'user_id'        => $params['userId'],
                 'user_accountid' => $user->accountId,
                 'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
