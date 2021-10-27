@@ -252,6 +252,11 @@ class DistributionService
             $scanTime = isset($params['scanTime']) ? $params['scanTime'] : $distribution->scan_time;
             $lastTime = isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time;
             if (strtotime($lastTime) <= strtotime($scanTime)) return ['code' => 310002, 'msg' => '维护截止时间必须大于开始时间'];
+            if (strtotime($scanTime) < time() && strtotime($lastTime) > time()) {
+                $isEffective = 1;
+            } else {
+                $isEffective = 0;
+            }
 
             $user = $res['user'];
 
@@ -259,7 +264,7 @@ class DistributionService
                 //'hcp_accountid'  => $params['hcpAccountId'],
                 'user_id'        => $params['userId'],
                 'user_accountid' => $user->accountId,
-                'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
+                'is_effective'   => $isEffective,
                 'last_time'      => $lastTime,
                 'scan_time'      => $scanTime
             ];
