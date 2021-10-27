@@ -130,6 +130,7 @@ class MiddleService
 
         if (empty($result) || $result['code'] != 200 || empty($result['data']['id'])) {
             Log::debug('getMiddleUserByMobile', ['params' => $mobile, 'res' => $result]);
+
             return [];
         }
 
@@ -604,6 +605,34 @@ class MiddleService
 
         if ( !$result || $result['code'] != 200) {
             Log::error('getSmsCode', ['params' => $mobile, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+    /**
+     * 推送IM消息到医生端
+     * @param array $params
+     * @param string $code
+     * @return mixed
+     */
+    public function imSendToDoc(array $params, $code = 'SMS_32891123')
+    {
+        $data = [
+            'msgCode'         => $code,
+            'toUserAccountId' => $params['accountId'],
+            'templateParam'   => [
+                'content' => $params['content']
+            ]
+        ];
+
+        $result = $this->request('/yly-user/v1/msg/imSend', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('imSendToDoc', ['params' => $data, 'res' => $result]);
 
             return FALSE;
         }
