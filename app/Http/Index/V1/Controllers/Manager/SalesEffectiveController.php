@@ -293,7 +293,7 @@ class SalesEffectiveController extends BaseController
                 'userId'       => 'int|required',
                 'hcpAccountId' => 'int|required',
                 'isEffective'  => 'int',
-                'startTime'    => '',
+                'scanTime'     => '',
                 'lastTime'     => '',
                 'type'         => 'int|required'
             ]

@@ -248,9 +248,9 @@ class DistributionService
             $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $params['type']);
             if ($res['code'] != 200) return $res;
 
-            $startTime = isset($params['startTime']) ? $params['startTime'] : $distribution->scan_time;
-            $lastTime  = isset($params['lastTime']) ? $params['lastTime'] : $distribution->scan_time;
-            if (strtotime($lastTime) <= strtotime($startTime)) return ['code' => 310002, 'msg' => '维护截止时间必须大于开始时间'];
+            $scanTime = isset($params['scanTime']) ? $params['scanTime'] : $distribution->scan_time;
+            $lastTime  = isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time;
+            if (strtotime($lastTime) <= strtotime($scanTime)) return ['code' => 310002, 'msg' => '维护截止时间必须大于开始时间'];
 
             $user = $res['user'];
 
@@ -260,7 +260,7 @@ class DistributionService
                 'user_accountid' => $user->accountId,
                 'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
                 'last_time'      => $lastTime,
-                'scan_time'      => $startTime
+                'scan_time'      => $scanTime
             ];
 
             if ( !$model->updateDistribution($set, ['id' => $distribution->id])) {
