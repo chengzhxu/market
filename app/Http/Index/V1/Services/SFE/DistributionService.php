@@ -227,6 +227,7 @@ class DistributionService
     {
         DB::beginTransaction();
         try {
+            empty($params['type']) && $params['type'] = 1;
             if ( !isset($params['id']) || !isset($params['type'])) return ['code' => 310300, 'msg' => '参数传入失败'];
 
             $model = NULL;
