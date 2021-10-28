@@ -320,7 +320,7 @@ class DocInviteService
 
         if ($data['status'] != 10) {
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
-            $content   = "您邀请的{$params['realName']}医生已受邀填写信息. \n点此链接跳转至活动页查看{$targetUrl}";
+            $content   = "您邀请的{$params['realName']}医生已受邀填写信息. 点此链接跳转至活动页查看\n{$targetUrl}";
 
             $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
         }
@@ -476,8 +476,8 @@ class DocInviteService
 
             $logMode->modifyStatus($setData, $log->id);
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$log->activity_id}";
-            $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账";
-            $content   .= "\n点此链接跳转至活动页查看{$targetUrl}";
+            $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账。";
+            $content   .= "点此链接跳转至活动页查看\n{$targetUrl}";
 
             $middleService->imSendToDoc(['accountId' => $log->inviter_account_id, 'content' => $content,]);
 
