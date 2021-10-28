@@ -155,7 +155,9 @@ class DocInviteService
             return [];
         }
 
-        $filter = ['inviter_account_id' => $params['accountId']];
+        $filter   = [];
+        $filter[] = ['inviter_account_id', '=', $params['accountId']];
+        $filter[] = ['status', '<>', 10];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
@@ -208,8 +210,8 @@ class DocInviteService
             $status = 4;
         }
 
-        if($beginStatus != $status){
-            (new DocInviteLogModel())->modifyStatus(['status'=>$status], $id);
+        if ($beginStatus != $status) {
+            (new DocInviteLogModel())->modifyStatus(['status' => $status], $id);
         }
     }
 
@@ -271,7 +273,8 @@ class DocInviteService
             'activity_id'        => $params['activityId'],
             'mobile'             => $params['mobile'],
             'real_name'          => $params['realName'],
-            'inviter_account_id' => $params['inviterId']
+            'inviter_account_id' => $params['inviterId'],
+            'status'             => 1
         ];
 
         $middleUser = $middleService->getMiddleUserByMobile($params['mobile']);
@@ -294,10 +297,12 @@ class DocInviteService
             return ['code' => 41017, 'msg' => '系统繁忙请稍后再试', 'data' => []];
         }
 
-        $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
-        $content   = "您邀请的{$params['realName']}医生已受邀填写信息. \n点此链接跳转至活动页查看{$targetUrl}";
+        if ($data['status'] != 10) {
+            $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
+            $content   = "您邀请的{$params['realName']}医生已受邀填写信息. \n点此链接跳转至活动页查看{$targetUrl}";
 
-        $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
+            $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
+        }
 
         return ['code' => 200, 'msg' => 'success', 'data' => []];
     }
