@@ -421,7 +421,7 @@ class DocInviteService
             return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
         }
 
-        if ($log->score > 0 || $log->status == 10) {
+        if ($log->score > 0 || $log->status == 9) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
         }
 
