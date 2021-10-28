@@ -149,7 +149,7 @@ class MiddleUser
 
     /**
      * 中台用户创建
-     *
+     * @param array $params
      * @return mixed
      */
     public function userRegister(array $params)
@@ -158,7 +158,7 @@ class MiddleUser
             return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
         }
 
-        (new DocInviteService())->milddleUserRegister($params['hcpAccountId']);
+        (new DocInviteService())->milddleUserRegister($params);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
@@ -175,7 +175,7 @@ class MiddleUser
         }
 
         $res = (new DocInviteService())->makeInviteScore($params['hcpAccountId']);
-        Log::info('docRecheckPass',[$res,$params]);
+        Log::info('docRecheckPass', [$res, $params]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
 
@@ -194,7 +194,7 @@ class MiddleUser
         }
 
         $res = (new DocInviteService())->regainScore($params['hcpAccountId']);
-        Log::info('docCloseAccount',[$res,$params]);
+        Log::info('docCloseAccount', [$res, $params]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
