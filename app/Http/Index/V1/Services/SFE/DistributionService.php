@@ -151,6 +151,73 @@ class DistributionService
 
 
     /**
+     * 创建销售和HCP的维护关系
+     */
+    public function createDistribution(array $params)
+    {
+        DB::beginTransaction();
+        try {
+            $message = $this->saveDis($params);
+
+            if ($message) return ['code' => 410001, 'msg' => $message];
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    private function saveDis(array $params)
+    {
+        if (empty($params['hcpAccountId'])) return 'hcpAccountId 传入失败';
+        if (empty($params['userId'])) return 'userId 传入失败';
+
+        $res = $this->validateDistribution($params['userId'], $params['hcpAccountId']);
+        if ($res['code'] != 200) return $res['msg'];
+
+        $user = $res['user'];
+
+        $scanTime = !empty($params['scanTime']) ? $params['scanTime'] : '';
+        if ( !$scanTime) return '招募时间传入失败';
+
+        $lastTime = !empty($params['lastTime']) ? $params['lastTime'] : '';
+        if ( !$lastTime) {
+            $lastTime = date('Y-m-d H:i:s', strtotime(30 . " days", strtotime($scanTime)));
+        }
+        if (strtotime($lastTime) <= strtotime($scanTime)) return '维护截止时间必须大于开始时间';
+
+        $isEffective = !empty($params['isEffective']) ? $params['isEffective'] : 1;
+
+        $where = [
+            'hcp_accountid' => $params['hcpAccountId'],
+            'user_id'       => $params['userId']
+        ];
+        if ( !$this->model->fetchRow($where)) {
+            $data = [
+                'hcp_accountid'  => $params['hcpAccountId'],
+                'user_id'        => $params['userId'],
+                'user_accountid' => $user->accountId,
+                'is_effective'   => $isEffective,
+                'last_time'      => $lastTime,
+                'scan_time'      => $scanTime
+            ];
+            if ( !$this->model->saveDistribution($data)) return '维护关系创建失败';
+        } else {
+            $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $scanTime];
+            if ( !$this->model->updateDistribution($set, $where)) return '维护关系更新失败';
+        }
+
+        return '';
+    }
+
+
+    /**
      * 更新销售与HCP的绑定关系
      * @param array $params
      *
@@ -160,6 +227,7 @@ class DistributionService
     {
         DB::beginTransaction();
         try {
+            empty($params['type']) && $params['type'] = 1;
             if ( !isset($params['id']) || !isset($params['type'])) return ['code' => 310300, 'msg' => '参数传入失败'];
 
             $model = NULL;
@@ -181,14 +249,24 @@ class DistributionService
             $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $params['type']);
             if ($res['code'] != 200) return $res;
 
+            $scanTime = isset($params['scanTime']) ? $params['scanTime'] : $distribution->scan_time;
+            $lastTime = isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time;
+            if (strtotime($lastTime) <= strtotime($scanTime)) return ['code' => 310002, 'msg' => '维护截止时间必须大于开始时间'];
+            if (strtotime($scanTime) < time() && strtotime($lastTime) > time()) {
+                $isEffective = 1;
+            } else {
+                $isEffective = 0;
+            }
+
             $user = $res['user'];
 
             $set = [
-                'hcp_accountid'  => $params['hcpAccountId'],
+                //'hcp_accountid'  => $params['hcpAccountId'],
                 'user_id'        => $params['userId'],
                 'user_accountid' => $user->accountId,
-                'is_effective'   => isset($params['isEffective']) ? intval($params['isEffective']) : $distribution->is_effective,
-                'last_time'      => isset($params['lastTime']) ? $params['lastTime'] : $distribution->last_time
+                'is_effective'   => $isEffective,
+                'last_time'      => $lastTime,
+                'scan_time'      => $scanTime
             ];
 
             if ( !$model->updateDistribution($set, ['id' => $distribution->id])) {
@@ -504,6 +582,61 @@ class DistributionService
 
 
     /**
+     * 创建招募(维护)关系
+     */
+    public function createDisRecruit(array $params)
+    {
+        $userId       = !empty($params['userId']) ? $params['userId'] : 0;
+        $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : 0;
+
+        if ( !$userId) return ['code' => 410001, 'msg' => '销售ID传入失败'];
+        if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP ID传入失败'];
+
+        DB::beginTransaction();
+        try {
+            $user = (new UsersModel())->findUserById($userId);
+            if ( !$user || $user->is_enable != 1) {
+                return ['code' => 410002, 'msg' => '用户未启用，请联系管理员'];
+            }
+
+            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+            if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+                return ['code' => 410003, 'msg' => 'HCP不存在或账号异常'];
+            }
+
+            $disRecruitModel = new DistributionRecruitModel();
+            $recruit         = $disRecruitModel->fetchRow(['hcp_accountid' => $hcpAccountId]);
+            if ($recruit) return ['code' => 410004, 'msg' => '该HCP已与其他销售绑定'];
+
+            $disRecruit = [
+                'hcp_accountid'  => $hcpAccountId,
+                'user_id'        => $userId,
+                'user_accountid' => $user->account_id
+            ];
+            if ( !$disRecruitModel->saveDistribution($disRecruit)) {
+                return ['code' => 410005, 'msg' => '招募关系创建失败，请联系管理员'];
+            }
+
+            $isBind = !empty($params['isBind']) ? $params['isBind'] : 0;
+            if ($isBind) {    //创建维护关系
+                $message = $this->saveDis($params);
+
+                if ($message) return ['code' => 410006, 'msg' => $message];
+            }
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
      * 获取我的招募记录
      * @param array $params
      * @return array
@@ -542,5 +675,31 @@ class DistributionService
             'pageSize' => $pageSize,
             'count'    => $counts
         ];
+    }
+
+
+    /**
+     * 获取指定维护关系
+     */
+    public function findCorrelation(int $id)
+    {
+        if ( !$id) return ['code' => 410001, 'msg' => '参数传入失败'];
+
+        $fields      = ['id', 'hcp_accountid as hcpAccountId', 'user_id as userId', 'user_accountid as userAccountId',
+            'is_effective as isEffective', 'last_time as lastTime', 'scan_time as scanTime'
+        ];
+        $correlation = $this->model->fetchRow(['id' => $id], $fields);
+        if ( !$correlation) return ['code' => 410002, 'msg' => '未找到对应的维护关系'];
+
+        $docInfo = (new MiddleService())->getMiddleDocInfo($correlation->hcpAccountId);
+        $user    = (new UsersModel())->findUserById($correlation->userId);
+
+        $correlation->hcpName       = !empty($docInfo) ? $docInfo['realName'] : '';
+        $correlation->realName      = !empty($user) ? $user->real_name : '';
+        $correlation->mobile        = !empty($user) ? $user->mobile : '';
+        $correlation->hcpAccountId  = strval($correlation->hcpAccountId);
+        $correlation->userAccountId = strval($correlation->userAccountId);
+
+        return ['code' => 200, 'data' => $correlation, 'msg' => ''];
     }
 }
