@@ -146,6 +146,7 @@ class DocInviteService
     /**
      * 我的邀请记录
      * @param array $params
+     * app审核状态verifyStatus 0初始,1待审核,2审核失败,3审核通过
      * @return array
      */
     public function myInviteUsers(array $params)
@@ -166,11 +167,17 @@ class DocInviteService
         $middleService = new  MiddleService();
 
         foreach ($items as &$v) {
-            $v->avatar  = "https://appimg.doctopia.com.cn/goodsposter/docinvite-defulthead.png";
-            $middleUser = $middleService->getMiddleUserByMobile($v->mobile);
+            $v->avatar = "https://appimg.doctopia.com.cn/goodsposter/docinvite-defulthead.png";
 
-            if ( !empty($middleUser['avatar'])) {
-                $v->avatar = $middleUser['avatar'];
+            if ( !empty($v->account_id)) {
+                $middleDocInfo = $middleService->getMiddleDocInfo($v->account_id);
+                if ( !empty($middleDocInfo)) {
+                    !empty($middleDocInfo['avatar']) && $v->avatar = $middleDocInfo['avatar'];
+
+                    if ($v->status < 5) {
+                        $this->syncVerifyStatus($middleDocInfo['verifyStatus'], $v->status, $v->id);
+                    }
+                }
             }
 
             $v->mobile = substr_replace($v->mobile, '****', 3, 4);
@@ -187,6 +194,23 @@ class DocInviteService
             'page'     => $page,
             'pageSize' => $pageSize,
         ];
+    }
+
+    public function syncVerifyStatus($verifyStatus, &$status, $id)
+    {
+        $beginStatus = $status;
+
+        if ($verifyStatus == 0) {
+            $status = 2;
+        } else if ($verifyStatus == 1) {
+            $status = 3;
+        } else if ($verifyStatus == 2) {
+            $status = 4;
+        }
+
+        if($beginStatus != $status){
+            (new DocInviteLogModel())->modifyStatus(['status'=>$status], $id);
+        }
     }
 
     /**
@@ -271,7 +295,7 @@ class DocInviteService
         }
 
         $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
-        $content   = "您邀请的{$params['realName']}医生已受邀填写信息，点此查看\n跳转至活动页{$targetUrl}";
+        $content   = "您邀请的{$params['realName']}医生已受邀填写信息. \n点此链接跳转至活动页查看{$targetUrl}";
 
         $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
 
@@ -397,7 +421,7 @@ class DocInviteService
             return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
         }
 
-        if ($log->score > 0) {
+        if ($log->score > 0 || $log->status == 10) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
         }
 
@@ -424,10 +448,10 @@ class DocInviteService
                 'score'      => $rules[$middleDocInfo['firstLevelDepartmentCode']]['score']
             ];
 
-            $logMode->updateDataKV(['id' => $log->id], $setData);
+            $logMode->modifyStatus($setData, $log->id);
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$log->activity_id}";
             $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账";
-            $content   .= "\n跳转至活动页{$targetUrl}";
+            $content   .= "\n点此链接跳转至活动页查看{$targetUrl}";
 
             $middleService->imSendToDoc(['accountId' => $log->inviter_account_id, 'content' => $content,]);
 
@@ -467,8 +491,7 @@ class DocInviteService
 
         if ($jifenRes['code'] == 200) {
             $setData = ['status' => 9, 'score' => 0];
-
-            $logMode->updateDataKV(['id' => $log->id], $setData);
+            $logMode->modifyStatus($setData, $log->id);
         }
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
@@ -485,7 +508,7 @@ class DocInviteService
             return ['data' => [], 'code' => 62026, 'msg' => '参数传入失败'];
         }
 
-        (new DocInviteLogModel())->updateDataKV(['mobile' => $params['mobile']], ['accountId' => $params['accountId']]);
+        (new DocInviteLogModel())->updateDataKV(['mobile' => $params['mobile']], ['account_id' => $params['accountId']]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }

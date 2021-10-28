@@ -22,7 +22,7 @@ class DocInviteLogModel extends BaseModel
     public function getItem($filter, $fields = '')
     {
         if ( !$fields) {
-            $fields = ['l.*', 'ac.start_time', 'ac.end_time','ac.rules'];
+            $fields = ['l.*', 'ac.start_time', 'ac.end_time', 'ac.rules'];
         }
 
         $item = DB::connection('db_conf')
@@ -33,5 +33,19 @@ class DocInviteLogModel extends BaseModel
             ->first($fields);
 
         return $item;
+    }
+
+    public function modifyStatus($data = [], $logId)
+    {
+        DB::connection('db_conf')->table($this->tableName)->where(['id' => $logId])->update($data);
+
+        $modify = [
+            'log_id'      => $logId,
+            'modify_data' => json_encode($data),
+        ];
+
+        !empty($data['status']) && $modify['modify_status'] = $data['status'];
+
+        DB::connection('db_conf')->table('market_doctor_invite_modify')->insert($modify);
     }
 }
