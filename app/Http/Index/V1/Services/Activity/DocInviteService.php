@@ -133,6 +133,7 @@ class DocInviteService
 
         !empty($params['inviterAccountId']) && $filter['inviter_account_id'] = $params['inviterAccountId'];
         !empty($params['status']) && $filter['status'] = $params['status'];
+        !empty($params['mobile']) && $filter['mobile'] = $params['mobile'];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
