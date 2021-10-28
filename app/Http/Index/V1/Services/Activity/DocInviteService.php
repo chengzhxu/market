@@ -131,9 +131,23 @@ class DocInviteService
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
 
-        $model = new DocInviteLogModel();
-        $items = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
-        $count = $model->count($filter);
+        $middleService = new MiddleService();
+        $model         = new DocInviteLogModel();
+        $items         = $model->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $count         = $model->count($filter);
+
+        foreach ($items as &$v) {
+            if ( !empty($v->account_id)) {
+                $middleDocInfo = $middleService->getMiddleDocInfo($v->account_id);
+                if ( !empty($middleDocInfo)) {
+                    !empty($middleDocInfo['avatar']) && $v->avatar = $middleDocInfo['avatar'];
+
+                    if ($v->status < 5) {
+                        $this->syncVerifyStatus($middleDocInfo['verifyStatus'], $v->status, $v->id);
+                    }
+                }
+            }
+        }
 
         return [
             'list'     => $items,
