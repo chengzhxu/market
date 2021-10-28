@@ -169,9 +169,9 @@ class ActivityController extends BaseController
             return $this->response([], $valida, 61001);
         }
 
-        (new DocInviteService())->saveActivity($params);
+        $data = (new DocInviteService())->saveActivity($params);
 
-        return $this->response();
+        return $this->response([], $data['msg'], $data['code']);
     }
 
 
