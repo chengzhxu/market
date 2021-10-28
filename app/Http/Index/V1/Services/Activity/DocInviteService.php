@@ -448,7 +448,7 @@ class DocInviteService
                 'score'      => $rules[$middleDocInfo['firstLevelDepartmentCode']]['score']
             ];
 
-            $logMode->updateDataKV(['id' => $log->id], $setData);
+            $logMode->modifyStatus($setData, $log->id);
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$log->activity_id}";
             $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账";
             $content   .= "\n点此链接跳转至活动页查看{$targetUrl}";
@@ -491,8 +491,7 @@ class DocInviteService
 
         if ($jifenRes['code'] == 200) {
             $setData = ['status' => 9, 'score' => 0];
-
-            $logMode->updateDataKV(['id' => $log->id], $setData);
+            $logMode->modifyStatus($setData, $log->id);
         }
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
