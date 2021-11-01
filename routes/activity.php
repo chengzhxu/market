@@ -156,7 +156,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/adventure/info', 'AdventureController@activityInfo');
     $router->get('/adventure/goods', 'AdventureController@getGoodsItems');
     $router->post('/adventure/panicbuying', 'AdventureController@panicBuying');
-//    $router->get('/docinvite/isshowcode', 'ActivityController@queryIsShowCode');
+    $router->get('/docinvite/isshowcode', 'ActivityController@queryIsShowCode');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
