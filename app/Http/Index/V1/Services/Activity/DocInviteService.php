@@ -49,9 +49,9 @@ class DocInviteService
         $data['rules'] = json_encode($rules, 256);
 
         if ( !empty($params['id'])) {
-            $item = $model->first(['id'=>$params['id']]);
+            $item = $model->first(['id' => $params['id']]);
 
-            if(strtotime($item->end_time) < time() ){
+            if (strtotime($item->end_time) < time()) {
                 return ['code' => 41001, 'msg' => '活动已结束不允许编辑', 'data' => []];
             }
 
@@ -177,6 +177,7 @@ class DocInviteService
         }
 
         $filter   = [];
+        $filter[] = ['activityId', '=', $params['activityId']];
         $filter[] = ['inviter_account_id', '=', $params['accountId']];
         $filter[] = ['status', '<>', 10];
 
