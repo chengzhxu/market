@@ -170,7 +170,7 @@ class Reward
                 }
                 break;
             case 'WX_APP_VACCINE':
-                if ( !empty($params['fromAccountId'])) {
+                if ( !empty($params['fromAccountId']) && $params['type'] != 'miniRecruit' ) {
                     $service = new HcpRewardService();
                 }
                 break;
