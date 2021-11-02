@@ -363,7 +363,8 @@ class DocInviteService
             'link'   => $targetUrl
         ];
 
-        $item = $qrcodeModel->first(['account_id' => $params['accountId'], 'type' => 4]);
+        $qrcodeId = md5($targetUrl);
+        $item     = $qrcodeModel->first(['account_id' => $params['accountId'], 'type' => 4, 'qrcode_id' => $qrcodeId]);
 
         if ( !empty($item) && !empty($item->poster_url)) {
             $shareData['posterUrl'] = $item->poster_url;
@@ -391,7 +392,7 @@ class DocInviteService
         }
         $data['qr_code']    = $url['data']['posterUrl'];
         $data['poster_url'] = $url['data']['posterUrl'];
-        $data['qrcode_id']  = md5($targetUrl);
+        $data['qrcode_id']  = $qrcodeId;
         $qrcodeModel->addDataGetId($data);
         $shareData['posterUrl'] = $url['data']['posterUrl'];
 
