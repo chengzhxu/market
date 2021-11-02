@@ -177,7 +177,7 @@ class DocInviteService
         }
 
         $filter   = [];
-        $filter[] = ['activityId', '=', $params['activityId']];
+        $filter[] = ['activity_id', '=', $params['activityId']];
         $filter[] = ['inviter_account_id', '=', $params['accountId']];
         $filter[] = ['status', '<>', 10];
 
