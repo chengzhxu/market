@@ -449,13 +449,20 @@ class DocInviteService
             return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
         }
 
-        if ($log->score > 0 || $log->status == 9) {
+        if ($log->score > 0 || in_array($log->status, [9, 5])) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
         }
 
         $rules = json_decode($log->rules, TRUE);
         if ( !array_key_exists($middleDocInfo['firstLevelDepartmentCode'], $rules)) {
-            return ['data' => [], 'code' => 62025, 'msg' => '暂未配置医学分'];
+
+            $setData = [
+                'status'     => 5,
+                'account_id' => $accountId
+            ];
+            
+            $logMode->modifyStatus($setData, $log->id);
+            return ['data' => [], 'code' => 62025, 'msg' => '不符合活动规则'];
         }
 
         $jifenParams = [
