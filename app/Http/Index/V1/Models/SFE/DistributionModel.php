@@ -235,7 +235,7 @@ class DistributionModel extends BaseModel
         if (empty($fields)) {
             $fields = [
                 'log.scan_time as scanTime', 'log.last_time as lastTime', 'log.hcp_accountid as hcpAccountId',
-                'u.mobile', 'log.id', 'log.user_id as userId', 'u.real_name as realName', 'r.id as roleId',
+                'log.remark','u.mobile', 'log.id', 'log.user_id as userId', 'u.real_name as realName', 'r.id as roleId',
                 'log.is_effective as isEffective', 'hcp.real_name as hcpName', 'r.title as roleName'
             ];
         }

@@ -155,6 +155,21 @@ class DistributionService
      */
     public function createDistribution(array $params)
     {
+        $middleService = new MiddleService();
+        $middleUser    = $middleService->getMiddleUserByMobile($params['hcpMobile']);
+
+        if (empty($middleUser) || empty($middleUser['data']['id'])) {
+            return ['code' => 410003, 'msg' => '手机号未注册布谷平台'];
+        }
+
+        $hcpAccountId  = $middleUser['data']['id'];
+        $middleDocInfo = $middleService->getMiddleDocInfo($hcpAccountId);
+
+        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+            return ['code' => 410004, 'msg' => 'HCP不存在或账号异常'];
+        }
+
+        $params['hcpAccountId'] = $hcpAccountId;
         DB::beginTransaction();
         try {
             $message = $this->saveDis($params);
@@ -261,12 +276,12 @@ class DistributionService
             $user = $res['user'];
 
             $set = [
-                //'hcp_accountid'  => $params['hcpAccountId'],
                 'user_id'        => $params['userId'],
                 'user_accountid' => $user->accountId,
                 'is_effective'   => $isEffective,
                 'last_time'      => $lastTime,
-                'scan_time'      => $scanTime
+                'scan_time'      => $scanTime,
+                'remark'         => $params['remark']
             ];
 
             if ( !$model->updateDistribution($set, ['id' => $distribution->id])) {
@@ -586,11 +601,13 @@ class DistributionService
      */
     public function createDisRecruit(array $params)
     {
-        $userId       = !empty($params['userId']) ? $params['userId'] : 0;
-        $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : 0;
+        $userId    = intval($params['userId']);
+        $hcpMobile = !empty($params['hcpMobile']) ? $params['hcpMobile'] : 0;
+        $isBind    = intval($params['isBind']);
 
-        if ( !$userId) return ['code' => 410001, 'msg' => '销售ID传入失败'];
-        if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP ID传入失败'];
+        if ($isBind && empty($params['scanTime'])) {
+            return ['code' => 410001, 'msg' => '请选择维护关系开始时间'];
+        }
 
         DB::beginTransaction();
         try {
@@ -599,9 +616,18 @@ class DistributionService
                 return ['code' => 410002, 'msg' => '用户未启用，请联系管理员'];
             }
 
-            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+            $middleService = new MiddleService();
+            $middleUser    = $middleService->getMiddleUserByMobile($hcpMobile);
+
+            if (empty($middleUser) || empty($middleUser['data']['id'])) {
+                return ['code' => 410003, 'msg' => '手机号未注册布谷平台'];
+            }
+
+            $hcpAccountId  = $middleUser['data']['id'];
+            $middleDocInfo = $middleService->getMiddleDocInfo($hcpAccountId);
+
             if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-                return ['code' => 410003, 'msg' => 'HCP不存在或账号异常'];
+                return ['code' => 410004, 'msg' => 'HCP不存在或账号异常'];
             }
 
             $disRecruitModel = new DistributionRecruitModel();
@@ -611,15 +637,20 @@ class DistributionService
             $disRecruit = [
                 'hcp_accountid'  => $hcpAccountId,
                 'user_id'        => $userId,
-                'user_accountid' => $user->account_id
+                'user_accountid' => $user->account_id,
+                'remark'         => $params['remark']
             ];
             if ( !$disRecruitModel->saveDistribution($disRecruit)) {
                 return ['code' => 410005, 'msg' => '招募关系创建失败，请联系管理员'];
             }
 
-            $isBind = !empty($params['isBind']) ? $params['isBind'] : 0;
-            if ($isBind) {    //创建维护关系
-                $message = $this->saveDis($params);
+            //创建维护关系
+            if ($isBind) {
+                $lastTime = date("Y-m-d H:i:s", strtotime($params['scanTime']) + $params['days'] * 86400);
+
+                $params['hcpAccountId'] = $hcpAccountId;
+                $params['lastTime']     = $lastTime;
+                $message                = $this->saveDis($params);
 
                 if ($message) return ['code' => 410006, 'msg' => $message];
             }
@@ -697,6 +728,7 @@ class DistributionService
         $correlation->hcpName       = !empty($docInfo) ? $docInfo['realName'] : '';
         $correlation->realName      = !empty($user) ? $user->real_name : '';
         $correlation->mobile        = !empty($user) ? $user->mobile : '';
+        $correlation->hcpMobile     = !empty($docInfo) ? $docInfo['phone'] : '';
         $correlation->hcpAccountId  = strval($correlation->hcpAccountId);
         $correlation->userAccountId = strval($correlation->userAccountId);
 

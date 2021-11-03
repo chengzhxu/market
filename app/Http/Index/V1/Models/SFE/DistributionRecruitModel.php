@@ -207,7 +207,7 @@ class DistributionRecruitModel extends BaseModel
         if (empty($fields)) {
             $fields = [
                 'log.user_accountid as accountId', 'log.hcp_accountid as hcpAccountId', 'u.mobile', 'log.id',
-                'log.user_id as userId', 'u.real_name as realName', 'log.create_time as createTime',
+                'log.remark', 'log.user_id as userId', 'u.real_name as realName', 'log.create_time as createTime',
                 'hcp.real_name as hcpName', 'r.title as roleName', 'r.id as roleId'
             ];
         }
