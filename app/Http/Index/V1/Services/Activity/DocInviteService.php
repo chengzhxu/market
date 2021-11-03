@@ -299,18 +299,24 @@ class DocInviteService
             'status'             => 1
         ];
 
+        $isRegister = 0;
         $middleUser = $middleService->getMiddleUserByMobile($params['mobile']);
         !empty($middleUser['data']['id']) && $data['account_id'] = $middleUser['data']['id'];
+
+        $middlDoc = [];
+        if ( !empty($middleUser) && !empty($middleUser['data']['id'])) {
+            $middlDoc = $middleService->getMiddleDocInfo($middleUser['data']['id']);
+            if ( !empty($middlDoc)) {
+                $isRegister = 1;
+            }
+        }
 
         if (strtotime($activity->end_time) < time()) {
             $data['status'] = 10;
         } else if ( !empty($logModel->first(['activity_id' => $params['activityId'], 'mobile' => $params['mobile']]))) {
             $data['status'] = 7;
-        } else if ( !empty($middleUser) && !empty($middleUser['data']['id'])) {
-            $middlDoc = $middleService->getMiddleDocInfo($middleUser['data']['id']);
-            if ( !empty($middlDoc)) {
-                $data['status'] = 6;
-            }
+        } else if ( !empty($middlDoc)) {
+            $data['status'] = 6;
         }
 
         $id = $logModel->addDataGetId($data);
@@ -326,7 +332,7 @@ class DocInviteService
             $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
         }
 
-        return ['code' => 200, 'msg' => 'success', 'data' => []];
+        return ['code' => 200, 'msg' => 'success', 'data' => ['isRegister' => $isRegister]];
     }
 
     /**
@@ -334,7 +340,8 @@ class DocInviteService
      * @param array $params
      * @return array
      */
-    public function userShareData(array $params)
+    public
+    function userShareData(array $params)
     {
         if (empty($params['accountId'] || empty($params['activityId']))) {
             return ['data' => [], 'code' => 62016, 'msg' => '您还未审核认证，暂不能参加此活动'];
@@ -400,13 +407,13 @@ class DocInviteService
 
     }
 
-
     /**
      * 查询是否展示邀请码界面
      * @param array $params
      * @return array
      */
-    public function checkShowCode(array $params)
+    public
+    function checkShowCode(array $params)
     {
         $data = ['isShowCode' => TRUE];
 
@@ -423,13 +430,13 @@ class DocInviteService
         return ['data' => $data, 'code' => 200, 'msg' => 'success'];
     }
 
-
     /**
      * 二级审核通过发放学分
      * @param int $accountId
      * @return array
      */
-    public function makeInviteScore($accountId)
+    public
+    function makeInviteScore($accountId)
     {
         $middleService = new MiddleService();
         $middleDocInfo = $middleService->getMiddleDocInfo($accountId);
@@ -460,8 +467,9 @@ class DocInviteService
                 'status'     => 5,
                 'account_id' => $accountId
             ];
-            
+
             $logMode->modifyStatus($setData, $log->id);
+
             return ['data' => [], 'code' => 62025, 'msg' => '不符合活动规则'];
         }
 
@@ -495,13 +503,13 @@ class DocInviteService
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
-
     /**
      * 用户注销回收学分
      * @param int $accountId
      * @return array
      */
-    public function regainScore($accountId)
+    public
+    function regainScore($accountId)
     {
         $logMode = new DocInviteLogModel();
 
@@ -537,7 +545,8 @@ class DocInviteService
      * @param array $params
      * @return array
      */
-    public function milddleUserRegister(array $params)
+    public
+    function milddleUserRegister(array $params)
     {
         if (empty($params['mobile']) || empty($params['accountId'])) {
             return ['data' => [], 'code' => 62026, 'msg' => '参数传入失败'];
@@ -548,7 +557,8 @@ class DocInviteService
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
-    private function inviteSatusRemark($status)
+    private
+    function inviteSatusRemark($status)
     {
         $remark = [
             1  => '未注册',
