@@ -412,8 +412,7 @@ class DocInviteService
      * @param array $params
      * @return array
      */
-    public
-    function checkShowCode(array $params)
+    public function checkShowCode(array $params)
     {
         $data = ['isShowCode' => TRUE];
 
@@ -435,8 +434,7 @@ class DocInviteService
      * @param int $accountId
      * @return array
      */
-    public
-    function makeInviteScore($accountId)
+    public function makeInviteScore($accountId)
     {
         $middleService = new MiddleService();
         $middleDocInfo = $middleService->getMiddleDocInfo($accountId);
@@ -446,7 +444,7 @@ class DocInviteService
         }
 
         $logMode = new DocInviteLogModel();
-        $log     = $logMode->getItem(['l.mobile' => $middleDocInfo['phone']]);
+        $log     = $logMode->getItem(['l.mobile' => $middleDocInfo['phone']], ['l.id', 'asc']);
 
         if (empty($log)) {
             return ['data' => [], 'code' => 62021, 'msg' => 'HCP未参加活动'];

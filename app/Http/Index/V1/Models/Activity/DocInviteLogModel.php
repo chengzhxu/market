@@ -19,7 +19,7 @@ class DocInviteLogModel extends BaseModel
 {
     protected $tableName = 'market_doctor_invite_log';
 
-    public function getItem($filter, $fields = '')
+    public function getItem($filter, $orderBy = ['l.id', 'desc'], $fields = '')
     {
         if ( !$fields) {
             $fields = ['l.*', 'ac.start_time', 'ac.end_time', 'ac.rules'];
@@ -29,7 +29,7 @@ class DocInviteLogModel extends BaseModel
             ->table($this->tableName, 'l')
             ->join('market_doctor_invite_activity as ac', 'ac.id', '=', 'l.activity_id')
             ->where($filter)
-            ->orderBy('l.id', 'desc')
+            ->orderBy($orderBy[0], $orderBy[1])
             ->first($fields);
 
         return $item;
