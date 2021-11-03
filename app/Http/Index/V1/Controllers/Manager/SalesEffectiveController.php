@@ -28,7 +28,7 @@ class SalesEffectiveController extends BaseController
     private $userService;
     private $disService;
 
-    public function __construct(Request     $Request, RoleService $roleService, CreditsService $creditsService,
+    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService,
                                 TeamService $teamService, UsersService $userService, DistributionService $disService)
     {
         $this->request        = $Request;
@@ -266,17 +266,19 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->input(),
             [
-                'userId'       => 'int|required',
-                'hcpAccountId' => 'int|required',
-                'isEffective'  => 'int',
-                'scanTime'     => '',
-                'lastTime'     => '',
+                'userId'    => 'int|required',
+                'hcpMobile' => 'required',
+                'scanTime'  => 'required',
+                'days'      => 'required',
+                'remark'    => 'required',
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
+        $lastTime = date("Y-m-d H:i:s", strtotime($params['scanTime']) + $params['days'] * 86400);
 
-        $result = $this->disService->createDistribution($params);
+        $params['lastTime'] = $lastTime;
+        $result             = $this->disService->createDistribution($params);
 
         return $this->response([], $result['msg'], $result['code']);
     }
@@ -289,13 +291,11 @@ class SalesEffectiveController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'id'           => 'int|required',
-                'userId'       => 'int|required',
-                'hcpAccountId' => 'int|required',
-                'isEffective'  => 'int',
-                'scanTime'     => '',
-                'lastTime'     => '',
-                'type'         => ''
+                'id'       => 'int|required',
+                'userId'   => 'int|required',
+                'scanTime' => 'required',
+                'lastTime' => 'required',
+                'remark'   => 'required',
             ]
         );
 
@@ -372,15 +372,19 @@ class SalesEffectiveController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'hcpAccountId' => 'required|int',
-                'userId'       => 'required|int',
-                'isBind'       => '',
-                'scanTime'     => '',
-                'lastTime'     => '',
+                'hcpMobile' => 'required',
+                'userId'    => 'required|int',
+                'remark'    => 'required',
+                'isBind'    => '',
+                'scanTime'  => '',
+                'days'      => '',
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
+        if ( !preg_match("/^1\d{10}$/", $params['hcpMobile'])) {
+            return $this->response([], '手机号格式错误', 3005001);
+        }
 
         $result = $this->disService->createDisRecruit($params);
 
