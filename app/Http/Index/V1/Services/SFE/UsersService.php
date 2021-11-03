@@ -414,7 +414,8 @@ class UsersService extends BaseService
     public function getUserSelect($params = [])
     {
         $where = [
-            ['is_enable', '=', 1]
+            ['is_enable', '=', 1],
+            ['role_id', '<>', 1],
         ];
 
         !empty($params['mobile']) && $where[] = ['mobile', 'like', '%' . $params['mobile'] . '%'];
