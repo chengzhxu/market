@@ -638,7 +638,8 @@ class DistributionService
                 'hcp_accountid'  => $hcpAccountId,
                 'user_id'        => $userId,
                 'user_accountid' => $user->account_id,
-                'remark'         => $params['remark']
+                'remark'         => $params['remark'],
+                'create_time'    => $middleDocInfo['createTime']
             ];
             if ( !$disRecruitModel->saveDistribution($disRecruit)) {
                 return ['code' => 410005, 'msg' => '招募关系创建失败，请联系管理员'];
@@ -717,7 +718,7 @@ class DistributionService
         if ( !$id) return ['code' => 410001, 'msg' => '参数传入失败'];
 
         $fields      = ['id', 'hcp_accountid as hcpAccountId', 'user_id as userId', 'user_accountid as userAccountId',
-            'is_effective as isEffective', 'last_time as lastTime', 'scan_time as scanTime'
+            'is_effective as isEffective', 'last_time as lastTime', 'scan_time as scanTime','remark'
         ];
         $correlation = $this->model->fetchRow(['id' => $id], $fields);
         if ( !$correlation) return ['code' => 410002, 'msg' => '未找到对应的维护关系'];
