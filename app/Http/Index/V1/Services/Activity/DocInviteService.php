@@ -131,12 +131,19 @@ class DocInviteService
     {
         $filter = [];
 
-        !empty($params['inviterAccountId']) && $filter['inviter_account_id'] = $params['inviterAccountId'];
-        !empty($params['status']) && $filter['status'] = $params['status'];
-        !empty($params['mobile']) && $filter['mobile'] = $params['mobile'];
+        !empty($params['inviterAccountId']) && $filter[] = ['inviter_account_id', '=', $params['inviterAccountId']];
+        !empty($params['activityId']) && $filter[] = ['activity_id', '=', $params['activityId']];
+        !empty($params['status']) && $filter[] = ['status', '=', $params['status']];
+        !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
+        !empty($params['realName']) && $filter[] = ['real_name', 'like', "%{$params['realName']}%"];
 
         $page     = isset($params['page']) ? intval($params['page']) : 1;
         $pageSize = isset($params['pageSize']) ? intval($params['pageSize']) : 10;
+
+        if ( !empty($params['createTime'])) {
+            $filter[] = ['create_time', '>=', $params['createTime'][0]];
+            $filter[] = ['create_time', '<=', $params['createTime'][1]];
+        }
 
         $middleService = new MiddleService();
         $model         = new DocInviteLogModel();
