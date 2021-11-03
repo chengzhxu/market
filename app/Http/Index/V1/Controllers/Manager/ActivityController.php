@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Activity\DocInviteService;
 use Illuminate\Http\Request;
 use App\Http\Index\V1\Services\Activity\ActivityService;
 
@@ -24,30 +25,6 @@ class ActivityController extends BaseController
     {
         $this->request         = $Request;
         $this->activityService = $activityService;
-    }
-
-    //创建活动
-    public function createActivity()
-    {
-        return $this->response([], '');
-    }
-
-    //活动列表
-    public function activityItems()
-    {
-        return $this->response([], '');
-    }
-
-    //查询子活动详情
-    public function activityItem()
-    {
-        return $this->response([], '');
-    }
-
-    //创建子活动
-    public function subActivity()
-    {
-        return $this->response([], '');
     }
 
     //创建活动商品
@@ -145,5 +122,93 @@ class ActivityController extends BaseController
         return $this->response([], $data['msg'], $data['code']);
     }
 
-    
+
+    /**
+     * 医生邀请医生活动详情
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function docInviteActivityItem()
+    {
+        $params = $this->request->input();
+        $valida = $this->validateCheck($params, 'activityId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = (new DocInviteService())->activityItem($params);
+
+        return $this->camelResponse($data);
+    }
+
+
+    /**
+     * 医生邀请医生活动列表
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function docInviteActivityList()
+    {
+        $params = $this->request->input();
+
+        $data = (new DocInviteService())->activityItems($params);
+
+        return $this->camelResponse($data);
+    }
+
+
+    /**
+     * 创建医生邀请医生活动
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function createDocInviteActivity()
+    {
+        $params = $this->request->json()->all();
+        $valida = $this->validateCheck($params, 'title,rulesArr,startTime,endTime');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = (new DocInviteService())->saveActivity($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
+
+    /**
+     * 修改医生邀请医生活动
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function saveDocInviteActivity()
+    {
+        $params = $this->request->json()->all();
+        $valida = $this->validateCheck($params, 'id,title,rulesArr,startTime,endTime');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 61001);
+        }
+
+        $data = (new DocInviteService())->saveActivity($params);
+
+        return $this->response([], $data['msg'], $data['code']);
+    }
+
+    /**
+     * 活动记录
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getDocInviteLos()
+    {
+        $params = $this->request->input();
+
+        $data = (new DocInviteService())->inviteLogs($params);
+
+        if ( !empty($data['list'])) {
+            foreach ($data['list'] as &$v) {
+                $v->inviter_account_id = (string)$v->inviter_account_id;
+            }
+        }
+
+        return $this->camelResponse($data);
+    }
 }

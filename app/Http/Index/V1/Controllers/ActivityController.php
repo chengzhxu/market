@@ -13,6 +13,7 @@ use App\Http\Index\V1\Services\Activity\Actuator;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;
 use Illuminate\Http\Request;
+use App\Http\Index\V1\Services\Activity\DocInviteService;
 
 class ActivityController extends BaseController
 {
@@ -111,6 +112,129 @@ class ActivityController extends BaseController
         }
 
         $res = (new ActivityService())->createGoodsPoster($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 医生邀请医生—活动详情
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteItem(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $params['isMobile'] = TRUE;
+
+        $res = (new DocInviteService())->activityItem($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 医生邀请医生—邀请记录
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteLogs(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $params['accountId'] = $params['accountId'] ?? NULL;
+        if ( !empty($request->ylyAuthUser['accountId'])) {
+            $params['accountId'] = $request->ylyAuthUser['accountId'];
+        }
+
+        $res = (new DocInviteService())->myInviteUsers($params);
+
+        return $this->camelResponse($res);
+    }
+
+    /**
+     * 医生邀请医生—获取分享参数
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteShareData(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'activityId');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $params['accountId'] = $params['accountId'] ?? NULL;
+
+        if ( !empty($request->ylyAuthUser['accountId'])) {
+            $params['accountId'] = $request->ylyAuthUser['accountId'];
+        }
+
+        $res = (new DocInviteService())->userShareData($params);
+
+        return $this->camelResponse($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 医生邀请医生—登记信息
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function docInviteAppoint(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->json()->all(),
+            'mobile,verificationcode,realName,inviterId,activityId'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new DocInviteService())->attendActivity($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 获取短信验证码
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json|\Illuminate\Http\JsonResponse
+     */
+    public function verificationcode(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'mobile');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new DocInviteService())->smsCode($params);
+
+        return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 查询是否跳过推荐码界面
+     * @param Request $request
+     * @return \App\Http\Base\Controllers\json
+     */
+    public function queryIsShowCode(Request $request)
+    {
+        $valida = $this->validateCheck($params = $request->input(), 'mobile');
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 82007);
+        }
+
+        $res = (new DocInviteService())->checkShowCode($params);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
     }

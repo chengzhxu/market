@@ -87,6 +87,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/goodsgroup/save', 'MallController@updateCLWO');
     $router->get('/yzgoods', 'MallController@getYZgoods');
     $router->get('/coupon/search', 'MallController@getCouponList');
+
+    //医生邀请医生
+    $router->get('/docinvite/list', 'ActivityController@docInviteActivityList');
+    $router->get('/docinvite/item', 'ActivityController@docInviteActivityItem');
+    $router->post('/docinvite/create', 'ActivityController@createDocInviteActivity');
+    $router->post('/docinvite/save', 'ActivityController@saveDocInviteActivity');
+    $router->get('/docinvite/logs', 'ActivityController@getDocInviteLos');
+
 });
 
 //移动端活动接口
@@ -127,11 +135,28 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 });
 
+//医生邀请医生
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    //活动详情接口
+    $router->get('/docinvite/activityinfo', 'ActivityController@docInviteItem');
+    //邀请记录接口
+    $router->get('/docinvite/invitelog', 'ActivityController@docInviteLogs');
+    //获取邀请海报接口
+    $router->get('/docinvite/sharedata', 'ActivityController@docInviteShareData');
+    //保存注册信息接口
+    $router->post('/docinvite/appoint', 'ActivityController@docInviteAppoint');
+    //获取验证码接口
+    $router->get('/verificationcode', 'ActivityController@verificationcode');
+
+});
+
+
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     //提供给JAVA的活动接口
     $router->get('/adventure/info', 'AdventureController@activityInfo');
     $router->get('/adventure/goods', 'AdventureController@getGoodsItems');
     $router->post('/adventure/panicbuying', 'AdventureController@panicBuying');
+    $router->get('/docinvite/isshowcode', 'ActivityController@queryIsShowCode');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {

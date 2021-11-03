@@ -125,7 +125,16 @@ class MiddleService
      */
     public function getMiddleUserByMobile($mobile)
     {
-        return $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
+        $result = $this->request('/yly-user/v1/users/selectUser', ['phone' => $mobile]);
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || $result['code'] != 200 || empty($result['data']['id'])) {
+            Log::debug('getMiddleUserByMobile', ['params' => $mobile, 'res' => $result]);
+
+            return [];
+        }
+
+        return $result;
     }
 
 
@@ -548,5 +557,86 @@ class MiddleService
         }
 
         return $result['data'];
+    }
+
+    /**
+     * 获取短信验证码
+     * @param string $mobile
+     * @param int $businessId 1注册 2找回密码 3登录 4绑定手机号
+     * @return bool
+     */
+    public function getSmsCode($mobile, $businessId = 3)
+    {
+        $data = [
+            'businessId' => $businessId,
+            'identifier' => $mobile,
+        ];
+
+        $result = $this->request('/yly-push/v1/sms/sendCode', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('getSmsCode', ['params' => $mobile, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+
+    /**
+     * 验证短信验证码的合法性
+     * @param string $mobile
+     * @param string $code
+     * @param int $businessId 1注册 2找回密码 3登录 4绑定手机号
+     * @return bool
+     */
+    public function verifySmsCode($mobile, $code, $businessId = 3)
+    {
+        $data = [
+            'businessId' => $businessId,
+            'identifier' => $mobile,
+            'code'       => $code
+        ];
+
+        $result = $this->request('/yly-push/v1/sms/verifyCode', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('getSmsCode', ['params' => $mobile, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
+
+    /**
+     * 推送IM消息到医生端
+     * @param array $params
+     * @param string $code
+     * @return mixed
+     */
+    public function imSendToDoc(array $params, $code = 'SMS_32891123')
+    {
+        $data = [
+            'msgCode'         => $code,
+            'toUserAccountId' => $params['accountId'],
+            'templateParam'   => [
+                'content' => $params['content']
+            ]
+        ];
+
+        $result = $this->request('/yly-user/v1/msg/imSend', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('imSendToDoc', ['params' => $data, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
     }
 }
