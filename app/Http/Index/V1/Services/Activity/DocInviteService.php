@@ -523,8 +523,7 @@ class DocInviteService
      * @param int $accountId
      * @return array
      */
-    public
-    function regainScore($accountId)
+    public function regainScore($accountId)
     {
         $logMode = new DocInviteLogModel();
 
@@ -542,7 +541,7 @@ class DocInviteService
             'store_id'   => 77,
             'uniqueId'   => $accountId . '-docinvite',
             'score'      => $log->score,
-            'remark'     => '被邀请的医生注销回收学分',
+            'remark'     => "name={$log->real_name};被邀请的医生注销回收学分",
         ];
 
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams, 0);
@@ -560,8 +559,7 @@ class DocInviteService
      * @param array $params
      * @return array
      */
-    public
-    function milddleUserRegister(array $params)
+    public function milddleUserRegister(array $params)
     {
         if (empty($params['mobile']) || empty($params['accountId'])) {
             return ['data' => [], 'code' => 62026, 'msg' => '参数传入失败'];
@@ -572,8 +570,7 @@ class DocInviteService
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
-    private
-    function inviteSatusRemark($status)
+    private function inviteSatusRemark($status)
     {
         $remark = [
             1  => '未注册',
