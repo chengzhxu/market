@@ -111,7 +111,7 @@ class DocInviteService
                 foreach ($rulesText as $k => $v) {
                     $item->rulesArr[] = [
                         'score' => $k,
-                        'text'  => "在" . implode('、', $v) . ",可得{$k}学分"
+                        'text'  => "在" . implode('、', $v) . "，可得{$k}学分"
                     ];
                 }
             } else {
