@@ -639,4 +639,35 @@ class MiddleService
 
         return TRUE;
     }
+
+    /**
+     * 极光PUSH接口
+     * @param array $params
+     * @param string $dentity
+     * @return bool
+     */
+    public function pushJiguangMsg(array $params, $templateCode, $dentity = 'consumer')
+    {
+        if (empty($params['accountId'])) {
+            return FALSE;
+        }
+
+        $data = [
+            'accountId'     => intval($params['accountId']),
+            'templateCode'  => $templateCode,
+            'identity'      => $dentity,
+            'templateParam' => $params
+        ];
+
+        $result = $this->request('/yly-push/v1/Jpush/sendJPush', $data);
+        $result = json_decode($result, TRUE);
+
+        if ( !$result || $result['code'] != 200) {
+            Log::error('pushEvent', ['params' => $data, 'res' => $result]);
+
+            return FALSE;
+        }
+
+        return TRUE;
+    }
 }
