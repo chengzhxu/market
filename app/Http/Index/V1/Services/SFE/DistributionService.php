@@ -220,11 +220,17 @@ class DistributionService
                 'user_accountid' => $user->accountId,
                 'is_effective'   => $isEffective,
                 'last_time'      => $lastTime,
-                'scan_time'      => $scanTime
+                'scan_time'      => $scanTime,
+                'remark'         => isset($params['remark']) ? $params['remark'] : '',
             ];
             if ( !$this->model->saveDistribution($data)) return '维护关系创建失败';
         } else {
-            $set = ['last_time' => $lastTime, 'is_effective' => 1, 'scan_time' => $scanTime];
+            $set = [
+                'last_time'    => $lastTime,
+                'is_effective' => 1,
+                'scan_time'    => $scanTime,
+                'remark'       => isset($params['remark']) ? $params['remark'] : '',
+            ];
             if ( !$this->model->updateDistribution($set, $where)) return '维护关系更新失败';
         }
 
@@ -718,7 +724,7 @@ class DistributionService
         if ( !$id) return ['code' => 410001, 'msg' => '参数传入失败'];
 
         $fields      = ['id', 'hcp_accountid as hcpAccountId', 'user_id as userId', 'user_accountid as userAccountId',
-            'is_effective as isEffective', 'last_time as lastTime', 'scan_time as scanTime','remark'
+            'is_effective as isEffective', 'last_time as lastTime', 'scan_time as scanTime', 'remark'
         ];
         $correlation = $this->model->fetchRow(['id' => $id], $fields);
         if ( !$correlation) return ['code' => 410002, 'msg' => '未找到对应的维护关系'];
