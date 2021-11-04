@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Activity;
 use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\DocInviteActivityModel;
 use App\Http\Index\V1\Models\Activity\DocInviteLogModel;
@@ -334,9 +335,14 @@ class DocInviteService
 
         if ($data['status'] != 10) {
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$params['activityId']}";
-            $content   = "您邀请的{$params['realName']}医生已受邀填写信息. 点此链接跳转至活动页查看\n{$targetUrl}";
 
-            $middleService->imSendToDoc(['accountId' => $params['inviterId'], 'content' => $content,]);
+            $pushData = [
+                'accountId' => $params['inviterId'],
+                'link'      => $targetUrl,
+                'realName'  => $params['realName'],
+            ];
+
+            $middleService->pushJiguangMsg($pushData, 'PS_DOCTINVITE_RERUIT', 'doctor');
         }
 
         return ['code' => 200, 'msg' => 'success', 'data' => ['isRegister' => $isRegister]];
@@ -462,6 +468,9 @@ class DocInviteService
             return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
         }
 
+        $inheritRes = (new DistributionService())->inheritDpDistrbution($log->inviter_account_id, $accountId);
+        Log::info('inheritDpDistrbution', ['params' => [$log->inviter_account_id, $accountId], 'res' => $inheritRes]);
+
         if ($log->score > 0 || in_array($log->status, [9, 5])) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
         }
@@ -499,10 +508,14 @@ class DocInviteService
 
             $logMode->modifyStatus($setData, $log->id);
             $targetUrl = config('yly.officetmpapp.host') . "/main/doctor-invite/index?activityId={$log->activity_id}";
-            $content   = "恭喜您~~您邀请的{$middleDocInfo['realName']}医生已通过平台认证审核，您的学分已到账。";
-            $content   .= "点此链接跳转至活动页查看\n{$targetUrl}";
 
-            $middleService->imSendToDoc(['accountId' => $log->inviter_account_id, 'content' => $content,]);
+            $pushData = [
+                'accountId' => $log->inviter_account_id,
+                'link'      => $targetUrl,
+                'realName'  => $middleDocInfo['realName'],
+            ];
+
+            $middleService->pushJiguangMsg($pushData, 'PS_DOCTINVITE_SCORE', 'doctor');
 
         }
 
@@ -533,7 +546,7 @@ class DocInviteService
             'store_id'   => 77,
             'uniqueId'   => $accountId . '-docinvite',
             'score'      => $log->score,
-            'remark'     => '被邀请的医生注销回收学分',
+            'remark'     => "name={$log->real_name};被邀请的医生注销回收学分",
         ];
 
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams, 0);
