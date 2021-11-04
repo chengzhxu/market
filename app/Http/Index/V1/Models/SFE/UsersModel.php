@@ -42,7 +42,7 @@ class UsersModel extends BaseModel
             'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
             'user.parent_id as parentId', 'role.title as roleName', 'role.hcp_effect_days as hcpEffectDays',
             'role.role_jifen_code as roleJifenCode', 'team.team_name as teamName', 'm.real_name as parentRealName',
-            'm.mobile as parentMobile','role.role_jifen_key as roleJifenKey'
+            'm.mobile as parentMobile', 'role.role_jifen_key as roleJifenKey'
         ];
 
         return $db->get($fields)->first() ?? [];
@@ -64,13 +64,15 @@ class UsersModel extends BaseModel
             'u.permissions_level as permissionsLevel', 'u.recruit_code as recruitCode', 'u.head_img as headImg',
             'u.role_id as roleId', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward',
             'u.join_team_time as joinTeamTime', 'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId',
-            'u.introducer_id as introducerId', 'r.title as roleTitle', 't.team_name as teamName'
+            'u.introducer_id as introducerId', 'iu.account_id as introducerAccountId',
+            'iu.real_name as introducerRealName', 'r.title as roleTitle', 't.team_name as teamName'
         ];
 
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as u')
             ->leftJoin('market_sfe_role as r', 'u.role_id', 'r.id')
-            ->leftJoin('market_sfe_teams as t', 'u.team_id', 't.id');
+            ->leftJoin('market_sfe_teams as t', 'u.team_id', 't.id')
+            ->leftJoin($this->tableName . ' as iu', 'iu.id', 'u.introducer_id');
 
         if ($where) $db->where($where);
 
