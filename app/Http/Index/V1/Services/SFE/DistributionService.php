@@ -741,4 +741,36 @@ class DistributionService
 
         return ['code' => 200, 'data' => $correlation, 'msg' => ''];
     }
+
+
+    /**
+     * 继承DP关系
+     * @param $hcpAccountID 原Hcp_accountid
+     * @param $inheritor 继承人accountid
+     * @return array
+     */
+    public function inheritDpDistrbution($hcpAccountID, $inheritor)
+    {
+        if (empty($hcpAccountID) || empty($inheritor)) {
+            return ['code' => 11455, 'msg' => '参数错误'];
+        }
+
+        $item   = (new DistributionModel())->getDisItem(['d.hcp_accountid' => $hcpAccountID, 'r.role_jifen_key' => 'dp']);
+        $inItem = (new DistributionModel())->getDisItem(['d.hcp_accountid' => $inheritor, 'r.role_jifen_key' => 'dp']);
+
+        if (empty($item) || !empty($inItem)) {
+            return ['code' => 11456, 'msg' => '邀请人无上级DP/继承人已有DP上级'];
+        }
+
+        $data = [
+            'hcpAccountId' => $inheritor,
+            'userId'       => $item->user_id,
+            'scanTime'     => date("Y-m-d H:i:s")
+        ];
+
+        $this->saveDis($data);
+
+        return ['code' => 200, 'msg' => 'success'];
+
+    }
 }
