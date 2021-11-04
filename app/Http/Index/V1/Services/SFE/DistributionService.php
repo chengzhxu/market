@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\SFE;
 
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\DistributionRecruitModel;
+use App\Http\Index\V1\Models\SFE\RecruitSnapshotModel;
 use App\Http\Index\V1\Models\SFE\VisitingLogModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
@@ -542,5 +543,53 @@ class DistributionService
             'pageSize' => $pageSize,
             'count'    => $counts
         ];
+    }
+
+    /**
+     * HCP招C快照
+     * @param array $params
+     * @return array
+     */
+    public function recruitSnapshot(array $params)
+    {
+        if (empty($params['accountId']) || empty($params['fromAccountId']) || empty($params['inviterRole'])) {
+            return ['code' => 11452, 'msg' => 'success'];
+        }
+
+        $logModel = new RecruitSnapshotModel();
+        $item     = $logModel->first(['consumer_accountid' => $params['accountId']]);
+
+        if ( !empty($item)) {
+            return ['code' => 11459, 'msg' => 'success'];
+        }
+
+        $recruitSales = (new DistributionRecruitModel())->first(['hcp_accountid' => $params['fromAccountId']]);
+
+        $filter = [
+            'hcp_accountid' => $params['fromAccountId'],
+            'is_effective'  => 1,
+        ];
+
+        $fields = [
+            'u.id', 'u.account_id', 'role.role_jifen_key as roleKey', 'role.role_category', 'com.last_time',
+            'role.role_jifen_code as roleJifenCode', 'role.jifen_effect_days'
+        ];
+
+        $sales = (new DistributionModel())->getHcpSales($filter, $fields);
+
+        $data = [
+            'hcp_accountid'      => $params['fromAccountId'],
+            'consumer_accountid' => $params['accountId'],
+            'hcp_recruit_userid' => $recruitSales->user_id ?? 0,
+            'sales'              => json_encode($sales)
+        ];
+
+        $id = $logModel->addDataGetId($data);
+
+        if ( !$id) {
+            Log::error('recruitSnapshotError', $params);
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 }
