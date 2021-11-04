@@ -11,7 +11,6 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
-use App\Http\Index\V1\Controllers\H5Editor\ImageController;
 use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Market\MarketingAssistantService;
 use App\Utils\ToolsUtil;

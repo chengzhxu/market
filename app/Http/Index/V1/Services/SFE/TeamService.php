@@ -337,6 +337,7 @@ class TeamService
         if ( !empty($itemInfo)) {
             $itemInfo->reward_type    = $params['rewardType'];
             $itemInfo->reward_setting = empty($setting) ? [] : json_decode($setting->reward_setting);
+            $itemInfo->is_manager     = $params['userId'] == $itemInfo->manager_id ? 1 : 0;     //是否管理员
         }
 
         return $itemInfo;

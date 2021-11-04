@@ -304,4 +304,30 @@ class CreditsService
 
         return $score;
     }
+
+
+    /**
+     * 删除商品佣金配置
+     */
+    public function delCreditsItem(int $itemId)
+    {
+        if ( !$itemId) return ['code' => 410001, 'msg' => '对象ID传入失败'];
+
+        DB::beginTransaction();
+        try {
+            $delWhere = ['item_id' => $itemId];
+
+            (new CreditsModel())->delCredit($delWhere);   //删除积分配置
+            (new RoleCategoryCreditsModel())->delRoleCategoryCredits($delWhere);  //删除角色配置
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+            DB::rollBack();
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
 }
