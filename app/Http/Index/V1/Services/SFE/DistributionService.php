@@ -742,8 +742,7 @@ class DistributionService
         ];
 
         $fields = [
-            'u.id', 'u.account_id', 'role.role_jifen_key as roleKey', 'role.role_category', 'com.last_time',
-            'role.role_jifen_code as roleJifenCode', 'role.jifen_effect_days'
+            'u.id', 'u.account_id', 'role.role_jifen_key as roleKey', 'role.role_category', 'com.last_time'
         ];
 
         $sales = (new DistributionModel())->getHcpSales($filter, $fields);
