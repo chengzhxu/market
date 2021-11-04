@@ -14,6 +14,7 @@ namespace App\Http\Index\V1\Services\Activity;
 use App\Http\Index\V1\Models\Market\PartnerQrcodeModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Activity\DocInviteActivityModel;
 use App\Http\Index\V1\Models\Activity\DocInviteLogModel;
@@ -466,6 +467,8 @@ class DocInviteService
         if (strtotime($log->end_time) < strtotime($middleDocInfo['createTime'])) {
             return ['data' => [], 'code' => 62022, 'msg' => '活动已结束'];
         }
+
+        (new DistributionService())->inheritDpDistrbution($log->inviter_account_id, $accountId);
 
         if ($log->score > 0 || in_array($log->status, [9, 5])) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];

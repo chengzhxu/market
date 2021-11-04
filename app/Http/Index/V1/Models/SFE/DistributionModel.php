@@ -261,4 +261,17 @@ class DistributionModel extends BaseModel
 
         return [$list, $count];
     }
+
+
+    public function getDisItem($filter = [], $fields = ['d.user_id', 'd.user_accountid'])
+    {
+        $db = DB::connection()
+            ->table($this->tableName . ' as d')
+            ->leftJoin('market_sfe_users as u', 'd.user_id', '=', 'u.id')
+            ->leftJoin('market_sfe_role as r', 'r.id', '=', 'u.role_id')
+            ->where($filter);
+
+        return $db->first($fields);
+    }
 }
+
