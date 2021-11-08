@@ -803,7 +803,11 @@ class DistributionService
             return ['code' => 11455, 'msg' => '参数错误'];
         }
 
-        $item   = (new DistributionModel())->getDisItem(['d.hcp_accountid' => $hcpAccountID, 'r.role_jifen_key' => 'dp']);
+        $item = (new DistributionModel())->getDisItem([
+            'd.hcp_accountid'  => $hcpAccountID,
+            'r.role_jifen_key' => 'dp',
+            'd.is_effective'   => 1
+        ]);
         $inItem = (new DistributionModel())->getDisItem(['d.hcp_accountid' => $inheritor, 'r.role_jifen_key' => 'dp']);
 
         if (empty($item) || !empty($inItem)) {
