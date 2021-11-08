@@ -380,7 +380,7 @@ class DocInviteService
             return ['data' => [], 'code' => 76004, 'msg' => '活动不存在'];
         }
 
-        $realName  = mb_substr($middleDocInfo['realName'], 0, 1);
+        $realName  = urlencode(mb_substr($middleDocInfo['realName'], 0, 1));
         $targetUrl = config('yly.officetmpapp.host') . '/main/doctor-invite/register';
         $targetUrl .= "?activityId={$params['activityId']}&inviterId={$params['accountId']}&realName={$realName}";
         $shareData = [
