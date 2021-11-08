@@ -133,6 +133,7 @@ class DocInviteService
         $filter = [];
 
         !empty($params['inviterAccountId']) && $filter[] = ['inviter_account_id', '=', $params['inviterAccountId']];
+        !empty($params['inviterMobile']) && $filter[] = ['inviter_mobile', '=', $params['inviterMobile']];
         !empty($params['activityId']) && $filter[] = ['activity_id', '=', $params['activityId']];
         !empty($params['status']) && $filter[] = ['status', '=', $params['status']];
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
@@ -306,6 +307,11 @@ class DocInviteService
             'inviter_account_id' => $params['inviterId'],
             'status'             => 1
         ];
+
+        $inviterDoc = $middleService->getMiddleDocInfo($params['inviterId']);
+        if (!empty($inviterDoc)) {
+            $data['inviter_mobile'] = $inviterDoc['phone'];
+        }
 
         $isRegister = 0;
         $middleUser = $middleService->getMiddleUserByMobile($params['mobile']);
