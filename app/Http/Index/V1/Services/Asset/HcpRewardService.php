@@ -71,8 +71,8 @@ class HcpRewardService implements Rewardface
         );
 
         if (empty($reportsMode)) {
-            if ( !empty($params['userInfo']['nickName']) && !empty($params['push_msg'])) {
-                $pushMsg = str_replace('{$nickName}', $params['userInfo']['nickName'], $params['push_msg']);
+            if ( !empty($params['push_msg'])) {
+                $pushMsg = str_replace('{$nickName}', substr($params['userInfo']['phone'], 7), $params['push_msg']);
             }
 
             return $this->payReward($jifenParams, $pushMsg);
@@ -107,8 +107,8 @@ class HcpRewardService implements Rewardface
         );
 
         if (empty($reportsMode)) {
-            if ( !empty($params['userInfo']['nickName']) && !empty($params['push_msg'])) {
-                $pushMsg = str_replace('{$nickName}', $params['userInfo']['nickName'], $params['push_msg']);
+            if ( !empty($params['push_msg'])) {
+                $pushMsg = str_replace('{$nickName}', substr($params['userInfo']['phone'], 7), $params['push_msg']);
             }
 
             return $this->payReward($jifenParams, $pushMsg);
