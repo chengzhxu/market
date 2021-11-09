@@ -44,6 +44,14 @@ class Reward
             return ['data' => [], 'code' => 31052, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
+        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+
+        if (empty($user)) {
+            return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
+        }
+
+        $params['userInfo'] = $user;
+
         return $service->payoffHandle($params);
     }
 
@@ -67,6 +75,14 @@ class Reward
         if (empty($service)) {
             return ['data' => [], 'code' => 31054, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
+
+        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+
+        if (empty($user)) {
+            return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
+        }
+
+        $params['userInfo'] = $user;
 
         return $service->payoffHandle($params);
 
@@ -170,7 +186,7 @@ class Reward
                 }
                 break;
             case 'WX_APP_VACCINE':
-                if ( !empty($params['fromAccountId']) && $params['type'] != 'miniRecruit' ) {
+                if ( !empty($params['fromAccountId']) && $params['type'] != 'miniRecruit') {
                     $service = new HcpRewardService();
                 }
                 break;

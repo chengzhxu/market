@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Asset;
 
 use App\Http\Index\V1\Models\Market\ScoreLogModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\SFE\CreditsModel;
@@ -20,7 +21,7 @@ class HcpRewardService implements Rewardface
 {
     public function payoffHandle(array $params)
     {
-        Log::info('HcpRewardService',$params);
+        Log::info('HcpRewardService', $params);
 
         if (empty($params['itemId']) || empty($params['type']) || empty($params['fromAccountId'])) {
             return ['code' => 31050, 'msg' => 'params is error'];
@@ -31,7 +32,7 @@ class HcpRewardService implements Rewardface
             'role_id' => 1,
         ];
 
-        $setting = (new CreditsModel())->first($filter, ['score', 'title', 'jifen_code']);
+        $setting = (new CreditsModel())->first($filter, ['score', 'title', 'jifen_code', 'push_msg']);
 
         if (empty($setting)) {
             return ['code' => 31052, 'msg' => '暂未配置该类型佣金'];
@@ -40,6 +41,7 @@ class HcpRewardService implements Rewardface
         $params['score']    = $setting->score;
         $params['title']    = $setting->title;
         $params['store_id'] = $setting->jifen_code;
+        $params['push_msg'] = $setting->push_msg;
 
         if ( !method_exists($this, $params['type'])) {
             return ['code' => 31053, 'msg' => '暂不发放该类型佣金'];
@@ -50,6 +52,9 @@ class HcpRewardService implements Rewardface
 
     public function miniRecruit(array $params)
     {
+        $remark  = !empty($params['userInfo']['nickName']) ? "name={$params['userInfo']['nickName']};用户注册" : '用户注册';
+        $pushMsg = '';
+
         $jifenParams = [
             'module'     => 'market',
             'account_id' => $params['fromAccountId'],
@@ -58,7 +63,7 @@ class HcpRewardService implements Rewardface
             'store_id'   => $params['store_id'],
             'score'      => $params['score'],
             'title'      => $params['title'],
-            'remark'     => '小程序注册',
+            'remark'     => $remark,
         ];
 
         $reportsMode = (new ScoreLogModel())->first(
@@ -66,7 +71,11 @@ class HcpRewardService implements Rewardface
         );
 
         if (empty($reportsMode)) {
-            return $this->payReward($jifenParams);
+            if ( !empty($params['userInfo']['nickName']) && !empty($params['push_msg'])) {
+                $pushMsg = str_replace('{$nickName}', $params['userInfo']['nickName'], $params['push_msg']);
+            }
+
+            return $this->payReward($jifenParams, $pushMsg);
         } else {
             return ['code' => 31054, 'msg' => '已存在学分记录'];
         }
@@ -79,6 +88,9 @@ class HcpRewardService implements Rewardface
             return ['code' => 31055, 'msg' => '已超过7天有效期'];
         }
 
+        $remark  = !empty($params['userInfo']['nickName']) ? "name={$params['userInfo']['nickName']};APP登录" : 'APP登录';
+        $pushMsg = '';
+
         $jifenParams = [
             'module'     => 'market',
             'account_id' => $params['fromAccountId'],
@@ -87,7 +99,7 @@ class HcpRewardService implements Rewardface
             'store_id'   => $params['store_id'],
             'score'      => $params['score'],
             'title'      => $params['title'],
-            'remark'     => 'APP登录',
+            'remark'     => $remark,
         ];
 
         $reportsMode = (new ScoreLogModel())->first(
@@ -95,7 +107,11 @@ class HcpRewardService implements Rewardface
         );
 
         if (empty($reportsMode)) {
-            return $this->payReward($jifenParams);
+            if ( !empty($params['userInfo']['nickName']) && !empty($params['push_msg'])) {
+                $pushMsg = str_replace('{$nickName}', $params['userInfo']['nickName'], $params['push_msg']);
+            }
+
+            return $this->payReward($jifenParams, $pushMsg);
         } else {
             return ['code' => 31054, 'msg' => '已存在学分记录'];
         }
@@ -126,7 +142,6 @@ class HcpRewardService implements Rewardface
 
     }
 
-
     public function completedSpecialVaccine(array $params)
     {
         $jifenParams = [
@@ -151,11 +166,7 @@ class HcpRewardService implements Rewardface
         }
     }
 
-    /**
-     * 佣金发放
-     * @param $jifenParams
-     */
-    public function payReward(array $jifenParams)
+    public function payReward(array $jifenParams, $pushMsg = '')
     {
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
 
@@ -175,6 +186,10 @@ class HcpRewardService implements Rewardface
         if ($id) {
             $setData = $jifenRes['code'] == 200 ? ['operate_res' => 2] : ['res_data' => json_encode($jifenRes)];
             $reportsMode->updateDataKV(['id' => $id], $setData);
+
+            if ( !empty($pushMsg) && $jifenRes['code'] == 200) {
+                (new MiddleService())->imSendToDoc(['accountId' => $jifenParams['account_id'], 'content' => $pushMsg]);
+            }
         }
 
         return $jifenRes;
