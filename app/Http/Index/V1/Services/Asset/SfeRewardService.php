@@ -26,7 +26,7 @@ class SfeRewardService implements Rewardface
      */
     public function payoffHandle(array $params)
     {
-        Log::info('SfeRewardService',$params);
+        Log::info('SfeRewardService', $params);
 
         if (empty($params['itemId']) || empty($params['type']) || empty($params['fromUserId'])) {
             return ['code' => 31050, 'msg' => 'params is error'];
@@ -62,11 +62,6 @@ class SfeRewardService implements Rewardface
         return $this->{$params['type']}($params);
     }
 
-    /**
-     * 小程序招募
-     * @param array $params
-     * @return array
-     */
     public function miniRecruit(array $params)
     {
         $user = $params['user'];
@@ -159,6 +154,7 @@ class SfeRewardService implements Rewardface
         }
     }
 
+
     public function completedSpecialVaccine(array $params)
     {
         $user = $params['user'];
@@ -187,11 +183,7 @@ class SfeRewardService implements Rewardface
         }
     }
 
-    /**
-     * 佣金发放并且发送企业微信消息
-     * @param $jifenParams
-     * @param $pushMsg
-     */
+
     public function payReward(array $jifenParams, $pushMsg = TRUE)
     {
         $reportsMode = new ReportsModel();
