@@ -44,7 +44,7 @@ class Reward
             return ['data' => [], 'code' => 31052, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
-        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        $user = (new MiddleService())->getMiddleUser($params['accountId']);
 
         if (empty($user)) {
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
@@ -76,7 +76,7 @@ class Reward
             return ['data' => [], 'code' => 31054, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
-        $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+        $user = (new MiddleService())->getMiddleUser($params['accountId']);
 
         if (empty($user)) {
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];

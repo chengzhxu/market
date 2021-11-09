@@ -247,10 +247,9 @@ class YlydapaiController extends BaseController
             $user       = [];
             $accountId  = $this->request->ylyAuthUser['accountId'] ?? 1000;
             $middleUser = (new MiddleService())->getMiddleUser($accountId);
-            $middleUser = json_decode($middleUser, TRUE);
 
-            if ( !empty($middleUser) && $middleUser['code'] == 200) {
-                $user       = $middleUser['data'];
+            if ( !empty($middleUser)) {
+                $user       = $middleUser;
                 $updateUser = [
                     'app_nickname'   => $user['nickName'],
                     'app_headimgurl' => $user['avatar'],

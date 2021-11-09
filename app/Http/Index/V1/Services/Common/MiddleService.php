@@ -67,7 +67,16 @@ class MiddleService
      */
     public function getMiddleUser($accountId)
     {
-        return $this->request('/yly-user/v1/users/queryUserByAccountId', ['accountId' => $accountId], 'get');
+        $result = $this->request('/yly-user/v1/users/queryUserByAccountId', ['accountId' => $accountId], 'get');
+        $result = json_decode($result, TRUE);
+
+        if (empty($result) || $result['code'] != 200) {
+            Log::error('getMiddleUser', ['params' => $accountId, 'res' => $result]);
+
+            return [];
+        }
+
+        return $result['data'];
     }
 
     /**
