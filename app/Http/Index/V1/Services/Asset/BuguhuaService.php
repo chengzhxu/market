@@ -140,8 +140,8 @@ class BuguhuaService
 
         $middleService = new MiddleService();
         $middleUser    = $middleService->getMiddleUser($params['recipientsId']);
-        $middleUser    = json_decode($middleUser, TRUE);
-        if (empty($middleUser) || $middleUser['code'] != 200) {
+
+        if (empty($middleUser)) {
             return ['code' => 62001, 'msg' => '被赠送人不存在'];
         }
 
@@ -158,11 +158,11 @@ class BuguhuaService
             'num'             => abs($params['num']) * -1,
             'unique_id'       => randomKeys() . time(),
             'user_role'       => $params['user_role'],
-            'received_mobile' => $middleUser['data']['phone']
+            'received_mobile' => $middleUser['phone']
         ];
 
         $recipient = [
-            'mobile'    => $middleUser['data']['phone'],
+            'mobile'    => $middleUser['phone'],
             'origin'    => 2,
             'scenario'  => 4,
             'num'       => abs($params['num']),
