@@ -309,7 +309,7 @@ class DocInviteService
         ];
 
         $inviterDoc = $middleService->getMiddleDocInfo($params['inviterId']);
-        if (!empty($inviterDoc)) {
+        if ( !empty($inviterDoc)) {
             $data['inviter_mobile'] = $inviterDoc['phone'];
         }
 
@@ -477,7 +477,7 @@ class DocInviteService
         $inheritRes = (new DistributionService())->inheritDpDistrbution($log->inviter_account_id, $accountId);
         Log::info('inheritDpDistrbution', ['params' => [$log->inviter_account_id, $accountId], 'res' => $inheritRes]);
 
-        if ($log->score > 0 || in_array($log->status, [9, 5])) {
+        if ($log->score > 0 || in_array($log->status, [5, 6, 8, 9])) {
             return ['data' => [], 'code' => 62024, 'msg' => '学分已发放'];
         }
 
