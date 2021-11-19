@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Http\Index\V1\Controllers\Manager;
+
+use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Activity\DoctorActivityService;
+use Illuminate\Http\Request;
+
+class DoctorActivityController extends BaseController
+{
+    private $request;
+    private $service;
+
+    public function __construct(Request $request, DoctorActivityService $service)
+    {
+        $this->request = $request;
+        $this->service = $service;
+    }
+
+
+    /**
+     * 医生运营活动列表
+     */
+    public function getDoctorActivityList()
+    {
+        $params = $this->request->input();
+
+        $result = $this->service->getDoctorActivityList($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+    /**
+     * 医生运营活动枚举选择信息
+     */
+    public function getDoctorActivityEnumList()
+    {
+        $data = $this->service->selfEnumList();
+
+        return $this->response($data, '', 200);
+    }
+
+
+    /**
+     * 创建医生运营活动
+     */
+    public function createDoctorActivity()
+    {
+        $params    = $this->request->json()->all();
+        $saberUser = $this->request->saberUser;
+
+        $valida = $this->validateCheck($params,
+            [
+                'title'         => 'required',
+                'remark'        => 'required',
+                'description'   => 'required',
+                'shareThumbImg' => 'required',
+                'rulesText'     => 'required',
+                'rewardingType' => 'required|int|gt:0|lt:3',
+                'startTime'     => 'required',
+                'endTime'       => 'required',
+                'lastTime'      => 'required',
+                'isShow'        => 'int|gt:0|lt:3',
+                'detailUrl'     => '',                      //活动详情地址
+                'headerFiles'   => 'required',              //头部 Banner
+                'footFiles'     => 'required',              //底部 Banner
+                'picImg'        => 'required',              //背景图
+                'myrewardImg'   => '',                      //我的奖品背景图
+                'receiveImg'    => '',                      //【立即领奖】 按钮背景图
+                'rulesImg'      => '',                      //活动规则背景图
+                'stageData'     => ''                       //活动阶段
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $params['managerName'] = !empty($saberUser['real_name']) ? $saberUser['real_name'] : '';
+        $params['managerId']   = !empty($saberUser['user_id']) ? $saberUser['user_id'] : 0;
+        $result                = $this->service->createDoctorActivity($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 获取指定医生运营活动详情
+     */
+    public function findDoctorActivityInfo()
+    {
+        $id = $this->request->input('id') ?? 0;
+
+        $result = $this->service->findDoctorActivity($id);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 更新医生运营活动
+     */
+    public function updateDoctorActivity()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            [
+                'id'            => 'required|int|gt:0',
+                'title'         => 'required',
+                'remark'        => 'required',
+                'description'   => 'required',
+                'shareThumbImg' => 'required',
+                'rulesText'     => 'required',
+                'rewardingType' => 'required|int|gt:0|lt:3',
+                'startTime'     => 'required',
+                'endTime'       => 'required|gt:startTime',
+                'lastTime'      => 'required|gt:endTime',
+                'isShow'        => 'int|gt:0|lt:3',
+                'detailUrl'     => '',                      //活动详情地址
+                'headerFiles'   => 'required',              //头部 Banner
+                'footFiles'     => 'required',              //底部 Banner
+                'picImg'        => '',                      //背景图
+                'myrewardImg'   => '',                      //我的奖品背景图
+                'receiveImg'    => '',                      //【立即领奖】 按钮背景图
+                'rulesImg'      => '',                      //活动规则背景图
+                'stageData'     => ''                       //活动阶段
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->service->updateDoctorActivity($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
+     * 医生运营活动上下架
+     */
+    public function updateDoctorActivityShow()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'id'     => 'required|int|gt:0',
+                'isShow' => 'required|int|gt:0|lt:3',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->service->updateDoctorActivityShowStatus($params['id'], $params['isShow']);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    private function doctorActivityValidateMsg(): array
+    {
+        return [
+            'title.required'         => '标题不能为空',
+            'remark.required'        => '备注不能为空',
+            'description.required'   => '描述不能为空',
+            'shareThumbImg.required' => '分享图片不能为空',
+            'rulesText.required'     => '活动规则不能为空',
+            'rewardingType.required' => '活动类型不能为空',
+            'rewardingType.integer'  => '活动类型必须为整型',
+            'startTime.required'     => '开始时间不能为空',
+            'endTime.required'       => '结束时间不能为空',
+            'lastTime.required'      => '最后领奖时间不能为空',
+        ];
+    }
+}
