@@ -95,6 +95,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/docinvite/save', 'ActivityController@saveDocInviteActivity');
     $router->get('/docinvite/logs', 'ActivityController@getDocInviteLos');
 
+    //医生运营活动
+    $router->get('/doctor/activity/list', 'DoctorActivityController@getDoctorActivityList');        //活动列表
+    $router->get('/doctor/activity/enum', 'DoctorActivityController@getDoctorActivityEnumList');    //活动枚举选择信息
+    $router->post('/doctor/activity', 'DoctorActivityController@createDoctorActivity');             //创建活动信息
+    $router->get('/doctor/activity/info', 'DoctorActivityController@findDoctorActivityInfo');       //获取指定活动信息
+    $router->post('/doctor/activity/edit', 'DoctorActivityController@updateDoctorActivity');        //更新指定活动信息
+    $router->post('/doctor/activity/show', 'DoctorActivityController@updateDoctorActivityShow');    //更新指定活动上下架状态
+
 });
 
 //移动端活动接口
@@ -150,7 +158,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 });
 
-
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
     //提供给JAVA的活动接口
     $router->get('/adventure/info', 'AdventureController@activityInfo');
@@ -170,6 +177,14 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/hipp/jifengrant', 'PartnerController@jifenGrant');
     //有赞订单核对
     $router->get('/youzan/orders/check', 'MallController@checkOrders');
+});
+
+//医生运营活动
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    $router->get('/doctor/activity/detail', 'DoctorActivityController@findDoctorActivityDetail');       //活动详情
+    $router->post('/doctor/activity/reward', 'DoctorActivityController@getReward');                     //领取奖励
+    $router->get('/doctor/activity/rewards', 'DoctorActivityController@myRewards');                     //我的奖励
+
 });
 
 
