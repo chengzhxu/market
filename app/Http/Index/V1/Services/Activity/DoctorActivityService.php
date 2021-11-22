@@ -135,7 +135,12 @@ class DoctorActivityService
         if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
 
         //获取活动阶段及奖品信息
-        $activity->stageData = (new DoctorActivityStageModel())->getActivityStageDetail($id);
+        $stageData = (new DoctorActivityStageModel())->getActivityStageDetail($id);
+        foreach ($stageData as &$stage) {
+            if ($stage->stageRules) $stage->stageRules = json_decode($stage->stageRules, TRUE);
+        }
+
+        $activity->stageData = $stageData;
 
         $result = [
             'activity' => $activity,
@@ -277,7 +282,6 @@ class DoctorActivityService
             if ( !$stageRules) return '活动第【' . $step . '】阶段规则为空';
             if (empty($stage['goodsId'])) return '活动第【' . $step . '】阶段奖品为空';
 
-            $stageRules    = json_decode($stageRules, TRUE);
             $checkRulesRes = $this->calculateStageTarget($stageRules);
             if ( !$checkRulesRes || $checkRulesRes['code'] != 200) return '活动第【' . $step . '】阶段规则验证失败';
             if ($checkRulesRes['res']) return '活动第【' . $step . '】阶段规则条件异常';
@@ -286,7 +290,7 @@ class DoctorActivityService
                 'activity_id'    => $activityId,
                 'stage_title'    => $stage['stageTitle'],
                 'stage_desc'     => $stage['stageDesc'],
-                'stage_rules'    => $stage['stageRules'],
+                'stage_rules'    => json_encode($stageRules),
                 'sort'           => !empty($stage['sort']) ? $stage['sort'] : $step,
                 'store_goods_id' => $stage['goodsId'],
                 'push_title'     => !empty($stage['pushTitle']) ? $stage['pushTitle'] : '',
@@ -348,14 +352,14 @@ class DoctorActivityService
         foreach ($children as $item) {
             $type             = isset($item['formulaType']) ? $item['formulaType'] : 0;
             $new_formula_type = $this->formulaTypeArr[$type];
-            if ( !empty($this->finishData[$item['targetType']]) && $item['num']) {
+            if (isset($this->finishData[$item['targetType']]) && $item['num']) {
                 $new_formula[] = $this->finishData[$item['targetType']] . '>=' . $item['num'];
             }
 
             if ( !empty($item['children'])) $child = $item['children'];
         }
 
-        $formula .= '(' . implode($new_formula, $formula_type) . ')';
+        if ($new_formula) $formula .= '(' . implode($new_formula, $formula_type) . ')';
 
         if ($formula && $new_formula_type && $child) $formula .= $formula_type;
 
