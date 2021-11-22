@@ -1,17 +1,17 @@
 <?php
 
 return [
-	'customError' => true,
-	    /*
-    |--------------------------------------------------------------------------
-    | Application Name
-    |--------------------------------------------------------------------------
-    |
-    | This value is the name of your application. This value is used when the
-    | framework needs to place the application's name in a notification or
-    | any other location as required by the application or its packages.
-    |
-    */
+    'customError' => TRUE,
+    /*
+|--------------------------------------------------------------------------
+| Application Name
+|--------------------------------------------------------------------------
+|
+| This value is the name of your application. This value is used when the
+| framework needs to place the application's name in a notification or
+| any other location as required by the application or its packages.
+|
+*/
 
     'name' => env('APP_NAME', 'Lumen'),
 
@@ -39,7 +39,7 @@ return [
     |
     */
 
-    'debug' => env('APP_DEBUG', false),
+    'debug' => env('APP_DEBUG', FALSE),
 
     /*
     |--------------------------------------------------------------------------
@@ -106,151 +106,155 @@ return [
 
     'key' => env('APP_KEY'),
 
-    'cipher' => 'AES-256-CBC',
+    'cipher'     => 'AES-256-CBC',
     'dingNotify' => [
-        'token'       => env('DING_NOTIFY_TOKEN', '782713905cd96ed1b3d501636e1f39256e749ca988fec10eb3925da8c3510dfa'),
-        'errorNotify' => false,
-        'oder_robot_token' => '39de73afb515d46c8394cb7c92483613ca6dbf98d0e7689c15ea52ca786ea632',
+        'token'               => env('DING_NOTIFY_TOKEN', '782713905cd96ed1b3d501636e1f39256e749ca988fec10eb3925da8c3510dfa'),
+        'errorNotify'         => FALSE,
+        'oder_robot_token'    => '39de73afb515d46c8394cb7c92483613ca6dbf98d0e7689c15ea52ca786ea632',
         'yunying_robot_token' => env('YUNYING_ROBOT_TOKEN', '08b83fbc07681072ae29e0ef25f7e56ba6fc37ad3017056488052f89ff89aa30')
     ],
 
-    'pushMsg' => [
-        'host' => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
-        'outernet_host' => env('ZHONG_TAI.OUTERNET_HOST', 'https://d-ylygw.doctopia.com.cn'),
-        'auth' => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
-        'uploadBucket' => env('ZHONG_TAI.UPLOD_BUCKET', 'ylyoss-dev-app'),
-        'uploadType' => "1",
-        'uploadAppType' => "1",
-        'weixinKefu' => '/yly-wx/v1/wxKeFu/sendWxNotifyMessage',
+    'pushMsg'          => [
+        'host'           => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
+        'outernet_host'  => env('ZHONG_TAI.OUTERNET_HOST', 'https://d-ylygw.doctopia.com.cn'),
+        'auth'           => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
+        'uploadBucket'   => env('ZHONG_TAI.UPLOD_BUCKET', 'ylyoss-dev-app'),
+        'uploadType'     => "1",
+        'uploadAppType'  => "1",
+        'weixinKefu'     => '/yly-wx/v1/wxKeFu/sendWxNotifyMessage',
         'weixinTemplate' => '/yly-wx/v1/wx/sendTemplate',
-        'getToken' => '/yly-wx/v1/wx/getAccesstoken',
-        'imMsgCode' => env('ZHONG_TAI.IM_MSG_CODE', 'SMS_32891121'),
+        'getToken'       => '/yly-wx/v1/wx/getAccesstoken',
+        'imMsgCode'      => env('ZHONG_TAI.IM_MSG_CODE', 'SMS_32891121'),
     ],
-    'third_server'      => [
-        'url_prefix'      => env('THIRD_SERVER.URL_PREFIX', 'http://testwechat.doctopia.com.cn:8066'),
-        'temp_msg_url'    => '/index/Msgwechat/getSendMsgForTemp',
+    'third_server'     => [
+        'url_prefix'   => env('THIRD_SERVER.URL_PREFIX', 'http://testwechat.doctopia.com.cn:8066'),
+        'temp_msg_url' => '/index/Msgwechat/getSendMsgForTemp',
     ],
-    'ylyJiFen' => [
-        'host'             => env('YLYJIFEN.HOST', 'https://d-ylyjifen.doctopia.com.cn/'),
+    'ylyJiFen'         => [
+        'host'      => env('YLYJIFEN.HOST', 'https://d-ylyjifen.doctopia.com.cn/'),
         'keySecret' => [
             'yly_consumer' => env('YLYJIFEN.KEYSECRET.YLY_CONSUMER', '737207BFFF986B451956DB85A7C8D380'),
         ]
     ],
-    'token' => env('APP.TOKEN', 'a3c207BFFF986B451956DB85A7C8D3e0'),
-    'scenesCustomer' => [
+    'token'            => env('APP.TOKEN', 'a3c207BFFF986B451956DB85A7C8D3e0'),
+    'scenesCustomer'   => [
         '3_'                => [
             'wechatScene' => 4,
-            'activeType' => '',
-            'idPos' => 1,
+            'activeType'  => '',
+            'idPos'       => 1,
         ],
         '5_'                => [
             'wechatScene' => 7, //pc邀请消费者
-            'activeType' => 'activityqrcode',
-            'idPos' => 2,
+            'activeType'  => 'activityqrcode',
+            'idPos'       => 2,
         ],
         'healtest_'         => [
             'wechatScene' => 4, //医生邀请消费者
-            'activeType' => 'healtest',
-            'idPos' => 1,
+            'activeType'  => 'healtest',
+            'idPos'       => 1,
         ],
         'wyethmm_'          => [
             'wechatScene' => 4, //医生邀请消费者
-            'activeType' => 'wyethmm',
-            'idPos' => 1,
+            'activeType'  => 'wyethmm',
+            'idPos'       => 1,
         ],
         'sgroup_'           => [
             'wechatScene' => 4, //医生邀请消费者
-            'activeType' => 'sgroup',
-            'idPos' => 1,
+            'activeType'  => 'sgroup',
+            'idPos'       => 1,
         ],
         'wyethcounty_'      => [
             'wechatScene' => 4, //医生邀请消费者
-            'activeType' => 'wyethcounty',
-            'idPos' => 1,
+            'activeType'  => 'wyethcounty',
+            'idPos'       => 1,
         ],
         'qa101'             => [
             'wechatScene' => 8, //壹问答
-            'activeType' => 'qa101',
-            'idPos' => -1,
+            'activeType'  => 'qa101',
+            'idPos'       => -1,
         ],
         'feed101'           => [
             'wechatScene' => 10, //喂养记录
-            'activeType' => 'feed101',
-            'idPos' => -1,
+            'activeType'  => 'feed101',
+            'idPos'       => -1,
         ],
         'new_mother_school' => [
             'wechatScene' => 11, //新妈学院
-            'activeType' => 'mother_school',
-            'idPos' => 1,
+            'activeType'  => 'mother_school',
+            'idPos'       => 1,
         ],
         'wyethwplus_'       => [
             'wechatScene' => 4, //医生邀请消费者W+
-            'activeType' => 'wyethwplus',
-            'idPos' => 1,
+            'activeType'  => 'wyethwplus',
+            'idPos'       => 1,
         ],
         'bwyethwplus_'      => [
             'wechatScene' => 12, //小B邀请消费者W+
-            'activeType' => 'bwyethwplus',
-            'idPos' => 1,
+            'activeType'  => 'bwyethwplus',
+            'idPos'       => 1,
         ],
         'bwyethmo_'         => [
             'wechatScene' => 13, //小B邀请消费者惠氏Mo项目
-            'activeType' => 'bwyethmo',
-            'idPos' => 1,
+            'activeType'  => 'bwyethmo',
+            'idPos'       => 1,
         ],
         'hcpb_'             => [
             'wechatScene' => 9, //医生邀请消费者
-            'activeType' => 'hcpb_invitation',
-            'idPos' => 1,
+            'activeType'  => 'hcpb_invitation',
+            'idPos'       => 1,
         ]
     ],
-    'scenesDoctor' => [
-        '1_'                => [
+    'scenesDoctor'     => [
+        '1_' => [
             'wechatScene' => 1,
-            'activeType' => '',
-            'idPos' => 1,
+            'activeType'  => '',
+            'idPos'       => 1,
         ],
-        '5_'                => [
+        '5_' => [
             'wechatScene' => 7,
-            'activeType' => 'activityqrcode',
-            'idPos' => 2,
+            'activeType'  => 'activityqrcode',
+            'idPos'       => 2,
         ],
     ],
     'groupWhiteDoctor' => [
         'doctorid' => '8708'
     ],
-    'wyethDTC' => [
+    'wyethDTC'         => [
         'tag' => '惠氏新客'
     ],
-    'ylygw' => [
-        'appId' => env('APP_ID', '1100'),
+    'ylygw'            => [
+        'appId'     => env('APP_ID', '1100'),
         'appSecret' => env('APP_SECRET', 'PvPOxGIXFQ'),
     ],
-    'wxEventPushMsg' => [
+    'wxEventPushMsg'   => [
         'consumerSceneFilter' => ['1_', '2_', '3_', '4_', 'cc_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_', 'qa101', 'feed101', 'wyethwplus_', 'bwyethwplus_', 'bwyethmo_', 'hcpb_', 'new_mother_school'],
-        'doctorSceneFilter' => ['1_', '2_', '3_', '4_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_'],
+        'doctorSceneFilter'   => ['1_', '2_', '3_', '4_', 'healtest_', 'active_', 'sgroup_', 'wyethmm_', 'wyethcounty_', '5_'],
         'doctorSceneToValues' => [
             '1_' => 1,
             '5_' => 7
         ],
-        'healthSceneArticle' => [
+        'healthSceneArticle'  => [
             '5adacbe5f14040efa603332d44fb288d',
             '21e08f97008f4e2eaf9361e2fd882667',
             'd0e7e1d24aac48499d089884f57529a6'
         ]
     ],
-    'wxAppId' => [
-        'consumer' => env('CONSUMER_WXAPPID', 'wx3974f739033844bc'),
-        'nhcpb' => env('NHCPB_APP_ID', 'wx189d13d8d38451d5'),
-        'doctor' => env('DOCTOR_APP_ID', 'wx47a4a08249ca74da'),
-        'consumerOrigin' => env('CONSUMER_WXAPPID_ORIGIN', 'gh_de592cf2fe6d'),
-        'nhcpbOrigin' => env('NHCPB_APP_ID_ORIGIN', 'gh_984e027b89ca'),
-        'doctorOrigin' => env('DOCTOR_APP_ID_ORIGIN', 'gh_d0060dae2615'),
-        'buguyunyu' => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
-        'doctorOriginName' => env('DOCTOR_ORIGIN_NAME', '布谷医护工作站'),
+    'wxAppId'          => [
+        'consumer'           => env('CONSUMER_WXAPPID', 'wx3974f739033844bc'),
+        'nhcpb'              => env('NHCPB_APP_ID', 'wx189d13d8d38451d5'),
+        'doctor'             => env('DOCTOR_APP_ID', 'wx47a4a08249ca74da'),
+        'consumerOrigin'     => env('CONSUMER_WXAPPID_ORIGIN', 'gh_de592cf2fe6d'),
+        'nhcpbOrigin'        => env('NHCPB_APP_ID_ORIGIN', 'gh_984e027b89ca'),
+        'doctorOrigin'       => env('DOCTOR_APP_ID_ORIGIN', 'gh_d0060dae2615'),
+        'buguyunyu'          => env('BUGUYUNYU_APP_ID', 'wx3974f739033844bc'),
+        'doctorOriginName'   => env('DOCTOR_ORIGIN_NAME', '布谷医护工作站'),
         'consumerOriginName' => env('CONSUMER_ORIGIN_NAME', '布谷孕育')
     ],
 
-    'wechatCallbackLog' =>  env('WECHAT_CALLBACK_LOG', TRUE),
+    'wechatCallbackLog'              => env('WECHAT_CALLBACK_LOG', TRUE),
+
+    //医生运营活动
+    'doctorActivityPushLink'         => "",                             //活动极光推送跳转链接
+    'doctorActivityPushTemplateCode' => "",                             //活动极光推送跳转模板Code
 
 ];
