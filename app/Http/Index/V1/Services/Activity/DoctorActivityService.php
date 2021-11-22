@@ -131,6 +131,8 @@ class DoctorActivityService
 
         $activity->rewardingTypeName = $this->selfActivityTypes($activity->rewardingType);
         $activity->showStatusName    = $this->selfActivityShowStatus($activity->isShow);
+        if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
+        if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
 
         //获取活动阶段及奖品信息
         $activity->stageData = (new DoctorActivityStageModel())->getActivityStageDetail($id);
