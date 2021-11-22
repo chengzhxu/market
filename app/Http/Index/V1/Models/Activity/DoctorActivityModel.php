@@ -9,7 +9,7 @@ class DoctorActivityModel extends BaseModel
 {
     /**
      * 医生运营活动
-    */
+     */
 
     protected $conn = 'db_conf';
     protected $tableName = 'market_doctor_incentive_activity';
@@ -48,5 +48,13 @@ class DoctorActivityModel extends BaseModel
             ->toArray();
 
         return [$list, $counts];
+    }
+
+
+    public function updateActivity(array $where, array $set)
+    {
+        if ( !$where || !$set) return FALSE;
+
+        return DB::connection($this->conn)->table($this->tableName)->where($where)->update($set);
     }
 }
