@@ -64,12 +64,12 @@ class DoctorActivityController extends BaseController
                 'lastTime'      => 'required',
                 'isShow'        => 'int|gt:0|lt:3',
                 'detailUrl'     => '',                      //活动详情地址
-                'headerFiles'   => 'required',              //头部 Banner
-                'footFiles'     => 'required',              //底部 Banner
+                'headerFiles'   => '',                      //头部 Banner
+                'footFiles'     => '',                      //底部 Banner
                 'picImg'        => 'required',              //背景图
-                'myrewardImg'   => '',                      //我的奖品背景图
-                'receiveImg'    => '',                      //【立即领奖】 按钮背景图
-                'rulesImg'      => '',                      //活动规则背景图
+                'myrewardImg'   => 'required',              //我的奖品背景图
+                'receiveImg'    => 'required',              //【立即领奖】 按钮背景图
+                'rulesImg'      => 'required',              //活动规则背景图
                 'stageData'     => ''                       //活动阶段
             ]
         );
@@ -117,12 +117,12 @@ class DoctorActivityController extends BaseController
                 'lastTime'      => 'required',
                 'isShow'        => 'int|gt:0|lt:3',
                 'detailUrl'     => '',                      //活动详情地址
-                'headerFiles'   => 'required',              //头部 Banner
-                'footFiles'     => 'required',              //底部 Banner
-                'picImg'        => '',                      //背景图
-                'myrewardImg'   => '',                      //我的奖品背景图
-                'receiveImg'    => '',                      //【立即领奖】 按钮背景图
-                'rulesImg'      => '',                      //活动规则背景图
+                'headerFiles'   => '',                      //头部 Banner
+                'footFiles'     => '',                      //底部 Banner
+                'picImg'        => 'required',              //背景图
+                'myrewardImg'   => 'required',              //我的奖品背景图
+                'receiveImg'    => 'required',              //【立即领奖】 按钮背景图
+                'rulesImg'      => 'required',              //活动规则背景图
                 'stageData'     => ''                       //活动阶段
             ]
         );
