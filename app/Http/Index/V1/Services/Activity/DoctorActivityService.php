@@ -243,7 +243,7 @@ class DoctorActivityService
             'start_time'     => $params['startTime'],
             'end_time'       => $params['endTime'],
             'last_time'      => $params['lastTime'],
-            'detail_url'     => $params['detailUrl'],
+            'detail_url'     => !empty($params['detailUrl']) ? $params['detailUrl'] : '',
             'pic_img'        => $params['picImg'],
         ];
 
@@ -270,12 +270,15 @@ class DoctorActivityService
 
         foreach ($stageData as $key => $stage) {
             $step = $key + 1;
+
+            $stageRules = !empty($stage['stageRules']) ? $stage['stageRules'] : NULL;
             if (empty($stage['stageTitle'])) return '活动第【' . $step . '】阶段标题为空';
             if (empty($stage['stageDesc'])) return '活动第【' . $step . '】阶段描述为空';
-            if (empty($stage['stageRules'])) return '活动第【' . $step . '】阶段规则为空';
+            if ( !$stageRules) return '活动第【' . $step . '】阶段规则为空';
             if (empty($stage['goodsId'])) return '活动第【' . $step . '】阶段奖品为空';
 
-            $checkRulesRes = $this->calculateStageTarget(json_decode($stage['stageRules'], TRUE));
+            $stageRules    = json_decode($stageRules, TRUE);
+            $checkRulesRes = $this->calculateStageTarget($stageRules);
             if ( !$checkRulesRes || $checkRulesRes['code'] != 200) return '活动第【' . $step . '】阶段规则验证失败';
             if ($checkRulesRes['res']) return '活动第【' . $step . '】阶段规则条件异常';
 
