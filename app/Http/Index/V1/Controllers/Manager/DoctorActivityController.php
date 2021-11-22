@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Controllers\Manager;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Activity\DoctorActivityService;
+use App\Http\Index\V1\Services\Activity\DoctorActivitySquareService;
 use Illuminate\Http\Request;
 
 class DoctorActivityController extends BaseController
@@ -167,5 +168,125 @@ class DoctorActivityController extends BaseController
             'endTime.required'       => '结束时间不能为空',
             'lastTime.required'      => '最后领奖时间不能为空',
         ];
+    }
+
+
+    /**
+     * 医生活动中心活动列表
+     */
+    public function getSquareDoctorActivityList()
+    {
+        $params = $this->request->input();
+
+        $result = (new DoctorActivitySquareService())->getDoctorActivityList($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 医生活动中心枚举选择信息
+     */
+    public function getSquareDoctorActivityEnumList()
+    {
+        $data = (new DoctorActivitySquareService())->selfEnumList();
+
+        return $this->response($data, '', 200);
+    }
+
+
+    /**
+     * 创建医生活动中心活动
+     */
+    public function createSquareDoctorActivity()
+    {
+        $params = $this->request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'title'       => 'required',
+                'description' => 'required',
+                'type'        => 'required|int|gt:0|lt:3',
+                'startTime'   => 'required',
+                'endTime'     => 'required',
+                'isShow'      => 'int|gt:0|lt:3',
+                'picUrl'      => 'required',
+                'targetUrl'   => 'required',
+                'sort'        => 'int|gt:0',
+                'buttonDesc'  => '',                            //按钮文字
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = (new DoctorActivitySquareService())->createDoctorActivity($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 获取指定医生活动中心活动详情
+     */
+    public function findSquareDoctorActivityInfo()
+    {
+        $id = $this->request->input('id') ?? 0;
+
+        $result = (new DoctorActivitySquareService())->findDoctorActivity($id);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 更新医生活动中心活动
+     */
+    public function updateSquareDoctorActivity()
+    {
+        $params = $this->request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'id'          => 'required|int|gt:0',
+                'title'       => 'required',
+                'description' => 'required',
+                'type'        => 'required|int|gt:0|lt:3',
+                'startTime'   => 'required',
+                'endTime'     => 'required',
+                'isShow'      => 'int|gt:0|lt:3',
+                'picUrl'      => 'required',
+                'targetUrl'   => 'required',
+                'sort'        => 'int|gt:0',
+                'buttonDesc'  => '',                            //按钮文字
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = (new DoctorActivitySquareService())->updateDoctorActivity($params);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 医生活动中心活动上下架
+     */
+    public function updateSquareDoctorActivityShow()
+    {
+        $valida = $this->validateCheck($params = $this->request->input(),
+            [
+                'id'     => 'required|int|gt:0',
+                'isShow' => 'required|int|gt:0|lt:3',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = (new DoctorActivitySquareService())->updateActivityShowStatus($params['id'], $params['isShow']);
+
+        return $this->response([], $result['msg'], $result['code']);
     }
 }

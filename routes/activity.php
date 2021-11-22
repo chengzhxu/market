@@ -102,6 +102,12 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/doctor/activity/info', 'DoctorActivityController@findDoctorActivityInfo');       //获取指定活动信息
     $router->post('/doctor/activity/edit', 'DoctorActivityController@updateDoctorActivity');        //更新指定活动信息
     $router->post('/doctor/activity/show', 'DoctorActivityController@updateDoctorActivityShow');    //更新指定活动上下架状态
+    //医生活动中心
+    $router->get('/square/doctor/activity/list', 'DoctorActivityController@getSquareDoctorActivityList');     //活动列表
+    $router->get('/square/doctor/activity/enum', 'DoctorActivityController@getSquareDoctorActivityEnumList'); //枚举信息
+    $router->post('/square/doctor/activity', 'DoctorActivityController@createSquareDoctorActivity'); //创建活动信息
+    $router->post('/square/doctor/activity/edit', 'DoctorActivityController@updateSquareDoctorActivity'); //更新活动信息
+    $router->get('/square/doctor/activity/info', 'DoctorActivityController@findSquareDoctorActivityInfo'); //获取活动信息
 
 });
 

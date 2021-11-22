@@ -159,7 +159,7 @@ class DoctorActivityService
     {
         DB::beginTransaction();
         try {
-            if (empty($params['id'])) return ['code' => 410001, 'msg' => '获取ID传入失败'];
+            if (empty($params['id'])) return ['code' => 410001, 'msg' => '活动ID传入失败'];
 
             $model    = new DoctorActivityModel();
             $activity = $model->first(['id' => $params['id']]);
@@ -173,7 +173,7 @@ class DoctorActivityService
 
             $data                = $this->doctorActivityToEntity($params);
             $data['update_time'] = $nowDate;
-            if ( !$model->updateData(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
+            if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
             //删除活动阶段信息
             (new DoctorActivityStageModel())->delStage(['activity_id' => $params['id']]);
             $stageMsg = $this->createActivityStage($params['stageData'], $params['id']);
@@ -306,7 +306,7 @@ class DoctorActivityService
     /**
      * 计算目标完成情况
      */
-    private function calculateStageTarget(array $stageRules)
+    private function calculateStageTarget($stageRules)
     {
         try {
             if ( !$stageRules || !is_array($stageRules)) return ['code' => 410001, 'msg' => '规则格式错误', 'res' => FALSE];
@@ -521,6 +521,8 @@ class DoctorActivityService
             $activity = (new DoctorActivityModel())->first($where, $fields);        //活动信息（必须是上架的）
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
+            if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
+            if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
             $result = ['activity' => $activity];
             $result = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $params['accountId']));
 
@@ -581,6 +583,8 @@ class DoctorActivityService
             $rewardStatus = 0;
             if ( !empty($rewardRes[$stage['id']])) $rewardStatus = $rewardRes[$stage['id']];
             $stage['rewardStatus'] = $rewardStatus;
+
+            if ( !empty($stage['stageRules'])) $stage['stageRules'] = json_decode($stage['stageRules'], TRUE);
         }
 
         return [
@@ -603,6 +607,8 @@ class DoctorActivityService
             if (empty($params['activityId'])) return ['code' => 410001, 'msg' => '活动ID传入失败'];
             if (empty($params['stageId'])) return ['code' => 410001, 'msg' => '活动阶段ID传入失败'];
 
+            $nowTime = date('Y-m-d H:i:s');
+
             //check 医生
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
             if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
@@ -618,18 +624,30 @@ class DoctorActivityService
             if ( !$stage) return ['code' => 410002, 'msg' => '未找到对应的活动阶段信息'];
             if ($stage->activity_id != $params['activityId']) return ['code' => 410002, 'msg' => '活动与当前阶段不匹配'];
 
+            $rewardModel = new DoctorActivityRewardModel();
+            if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {     //不叠加奖励，仅能领取一次
+                $singleWhere = [
+                    'activity_id' => $params['activityId'],
+                    'account_id'  => $params['accountId'],
+                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE
+                ];
+                if ($rewardModel->first($singleWhere)) return ['code' => 410002, 'msg' => '该活动奖品已领取，不可重复领取'];
+            }
+
             //todo 对比阶段目标是否完成
-//            $stcWhere         = [
-//                'activity_id' => $params['activityId'],
-//                'account_id'  => $params['accountId'],
-//                'stage_id'    => $params['stageId']
-//            ];
-//            $statistics       = (new DoctorActivityStatisticsModel())->first($stcWhere);
-//            $this->finishData = json_decode(json_encode($statistics), TRUE);
-//            $finishRes        = $this->calculateStageTarget(json_decode($stage->stage_rules, TRUE));
+            $stcWhere         = [
+                'activity_id' => $params['activityId'],
+                'account_id'  => $params['accountId'],
+                'stage_id'    => $params['stageId']
+            ];
+            $statistics       = (new DoctorActivityStatisticsModel())->first($stcWhere);
+            $this->finishData = json_decode(json_encode($statistics), TRUE);
+            $calculateRes     = $this->calculateStageTarget(json_decode($stage->stage_rules, TRUE));
+            if ( !$calculateRes || $calculateRes['code'] != 200 || $calculateRes['res'] !== TRUE) {
+                return ['code' => 410002, 'msg' => '您还未完成阶段目标'];
+            }
 
             //check 阶段奖励
-            $rewardModel = new DoctorActivityRewardModel();
             $rewardWhere = [
                 'activity_id' => $params['activityId'],
                 'account_id'  => $params['accountId'],
@@ -646,6 +664,7 @@ class DoctorActivityService
             if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
+            if ($activity->last_time > $nowTime) return ['code' => 410003, 'msg' => '已超出领取奖品的最后期限'];
 
             //发放奖励
             $wefParams = [
@@ -658,7 +677,6 @@ class DoctorActivityService
             }
 
             //更新奖励状态
-            $nowTime   = date('Y-m-d H:i:s');
             $rewardSet = [
                 'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE,
                 'reward_time' => $nowTime,
@@ -666,6 +684,15 @@ class DoctorActivityService
             ];
             if ( !$rewardModel->updateReward($rewardWhere, $rewardSet)) {
                 return ['code' => 410004, 'msg' => '奖励领取失败，请稍后重试'];
+            }
+            if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {         //不叠加奖励, 其他阶段奖励不可再领取
+                $singleWhere         = [
+                    ['activity_id', '=', $params['activityId']],
+                    ['account_id', '=', $params['accountId']],
+                    ['stage_id', '<>', $params['stageId']]
+                ];
+                $rewardSet['status'] = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK;  //锁定奖励
+                $rewardModel->updateReward($singleWhere, $rewardSet);
             }
 
             DB::commit();
@@ -792,7 +819,7 @@ class DoctorActivityService
                     $ordersCount = 1;
                     break;
             }
-            if ( !$recruitCount || !$consultCount || !$ordersCount) return ['code' => 410001, 'msg' => '目标类型传入失败'];
+            if ( !$recruitCount && !$consultCount && !$ordersCount) return ['code' => 410001, 'msg' => '目标类型传入失败'];
 
             //check 医生
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
@@ -850,9 +877,7 @@ class DoctorActivityService
             foreach ($stageList as $stage) {
                 //判断是否达到阶段目标
                 $finishRes = $this->calculateStageTarget(json_decode($stage->stage_rules, TRUE));
-                if ($finishRes && $finishRes['code'] == 200) {
-                    if ($finishRes['res']) $finishStage = $stage;
-                }
+                if ($finishRes && $finishRes['code'] == 200 && $finishRes['res'] == TRUE) $finishStage = $stage;
             }
 
             //更新活动完成情况
