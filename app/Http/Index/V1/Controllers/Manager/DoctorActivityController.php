@@ -112,8 +112,8 @@ class DoctorActivityController extends BaseController
                 'rulesText'     => 'required',
                 'rewardingType' => 'required|int|gt:0|lt:3',
                 'startTime'     => 'required',
-                'endTime'       => 'required|gt:startTime',
-                'lastTime'      => 'required|gt:endTime',
+                'endTime'       => 'required',
+                'lastTime'      => 'required',
                 'isShow'        => 'int|gt:0|lt:3',
                 'detailUrl'     => '',                      //活动详情地址
                 'headerFiles'   => 'required',              //头部 Banner
