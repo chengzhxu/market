@@ -9,10 +9,17 @@ class DoctorActivityStageModel extends BaseModel
 {
     /**
      * 医生运营活动 - 阶段目标配置
-    */
+     */
 
     protected $conn = 'db_conf';
     protected $tableName = 'market_doctor_incentive_stage';
+
+    /**
+     * 目标类型
+     */
+    const ACTIVITY_TARGET_RECRUIT = 'recruit';          //招募
+    const ACTIVITY_TARGET_CONSULT = 'consult';          //咨询
+    const ACTIVITY_TARGET_ORDERS = 'orders';            //带货
 
 
     /**
@@ -20,7 +27,7 @@ class DoctorActivityStageModel extends BaseModel
      */
     public function getActivityStageDetail(int $activityId)
     {
-        if(!$activityId) return [];
+        if ( !$activityId) return [];
 
         $fields = [
             'stage.id as id', 'stage.activity_id as activityId', 'stage.stage_title as stageTitle',

@@ -9,7 +9,7 @@ class DoctorActivityStatisticsModel extends BaseModel
 {
     /**
      * 医生运营--活动数据统计表
-    */
+     */
 
     protected $conn = 'db_conf';
     protected $tableName = 'market_doctor_incentive_statistics';
@@ -60,5 +60,13 @@ class DoctorActivityStatisticsModel extends BaseModel
         }
 
         return $result;
+    }
+
+
+    public function updateStatistics(array $where, array $set)
+    {
+        if ( !$where || !$set) return FALSE;
+
+        return DB::connection($this->conn)->table($this->tableName)->where($where)->update($set);
     }
 }
