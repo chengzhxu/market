@@ -325,6 +325,16 @@ class DocInviteService
             }
         }
 
+        $userLog = $logModel->first([
+            'activity_id'        => $params['activityId'],
+            'mobile'             => $params['mobile'],
+            'inviter_account_id' => $params['inviterId']
+        ]);
+
+        if(!empty($userLog)){
+            return ['code' => 200, 'msg' => 'success', 'data' => ['isRegister' => $isRegister]];
+        }
+
         if (strtotime($activity->end_time) < time()) {
             $data['status'] = 10;
         } else if ( !empty($logModel->first(['activity_id' => $params['activityId'], 'mobile' => $params['mobile']]))) {
