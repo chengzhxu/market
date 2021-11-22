@@ -91,15 +91,12 @@ class DoctorActivitySquareService
             $model    = new DoctorActivitySquareModel();
             $activity = $model->first(['id' => $params['id']]);
             if ( !$activity) return ['code' => 410002, 'msg' => '未获取到对应的活动信息'];
-            $nowDate = date('Y-m-d H:i:s');
-
-            if ($activity->start_time <= $nowDate) return ['code' => 410003, 'msg' => '活动进行中或已结束，不允许修改'];
 
             $validateMsg = $this->validateDoctorActivity($params);
             if ($validateMsg) return ['code' => 410001, 'msg' => $validateMsg];
 
             $data                = $this->doctorActivityToEntity($params);
-            $data['update_time'] = $nowDate;
+            $data['update_time'] = date('Y-m-d H:i:s');
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
 
             DB::commit();

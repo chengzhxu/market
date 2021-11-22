@@ -507,6 +507,8 @@ class DoctorActivityService
         try {
             if (empty($params['activityId'])) return ['code' => 410001, 'msg' => '活动ID传入失败'];
 
+            $hcpAccountId = !empty($params['accountId']) ? $params['accountId'] : '';
+
             $fields   = [
                 'id as activityId', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg',
                 'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
@@ -521,10 +523,29 @@ class DoctorActivityService
             $activity = (new DoctorActivityModel())->first($where, $fields);        //活动信息（必须是上架的）
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
+            $timeStatus = 1;                    //活动进行状态 - 0:未开始；1：进行中；2：已结束
+            $nowDate    = date('Y-m-d H:i:s');
+            if ($activity->startTime > $nowDate) {
+                $timeStatus = 0;
+            } else if ($nowDate > $activity->endTime) {
+                $timeStatus = 2;
+            }
+
             if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
             if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
             $result = ['activity' => $activity];
-            $result = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $params['accountId']));
+            $result = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
+
+            $hcpAccountStatus = 0;                      //当前 hcp 状态
+            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountStatus);
+            if ( !$hcpAccountId || !$middleDocInfo) {                           //未登录
+                $hcpAccountStatus = 1;
+            } else if ($middleDocInfo['appVerifyStatus'] != 3) {                //未审核
+                $hcpAccountStatus = 2;
+            }
+
+            $result['hcpAccountStatus']  = $hcpAccountStatus;
+            $result['activityRunStatus'] = $timeStatus;
 
             return ['code' => 200, 'data' => $result, 'msg' => ''];
         } catch (\Exception $e) {
@@ -538,7 +559,7 @@ class DoctorActivityService
     /**
      * 获取医生运营活动用户阶段信息
      */
-    private function getDoctorActivityStageByAccount(int $activityId, $accountId)
+    private function getDoctorActivityStageByAccount(int $activityId, $accountId, int $timeStatus = 0)
     {
         if ( !$activityId) return [];
 
@@ -574,17 +595,34 @@ class DoctorActivityService
             }
         }
 
-        foreach ($stageData as &$stage) {
-            $currentStage = 0;          //是否当前阶段
-            if ($stage['id'] == $stageId) $currentStage = 1;
-            $stage['currentStage'] = $currentStage;
+        $currentStage = 0;          //是否当前阶段
+        $currentIndex = -1;
+        foreach ($stageData as $key => &$stage) {
+            if ($stage['id'] == $stageId) $currentIndex = $key;
 
             //阶段奖励状态
             $rewardStatus = 0;
             if ( !empty($rewardRes[$stage['id']])) $rewardStatus = $rewardRes[$stage['id']];
             $stage['rewardStatus'] = $rewardStatus;
 
+            //进行中 - 未领取的最小阶段
+            if ($rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE && !$currentStage) {
+                $currentStage = 1;
+            }
+            $stage['currentStage'] = $currentStage;
+
             if ( !empty($stage['stageRules'])) $stage['stageRules'] = json_decode($stage['stageRules'], TRUE);
+        }
+        //没有未领取阶段
+        if ( !$currentStage && $stageData) {
+            $index = 0;
+            if ($timeStatus == 1 && !empty($stageData[$currentIndex + 1])) {         //进行中 - 停留在冲刺阶段
+                $index = $currentIndex + 1;
+            }
+            if ($timeStatus == 2 && !empty($stageData[$currentIndex])) {             //已结束 - 停留在当前阶段
+                $index = $currentIndex;
+            }
+            $stageData[$index]['currentStage'] = 1;
         }
 
         return [
@@ -612,7 +650,7 @@ class DoctorActivityService
             //check 医生
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
             if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-                return ['code' => 410002, 'msg' => '您还未审核认证，不能领取该奖励'];
+                return ['code' => 410002, 'msg' => '不符合活动参与条件'];
             }
 
             //check 活动
@@ -673,7 +711,9 @@ class DoctorActivityService
             ];
             $wefRes    = (new AdventureWelfareService())->handel($wefParams);
             if ( !$wefRes || $wefRes['code'] !== 200) {
-                return ['code' => 410004, 'msg' => '奖励领取失败'];
+                $wefMsg = !empty($wefRes['msg']) ? $wefRes['msg'] : '奖励领取失败';
+
+                return ['code' => 410004, 'msg' => $wefMsg];
             }
 
             //更新奖励状态
@@ -791,18 +831,67 @@ class DoctorActivityService
 
 
     /**
-     * 用户参与活动记录
-     * @param $hcpAccountId     hcpAccountId
-     * @param int $activityId 活动ID
-     * @param string $targetType recruit：招募；consult：咨询；orders：带货
+     * 医生参与活动
+     * @params hcpAccountId: 医生 accountId； targetType - 参与类型 recruit：招募,consult：咨询,orders：带货, sourceId:订单号/消费者ID
+     *
      */
-    public function addActivityRecord($hcpAccountId, int $activityId, $targetType = '')
+    public function doctorJoinActivity(array $params)
+    {
+        try {
+            $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : '';     //医生 accountId
+            $targetType   = !empty($params['targetType']) ? $params['targetType'] : '';         //参与活动形式
+            $sourceId     = !empty($params['sourceId']) ? $params['sourceId'] : '';             //订单号/消费者ID
+
+            if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP 传入失败'];
+            if ( !$targetType) return ['code' => 410001, 'msg' => '目标类型传入失败'];
+            if ( !$sourceId) return ['code' => 410001, 'msg' => '订单/消费者ID传入失败'];
+
+            //check 医生
+            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+            if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+                return ['code' => 410002, 'msg' => '您还未审核认证，不能领取该奖励'];
+            }
+
+            $nowDate       = date('Y-m-d H:i:s');
+            $activityWhere = [
+                ['is_show', '=', DoctorActivityModel::ACTIVITY_SHOW_ON],
+                ['start_time', '<=', $nowDate],
+                ['end_time', '>=', $nowDate]
+            ];
+            $activityList  = (new DoctorActivityModel())->search($activityWhere, [], '', ['id']);
+            foreach ($activityList as $activity) {
+                //记录参与信息
+                $params['activityId']  = $activity->id;
+                $params['docRealName'] = $middleDocInfo['realName'];
+                $res                   = $this->addActivityRecord($params);
+                if ( !$res || $res['code'] != 200) {
+                    Log::info('doctorJoinActivity', ['params' => $params, 'result' => $res]);
+                }
+            }
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+
+        return ['code' => 200, 'msg' => ''];
+    }
+
+
+    /**
+     * 用户参与活动记录
+     */
+    public function addActivityRecord(array $params)
     {
         DB::beginTransaction();
         try {
+            $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : '';     //医生 accountId
+            $targetType   = !empty($params['targetType']) ? $params['targetType'] : '';         //参与活动形式
+            $sourceId     = !empty($params['sourceId']) ? $params['sourceId'] : '';             //订单号/消费者ID
+            $activityId   = !empty($params['activityId']) ? $params['activityId'] : 0;          //活动ID
+
             if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP 传入失败'];
             if ( !$activityId) return ['code' => 410001, 'msg' => '活动ID传入失败'];
-            if ( !$targetType) return ['code' => 410001, 'msg' => '目标类型传入失败'];
 
             $recruitCount = 0;              //招募数量
             $consultCount = 0;              //咨询数量
@@ -821,22 +910,29 @@ class DoctorActivityService
             }
             if ( !$recruitCount && !$consultCount && !$ordersCount) return ['code' => 410001, 'msg' => '目标类型传入失败'];
 
-            //check 医生
-            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
-            if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-                return ['code' => 410002, 'msg' => '您还未审核认证，不能领取该奖励'];
+            $nowDate = date('Y-m-d H:i:s');
+
+            //check 参与记录
+            if ($sourceId) {
+                $logWhere = [
+                    'account_id' => $hcpAccountId,
+                    'type'       => $targetType,
+                    'dataset'    => $sourceId
+                ];
+                if ((new DoctorActivityIncentiveLogsModel())->first($logWhere)) {
+                    return ['code' => 410001, 'msg' => '您已参与过该活动了'];
+                }
             }
 
-            //check 活动【上架、正在进行的活动】
-            $nowDate       = date('Y-m-d H:i:s');
-            $activityWhere = [
-                ['id', '=' => $activityId],
-                ['is_show', '=', DoctorActivityModel::ACTIVITY_SHOW_ON],
-                ['start_time', '<=', $nowDate],
-                ['end_time', '>=', $nowDate]
-            ];
-            $activity      = (new DoctorActivityModel())->first($activityWhere);
-            if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
+//            //check 活动【上架、正在进行的活动】
+//            $activityWhere = [
+//                ['id', '=' => $activityId],
+//                ['is_show', '=', DoctorActivityModel::ACTIVITY_SHOW_ON],
+//                ['start_time', '<=', $nowDate],
+//                ['end_time', '>=', $nowDate]
+//            ];
+//            $activity      = (new DoctorActivityModel())->first($activityWhere);
+//            if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
             //活动完成情况
             $stcModel    = new DoctorActivityStatisticsModel();
@@ -898,7 +994,7 @@ class DoctorActivityService
             }
 
             if ($isFinish) {            //完成阶段目标
-                if ( !$this->finishActivityStage($hcpAccountId, $middleDocInfo['realName'], $finishStage)) {
+                if ( !$this->finishActivityStage($params, $finishStage)) {
                     return ['code' => 410004, 'msg' => '阶段奖励发放失败'];
                 }
             }
@@ -910,14 +1006,22 @@ class DoctorActivityService
 
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
+
+        return ['code' => 200, 'msg' => ''];
     }
 
 
     /**
      * 完成活动阶段目标
      */
-    private function finishActivityStage($hcpAccountId, $docRealName, $stage = [], $stageId = 0)
+    private function finishActivityStage(array $params, $stage = [], $stageId = 0)
     {
+        $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : '';     //医生 accountId
+        $targetType   = !empty($params['targetType']) ? $params['targetType'] : '';         //参与活动形式
+        $sourceId     = !empty($params['sourceId']) ? $params['sourceId'] : '';             //订单号/消费者ID
+        $activityId   = !empty($params['activityId']) ? $params['activityId'] : 0;          //活动ID
+        $docRealName  = !empty($params['docRealName']) ? $params['docRealName'] : '';      //医生名称
+
         if ( !$hcpAccountId || ( !$stageId && !$stage)) return FALSE;
 
         if ( !$stage) $stage = (new DoctorActivityStageModel())->first(['id' => $stageId]);
@@ -930,7 +1034,7 @@ class DoctorActivityService
         $pushTemplateCode = config('app.doctorActivityPushTemplateCode') ?? '';
         $pushData         = [
             'accountId' => $hcpAccountId,
-            'link'      => $pushLink ? $pushLink . '?activityId=' . $stage['activity_id'] : '',
+            'link'      => $pushLink ? $pushLink . '?activityId=' . $activityId : '',
             'realName'  => $docRealName,
         ];
         (new MiddleService())->pushJiguangMsg($pushData, $pushTemplateCode, 'doctor');
@@ -938,7 +1042,7 @@ class DoctorActivityService
         //记录阶段奖励
         $rewardModel = new DoctorActivityRewardModel();
         $rewardData  = [
-            'activity_id' => $stage['activity_id'],
+            'activity_id' => $activityId,
             'account_id'  => $hcpAccountId,
             'stage_id'    => $stage['stage_id']
         ];
@@ -951,10 +1055,10 @@ class DoctorActivityService
 
         //todo 记录阶段达成日志
         $log = [
-            'activity_id' => $stage['activity_id'],
+            'activity_id' => $activityId,
             'account_id'  => $hcpAccountId,
-            'type'        => '',
-            'dataset'     => ''
+            'type'        => $targetType,
+            'dataset'     => $sourceId
         ];
         (new DoctorActivityIncentiveLogsModel())->addDataGetId($log);
 
