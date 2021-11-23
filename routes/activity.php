@@ -108,6 +108,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->post('/square/doctor/activity', 'DoctorActivityController@createSquareDoctorActivity'); //创建活动信息
     $router->post('/square/doctor/activity/edit', 'DoctorActivityController@updateSquareDoctorActivity'); //更新活动信息
     $router->get('/square/doctor/activity/info', 'DoctorActivityController@findSquareDoctorActivityInfo'); //获取活动信息
+    $router->post('/square/doctor/activity/show', 'DoctorActivityController@updateSquareDoctorActivityShow'); //活动上下架
 
 });
 

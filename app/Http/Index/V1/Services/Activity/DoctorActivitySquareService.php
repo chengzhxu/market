@@ -19,15 +19,16 @@ class DoctorActivitySquareService
         try {
             $where = [];
             if ( !empty($params['id'])) $where[] = ['id', '=', $params['id']];
-            if ( !empty($params['title'])) $where[] = ['title', 'like', $params['title']];
+            if ( !empty($params['title'])) $where[] = ['title', 'like', '%' . $params['title'] . '%'];
             if ( !empty($params['isShow']) && $params['isShow'] > 0) $where[] = ['is_show', '=', $params['isShow']];
+            if ( !empty($params['type']) && $params['type'] > 0) $where[] = ['type', '=', $params['type']];
 
             $page     = !empty($params['page']) ? $params['page'] : 1;
             $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
             $fields   = [
                 'id', 'title', 'type', 'description', 'pic_url as picUrl', 'target_url as targetUrl',
                 'button_desc as buttonDesc', 'start_time as startTime', 'end_time as endTime', 'is_show as isShow',
-                'sort', 'create_time as createTime', 'update_time as updateTime'
+                'sort', 'manager_name as managerName', 'create_time as createTime', 'update_time as updateTime'
             ];
             [$list, $counts] = (new DoctorActivitySquareModel())->getActivityList($where, $fields, $page, $pageSize);
             foreach ($list as &$row) {
@@ -137,11 +138,17 @@ class DoctorActivitySquareService
     {
         if (empty($data['title'])) return '活动标题不能为空';
         if (empty($data['type'])) return '活动类型不能为空';
-        if (empty($data['description'])) return '活动描述不能为空';
-//        if (empty($data['targetUrl'])) return '活动跳转链接不能为空';
-        if (empty($data['startTime'])) return '活动开始时间不能为空';
-        if (empty($data['endTime'])) return '活动结束时间不能为空';
-        if (strtotime($data['startTime']) >= strtotime($data['endTime'])) return '活动开始时间必须在结束时间之前';
+
+        if ($data['type'] == DoctorActivitySquareModel::DOCTOR_ACTIVITY_DAILY) {          //日常活动
+            if (empty($data['buttonDesc'])) return '活动按钮文字不能为空';
+        } else if ($data['type'] == DoctorActivitySquareModel::DOCTOR_ACTIVITY_HOT) {          //热门活动
+            if (empty($data['description'])) return '活动描述不能为空';
+            if (empty($data['startTime'])) return '活动开始时间不能为空';
+            if (empty($data['endTime'])) return '活动结束时间不能为空';
+            if (strtotime($data['startTime']) >= strtotime($data['endTime'])) return '活动开始时间必须在结束时间之前';
+        }
+
+        if (empty($data['targetUrl'])) return '活动跳转链接不能为空';
         if (empty($data['picUrl'])) return '活动主图不能为空';
         if (empty($data['isShow'])) return '活动上下架状态不能为空';
 
@@ -151,18 +158,20 @@ class DoctorActivitySquareService
     private function doctorActivityToEntity(array $params)
     {
         $data = [
-            'title'       => $params['title'],
-            'description' => $params['description'],
-            'type'        => $params['type'],
-            'pic_url'     => $params['picUrl'],
-            'target_url'  => !empty($params['targetUrl']) ? $params['targetUrl'] : '',
-            'start_time'  => $params['startTime'],
-            'end_time'    => $params['endTime'],
+            'title'      => $params['title'],
+            'type'       => $params['type'],
+            'pic_url'    => $params['picUrl'],
+            'target_url' => !empty($params['targetUrl']) ? $params['targetUrl'] : '',
         ];
 
+        !empty($params['startTime']) && $data['start_time'] = $params['startTime'];
+        !empty($params['endTime']) && $data['end_time'] = $params['endTime'];
         !empty($params['isShow']) && $data['is_show'] = $params['isShow'];
+        !empty($params['description']) && $data['description'] = $params['description'];
         !empty($params['sort']) && $data['sort'] = $params['sort'];
         !empty($params['buttonDesc']) && $data['button_desc'] = $params['buttonDesc'];
+        !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
+        !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
 
         return $data;
     }
@@ -188,7 +197,7 @@ class DoctorActivitySquareService
             'is_show'     => $isShow,
             'update_time' => date('Y-m-d H:i:s')
         ];
-        if ( !$model->updateData($where, $set)) return ['code' => 410003, 'msg' => '操作失败，请联系管理员'];
+        if ( !$model->updateActivity($where, $set)) return ['code' => 410003, 'msg' => '操作失败，请联系管理员'];
 
         return ['code' => 200, 'msg' => ''];
     }
