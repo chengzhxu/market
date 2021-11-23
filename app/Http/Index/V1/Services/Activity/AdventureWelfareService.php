@@ -13,7 +13,6 @@ namespace App\Http\Index\V1\Services\Activity;
 
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
@@ -34,6 +33,9 @@ class AdventureWelfareService
 
         if ( !empty($params['storeId'])) {
             $params = array_merge($params, (new AdventureService())->storeGoodsItem($params['storeId']));
+            if (empty($params['type']) || !method_exists($this, $params['type'])) {
+                return ['code' => 60001, 'msg' => '未找到对应的奖品信息'];
+            }
 
             return $this->{$params['type']}($params);
         }

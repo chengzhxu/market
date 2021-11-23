@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Activity\DoctorActivityService;
+use App\Http\Index\V1\Services\Activity\DoctorActivitySquareService;
 use Illuminate\Http\Request;
 
 class DoctorActivityController extends BaseController
@@ -52,7 +53,7 @@ class DoctorActivityController extends BaseController
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
         $params['accountId'] = $params['hcpAccountId'] ?? NULL;
-        if(!$params['accountId']){
+        if ( !$params['accountId']) {
             if ( !empty($this->request->ylyAuthUser['accountId'])) $params['accountId'] = $this->request->ylyAuthUser['accountId'];
         }
 
@@ -79,4 +80,29 @@ class DoctorActivityController extends BaseController
 
         return $this->response($data, $result['msg'], $result['code']);
     }
+
+
+    /**
+     * 医生活动中心 - 活动列表
+     */
+    public function getSquareActivityList()
+    {
+        $result = (new DoctorActivitySquareService())->getSquareActivityList();
+
+        return $this->response($result, '', 200);
+    }
+
+    /**
+     * 医生活动中心 - 活动详情
+     */
+    public function findSquareActivity()
+    {
+        $activityId = $this->request->input('activityId') ?? 0;
+
+        $result = (new DoctorActivitySquareService())->findSquareActivity($activityId);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
 }
