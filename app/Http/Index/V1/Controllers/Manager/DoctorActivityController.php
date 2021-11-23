@@ -201,26 +201,29 @@ class DoctorActivityController extends BaseController
      */
     public function createSquareDoctorActivity()
     {
-        $params = $this->request->input();
+        $params    = $this->request->input();
+        $saberUser = $this->request->saberUser;
 
         $valida = $this->validateCheck($params,
             [
                 'title'       => 'required',
-                'description' => 'required',
+                'description' => '',
                 'type'        => 'required|int|gt:0|lt:3',
-                'startTime'   => 'required',
-                'endTime'     => 'required',
-                'isShow'      => 'int|gt:0|lt:3',
+                'startTime'   => '',
+                'endTime'     => '',
+                'isShow'      => 'required|int|gt:0|lt:3',
                 'picUrl'      => 'required',
                 'targetUrl'   => 'required',
-                'sort'        => 'int|gt:0',
+                'sort'        => 'required|int|gt:0',
                 'buttonDesc'  => '',                            //按钮文字
             ]
         );
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $result = (new DoctorActivitySquareService())->createDoctorActivity($params);
+        $params['managerName'] = !empty($saberUser['real_name']) ? $saberUser['real_name'] : '';
+        $params['managerId']   = !empty($saberUser['user_id']) ? $saberUser['user_id'] : 0;
+        $result                = (new DoctorActivitySquareService())->createDoctorActivity($params);
 
         return $this->response([], $result['msg'], $result['code']);
     }
