@@ -97,6 +97,12 @@ class DoctorActivityService
             $id   = (new DoctorActivityModel())->addDataGetId($data);
             if ( !$id) return ['code' => 410002, 'msg' => '医生运营活动创建失败'];
 
+            //更新活动详情 URL
+            $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
+            $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+            $set            = ['detail_url' => $appHost . $appDetailRoute . '?activityId=' . $id];
+            (new DoctorActivityModel())->updateActivity(['id' => $id], $set);
+
             $stageData = !empty($params['stageData']) ? $params['stageData'] : [];
             $stageMsg  = $this->createActivityStage($stageData, $id, $data['end_time'], $data['last_time']);
             if ($stageMsg) return ['code' => 410003, 'msg' => $stageMsg];
@@ -186,6 +192,11 @@ class DoctorActivityService
 
             $data                = $this->doctorActivityToEntity($params);
             $data['update_time'] = $nowDate;
+            if ( !$activity->detail_url) {               //更新活动详情 URL
+                $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
+                $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+                $data['detail_url'] = $appHost . $appDetailRoute . '?activityId=' . $params['id'];
+            }
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
             //删除活动阶段信息
             $stageModel->delStage(['activity_id' => $params['id']]);
@@ -648,7 +659,7 @@ class DoctorActivityService
         $currentStage = 0;          //是否当前阶段
         $currentIndex = -1;
         foreach ($stageData as $key => &$stage) {
-            if ( !$stage['store_goods_id']) continue;
+            if ( !$stage['goodsId']) continue;
             if ($stage['id'] == $stageId) $currentIndex = $key;
 
             //阶段奖励状态
