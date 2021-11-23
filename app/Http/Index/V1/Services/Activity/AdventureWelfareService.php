@@ -229,26 +229,12 @@ class AdventureWelfareService
             'account_id' => $params['accountId'],
             'module'     => !empty($params['module']) ? $params['module'] : 'market',
             'remark'     => !empty($params['remark']) ? $params['remark'] : "活动奖励",
-            'store_id'   => 67,
+            'store_id'   => 78,
             'uniqueId'   => $uniqueId,
             'score'      => $score,
         ];
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
-
-        if ($res['code'] == 200) {
-            $taskDetail = [
-                'accountId'   => $params['accountId'],
-                'rewardType'  => 1,
-                'rewardValue' => $score,
-                'title'       => '活动奖励',
-                'uniqueId'    => $uniqueId,
-                'url'         => '',
-                'status'      => 6
-            ];
-
-            (new MiddleService())->addTaskDetail($taskDetail);
-        }
 
         return ['code' => $res['code']];
     }
