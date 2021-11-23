@@ -294,4 +294,18 @@ class DoctorActivityController extends BaseController
 
         return $this->response([], $result['msg'], $result['code']);
     }
+
+
+    /**
+     * 活动事件触发 - test
+     */
+    public function testActivityEvent()
+    {
+        $params = $this->request->input();
+
+        $result = (new DoctorActivityService())->addActivityRecord($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
 }

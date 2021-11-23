@@ -648,6 +648,7 @@ class DoctorActivityService
         $currentStage = 0;          //是否当前阶段
         $currentIndex = -1;
         foreach ($stageData as $key => &$stage) {
+            if ( !$stage['store_goods_id']) continue;
             if ($stage['id'] == $stageId) $currentIndex = $key;
 
             //阶段奖励状态
@@ -762,7 +763,9 @@ class DoctorActivityService
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($reward->reward_start_time))];
             }
 
-            //发放奖励
+            //发放奖励 - check 奖品
+            $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->store_goods_id]);
+            if ( !$storeGoods) return ['code' => 410004, 'msg' => '无效奖品信息'];
             $wefParams = [
                 'accountId' => $params['accountId'],
                 'storeId'   => $reward->store_goods_id
@@ -971,26 +974,25 @@ class DoctorActivityService
             $nowDate = date('Y-m-d H:i:s');
 
             //check 参与记录
+            $logModel = new DoctorActivityIncentiveLogsModel();
             if ($sourceId) {
                 $logWhere = [
                     'account_id' => $hcpAccountId,
                     'type'       => $targetType,
                     'dataset'    => $sourceId
                 ];
-                if ((new DoctorActivityIncentiveLogsModel())->first($logWhere)) {
-                    return ['code' => 410001, 'msg' => '您已参与过该活动了'];
-                }
+                if ($logModel->first($logWhere)) return ['code' => 410001, 'msg' => '您已参与过该活动了'];
             }
 
-//            //check 活动【上架、正在进行的活动】
-//            $activityWhere = [
-//                ['id', '=' => $activityId],
-//                ['is_show', '=', DoctorActivityModel::ACTIVITY_SHOW_ON],
-//                ['start_time', '<=', $nowDate],
-//                ['end_time', '>=', $nowDate]
-//            ];
-//            $activity      = (new DoctorActivityModel())->first($activityWhere);
-//            if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
+            //check 活动【上架、正在进行的活动】
+            $activityWhere = [
+                ['id', '=' => $activityId],
+                ['is_show', '=', DoctorActivityModel::ACTIVITY_SHOW_ON],
+                ['start_time', '<=', $nowDate],
+                ['end_time', '>=', $nowDate]
+            ];
+            $activity      = (new DoctorActivityModel())->first($activityWhere);
+            if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
             //活动完成情况
             $stcModel    = new DoctorActivityStatisticsModel();
@@ -1040,16 +1042,16 @@ class DoctorActivityService
             //更新活动完成情况
             $isFinish = FALSE;
             if ($insertData) {                              //新增
-                $insertData['stage_id'] = $finishStage ? $finishStage->stage_id : 0;
+                $insertData['stage_id'] = $finishStage ? $finishStage->id : 0;
                 $stcModel->addDataGetId($insertData);
 
                 if ($finishStage) $isFinish = TRUE;                             //完成阶段目标
             }
             if ($updateData) {                              //更新
-                if ($finishStage && $stcData['stage_id'] != $finishStage->stage_id) {       //完成阶段目标
+                if ($finishStage && $stcData['stage_id'] != $finishStage->id) {       //完成阶段目标
                     $isFinish = TRUE;
 
-                    $updateData['stage_id'] = $finishStage->stage_id;
+                    $updateData['stage_id'] = $finishStage->id;
                 }
                 $stcModel->updateStatistics($stcWhere, $updateData);
             }
@@ -1059,6 +1061,15 @@ class DoctorActivityService
                     return ['code' => 410004, 'msg' => '阶段奖励发放失败'];
                 }
             }
+
+            //todo 记录日志
+            $log = [
+                'activity_id' => $activityId,
+                'account_id'  => $hcpAccountId,
+                'type'        => $targetType,
+                'dataset'     => $sourceId
+            ];
+            $logModel->addDataGetId($log);
 
             DB::commit();
         } catch (\Exception $e) {
@@ -1078,8 +1089,6 @@ class DoctorActivityService
     private function finishActivityStage(array $params, $stage = [], $stageId = 0)
     {
         $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : '';     //医生 accountId
-        $targetType   = !empty($params['targetType']) ? $params['targetType'] : '';         //参与活动形式
-        $sourceId     = !empty($params['sourceId']) ? $params['sourceId'] : '';             //订单号/消费者ID
         $activityId   = !empty($params['activityId']) ? $params['activityId'] : 0;          //活动ID
         $docRealName  = !empty($params['docRealName']) ? $params['docRealName'] : '';      //医生名称
 
@@ -1112,7 +1121,7 @@ class DoctorActivityService
         $rewardData  = [
             'activity_id' => $activityId,
             'account_id'  => $hcpAccountId,
-            'stage_id'    => $stage['stage_id']
+            'stage_id'    => $stage['id']
         ];
         if ( !$rewardModel->first($rewardData)) {
             $rewardData['store_goods_id'] = $stage['store_goods_id'];
@@ -1124,17 +1133,7 @@ class DoctorActivityService
             $rewardModel->addDataGetId($rewardData);
         }
 
-        //todo 记录阶段达成日志
-        $log = [
-            'activity_id' => $activityId,
-            'account_id'  => $hcpAccountId,
-            'type'        => $targetType,
-            'dataset'     => $sourceId
-        ];
-        (new DoctorActivityIncentiveLogsModel())->addDataGetId($log);
-
         return TRUE;
     }
-
 
 }

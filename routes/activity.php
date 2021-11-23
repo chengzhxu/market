@@ -102,6 +102,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     $router->get('/doctor/activity/info', 'DoctorActivityController@findDoctorActivityInfo');       //获取指定活动信息
     $router->post('/doctor/activity/edit', 'DoctorActivityController@updateDoctorActivity');        //更新指定活动信息
     $router->post('/doctor/activity/show', 'DoctorActivityController@updateDoctorActivityShow');    //更新指定活动上下架状态
+    $router->post('/doctor/activity/event', 'DoctorActivityController@testActivityEvent');          //模拟活动事件触发
     //医生活动中心
     $router->get('/square/doctor/activity/list', 'DoctorActivityController@getSquareDoctorActivityList');     //活动列表
     $router->get('/square/doctor/activity/enum', 'DoctorActivityController@getSquareDoctorActivityEnumList'); //枚举信息
@@ -191,6 +192,13 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/doctor/activity/detail', 'DoctorActivityController@findDoctorActivityDetail');       //活动详情
     $router->post('/doctor/activity/reward', 'DoctorActivityController@getReward');                     //领取奖励
     $router->get('/doctor/activity/rewards', 'DoctorActivityController@myRewards');                     //我的奖励
+
+});
+
+//医生活动中心
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1/'], function ($router) {
+    $router->get('/square/doctor/activity/list', 'DoctorActivityController@getSquareActivityList');       //活动列表
+    $router->get('/square/doctor/activity/detail', 'DoctorActivityController@findSquareActivity');        //活动详情
 
 });
 

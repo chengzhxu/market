@@ -269,4 +269,75 @@ class DoctorActivitySquareService
 
         return $statusList;
     }
+
+
+    /**
+     * 获取医生活动中心活动列表
+     */
+    public function getSquareActivityList()
+    {
+        $where        = [
+            'is_show' => DoctorActivitySquareModel::ACTIVITY_SHOW_ON
+        ];
+        $orderBy      = [
+            'column'    => 'sort',
+            'direction' => 'desc'
+        ];
+        $fields       = [
+            'id as activityId', 'type', 'title', 'description', 'pic_url as picUrl', 'target_url as targetUrl',
+            'start_time as startTime', 'end_time as endTime', 'button_desc as buttonDesc'
+        ];
+        $activityList = (new DoctorActivitySquareModel())->search($where, [], $orderBy, $fields);
+
+        $nowDate   = date('Y-m-d H:i:s');
+        $dailyList = [];                //日常活动
+        $hotList   = [];                  //热门活动
+        foreach ($activityList as $row) {
+            if ($row->startTime > $nowDate) {
+                $runStatusTxt = '未开始';
+                $runStatus    = 1;
+            } else if ($nowDate > $row->endTime) {
+                $runStatusTxt = '已结束';
+                $runStatus    = 3;
+            } else {
+                $runStatusTxt = '进行中';
+                $runStatus    = 2;
+            }
+            if ( !$row->buttonDesc) $row->buttonDesc = $runStatusTxt;
+            $row->runStatus = $runStatus;                                           //活动进行状态
+
+            switch ($row->type) {
+                case DoctorActivitySquareModel::DOCTOR_ACTIVITY_DAILY:              //日常活动
+                    $dailyList[] = $row;
+                    break;
+                case DoctorActivitySquareModel::DOCTOR_ACTIVITY_HOT:                //热门活动
+                    $hotList[] = $row;
+                    break;
+            }
+        }
+
+        return ['dailyList' => $dailyList, 'hotList' => $hotList];
+    }
+
+
+    /**
+     * 获取医生活动中心活动详情
+     */
+    public function findSquareActivity(int $activityId)
+    {
+        if ( !$activityId) return ['code' => 510001, 'msg' => '活动标识传入失败'];
+
+        $where    = [
+            'id'      => $activityId,
+            'is_show' => DoctorActivitySquareModel::ACTIVITY_SHOW_ON
+        ];
+        $fields   = [
+            'id as activityId', 'type', 'title', 'description', 'pic_url as picUrl', 'target_url as targetUrl',
+            'start_time as startTime', 'end_time as endTime'
+        ];
+        $activity = (new DoctorActivitySquareModel())->first($where, $fields);
+        if ( !$activity) return ['code' => 510002, 'msg' => '未找到对应的活动信息'];
+
+        return ['code' => 200, 'data' => $activity, 'msg' => ''];
+    }
 }
