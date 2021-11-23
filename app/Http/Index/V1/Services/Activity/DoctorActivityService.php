@@ -48,8 +48,9 @@ class DoctorActivityService
             $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
             $fields   = [
                 'id', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg', 'manager_name as managerName',
-                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime', 'detail_url as detailUrl',
-                'last_time as lastTime', 'is_show as isShow', 'create_time as createTime', 'update_time as updateTime'
+                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
+                'detail_url as detailUrl', 'last_time as lastTime', 'reward_start_time as rewardStartTime',
+                'is_show as isShow', 'create_time as createTime', 'update_time as updateTime'
             ];
 
             [$list, $counts] = (new DoctorActivityModel())->getActivityList($where, $fields, $page, $pageSize);
@@ -97,7 +98,7 @@ class DoctorActivityService
             if ( !$id) return ['code' => 410002, 'msg' => '医生运营活动创建失败'];
 
             $stageData = !empty($params['stageData']) ? $params['stageData'] : [];
-            $stageMsg  = $this->createActivityStage($stageData, $id);
+            $stageMsg  = $this->createActivityStage($stageData, $id, $data['end_time'], $data['last_time']);
             if ($stageMsg) return ['code' => 410003, 'msg' => $stageMsg];
 
             DB::commit();
@@ -122,15 +123,16 @@ class DoctorActivityService
         $fields   = [
             'id', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg', 'manager_name as managerName',
             'rewarding_type as rewardingType', 'rules_text as rulesText', 'start_time as startTime', 'end_time as endTime',
-            'last_time as lastTime', 'is_show as isShow', 'detail_url as detailUrl', 'header_files as headerFiles',
-            'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg', 'receive_img as receiveImg',
-            'rules_img as rulesImg', 'create_time as createTime', 'update_time as updateTime'
+            'last_time as lastTime', 'reward_start_time as rewardStartTime', 'is_show as isShow', 'detail_url as detailUrl',
+            'header_files as headerFiles', 'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
+            'receive_img as receiveImg', 'rules_img as rulesImg', 'create_time as createTime', 'update_time as updateTime'
         ];
         $activity = (new DoctorActivityModel())->first(['id' => $id], $fields);
         if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
         $activity->rewardingTypeName = $this->selfActivityTypes($activity->rewardingType);
         $activity->showStatusName    = $this->selfActivityShowStatus($activity->isShow);
+        $activity->timeStatusName    = $this->selfActivityTimeStatus($activity->startTime, $activity->endTime);
         if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
         if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
 
@@ -187,7 +189,7 @@ class DoctorActivityService
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
             //删除活动阶段信息
             $stageModel->delStage(['activity_id' => $params['id']]);
-            $stageMsg = $this->createActivityStage($newStage, $params['id']);
+            $stageMsg = $this->createActivityStage($newStage, $params['id'], $data['end_time'], $data['last_time']);
             if ($stageMsg) return ['code' => 410005, 'msg' => $stageMsg];
 
             DB::commit();
@@ -239,7 +241,10 @@ class DoctorActivityService
         if (empty($data['endTime'])) return '活动结束时间不能为空';
         if (strtotime($data['startTime']) >= strtotime($data['endTime'])) return '活动开始时间必须在结束时间之前';
         if (empty($data['lastTime'])) return '活动最后领奖时间不能为空';
-        if (strtotime($data['endTime']) >= strtotime($data['lastTime'])) return '活动领奖时间必须在结束时间之后';
+        if (strtotime($data['endTime']) >= strtotime($data['lastTime'])) return '活动领奖截止时间必须在结束时间之后';
+        if ( !empty($data['rewardStartTime']) && strtotime($data['rewardStartTime']) >= strtotime($data['lastTime'])) {
+            return '活动领奖开始时间必须在领奖截止时间之前';
+        }
         if (empty($data['picImg'])) return '活动背景图不能为空';
 
         return '';
@@ -269,6 +274,7 @@ class DoctorActivityService
         !empty($params['rulesImg']) && $data['rules_img'] = $params['rulesImg'];
         !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
         !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
+        !empty($params['rewardStartTime']) && $data['reward_start_time'] = $params['rewardStartTime'];
 
         return $data;
     }
@@ -300,10 +306,13 @@ class DoctorActivityService
     /**
      * 创建医生运营活动阶段
      */
-    private function createActivityStage(array $stageData, int $activityId)
+    private function createActivityStage(array $stageData, int $activityId, $endTime, $lastTime)
     {
         if ( !$stageData) return '阶段目标不能为空';
         if ( !$activityId) return '未指定活动主体';
+
+        $lastDiffDays = 0;
+        if ($endTime && $lastTime) $lastDiffDays = diffDays($endTime, $lastTime);
 
         $stageModel = new DoctorActivityStageModel();
 
@@ -315,20 +324,25 @@ class DoctorActivityService
             if (empty($stage['stageDesc'])) return '活动第【' . $step . '】阶段描述为空';
             if ( !$stageRules) return '活动第【' . $step . '】阶段规则为空';
             if (empty($stage['goodsId'])) return '活动第【' . $step . '】阶段奖品为空';
+            $rewardStartDays = !empty($stage['rewardStartDays']) ? intval($stage['rewardStartDays']) : 0;   //领奖开始天数
+            if ($rewardStartDays && $rewardStartDays > $lastDiffDays) {
+                return '活动第【' . $step . '】阶段领奖天数超过活动结束时间与领奖截止时间天数';
+            }
 
             $checkRulesRes = $this->calculateStageTarget($stageRules);
             if ( !$checkRulesRes || $checkRulesRes['code'] != 200) return '活动第【' . $step . '】阶段规则验证失败';
             if ($checkRulesRes['res']) return '活动第【' . $step . '】阶段规则条件异常';
 
             $stage = [
-                'activity_id'    => $activityId,
-                'stage_title'    => $stage['stageTitle'],
-                'stage_desc'     => $stage['stageDesc'],
-                'stage_rules'    => json_encode($stageRules),
-                'sort'           => !empty($stage['sort']) ? $stage['sort'] : $step,
-                'store_goods_id' => $stage['goodsId'],
-                'push_title'     => !empty($stage['pushTitle']) ? $stage['pushTitle'] : '',
-                'push_msg'       => !empty($stage['pushMsg']) ? $stage['pushMsg'] : ''
+                'activity_id'       => $activityId,
+                'stage_title'       => $stage['stageTitle'],
+                'stage_desc'        => $stage['stageDesc'],
+                'stage_rules'       => json_encode($stageRules),
+                'sort'              => !empty($stage['sort']) ? $stage['sort'] : $step,
+                'store_goods_id'    => $stage['goodsId'],
+                'reward_start_days' => $rewardStartDays,
+                'push_title'        => !empty($stage['pushTitle']) ? $stage['pushTitle'] : '',
+                'push_msg'          => !empty($stage['pushMsg']) ? $stage['pushMsg'] : ''
             ];
             //创建活动阶段
             if ( !$stageModel->addDataGetId($stage)) return '活动第【' . $step . '】阶段创建失败';;
@@ -692,6 +706,12 @@ class DoctorActivityService
             //check 活动
             $activity = (new DoctorActivityModel())->first(['id' => $params['activityId']]);
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
+            if ($nowTime > $activity->last_time) {
+                return ['code' => 410003, 'msg' => "已超出领取奖品的最后期限 \n " . date('Y-m-d h:i', strtotime($activity->last_time))];
+            }
+            if (strtotime($activity->reward_start_time) && $activity->reward_start_time > $nowTime) {
+                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($activity->reward_start_time))];
+            }
 
             //check 阶段
             $stage = (new DoctorActivityStageModel())->first(['id' => $params['stageId']]);
@@ -738,7 +758,9 @@ class DoctorActivityService
             if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
-            if ($activity->last_time > $nowTime) return ['code' => 410003, 'msg' => '已超出领取奖品的最后期限'];
+            if (strtotime($reward->reward_start_time) && $reward->reward_start_time > $nowTime) {
+                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($reward->reward_start_time))];
+            }
 
             //发放奖励
             $wefParams = [
@@ -1009,7 +1031,10 @@ class DoctorActivityService
             foreach ($stageList as $stage) {
                 //判断是否达到阶段目标
                 $finishRes = $this->calculateStageTarget(json_decode($stage->stage_rules, TRUE));
-                if ($finishRes && $finishRes['code'] == 200 && $finishRes['res'] == TRUE) $finishStage = $stage;
+                if ($finishRes && $finishRes['code'] == 200) {
+                    if ( !$finishRes['res']) break;                                 //阶段未完成，则跳出，不check下一阶段
+                    if ($finishRes['res'] == TRUE) $finishStage = $stage;           //阶段完成
+                }
             }
 
             //更新活动完成情况
@@ -1064,16 +1089,23 @@ class DoctorActivityService
 
         if ( !$stage) return FALSE;
         $stage = json_decode(json_encode($stage), TRUE);
-
-        //push 阶段完成推送
-        $pushLink         = config('app.doctorActivityPushLink') ?? '';
-        $pushTemplateCode = config('app.doctorActivityPushTemplateCode') ?? '';
-        $pushData         = [
-            'accountId' => $hcpAccountId,
-            'link'      => $pushLink ? $pushLink . '?activityId=' . $activityId : '',
-            'realName'  => $docRealName,
-        ];
-        (new MiddleService())->pushJiguangMsg($pushData, $pushTemplateCode, 'doctor');
+        if ( !empty($stage['push_msg'])) {                  //已配置推送内容 - push 阶段完成推送
+            $doctorName       = '{doctorName}';
+            $pushLink         = config('app.doctorActivityPushLink') ?? '';
+            $pushTemplateCode = config('app.doctorActivityPushTemplateCode') ?? '';
+            $title            = !empty($stage['push_title']) ? $stage['push_title'] : '';
+            $content          = $stage['push_msg'];
+            if ($title && strpos($title, $doctorName) !== FALSE) $title = str_replace($doctorName, $docRealName, $title);
+            if (strpos($content, $doctorName) !== FALSE) $content = str_replace($doctorName, $docRealName, $content);
+            $pushData = [
+                'accountId' => $hcpAccountId,
+                'link'      => $pushLink ? $pushLink . '?activityId=' . $activityId : '',
+                'realName'  => $docRealName,
+                'content'   => $content,
+                'title'     => $title
+            ];
+            (new MiddleService())->pushJiguangMsg($pushData, $pushTemplateCode, 'doctor');
+        }
 
         //记录阶段奖励
         $rewardModel = new DoctorActivityRewardModel();
@@ -1084,7 +1116,10 @@ class DoctorActivityService
         ];
         if ( !$rewardModel->first($rewardData)) {
             $rewardData['store_goods_id'] = $stage['store_goods_id'];
-            $rewardData['status']         = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE;
+            if ( !empty($stage['reward_start_days']) && $stage['reward_start_days'] > 0) {             //计算开始领奖时间
+                $rewardData['reward_start_time'] = date('Y-m-d h:i:s', time() + $stage['reward_start_days'] * 24 * 3600);
+            }
+            $rewardData['status'] = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE;
 
             $rewardModel->addDataGetId($rewardData);
         }

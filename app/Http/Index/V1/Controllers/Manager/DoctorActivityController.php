@@ -53,24 +53,25 @@ class DoctorActivityController extends BaseController
 
         $valida = $this->validateCheck($params,
             [
-                'title'         => 'required',
-                'remark'        => 'required',
-                'description'   => 'required',
-                'shareThumbImg' => 'required',
-                'rulesText'     => 'required',
-                'rewardingType' => 'required|int|gt:0|lt:3',
-                'startTime'     => 'required',
-                'endTime'       => 'required',
-                'lastTime'      => 'required',
-                'isShow'        => 'int|gt:0|lt:3',
-                'detailUrl'     => '',                      //活动详情地址
-                'headerFiles'   => '',                      //头部 Banner
-                'footFiles'     => '',                      //底部 Banner
-                'picImg'        => 'required',              //背景图
-                'myrewardImg'   => 'required',              //我的奖品背景图
-                'receiveImg'    => 'required',              //【立即领奖】 按钮背景图
-                'rulesImg'      => 'required',              //活动规则背景图
-                'stageData'     => ''                       //活动阶段
+                'title'           => 'required',
+                'remark'          => 'required',
+                'description'     => 'required',
+                'shareThumbImg'   => 'required',
+                'rulesText'       => 'required',
+                'rewardingType'   => 'required|int|gt:0|lt:3',
+                'startTime'       => 'required',
+                'endTime'         => 'required',
+                'rewardStartTime' => '',                    //开始领奖时间
+                'lastTime'        => 'required',            //领奖截止时间
+                'isShow'          => 'int|gt:0|lt:3',
+                'detailUrl'       => '',                      //活动详情地址
+                'headerFiles'     => '',                      //头部 Banner
+                'footFiles'       => '',                      //底部 Banner
+                'picImg'          => 'required',              //背景图
+                'myrewardImg'     => 'required',              //我的奖品背景图
+                'receiveImg'      => 'required',              //【立即领奖】 按钮背景图
+                'rulesImg'        => 'required',              //活动规则背景图
+                'stageData'       => ''                       //活动阶段
             ]
         );
 
@@ -105,25 +106,26 @@ class DoctorActivityController extends BaseController
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
             [
-                'id'            => 'required|int|gt:0',
-                'title'         => 'required',
-                'remark'        => 'required',
-                'description'   => 'required',
-                'shareThumbImg' => 'required',
-                'rulesText'     => 'required',
-                'rewardingType' => 'required|int|gt:0|lt:3',
-                'startTime'     => 'required',
-                'endTime'       => 'required',
-                'lastTime'      => 'required',
-                'isShow'        => 'int|gt:0|lt:3',
-                'detailUrl'     => '',                      //活动详情地址
-                'headerFiles'   => '',                      //头部 Banner
-                'footFiles'     => '',                      //底部 Banner
-                'picImg'        => 'required',              //背景图
-                'myrewardImg'   => 'required',              //我的奖品背景图
-                'receiveImg'    => 'required',              //【立即领奖】 按钮背景图
-                'rulesImg'      => 'required',              //活动规则背景图
-                'stageData'     => ''                       //活动阶段
+                'id'              => 'required|int|gt:0',
+                'title'           => 'required',
+                'remark'          => 'required',
+                'description'     => 'required',
+                'shareThumbImg'   => 'required',
+                'rulesText'       => 'required',
+                'rewardingType'   => 'required|int|gt:0|lt:3',
+                'startTime'       => 'required',
+                'endTime'         => 'required',
+                'rewardStartTime' => '',                    //开始领奖时间
+                'lastTime'        => 'required',            //领奖截止时间
+                'isShow'          => 'int|gt:0|lt:3',
+                'detailUrl'       => '',                      //活动详情地址
+                'headerFiles'     => '',                      //头部 Banner
+                'footFiles'       => '',                      //底部 Banner
+                'picImg'          => 'required',              //背景图
+                'myrewardImg'     => 'required',              //我的奖品背景图
+                'receiveImg'      => 'required',              //【立即领奖】 按钮背景图
+                'rulesImg'        => 'required',              //活动规则背景图
+                'stageData'       => ''                       //活动阶段
             ]
         );
 
