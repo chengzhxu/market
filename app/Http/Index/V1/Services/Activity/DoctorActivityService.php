@@ -26,7 +26,7 @@ class DoctorActivityService
     {
         try {
             $where = [];
-            if ( !empty($params['title'])) $where[] = ['title', 'like', $params['title']];
+            if ( !empty($params['title'])) $where[] = ['title', 'like', '%' . $params['title'] . '%'];
             if ( !empty($params['isShow']) && $params['isShow'] > 0) $where[] = ['is_show', '=', $params['isShow']];
             if ( !empty($params['timeStatus']) && $params['timeStatus'] > 0) {
                 $nowDate = date('Y-m-d H:i:s');
@@ -60,7 +60,7 @@ class DoctorActivityService
                 $row->rewardingTypeName = $this->selfActivityTypes($row->rewardingType);
                 $row->showStatusName    = $this->selfActivityShowStatus($row->isShow);
                 $row->timeStatusName    = $this->selfActivityTimeStatus($row->startTime, $row->endTime);
-                $row->joinNums          = !empty($activityJoinCounts[$row->id]) ? $activityJoinCounts[$row->id] : 0; // 参与人数
+                $row->joinNums          = !empty($activityJoinCounts[$row->id]) ? $activityJoinCounts[$row->id] : 0; //
             }
 
             $result = [
@@ -166,17 +166,28 @@ class DoctorActivityService
             if ( !$activity) return ['code' => 410002, 'msg' => '未获取到对应的活动信息'];
             $nowDate = date('Y-m-d H:i:s');
 
-            if ($activity->start_time <= $nowDate) return ['code' => 410003, 'msg' => '活动进行中或已结束，不允许修改'];
+            $isStart = FALSE;                  //可以更新
+            if ($activity->start_time <= $nowDate) $isStart = TRUE;               //活动已开始/结束 - 不可修改
 
             $validateMsg = $this->validateDoctorActivity($params);
             if ($validateMsg) return ['code' => 410001, 'msg' => $validateMsg];
+
+            $stageModel = new DoctorActivityStageModel();
+            $newStage   = $params['stageData'];
+            if ($isStart) {                     //活动已开始/结束
+                $oldStage = $stageModel->search(['activity_id' => $params['id']]);
+                $oldStage = json_decode(json_encode($oldStage), TRUE);
+                if ( !$this->checkStageFieldsOfUpdate($oldStage, $newStage)) {
+                    return ['code' => 410004, 'msg' => '活动已开始/已结束，不能修改阶段目标信息'];
+                }
+            }
 
             $data                = $this->doctorActivityToEntity($params);
             $data['update_time'] = $nowDate;
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
             //删除活动阶段信息
-            (new DoctorActivityStageModel())->delStage(['activity_id' => $params['id']]);
-            $stageMsg = $this->createActivityStage($params['stageData'], $params['id']);
+            $stageModel->delStage(['activity_id' => $params['id']]);
+            $stageMsg = $this->createActivityStage($newStage, $params['id']);
             if ($stageMsg) return ['code' => 410005, 'msg' => $stageMsg];
 
             DB::commit();
@@ -243,23 +254,46 @@ class DoctorActivityService
             'share_thumbimg' => $params['shareThumbImg'],
             'rules_text'     => $params['rulesText'],
             'rewarding_type' => $params['rewardingType'],
-            'manager_name'   => !empty($params['managerName']) ? $params['managerName'] : '',
-            'manager_id'     => !empty($params['managerId']) ? $params['managerId'] : 0,
             'start_time'     => $params['startTime'],
             'end_time'       => $params['endTime'],
             'last_time'      => $params['lastTime'],
-            'detail_url'     => !empty($params['detailUrl']) ? $params['detailUrl'] : '',
             'pic_img'        => $params['picImg'],
         ];
 
         !empty($params['isShow']) && $data['is_show'] = $params['isShow'];
+        !empty($params['detailUrl']) && $data['detail_url'] = $params['detailUrl'];
         !empty($params['headerFiles']) && $data['header_files'] = json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE);
         !empty($params['footFiles']) && $data['foot_files'] = json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE);
         !empty($params['myrewardImg']) && $data['myreward_img'] = $params['myrewardImg'];
         !empty($params['receiveImg']) && $data['receive_img'] = $params['receiveImg'];
         !empty($params['rulesImg']) && $data['rules_img'] = $params['rulesImg'];
+        !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
+        !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
 
         return $data;
+    }
+
+
+    private function checkStageFieldsOfUpdate(array $oldStage, array $newStage)
+    {
+        if ( !$oldStage || !$newStage) return FALSE;
+
+        foreach ($oldStage as $key => $os) {
+            $newStageRow   = !empty($newStage[$key]) ? $newStage[$key] : [];
+            $newStageRules = !empty($newStageRow['stageRules']) ? $newStageRow['stageRules'] : NULL;
+
+            if ( !$newStageRules || json_encode($newStageRules) !== $os['stage_rules']) {     //阶段条件变更
+                return FALSE;
+            }
+        }
+
+        $oldGoodsIdArr = array_column($oldStage, 'store_goods_id');
+        $newGoodsIdArr = array_column($newStage, 'goodsId');
+        if ($oldGoodsIdArr != $newGoodsIdArr) {                 //阶段奖品变更
+            return FALSE;
+        }
+
+        return TRUE;
     }
 
 
@@ -533,8 +567,10 @@ class DoctorActivityService
 
             if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
             if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
-            $result = ['activity' => $activity];
-            $result = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
+            $activity->startTime = date('Y-m-d H:i', strtotime($activity->startTime));
+            $activity->endTime   = date('Y-m-d H:i', strtotime($activity->endTime));
+            $result              = ['activity' => $activity];
+            $result              = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
 
             $hcpAccountStatus = 0;                      //当前 hcp 状态
             $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountStatus);
