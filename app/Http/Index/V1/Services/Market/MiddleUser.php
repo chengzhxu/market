@@ -204,10 +204,17 @@ class MiddleUser
 
     /**
      * 完成一次有效咨询
+     * @param array $params
+     * @return array
      */
     public function consultingValid(array $params)
     {
-        $res = (new DoctorActivityService())->addActivityRecord($params['accountId'],13,'consult');
+        $data = [
+            'hcpAccountId' => $params['accountId'],
+            'targetType'   => 'consult',
+            'sourceId'     => $params['consultNo']
+        ];
+        $res  = (new DoctorActivityService())->doctorJoinActivity($data);
         Log::info('consultingValid', [$res, $params]);
 
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
