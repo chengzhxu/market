@@ -48,7 +48,7 @@ class DoctorActivityService
             $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
             $fields   = [
                 'id', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg', 'manager_name as managerName',
-                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
+                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime', 'detail_url as detailUrl',
                 'last_time as lastTime', 'is_show as isShow', 'create_time as createTime', 'update_time as updateTime'
             ];
 
@@ -222,7 +222,7 @@ class DoctorActivityService
             'is_show'     => $isShow,
             'update_time' => date('Y-m-d H:i:s')
         ];
-        if ( !$model->updateData($where, $set)) return ['code' => 410003, 'msg' => '操作失败，请联系管理员'];
+        if ( !$model->updateActivity($where, $set)) return ['code' => 410003, 'msg' => '操作失败，请联系管理员'];
 
         return ['code' => 200, 'msg' => ''];
     }
