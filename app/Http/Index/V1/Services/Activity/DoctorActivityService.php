@@ -1109,13 +1109,13 @@ class DoctorActivityService
 
         if ( !$stage) return FALSE;
         $stage = json_decode(json_encode($stage), TRUE);
-        if ( !empty($stage['push_msg'])) {                  //已配置推送内容 - push 阶段完成推送
+        if ( !empty($stage['push_title']) && !empty($stage['push_msg'])) {                  //已配置推送内容 - push 阶段完成推送
             $doctorName       = '{doctorName}';
             $pushLink         = config('app.doctorActivityPushLink') ?? '';
             $pushTemplateCode = config('app.doctorActivityPushTemplateCode') ?? '';
-            $title            = !empty($stage['push_title']) ? $stage['push_title'] : '';
+            $title            = $stage['push_title'];
             $content          = $stage['push_msg'];
-            if ($title && strpos($title, $doctorName) !== FALSE) $title = str_replace($doctorName, $docRealName, $title);
+            if (strpos($title, $doctorName) !== FALSE) $title = str_replace($doctorName, $docRealName, $title);
             if (strpos($content, $doctorName) !== FALSE) $content = str_replace($doctorName, $docRealName, $content);
             $pushData = [
                 'accountId' => $hcpAccountId,
