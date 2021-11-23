@@ -236,20 +236,6 @@ class AdventureWelfareService
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams);
 
-        if ($res['code'] == 200) {
-            $taskDetail = [
-                'accountId'   => $params['accountId'],
-                'rewardType'  => 1,
-                'rewardValue' => $score,
-                'title'       => '活动奖励',
-                'uniqueId'    => $uniqueId,
-                'url'         => '',
-                'status'      => 6
-            ];
-
-            (new MiddleService())->addTaskDetail($taskDetail);
-        }
-
         return ['code' => $res['code']];
     }
 
