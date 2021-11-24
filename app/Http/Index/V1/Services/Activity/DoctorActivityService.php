@@ -535,10 +535,10 @@ class DoctorActivityService
                 'key' => DoctorActivityStageModel::ACTIVITY_TARGET_CONSULT,
                 'val' => '咨询数量'
             ],
-            [
-                'key' => DoctorActivityStageModel::ACTIVITY_TARGET_ORDERS,
-                'val' => '带货订单'
-            ]
+//            [
+//                'key' => DoctorActivityStageModel::ACTIVITY_TARGET_ORDERS,
+//                'val' => '带货订单'
+//            ]
         ];
 
         return $list;
@@ -986,6 +986,7 @@ class DoctorActivityService
             $targetType   = !empty($params['targetType']) ? $params['targetType'] : '';         //参与活动形式
             $sourceId     = !empty($params['sourceId']) ? $params['sourceId'] : '';             //订单号/消费者ID
             $activityId   = !empty($params['activityId']) ? $params['activityId'] : 0;          //活动ID
+            $num          = !empty($params['num']) ? $params['num'] : 1;                        //数量
 
             if ( !$hcpAccountId) return ['code' => 410001, 'msg' => 'HCP 传入失败'];
             if ( !$activityId) return ['code' => 410001, 'msg' => '活动ID传入失败'];
