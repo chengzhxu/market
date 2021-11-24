@@ -180,28 +180,27 @@ class DoctorActivityService
             $validateMsg = $this->validateDoctorActivity($params);
             if ($validateMsg) return ['code' => 410001, 'msg' => $validateMsg];
 
-            $stageModel = new DoctorActivityStageModel();
-            $newStage   = $params['stageData'];
-            if ($isStart) {                     //活动已开始/结束
-                $oldStage = $stageModel->search(['activity_id' => $params['id']]);
-                $oldStage = json_decode(json_encode($oldStage), TRUE);
-                if ( !$this->checkStageFieldsOfUpdate($oldStage, $newStage)) {
-                    return ['code' => 410004, 'msg' => '活动已开始/已结束，不能修改阶段目标信息'];
-                }
-            }
-
             $data                = $this->doctorActivityToEntity($params);
             $data['update_time'] = $nowDate;
-            if ( !$activity->detail_url) {               //更新活动详情 URL
-                $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
-                $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-                $data['detail_url'] = $appHost . $appDetailRoute . '?activityId=' . $params['id'];
-            }
+            //更新活动详情 URL
+            $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
+            $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+            $data['detail_url'] = $appHost . $appDetailRoute . '?activityId=' . $params['id'];
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
-            //删除活动阶段信息
-            $stageModel->delStage(['activity_id' => $params['id']]);
-            $stageMsg = $this->createActivityStage($newStage, $params['id'], $data['end_time'], $data['last_time']);
-            if ($stageMsg) return ['code' => 410005, 'msg' => $stageMsg];
+
+            $stageModel = new DoctorActivityStageModel();
+            $newStage   = $params['stageData'];
+            if ($isStart) {                     //活动已开始/结束 - 更新原有活动阶段信息，避免阶段ID变更
+                $oldStage = $stageModel->search(['activity_id' => $params['id']]);
+                $oldStage = json_decode(json_encode($oldStage), TRUE);
+
+                $stageMsg = $this->checkStageFieldsOfUpdate($oldStage, $newStage, $data['end_time'], $data['last_time']);
+                if ($stageMsg) return ['code' => 410004, 'msg' => '活动已开始/已结束，' . $stageMsg];
+            } else {                              //未开始活动 - 删除活动阶段信息并新增
+                $stageModel->delStage(['activity_id' => $params['id']]);
+                $stageMsg = $this->createActivityStage($newStage, $params['id'], $data['end_time'], $data['last_time']);
+                if ($stageMsg) return ['code' => 410005, 'msg' => $stageMsg];
+            }
 
             DB::commit();
         } catch (\Exception $e) {
@@ -291,26 +290,50 @@ class DoctorActivityService
     }
 
 
-    private function checkStageFieldsOfUpdate(array $oldStage, array $newStage)
+    private function checkStageFieldsOfUpdate(array $oldStage, array $newStage, $endTime, $lastTime)
     {
-        if ( !$oldStage || !$newStage) return FALSE;
+        if ( !$oldStage || !$newStage) return '活动阶段信息不能为空';
+
+        $stageModel   = new DoctorActivityStageModel();
+        $lastDiffDays = 0;
+        if ($endTime && $lastTime) $lastDiffDays = diffDays($endTime, $lastTime);
 
         foreach ($oldStage as $key => $os) {
-            $newStageRow   = !empty($newStage[$key]) ? $newStage[$key] : [];
+            $step = $key + 1;
+
+            $newStageRow = !empty($newStage[$key]) ? $newStage[$key] : [];
+            if ($newStageRow && !isset($newStageRow['sort'])) $newStage[$key]['sort'] = $step;
+
             $newStageRules = !empty($newStageRow['stageRules']) ? $newStageRow['stageRules'] : NULL;
 
-            if ( !$newStageRules || json_encode($newStageRules) !== $os['stage_rules']) {     //阶段条件变更
-                return FALSE;
+            //阶段条件变更
+            if ( !$newStageRules || json_encode($newStageRules) !== $os['stage_rules']) return '阶段目标条件不能变更';
+
+            $rewardStartDays = !empty($stage['rewardStartDays']) ? intval($stage['rewardStartDays']) : 0;   //领奖开始天数
+            if ($rewardStartDays && $rewardStartDays > $lastDiffDays) {
+                return '活动第【' . $step . '】阶段领奖天数超过活动结束时间与领奖截止时间天数';
             }
+
+            //更新阶段信息
+            $newStageItem = [
+                'stage_title'       => $newStageRow['stageTitle'],
+                'stage_desc'        => $newStageRow['stageDesc'],
+                'reward_start_days' => $rewardStartDays,
+                'push_title'        => !empty($newStageRow['pushTitle']) ? $newStageRow['pushTitle'] : '',
+                'push_msg'          => !empty($newStageRow['pushMsg']) ? $newStageRow['pushMsg'] : ''
+            ];
+            $stageModel->updateStage(['id' => $os['id']], $newStageItem);
         }
 
         $oldGoodsIdArr = array_column($oldStage, 'store_goods_id');
         $newGoodsIdArr = array_column($newStage, 'goodsId');
-        if ($oldGoodsIdArr != $newGoodsIdArr) {                 //阶段奖品变更
-            return FALSE;
-        }
+        if ($oldGoodsIdArr != $newGoodsIdArr) return '阶段奖品不能变更';             //阶段奖品变更
 
-        return TRUE;
+        $oldGoodsSort = array_column($oldStage, 'sort');
+        $newGoodsSort = array_column($newStage, 'sort');
+        if ($oldGoodsSort != $newGoodsSort) return '阶段顺序不能变更';             //阶段顺序变更
+
+        return '';
     }
 
 
@@ -361,6 +384,7 @@ class DoctorActivityService
 
         return '';
     }
+
 
     /**
      * 计算目标完成情况
@@ -582,12 +606,12 @@ class DoctorActivityService
             $activity = (new DoctorActivityModel())->first($where, $fields);        //活动信息（必须是上架的）
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
-            $timeStatus = 1;                    //活动进行状态 - 0:未开始；1：进行中；2：已结束
+            $timeStatus = 2;                    //活动进行状态 - 2:未开始；1：进行中；2：已结束
             $nowDate    = date('Y-m-d H:i:s');
             if ($activity->startTime > $nowDate) {
-                $timeStatus = 0;
+                $timeStatus = 1;
             } else if ($nowDate > $activity->endTime) {
-                $timeStatus = 2;
+                $timeStatus = 3;
             }
 
             if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
@@ -656,27 +680,28 @@ class DoctorActivityService
             }
         }
 
-        $currentStage = 0;          //是否当前阶段
-        $currentIndex = -1;
+        $currentStageFlag = FALSE;
+        $currentIndex     = -1;
         foreach ($stageData as $key => &$stage) {
             if ( !$stage['goodsId']) continue;
             if ($stage['id'] == $stageId) $currentIndex = $key;
 
-            //阶段奖励状态
-            $rewardStatus = 0;
+            $currentStage = 0;          //是否当前阶段
+            $rewardStatus = 0;          //阶段奖励状态
             if ( !empty($rewardRes[$stage['id']])) $rewardStatus = $rewardRes[$stage['id']];
             $stage['rewardStatus'] = $rewardStatus;
 
             //进行中 - 未领取的最小阶段
-            if ($rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE && !$currentStage) {
-                $currentStage = 1;
+            if ($rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE && !$currentStageFlag) {
+                $currentStage     = 1;
+                $currentStageFlag = TRUE;
             }
             $stage['currentStage'] = $currentStage;
 
             if ( !empty($stage['stageRules'])) $stage['stageRules'] = json_decode($stage['stageRules'], TRUE);
         }
         //没有未领取阶段
-        if ( !$currentStage && $stageData) {
+        if ( !$currentStageFlag && $stageData) {
             $index = 0;
             if ($timeStatus == 1 && !empty($stageData[$currentIndex + 1])) {         //进行中 - 停留在冲刺阶段
                 $index = $currentIndex + 1;

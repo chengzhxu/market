@@ -45,6 +45,14 @@ class DoctorActivityStageModel extends BaseModel
     }
 
 
+    public function updateStage(array $where, array $set)
+    {
+        if ( !$where || !$set) return FALSE;
+
+        return DB::connection($this->conn)->table($this->tableName)->where($where)->update($set);
+    }
+
+
     /**
      * 删除活动阶段信息
      */
