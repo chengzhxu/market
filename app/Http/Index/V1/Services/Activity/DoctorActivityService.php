@@ -263,28 +263,27 @@ class DoctorActivityService
     private function doctorActivityToEntity(array $params)
     {
         $data = [
-            'title'          => $params['title'],
-            'remark'         => $params['remark'],
-            'description'    => $params['description'],
-            'share_thumbimg' => $params['shareThumbImg'],
-            'rules_text'     => $params['rulesText'],
-            'rewarding_type' => $params['rewardingType'],
-            'start_time'     => $params['startTime'],
-            'end_time'       => $params['endTime'],
-            'last_time'      => $params['lastTime'],
-            'pic_img'        => $params['picImg'],
+            'title'             => $params['title'],
+            'remark'            => $params['remark'],
+            'description'       => $params['description'],
+            'share_thumbimg'    => $params['shareThumbImg'],
+            'rules_text'        => $params['rulesText'],
+            'rewarding_type'    => $params['rewardingType'],
+            'start_time'        => $params['startTime'],
+            'end_time'          => $params['endTime'],
+            'last_time'         => $params['lastTime'],
+            'pic_img'           => $params['picImg'],
+            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : NULL,
+            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : NULL,
+            'reward_start_time' => !empty($params['rewardStartTime']) ? $params['rewardStartTime'] : ''
         ];
 
         !empty($params['isShow']) && $data['is_show'] = $params['isShow'];
-        !empty($params['detailUrl']) && $data['detail_url'] = $params['detailUrl'];
-        !empty($params['headerFiles']) && $data['header_files'] = json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE);
-        !empty($params['footFiles']) && $data['foot_files'] = json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE);
         !empty($params['myrewardImg']) && $data['myreward_img'] = $params['myrewardImg'];
         !empty($params['receiveImg']) && $data['receive_img'] = $params['receiveImg'];
         !empty($params['rulesImg']) && $data['rules_img'] = $params['rulesImg'];
         !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
         !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
-        !empty($params['rewardStartTime']) && $data['reward_start_time'] = $params['rewardStartTime'];
 
         return $data;
     }
@@ -746,7 +745,7 @@ class DoctorActivityService
             if ($nowTime > $activity->last_time) {
                 return ['code' => 410003, 'msg' => "已超出领取奖品的最后期限 \n " . date('Y-m-d h:i', strtotime($activity->last_time))];
             }
-            if (strtotime($activity->reward_start_time) && $activity->reward_start_time > $nowTime) {
+            if (strtotime($activity->reward_start_time) > 0 && $activity->reward_start_time > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($activity->reward_start_time))];
             }
 
@@ -795,7 +794,7 @@ class DoctorActivityService
             if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
-            if (strtotime($reward->reward_start_time) && $reward->reward_start_time > $nowTime) {
+            if (strtotime($reward->reward_start_time) > 0 && $reward->reward_start_time > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($reward->reward_start_time))];
             }
 
