@@ -595,7 +595,7 @@ class DoctorActivityService
                 'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
                 'last_time as lastTime', 'detail_url as detailUrl', 'header_files as headerFiles',
                 'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
-                'receive_img as receiveImg', 'rules_img as rulesImg'
+                'receive_img as receiveImg', 'rules_img as rulesImg', 'rules_text as rulesText'
             ];
             $where    = [
                 'id'      => $params['activityId'],
