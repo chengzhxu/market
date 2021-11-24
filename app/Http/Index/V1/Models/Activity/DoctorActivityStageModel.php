@@ -32,8 +32,8 @@ class DoctorActivityStageModel extends BaseModel
         $fields = [
             'stage.id as id', 'stage.activity_id as activityId', 'stage.stage_title as stageTitle',
             'stage.stage_desc as stageDesc', 'stage.sort', 'stage.stage_rules as stageRules',
-            'stage.store_goods_id as goodsId', 'stage.push_title as pushTitle', 'stage.push_msg as pushMsg',
-            'store.title as goodsTitle', 'store.pic_url as goodsPicUrl'
+            'stage.store_goods_id as goodsId', 'stage.push_title as pushTitle', 'stage.reward_start_days as rewardStartDays',
+            'stage.push_msg as pushMsg', 'store.title as goodsTitle', 'store.pic_url as goodsPicUrl'
         ];
 
         return DB::connection($this->conn)
