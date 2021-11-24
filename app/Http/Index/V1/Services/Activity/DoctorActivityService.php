@@ -139,8 +139,8 @@ class DoctorActivityService
         $activity->rewardingTypeName = $this->selfActivityTypes($activity->rewardingType);
         $activity->showStatusName    = $this->selfActivityShowStatus($activity->isShow);
         $activity->timeStatusName    = $this->selfActivityTimeStatus($activity->startTime, $activity->endTime);
-        if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
-        if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
+        $activity->headerFiles       = !empty($activity->headerFiles) ? json_decode($activity->headerFiles, TRUE) : [];
+        $activity->footFiles         = !empty($activity->footFiles) ? json_decode($activity->footFiles, TRUE) : [];
 
         //获取活动阶段及奖品信息
         $stageData = (new DoctorActivityStageModel())->getActivityStageDetail($id);
@@ -272,8 +272,8 @@ class DoctorActivityService
             'end_time'          => $params['endTime'],
             'last_time'         => $params['lastTime'],
             'pic_img'           => $params['picImg'],
-            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : NULL,
-            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : NULL,
+            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : [],
+            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : [],
             'reward_start_time' => !empty($params['rewardStartTime']) ? $params['rewardStartTime'] : ''
         ];
 
