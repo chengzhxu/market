@@ -189,10 +189,13 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 //医生运营活动
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
-    $router->get('/doctor/activity/detail', 'DoctorActivityController@findDoctorActivityDetail');       //活动详情
     $router->post('/doctor/activity/reward', 'DoctorActivityController@getReward');                     //领取奖励
     $router->get('/doctor/activity/rewards', 'DoctorActivityController@myRewards');                     //我的奖励
 
+});
+//医生运营活动 - 活动详情
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1/'], function ($router) {
+    $router->get('/doctor/activity/detail', 'DoctorActivityController@findDoctorActivityDetail');       //活动详情
 });
 
 //医生活动中心
