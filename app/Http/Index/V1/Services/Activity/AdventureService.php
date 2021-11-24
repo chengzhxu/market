@@ -1037,7 +1037,7 @@ class AdventureService
         } else {
             Redis::expire($lockKey, 50);
         }
-        
+
         $filter = [
             ['type', '=', 4],
             ['run_lottery', '=', 1],
@@ -1698,5 +1698,39 @@ class AdventureService
         }
 
         return ToolsUtil::result();
+    }
+
+
+    /**
+     * 奖品类型选择
+     */
+    public function selfStoreTypeList()
+    {
+        return [
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_BUGUHUA,
+                'val' => '布谷花'
+            ],
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_YZCOUPON,
+                'val' => '实物奖品'
+            ],
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_BALANCE,
+                'val' => '现金红包'
+            ],
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_OTCOUPON,
+                'val' => '第三方优惠券'
+            ],
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_PRIVILEGE,
+                'val' => '特权卡'
+            ],
+            [
+                'key' => AdventureStoreModel::ADVENTURE_STORE_CREDITS,
+                'val' => '壹学分'
+            ]
+        ];
     }
 }

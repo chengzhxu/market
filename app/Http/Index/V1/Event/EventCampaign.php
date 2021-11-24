@@ -309,4 +309,18 @@ class EventCampaign
 
         return $params;
     }
+
+
+    public function consultingValid(array $params)
+    {
+        if ((empty($params['accountId']))
+            || empty($params['consumerAccountId'])
+            || empty($params['consultNo'])
+            || !isset($params['rewarding'])
+        ) {
+            return FALSE;
+        }
+
+        return $params;
+    }
 }

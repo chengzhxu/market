@@ -11,8 +11,8 @@
 
 namespace App\Http\Index\V1\Services\Activity;
 
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use Illuminate\Support\Facades\Log;
-use App\Http\Index\V1\Models\Activity\AdventureModel;
 use App\Http\Index\V1\Models\Activity\AdventureCouponModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\Asset\BuguhuaService;
@@ -33,6 +33,9 @@ class AdventureWelfareService
 
         if ( !empty($params['storeId'])) {
             $params = array_merge($params, (new AdventureService())->storeGoodsItem($params['storeId']));
+            if (empty($params['type']) || !method_exists($this, $params['type'])) {
+                return ['code' => 60001, 'msg' => '未找到对应的奖品信息'];
+            }
 
             return $this->{$params['type']}($params);
         }
@@ -104,7 +107,7 @@ class AdventureWelfareService
             (new MiddleService())->addTaskDetail($taskDetail);
         }
 
-        return ['code'=> $res['code']];
+        return ['code' => $res['code']];
     }
 
     /**
@@ -202,6 +205,38 @@ class AdventureWelfareService
         $res = (new PrivilegeService())->addPrivilege($minus);
 
         return $res;
+    }
+
+    /**
+     * 发放壹学分
+     */
+    public function credits(array $params)
+    {
+        if ( !empty($params['accountId'] && empty($params['mobile']))) {
+            $user = (new MiddleService())->getMiddleUserByCache($params['accountId']);
+
+            if (empty($user) || empty($user['phone'])) {
+                return ['code' => 62074, 'msg' => '未获取到用户手机号'];
+            }
+
+            $params['mobile'] = $user['phone'];
+        }
+
+        $uniqueId = $params['accountId'] . '-' . $params['storeId'] . '-' . getMicrotime();
+        $score    = !empty($params['source_num']) ? $params['source_num'] : 0;
+
+        $xuefenParams = [
+            'account_id' => $params['accountId'],
+            'module'     => !empty($params['module']) ? $params['module'] : 'market',
+            'remark'     => !empty($params['remark']) ? $params['remark'] : "活动奖励",
+            'store_id'   => 78,
+            'uniqueId'   => $uniqueId,
+            'score'      => $score,
+        ];
+
+        $res = (new YlyxuefenService())->addXuefen($xuefenParams);
+
+        return ['code' => $res['code']];
     }
 
     /**
