@@ -27,9 +27,10 @@ class DoctorActivityController extends BaseController
 
         if ($valida !== TRUE) return $this->response([], $valida, 400);
 
-        $params['accountId'] = $params['accountId'] ?? NULL;
-
-        if ( !empty($this->request->ylyAuthUser['accountId'])) $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        $params['accountId'] = $params['hcpAccountId'] ?? NULL;
+        if ( !$params['accountId']) {
+            if ( !empty($this->request->ylyAuthUser['accountId'])) $params['accountId'] = $this->request->ylyAuthUser['accountId'];
+        }
 
         $result = $this->service->getDoctorActivityDetail($params);
         $data   = !empty($result['data']) ? $result['data'] : [];
