@@ -243,7 +243,6 @@ class DoctorActivityService
     private function validateDoctorActivity(array $data)
     {
         if (empty($data['title'])) return '活动标题不能为空';
-        if (empty($data['remark'])) return '活动备注不能为空';
         if (empty($data['description'])) return '活动描述不能为空';
         if (empty($data['shareThumbImg'])) return '活动分享图片不能为空';
         if (empty($data['rulesText'])) return '活动规则不能为空';
