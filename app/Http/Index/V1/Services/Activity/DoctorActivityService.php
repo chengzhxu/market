@@ -997,13 +997,13 @@ class DoctorActivityService
 
             switch ($targetType) {
                 case DoctorActivityStageModel::ACTIVITY_TARGET_RECRUIT:                             //招募
-                    $recruitCount = 1;
+                    $recruitCount = $num;
                     break;
                 case DoctorActivityStageModel::ACTIVITY_TARGET_CONSULT:                             //咨询
-                    $consultCount = 1;
+                    $consultCount = $num;
                     break;
                 case DoctorActivityStageModel::ACTIVITY_TARGET_ORDERS:                              //带货
-                    $ordersCount = 1;
+                    $ordersCount = $num;
                     break;
             }
             if ( !$recruitCount && !$consultCount && !$ordersCount) return ['code' => 410001, 'msg' => '目标类型传入失败'];
