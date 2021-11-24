@@ -622,7 +622,7 @@ class DoctorActivityService
             $result              = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
 
             $hcpAccountStatus = 0;                      //当前 hcp 状态
-            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountStatus);
+            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
             if ( !$hcpAccountId || !$middleDocInfo) {                           //未登录
                 $hcpAccountStatus = 1;
             } else if ($middleDocInfo['appVerifyStatus'] != 3) {                //未审核
