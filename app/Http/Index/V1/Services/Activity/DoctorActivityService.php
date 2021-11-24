@@ -264,7 +264,7 @@ class DoctorActivityService
     {
         $data = [
             'title'             => $params['title'],
-            'remark'            => $params['remark'],
+            'remark'            => !empty($params['remark']) ? $params['remark'] : '',
             'description'       => $params['description'],
             'share_thumbimg'    => $params['shareThumbImg'],
             'rules_text'        => $params['rulesText'],
