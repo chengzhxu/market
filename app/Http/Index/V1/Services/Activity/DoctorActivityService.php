@@ -100,7 +100,7 @@ class DoctorActivityService
             //更新活动详情 URL
             $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
             $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $set            = ['detail_url' => $appHost . $appDetailRoute . '?activityId=' . $id];
+            $set            = ['detail_url' => $appHost . $appDetailRoute . '?id=' . $id];
             (new DoctorActivityModel())->updateActivity(['id' => $id], $set);
 
             $stageData = !empty($params['stageData']) ? $params['stageData'] : [];
@@ -139,8 +139,8 @@ class DoctorActivityService
         $activity->rewardingTypeName = $this->selfActivityTypes($activity->rewardingType);
         $activity->showStatusName    = $this->selfActivityShowStatus($activity->isShow);
         $activity->timeStatusName    = $this->selfActivityTimeStatus($activity->startTime, $activity->endTime);
-        if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
-        if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
+        $activity->headerFiles       = !empty($activity->headerFiles) ? json_decode($activity->headerFiles, TRUE) : [];
+        $activity->footFiles         = !empty($activity->footFiles) ? json_decode($activity->footFiles, TRUE) : [];
 
         //获取活动阶段及奖品信息
         $stageData = (new DoctorActivityStageModel())->getActivityStageDetail($id);
@@ -185,7 +185,7 @@ class DoctorActivityService
             //更新活动详情 URL
             $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
             $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $data['detail_url'] = $appHost . $appDetailRoute . '?activityId=' . $params['id'];
+            $data['detail_url'] = $appHost . $appDetailRoute . '?id=' . $params['id'];
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
 
             $stageModel = new DoctorActivityStageModel();
@@ -243,7 +243,6 @@ class DoctorActivityService
     private function validateDoctorActivity(array $data)
     {
         if (empty($data['title'])) return '活动标题不能为空';
-        if (empty($data['remark'])) return '活动备注不能为空';
         if (empty($data['description'])) return '活动描述不能为空';
         if (empty($data['shareThumbImg'])) return '活动分享图片不能为空';
         if (empty($data['rulesText'])) return '活动规则不能为空';
@@ -263,28 +262,27 @@ class DoctorActivityService
     private function doctorActivityToEntity(array $params)
     {
         $data = [
-            'title'          => $params['title'],
-            'remark'         => $params['remark'],
-            'description'    => $params['description'],
-            'share_thumbimg' => $params['shareThumbImg'],
-            'rules_text'     => $params['rulesText'],
-            'rewarding_type' => $params['rewardingType'],
-            'start_time'     => $params['startTime'],
-            'end_time'       => $params['endTime'],
-            'last_time'      => $params['lastTime'],
-            'pic_img'        => $params['picImg'],
+            'title'             => $params['title'],
+            'remark'            => !empty($params['remark']) ? $params['remark'] : '',
+            'description'       => $params['description'],
+            'share_thumbimg'    => $params['shareThumbImg'],
+            'rules_text'        => $params['rulesText'],
+            'rewarding_type'    => $params['rewardingType'],
+            'start_time'        => $params['startTime'],
+            'end_time'          => $params['endTime'],
+            'last_time'         => $params['lastTime'],
+            'pic_img'           => $params['picImg'],
+            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : [],
+            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : [],
+            'reward_start_time' => !empty($params['rewardStartTime']) ? $params['rewardStartTime'] : ''
         ];
 
         !empty($params['isShow']) && $data['is_show'] = $params['isShow'];
-        !empty($params['detailUrl']) && $data['detail_url'] = $params['detailUrl'];
-        !empty($params['headerFiles']) && $data['header_files'] = json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE);
-        !empty($params['footFiles']) && $data['foot_files'] = json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE);
         !empty($params['myrewardImg']) && $data['myreward_img'] = $params['myrewardImg'];
         !empty($params['receiveImg']) && $data['receive_img'] = $params['receiveImg'];
         !empty($params['rulesImg']) && $data['rules_img'] = $params['rulesImg'];
         !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
         !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
-        !empty($params['rewardStartTime']) && $data['reward_start_time'] = $params['rewardStartTime'];
 
         return $data;
     }
@@ -597,7 +595,7 @@ class DoctorActivityService
                 'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
                 'last_time as lastTime', 'detail_url as detailUrl', 'header_files as headerFiles',
                 'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
-                'receive_img as receiveImg', 'rules_img as rulesImg'
+                'receive_img as receiveImg', 'rules_img as rulesImg', 'rules_text as rulesText'
             ];
             $where    = [
                 'id'      => $params['activityId'],
@@ -622,7 +620,7 @@ class DoctorActivityService
             $result              = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
 
             $hcpAccountStatus = 0;                      //当前 hcp 状态
-            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountStatus);
+            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
             if ( !$hcpAccountId || !$middleDocInfo) {                           //未登录
                 $hcpAccountStatus = 1;
             } else if ($middleDocInfo['appVerifyStatus'] != 3) {                //未审核
@@ -746,7 +744,7 @@ class DoctorActivityService
             if ($nowTime > $activity->last_time) {
                 return ['code' => 410003, 'msg' => "已超出领取奖品的最后期限 \n " . date('Y-m-d h:i', strtotime($activity->last_time))];
             }
-            if (strtotime($activity->reward_start_time) && $activity->reward_start_time > $nowTime) {
+            if (strtotime($activity->reward_start_time) > 0 && $activity->reward_start_time > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($activity->reward_start_time))];
             }
 
@@ -795,7 +793,7 @@ class DoctorActivityService
             if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
-            if (strtotime($reward->reward_start_time) && $reward->reward_start_time > $nowTime) {
+            if (strtotime($reward->reward_start_time) > 0 && $reward->reward_start_time > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($reward->reward_start_time))];
             }
 
@@ -928,6 +926,25 @@ class DoctorActivityService
 
 
     /**
+     * 获取活动分享内容
+     */
+    public function getActivityShareInfo(int $activityId)
+    {
+        if ( !$activityId) return ['code' => 510001, 'msg' => '活动ID传入失败'];
+
+        $fields   = ['id', 'title', 'description as desc', 'share_thumbimg as imgUrl', 'detail_url as link'];
+        $activity = (new DoctorActivityModel())->first(['id' => $activityId], $fields);
+        if ( !$activity) return ['code' => 510002, 'msg' => '未找到对应的活动信息'];
+
+        $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
+        $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+        $activity->link = $appHost . $appDetailRoute . '?id=' . $activityId;
+
+        return ['code' => 200, 'data' => $activity, 'msg' => ''];
+    }
+
+
+    /**
      * 医生参与活动
      * @params hcpAccountId: 医生 accountId； targetType - 参与类型 recruit：招募,consult：咨询,orders：带货, sourceId:订单号/消费者ID
      *
@@ -997,13 +1014,13 @@ class DoctorActivityService
 
             switch ($targetType) {
                 case DoctorActivityStageModel::ACTIVITY_TARGET_RECRUIT:                             //招募
-                    $recruitCount = 1;
+                    $recruitCount = $num;
                     break;
                 case DoctorActivityStageModel::ACTIVITY_TARGET_CONSULT:                             //咨询
-                    $consultCount = 1;
+                    $consultCount = $num;
                     break;
                 case DoctorActivityStageModel::ACTIVITY_TARGET_ORDERS:                              //带货
-                    $ordersCount = 1;
+                    $ordersCount = $num;
                     break;
             }
             if ( !$recruitCount && !$consultCount && !$ordersCount) return ['code' => 410001, 'msg' => '目标类型传入失败'];
@@ -1145,7 +1162,7 @@ class DoctorActivityService
             if (strpos($content, $doctorName) !== FALSE) $content = str_replace($doctorName, $docRealName, $content);
             $pushData = [
                 'accountId' => $hcpAccountId,
-                'link'      => $pushLink ? $pushLink . '?activityId=' . $activityId : '',
+                'link'      => $pushLink ? $pushLink . '?id=' . $activityId : '',
                 'realName'  => $docRealName,
                 'content'   => $content,
                 'title'     => $title

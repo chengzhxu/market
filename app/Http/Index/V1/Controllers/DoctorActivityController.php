@@ -82,6 +82,19 @@ class DoctorActivityController extends BaseController
         return $this->response($data, $result['msg'], $result['code']);
     }
 
+    /**
+     * 获取分享内容
+     */
+    public function getActivityShareInfo()
+    {
+        $activityId = $this->request->input('activityId') ?? 0;
+
+        $result = (new DoctorActivityService())->getActivityShareInfo($activityId);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
 
     /**
      * 医生活动中心 - 活动列表

@@ -54,7 +54,7 @@ class DoctorActivityController extends BaseController
         $valida = $this->validateCheck($params,
             [
                 'title'           => 'required',
-                'remark'          => 'required',
+                'remark'          => '',
                 'description'     => 'required',
                 'shareThumbImg'   => 'required',
                 'rulesText'       => 'required',
