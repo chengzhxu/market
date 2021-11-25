@@ -100,7 +100,7 @@ class DoctorActivityService
             //更新活动详情 URL
             $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
             $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $set            = ['detail_url' => $appHost . $appDetailRoute . '?activityId=' . $id];
+            $set            = ['detail_url' => $appHost . $appDetailRoute . '?id=' . $id];
             (new DoctorActivityModel())->updateActivity(['id' => $id], $set);
 
             $stageData = !empty($params['stageData']) ? $params['stageData'] : [];
@@ -185,7 +185,7 @@ class DoctorActivityService
             //更新活动详情 URL
             $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
             $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $data['detail_url'] = $appHost . $appDetailRoute . '?activityId=' . $params['id'];
+            $data['detail_url'] = $appHost . $appDetailRoute . '?id=' . $params['id'];
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
 
             $stageModel = new DoctorActivityStageModel();
@@ -926,6 +926,25 @@ class DoctorActivityService
 
 
     /**
+     * 获取活动分享内容
+     */
+    public function getActivityShareInfo(int $activityId)
+    {
+        if ( !$activityId) return ['code' => 510001, 'msg' => '活动ID传入失败'];
+
+        $fields   = ['id', 'title', 'description as desc', 'share_thumbimg as imgUrl', 'detail_url as link'];
+        $activity = (new DoctorActivityModel())->first(['id' => $activityId], $fields);
+        if ( !$activity) return ['code' => 510002, 'msg' => '未找到对应的活动信息'];
+
+        $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
+        $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+        $activity->link = $appHost . $appDetailRoute . '?id=' . $activityId;
+
+        return ['code' => 200, 'data' => $activity, 'msg' => ''];
+    }
+
+
+    /**
      * 医生参与活动
      * @params hcpAccountId: 医生 accountId； targetType - 参与类型 recruit：招募,consult：咨询,orders：带货, sourceId:订单号/消费者ID
      *
@@ -1143,7 +1162,7 @@ class DoctorActivityService
             if (strpos($content, $doctorName) !== FALSE) $content = str_replace($doctorName, $docRealName, $content);
             $pushData = [
                 'accountId' => $hcpAccountId,
-                'link'      => $pushLink ? $pushLink . '?activityId=' . $activityId : '',
+                'link'      => $pushLink ? $pushLink . '?id=' . $activityId : '',
                 'realName'  => $docRealName,
                 'content'   => $content,
                 'title'     => $title

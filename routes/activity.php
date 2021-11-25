@@ -197,6 +197,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['signAuth'], 'prefix' => '/v1/'], function ($router) {
     $router->get('/doctor/activity/detail', 'DoctorActivityController@findDoctorActivityDetail');       //活动详情
 });
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1/'], function ($router) {
+    $router->get('/doctor/activity/share/info', 'DoctorActivityController@getActivityShareInfo');       //获取分享内容
+});
 
 //医生活动中心
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1/'], function ($router) {
