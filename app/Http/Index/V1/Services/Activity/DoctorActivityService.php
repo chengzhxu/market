@@ -767,7 +767,7 @@ class DoctorActivityService
             $stcWhere         = [
                 'activity_id' => $params['activityId'],
                 'account_id'  => $params['accountId'],
-                'stage_id'    => $params['stageId']
+//                'stage_id'    => $params['stageId']
             ];
             $statistics       = (new DoctorActivityStatisticsModel())->first($stcWhere);
             $this->finishData = json_decode(json_encode($statistics), TRUE);
