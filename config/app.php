@@ -254,8 +254,8 @@ return [
     'wechatCallbackLog'              => env('WECHAT_CALLBACK_LOG', TRUE),
 
     //医生运营活动
-    'doctorActivityPushLink'         => "",                             //活动极光推送跳转链接
-    'doctorActivityPushTemplateCode' => "PS_DOCTOR_ACTIVITY",           //活动极光推送跳转模板Code
-    'doctorActivityAppDetailRoute'   => "",                             //APP端活动详情 route
+    'doctorActivityPushLink'         => "zeroe://reactnative?moduleName=taroDemo&bundleName=vaccinesMap&initPath=doctorActivity/pages/activityDetail/index",     //活动极光推送跳转链接
+    'doctorActivityPushTemplateCode' => "PS_DOCTOR_ACTIVITY",     //活动极光推送跳转模板Code
+    'doctorActivityAppDetailRoute'   => "/vaccine-map/doctorActivity/pages/activityDetail/index",   //APP端活动详情 route
 
 ];
