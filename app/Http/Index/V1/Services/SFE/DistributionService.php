@@ -96,6 +96,8 @@ class DistributionService
 
             $log      = [
                 'hcp_accountid' => $hcpAccountId,
+                'hcp_name'      => $middleDocInfo['realName'],
+                'hcp_mobile'    => $middleDocInfo['phone'],
                 'users_id'      => $userId,
                 'is_effective'  => 0,
                 'users_ip'      => $_SERVER['REMOTE_ADDR']
@@ -537,8 +539,9 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
-        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', '=', $params['realName']];
+        !empty($params['hcpName']) && $where[] = ['l.hcp_name', '=', $params['hcpName']];
+        !empty($params['hcpMobile']) && $where[] = ['l.hcp_mobile', '=', $params['hcpMobile']];
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
@@ -567,6 +570,12 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        $middleService = new MiddleService();
+        if ( !empty($params['hcpMobile'])) {
+            $middleUser             = $middleService->getMiddleUserByMobile($params['hcpMobile']);
+            $params['hcpAccountId'] = !empty($middleUser) ? $middleUser['data']['id'] : 1;
+        }
+
         !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
@@ -574,13 +583,13 @@ class DistributionService
 
         [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
 
-        $middleService = new MiddleService();
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
                 $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
-                    $row->hcpName = $docInfo['realName'];
+                    $row->hcpName   = $docInfo['realName'];
+                    $row->hcpMobile = $docInfo['phone'];
                 }
             }
 
@@ -687,6 +696,13 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        $middleService = new MiddleService();
+
+        if ( !empty($params['hcpMobile'])) {
+            $middleUser             = $middleService->getMiddleUserByMobile($params['hcpMobile']);
+            $params['hcpAccountId'] = !empty($middleUser) ? $middleUser['data']['id'] : 1;
+        }
+
         !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
@@ -695,13 +711,13 @@ class DistributionService
 
         [$result, $counts] = $this->model->getDisList($where, $fields = [], $page, $pageSize);
 
-        $middleService = new MiddleService();
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
                 $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
-                    $row->hcpName = $docInfo['realName'];
+                    $row->hcpName   = $docInfo['realName'];
+                    $row->hcpMobile = $docInfo['phone'];
                 }
             }
 
@@ -803,7 +819,7 @@ class DistributionService
             return ['code' => 11455, 'msg' => '参数错误'];
         }
 
-        $item = (new DistributionModel())->getDisItem([
+        $item   = (new DistributionModel())->getDisItem([
             'd.hcp_accountid'  => $hcpAccountID,
             'r.role_jifen_key' => 'dp',
             'd.is_effective'   => 1

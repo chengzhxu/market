@@ -64,7 +64,7 @@ class UsersModel extends BaseModel
             'u.permissions_level as permissionsLevel', 'u.recruit_code as recruitCode', 'u.head_img as headImg',
             'u.role_id as roleId', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward',
             'u.join_team_time as joinTeamTime', 'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId',
-            'u.introducer_id as introducerId', 'iu.account_id as introducerAccountId',
+            'u.introducer_id as introducerId', 'u.create_time as createTime','iu.account_id as introducerAccountId',
             'iu.real_name as introducerRealName', 'r.title as roleTitle', 't.team_name as teamName'
         ];
 
