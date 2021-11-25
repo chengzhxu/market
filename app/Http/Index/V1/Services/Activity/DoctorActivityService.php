@@ -901,7 +901,7 @@ class DoctorActivityService
                         'items' => [$reward]
                     ];
                 }
-                $colArr[AdventureStoreModel::ADVENTURE_STORE_CREDITS] = $typeItem;
+                $colArr[$reward->goodsType] = $typeItem;
 
                 //全部
                 $colArr['all']['items'][] = $reward;
