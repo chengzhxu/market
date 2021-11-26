@@ -619,15 +619,16 @@ class DoctorActivityService
             $result              = ['activity' => $activity];
             $result              = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
 
-            $hcpAccountStatus = 0;                      //当前 hcp 状态
-            $middleDocInfo    = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
-            if ( !$hcpAccountId || !$middleDocInfo) {                           //未登录
-                $hcpAccountStatus = 1;
-            } else if ($middleDocInfo['appVerifyStatus'] != 3) {                //未审核
-                $hcpAccountStatus = 2;
+            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
+            if ( !$hcpAccountId || !$middleDocInfo) {                       //未登录
+                $hcpAccountStatus = -1;
+            } else if ($middleDocInfo['status'] == 2) {                     //注销
+                $hcpAccountStatus = 4;
+        } else {                                                            //0:未认证 1: 认证审核中；2:认证失败；3:认证通过
+                $hcpAccountStatus = $middleDocInfo['appVerifyStatus'];
             }
 
-            $result['hcpAccountStatus']  = $hcpAccountStatus;
+            $result['hcpAccountStatus']  = intval($hcpAccountStatus);
             $result['activityRunStatus'] = $timeStatus;
 
             return ['code' => 200, 'data' => $result, 'msg' => ''];
