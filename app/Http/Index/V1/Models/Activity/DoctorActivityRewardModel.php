@@ -32,8 +32,8 @@ class DoctorActivityRewardModel extends BaseModel
 
         $fields = [
             'reward.id as rewardId', 'reward.reward_time as rewardTime', 'reward.store_goods_id as goodsId',
-            'store.title as goodsTitle', 'store.pic_url as goodsPicUrl', 'store.type as goodsType',
-            'store.source_id as goodsSourceId', 'store.detail_url as goodsDetailUrl', 'activity.title as activityTitle'
+            'reward.goods_promocard_id as goodsPromocardId', 'store.title as goodsTitle', 'store.pic_url as goodsPicUrl',
+            'store.type as goodsType', 'store.detail_url as goodsDetailUrl', 'activity.title as activityTitle'
         ];
         $where  = [
             'reward.account_id' => $accountId,

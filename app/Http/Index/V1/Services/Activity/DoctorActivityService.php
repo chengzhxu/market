@@ -624,7 +624,7 @@ class DoctorActivityService
                 $hcpAccountStatus = -1;
             } else if ($middleDocInfo['status'] == 2) {                     //注销
                 $hcpAccountStatus = 4;
-        } else {                                                            //0:未认证 1: 认证审核中；2:认证失败；3:认证通过
+            } else {                                                            //0:未认证 1: 认证审核中；2:认证失败；3:认证通过
                 $hcpAccountStatus = $middleDocInfo['appVerifyStatus'];
             }
 
@@ -801,22 +801,30 @@ class DoctorActivityService
             //发放奖励 - check 奖品
             $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->store_goods_id]);
             if ( !$storeGoods) return ['code' => 410004, 'msg' => '无效奖品信息'];
-            $wefParams = [
+            $wefParams    = [
                 'accountId' => $params['accountId'],
-                'storeId'   => $reward->store_goods_id
+                'storeId'   => $reward->store_goods_id,
+                'remark'    => "name=" . $activity->title . ";活动奖励"
             ];
-            $wefRes    = (new AdventureWelfareService())->handel($wefParams);
+            $wefRes       = (new AdventureWelfareService())->handel($wefParams);
+            $promocard_id = 0;                              //用户优惠券标识
             if ( !$wefRes || $wefRes['code'] !== 200) {
                 $wefMsg = !empty($wefRes['msg']) ? $wefRes['msg'] : '奖励领取失败';
 
                 return ['code' => 410004, 'msg' => $wefMsg];
+            } else {
+                //有赞优惠券
+                if ($storeGoods->type == AdventureStoreModel::ADVENTURE_STORE_YZCOUPON && !empty($wefRes['data']['promocard_id'])) {
+                    $promocard_id = $wefRes['data']['promocard_id'];
+                }
             }
 
             //更新奖励状态
             $rewardSet = [
-                'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE,
-                'reward_time' => $nowTime,
-                'update_time' => $nowTime
+                'status'             => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE,
+                'goods_promocard_id' => $promocard_id,
+                'reward_time'        => $nowTime,
+                'update_time'        => $nowTime
             ];
             if ( !$rewardModel->updateReward($rewardWhere, $rewardSet)) {
                 return ['code' => 410004, 'msg' => '奖励领取失败，请稍后重试'];
@@ -870,8 +878,8 @@ class DoctorActivityService
                 case AdventureStoreModel::ADVENTURE_STORE_YZCOUPON:                 //有赞优惠券
                     $colTitle = '实物奖品';
                     //获取优惠券使用状态
-                    if ($reward->goodsSourceId) {
-                        $couponDetail = $yzService->youzanUserumpPromocardGet($reward->goodsSourceId);
+                    if ($reward->goodsPromocardId) {
+                        $couponDetail = $yzService->youzanUserumpPromocardGet($reward->goodsPromocardId);
                         $userCoupon   = json_decode($couponDetail, TRUE);
                         if ( !empty($userCoupon['data']) && $userCoupon['data']['is_used'] == 1) $isUsed = 1;
                     }
