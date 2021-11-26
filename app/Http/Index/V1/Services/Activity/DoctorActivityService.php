@@ -885,6 +885,7 @@ class DoctorActivityService
 
         foreach ($rewardList as &$reward) {
             $colTitle = '';
+            $isCoupon = 0;              //是否优惠券
             $isUsed   = 0;              //使用状态 - 仅针对优惠券
             switch ($reward->goodsType) {
                 case AdventureStoreModel::ADVENTURE_STORE_BUGUHUA:                  //布谷花
@@ -892,6 +893,7 @@ class DoctorActivityService
                     break;
                 case AdventureStoreModel::ADVENTURE_STORE_YZCOUPON:                 //有赞优惠券
                     $colTitle = '实物奖品';
+                    $isCoupon = 1;
                     //获取优惠券使用状态
                     if ($reward->goodsPromocardId) {
                         $couponDetail = $yzService->youzanUserumpPromocardGet($reward->goodsPromocardId);
@@ -904,6 +906,7 @@ class DoctorActivityService
                     break;
                 case AdventureStoreModel::ADVENTURE_STORE_OTCOUPON:                  //第三方优惠券
                     $colTitle = '第三方优惠券';
+                    $isCoupon = 1;
                     //todo 获取优惠券使用状态
                     break;
                 case AdventureStoreModel::ADVENTURE_STORE_PRIVILEGE:                  //特权卡
@@ -913,7 +916,8 @@ class DoctorActivityService
                     $colTitle = '壹学分';
                     break;
             }
-            $reward->isUserd = $isUsed;             //优惠券使用状态
+            $reward->isCoupon = $isCoupon;           //是否优惠券
+            $reward->isUserd  = $isUsed;             //优惠券使用状态
 
             if ($colTitle) {
                 $typeItem = !empty($colArr[$reward->goodsType]) ? $colArr[$reward->goodsType] : [];
