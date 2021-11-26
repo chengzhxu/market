@@ -47,7 +47,8 @@ class VisitingLogModel extends BaseModel
         $fields = [
             'l.id', 'u.real_name as realName', 'u.mobile', 'u.head_img as headImg',
             'u.account_id as accountId', 'l.hcp_accountid as hcpAccountId', 'l.create_time as visitTime',
-            'r.title as roleTitle', 'l.hcp_name as hcpName', 'l.hcp_mobile as hcpMobile'
+            'r.title as roleTitle', 'l.hcp_name as hcpName', 'l.hcp_mobile as hcpMobile','l.scan_time as scanTime',
+            'l.last_time as lastTime'
         ];
 
         $db = DB::connection($this->conn)
