@@ -250,7 +250,7 @@ class DoctorActivityService
         if (empty($data['endTime'])) return '活动结束时间不能为空';
         if (strtotime($data['startTime']) >= strtotime($data['endTime'])) return '活动开始时间必须在结束时间之前';
         if (empty($data['lastTime'])) return '活动最后领奖时间不能为空';
-        if (strtotime($data['endTime']) >= strtotime($data['lastTime'])) return '活动领奖截止时间必须在结束时间之后';
+        if (strtotime($data['endTime']) > strtotime($data['lastTime'])) return '活动领奖截止时间必须在结束时间之后';
         if ( !empty($data['rewardStartTime']) && strtotime($data['rewardStartTime']) >= strtotime($data['lastTime'])) {
             return '活动领奖开始时间必须在领奖截止时间之前';
         }
@@ -272,8 +272,8 @@ class DoctorActivityService
             'end_time'          => $params['endTime'],
             'last_time'         => $params['lastTime'],
             'pic_img'           => $params['picImg'],
-            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : [],
-            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : [],
+            'header_files'      => !empty($params['headerFiles']) ? json_encode($params['headerFiles'], JSON_UNESCAPED_UNICODE) : NULL,
+            'foot_files'        => !empty($params['footFiles']) ? json_encode($params['footFiles'], JSON_UNESCAPED_UNICODE) : NULL,
             'reward_start_time' => !empty($params['rewardStartTime']) ? $params['rewardStartTime'] : ''
         ];
 
@@ -612,12 +612,12 @@ class DoctorActivityService
                 $timeStatus = 3;
             }
 
-            if ( !empty($activity->headerFiles)) $activity->headerFiles = json_decode($activity->headerFiles, TRUE);
-            if ( !empty($activity->footFiles)) $activity->footFiles = json_decode($activity->footFiles, TRUE);
-            $activity->startTime = date('Y-m-d H:i', strtotime($activity->startTime));
-            $activity->endTime   = date('Y-m-d H:i', strtotime($activity->endTime));
-            $result              = ['activity' => $activity];
-            $result              = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
+            $activity->headerFiles = !empty($activity->headerFiles) ? json_decode($activity->headerFiles, TRUE) : [];
+            $activity->footFiles   = !empty($activity->footFiles) ? json_decode($activity->footFiles, TRUE) : [];
+            $activity->startTime   = date('Y-m-d H:i', strtotime($activity->startTime));
+            $activity->endTime     = date('Y-m-d H:i', strtotime($activity->endTime));
+            $result                = ['activity' => $activity];
+            $result                = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
 
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
             if ( !$hcpAccountId || !$middleDocInfo) {                       //未登录
