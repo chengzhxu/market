@@ -657,6 +657,8 @@ class DoctorActivityService
         $consult   = 0;             //咨询数量
         $orders    = 0;             //带货数量
         $rewardRes = [];            //阶段奖励
+
+        $stcData = [];
         if ($accountId) {
             $stcFields = ['activity_id as activityId', 'stage_id as stageId', 'recruit', 'consult', 'orders'];
             $where     = [
@@ -679,6 +681,9 @@ class DoctorActivityService
             }
         }
 
+        $activityTarget   = [];         //活动目标
+        $targetArr        = [];         //活动目标
+        $targetList       = $this->selfActivityTarget();
         $currentStageFlag = FALSE;
         $currentIndex     = -1;
         foreach ($stageData as $key => &$stage) {
@@ -697,7 +702,16 @@ class DoctorActivityService
             }
             $stage['currentStage'] = $currentStage;
 
-            if ( !empty($stage['stageRules'])) $stage['stageRules'] = json_decode($stage['stageRules'], TRUE);
+            foreach ($targetList as $target) {
+                if ( !in_array($target['key'], $targetArr) && strpos($stage['stageRules'], $target['key']) !== FALSE) {
+                    $targetArr[]      = $target['key'];
+                    $activityTarget[] = [
+                        'type'  => $target['key'],
+                        'title' => $target['val'],
+                        'value' => !empty($stcData->{$target['key']}) ? $stcData->{$target['key']} : 0
+                    ];
+                }
+            }
         }
         //没有未领取阶段
         if ( !$currentStageFlag && $stageData) {
@@ -712,10 +726,11 @@ class DoctorActivityService
         }
 
         return [
-            'stageData'    => $stageData,
-            'recruitCount' => $recruit,
-            'consultCount' => $consult,
-            'orderCount'   => $orders
+            'stageData'      => $stageData,
+            'activityTarget' => $activityTarget,
+            'recruitCount'   => $recruit,
+            'consultCount'   => $consult,
+            'orderCount'     => $orders
         ];
     }
 
