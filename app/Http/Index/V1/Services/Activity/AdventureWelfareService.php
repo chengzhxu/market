@@ -130,6 +130,7 @@ class AdventureWelfareService
         $data = (new YouZanService())->youzanCouponTake(['mobile' => $params['mobile'], 'coupon_group_id' => $params['source_id']]);
         $res  = json_decode($data, TRUE);
 
+        Log::info('youzanCoupon', ['params' => $params, 'res' => $res]);
         if (empty($res) || !isset($res['code']) || $res['code'] != 200) {
             Log::debug('youzanCoupon', ['params' => $params, 'res' => $res]);
             $msg = isset($res['message']) ? $res['message'] : '系统异常,请联系管理员';
@@ -149,7 +150,10 @@ class AdventureWelfareService
 
         (new MiddleService())->addTaskDetail($taskDetail);
 
-        return ['code' => 200, 'data' => ['coupon_code' => $params['source_id']]];
+        $promocard_id = 0;
+        if ( !empty($res['data']['promocard']['promocard_id'])) $promocard_id = $res['data']['promocard']['promocard_id'];
+
+        return ['code' => 200, 'data' => ['coupon_code' => $params['source_id'], 'promocard_id' => $promocard_id]];
     }
 
     /**
