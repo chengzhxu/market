@@ -108,7 +108,7 @@ class DoctorActivityController extends BaseController
             [
                 'id'              => 'required|int|gt:0',
                 'title'           => 'required',
-                'remark'          => 'required',
+                'remark'          => '',
                 'description'     => 'required',
                 'shareThumbImg'   => 'required',
                 'rulesText'       => 'required',
