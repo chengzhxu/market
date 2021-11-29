@@ -303,8 +303,13 @@ class DoctorActivityController extends BaseController
     {
         $params = $this->request->input();
 
-        $result = (new DoctorActivityService())->addActivityRecord($params);
-        $data   = !empty($result['data']) ? $result['data'] : [];
+        if ( !empty($params['activityId'])) {
+            $result = (new DoctorActivityService())->addActivityRecord($params);            //单个活动
+        } else {
+            $result = (new DoctorActivityService())->doctorJoinActivity($params);           //所有活动
+        }
+
+        $data = !empty($result['data']) ? $result['data'] : [];
 
         return $this->response($data, $result['msg'], $result['code']);
     }

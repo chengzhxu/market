@@ -758,10 +758,10 @@ class DoctorActivityService
             $activity = (new DoctorActivityModel())->first(['id' => $params['activityId']]);
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
             if ($nowTime > $activity->last_time) {
-                return ['code' => 410003, 'msg' => "已超出领取奖品的最后期限 \n " . date('Y-m-d h:i', strtotime($activity->last_time))];
+                return ['code' => 410003, 'msg' => "领奖时间已过，不能领取啦"];
             }
             if (strtotime($activity->reward_start_time) > 0 && $activity->reward_start_time > $nowTime) {
-                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($activity->reward_start_time))];
+                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦"];
             }
 
             //check 阶段
@@ -810,7 +810,7 @@ class DoctorActivityService
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
             if (strtotime($reward->reward_start_time) > 0 && $reward->reward_start_time > $nowTime) {
-                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦 \n " . date('Y-m-d h:i', strtotime($reward->reward_start_time))];
+                return ['code' => 410003, 'msg' => "还未到活动领奖时间哦"];
             }
 
             //发放奖励 - check 奖品
@@ -884,9 +884,11 @@ class DoctorActivityService
         $yzService  = new YouZanService();
 
         foreach ($rewardList as &$reward) {
-            $colTitle = '';
-            $isCoupon = 0;              //是否优惠券
-            $isUsed   = 0;              //使用状态 - 仅针对优惠券
+            $colTitle         = '';
+            $isCoupon         = 0;              //是否优惠券
+            $isUsed           = 0;              //使用状态 - 仅针对优惠券    0:未使用；1:已使用；2：已过期
+            $couponExpireTime = '';             //优惠券过期时间
+            $couponUsedTime   = '';             //优惠券使用时间
             switch ($reward->goodsType) {
                 case AdventureStoreModel::ADVENTURE_STORE_BUGUHUA:                  //布谷花
                     $colTitle = '布谷花';
@@ -898,7 +900,16 @@ class DoctorActivityService
                     if ($reward->goodsPromocardId) {
                         $couponDetail = $yzService->youzanUserumpPromocardGet($reward->goodsPromocardId);
                         $userCoupon   = json_decode($couponDetail, TRUE);
-                        if ( !empty($userCoupon['data']) && $userCoupon['data']['is_used'] == 1) $isUsed = 1;
+                        if ($userCoupon['code'] == 200 && !empty($userCoupon['data'])) {
+                            if ($userCoupon['data']['is_used'] == 1) $isUsed = 1;        //已使用
+                            if ($userCoupon['data']['is_invalid'] == 1) $isUsed = 2;     //已失效
+                            if ($userCoupon['data']['expire_at'] > 0) {
+                                $couponExpireTime = date('Y-m-d H:i:s', $userCoupon['data']['expire_at'] / 1000);
+                            }
+                            if ($userCoupon['data']['used_at'] > 0) {
+                                $couponUsedTime = date('Y-m-d H:i:s', $userCoupon['data']['used_at'] / 1000);
+                            }
+                        }
                     }
                     break;
                 case AdventureStoreModel::ADVENTURE_STORE_BALANCE:                  //现金红包
@@ -916,8 +927,10 @@ class DoctorActivityService
                     $colTitle = '壹学分';
                     break;
             }
-            $reward->isCoupon = $isCoupon;           //是否优惠券
-            $reward->isUserd  = $isUsed;             //优惠券使用状态
+            $reward->isCoupon         = $isCoupon;                      //是否优惠券
+            $reward->isUserd          = $isUsed;                        //优惠券使用状态
+            $reward->couponExpireTime = $couponExpireTime;              //优惠券过期时间
+            $reward->couponUsedTime   = $couponUsedTime;                //优惠券使用时间
 
             if ($colTitle) {
                 $typeItem = !empty($colArr[$reward->goodsType]) ? $colArr[$reward->goodsType] : [];
@@ -1059,9 +1072,10 @@ class DoctorActivityService
             $logModel = new DoctorActivityIncentiveLogsModel();
             if ($sourceId) {
                 $logWhere = [
-                    'account_id' => $hcpAccountId,
-                    'type'       => $targetType,
-                    'dataset'    => $sourceId
+                    'account_id'  => $hcpAccountId,
+                    'activity_id' => $activityId,
+                    'type'        => $targetType,
+                    'dataset'     => $sourceId
                 ];
                 if ($logModel->first($logWhere)) return ['code' => 410001, 'msg' => '您已参与过该活动了'];
             }
