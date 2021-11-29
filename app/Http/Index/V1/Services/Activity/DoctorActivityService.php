@@ -174,6 +174,8 @@ class DoctorActivityService
             if ( !$activity) return ['code' => 410002, 'msg' => '未获取到对应的活动信息'];
             $nowDate = date('Y-m-d H:i:s');
 
+            if ($activity->end_time <= $nowDate) return ['code' => 410004, 'msg' => '活动已结束，不能更新'];
+
             $isStart = FALSE;                  //可以更新
             if ($activity->start_time <= $nowDate) $isStart = TRUE;               //活动已开始/结束 - 不可修改
 
@@ -296,7 +298,6 @@ class DoctorActivityService
         $lastDiffDays = 0;
         if ($endTime && $lastTime) $lastDiffDays = diffDays($endTime, $lastTime);
 
-        //todo 进行中 or 已结束 的活动不能更新为 未开始 状态
         if (strtotime($startTime) > time() || strtotime($endTime) < time()) return '不能更新活动进行状态';
 
         foreach ($oldStage as $key => $os) {
