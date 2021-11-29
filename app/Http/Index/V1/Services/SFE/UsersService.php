@@ -54,6 +54,7 @@ class UsersService extends BaseService
         !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
         !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
         !empty($params['isEnable']) && $where[] = ['u.is_enable', '=', $params['isEnable']];
+        !empty($params['roleTitle']) && $where[] = ['u.role_id', '=', $params['roleTitle']];
         !empty($params['accountId']) && $where[] = ['u.account_id', '=', $params['accountId']];
         !empty($params['recruitCode']) && $where[] = ['u.recruit_code', '=', $params['recruitCode']];
 

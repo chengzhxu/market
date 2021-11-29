@@ -96,6 +96,8 @@ class DistributionService
 
             $log      = [
                 'hcp_accountid' => $hcpAccountId,
+                'hcp_name'      => $middleDocInfo['realName'],
+                'hcp_mobile'    => $middleDocInfo['phone'],
                 'users_id'      => $userId,
                 'is_effective'  => 0,
                 'users_ip'      => $_SERVER['REMOTE_ADDR']
@@ -112,6 +114,7 @@ class DistributionService
             $user     = $res['user'];
             $disDays  = $user->hcpEffectDays ?? 30;    //维护有效期
             $nextTime = date("Y-m-d H:i:s", strtotime('+' . $disDays . 'day'));
+            $scanTime = date('Y-m-d H:i:s');
 
             $where = [
                 'hcp_accountid' => $hcpAccountId,
@@ -126,7 +129,7 @@ class DistributionService
                     'user_accountid' => $user->accountId,
                     'is_effective'   => 1,
                     'last_time'      => $nextTime,
-                    'scan_time'      => date('Y-m-d H:i:s')
+                    'scan_time'      => $scanTime
                 ];
 
                 $this->model->saveDistribution($data);
@@ -134,12 +137,15 @@ class DistributionService
                 $recruit = (new DistributionRecruitModel())->first(['hcp_accountid' => $hcpAccountId]);
 
                 if (empty($recruit) || date("Y-m-d", strtotime($recruit->create_time)) != date("Y-m-d")) {
-                    $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => date('Y-m-d H:i:s')];
+                    $set = ['last_time' => $nextTime, 'is_effective' => 1, 'scan_time' => $scanTime];
                     $this->model->updateDistribution($set, $where);
                 }
             }
 
             $log['is_effective'] = 1;
+            $log['scan_time']    = $scanTime;
+            $log['last_time']    = $nextTime;
+
             $logModel->addData($log);
         } catch (\Exception $e) {
             Log::error($e->getMessage());
@@ -249,26 +255,15 @@ class DistributionService
     {
         DB::beginTransaction();
         try {
-            empty($params['type']) && $params['type'] = 1;
-            if ( !isset($params['id']) || !isset($params['type'])) return ['code' => 310300, 'msg' => '参数传入失败'];
 
-            $model = NULL;
-
-            switch ($params['type']) {
-                case 1:           //维护关系
-                    $model = $this->model;
-                    break;
-                case 2:
-                    $model = new DistributionRecruitModel();
-                    break;
-            }
+            $model = $this->model;
 
             if ( !$model) return ['code' => 310301, 'msg' => '关系类型传入失败'];
 
             $distribution = $model->first(['id' => $params['id']]);
             if ( !$distribution) return ['code' => 310301, 'msg' => '关系获取失败'];
 
-            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id, $params['type']);
+            $res = $this->validateDistribution($params['userId'], $params['hcpAccountId'], $distribution->id);
             if ($res['code'] != 200) return $res;
 
             $scanTime = isset($params['scanTime']) ? $params['scanTime'] : $distribution->scan_time;
@@ -306,7 +301,7 @@ class DistributionService
     }
 
 
-    public function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0, $type = 1)
+    public function validateDistribution($userId = 0, $hcpAccountId = 0, $distributionId = 0)
     {
         //判断用户是否正常
         $user = (new UsersModel())->findUser([['user.id', '=', $userId]]);
@@ -315,28 +310,15 @@ class DistributionService
             return ['code' => 310121, 'msg' => '用户未启用，请联系管理员'];
         }
 
-        $res = [];
-        switch ($type) {
-            case 1:        //维护
-                $where = [
-                    ['d.hcp_accountid', '=', $hcpAccountId],
-                    ['u.role_id', '=', $user->roleId],
-                    ['d.user_id', '!=', $userId],
-                    ['d.is_effective', '=', 1],
-                    ['d.id', '!=', $distributionId]
-                ];
-                $res   = $this->model->fetchUserRow($where);
-                break;
-            case 2:        //招募
-                $where = [
-                    ['d.hcp_accountid', '=', $hcpAccountId],
-                    ['u.role_id', '=', $user->roleId],
-                    ['d.user_id', '!=', $userId],
-                    ['d.id', '!=', $distributionId]
-                ];
-                $res   = (new DistributionRecruitModel())->fetchUserRow($where);
-                break;
-        }
+        $where = [
+            ['d.hcp_accountid', '=', $hcpAccountId],
+            ['u.role_id', '=', $user->roleId],
+            ['d.user_id', '!=', $userId],
+            ['d.is_effective', '=', 1],
+            ['d.id', '!=', $distributionId]
+        ];
+
+        $res = $this->model->fetchUserRow($where);
 
         if ($res) {
             return ['code' => 310123, 'msg' => '操作失败，您已与其他【' . $user->roleName . '】绑定了关系'];
@@ -537,8 +519,9 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
-        !empty($params['realName']) && $where[] = ['u.real_name', 'like', '%' . $params['realName'] . '%'];
-        !empty($params['mobile']) && $where[] = ['u.mobile', 'like', '%' . $params['mobile'] . '%'];
+        !empty($params['realName']) && $where[] = ['u.real_name', '=', $params['realName']];
+        !empty($params['hcpName']) && $where[] = ['l.hcp_name', '=', $params['hcpName']];
+        !empty($params['hcpMobile']) && $where[] = ['l.hcp_mobile', '=', $params['hcpMobile']];
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
@@ -567,6 +550,12 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        $middleService = new MiddleService();
+        if ( !empty($params['hcpMobile'])) {
+            $middleUser             = $middleService->getMiddleUserByMobile($params['hcpMobile']);
+            $params['hcpAccountId'] = !empty($middleUser) ? $middleUser['data']['id'] : 1;
+        }
+
         !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
@@ -574,13 +563,13 @@ class DistributionService
 
         [$result, $counts] = (new DistributionRecruitModel())->recruitLog($where, $fields = [], $page, $pageSize);
 
-        $middleService = new MiddleService();
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
                 $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
-                    $row->hcpName = $docInfo['realName'];
+                    $row->hcpName   = $docInfo['realName'];
+                    $row->hcpMobile = $docInfo['phone'];
                 }
             }
 
@@ -687,6 +676,13 @@ class DistributionService
         $page     = isset($params['page']) ? $params['page'] : 1;
         $pageSize = isset($params['pageSize']) ? $params['pageSize'] : 10;
 
+        $middleService = new MiddleService();
+
+        if ( !empty($params['hcpMobile'])) {
+            $middleUser             = $middleService->getMiddleUserByMobile($params['hcpMobile']);
+            $params['hcpAccountId'] = !empty($middleUser) ? $middleUser['data']['id'] : 1;
+        }
+
         !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
@@ -695,13 +691,13 @@ class DistributionService
 
         [$result, $counts] = $this->model->getDisList($where, $fields = [], $page, $pageSize);
 
-        $middleService = new MiddleService();
         foreach ($result as $row) {
 
             if (empty($row->hcpName)) {
                 $docInfo = $middleService->getMiddleDocInfo($row->hcpAccountId);
                 if ( !empty($docInfo)) {
-                    $row->hcpName = $docInfo['realName'];
+                    $row->hcpName   = $docInfo['realName'];
+                    $row->hcpMobile = $docInfo['phone'];
                 }
             }
 
@@ -803,7 +799,7 @@ class DistributionService
             return ['code' => 11455, 'msg' => '参数错误'];
         }
 
-        $item = (new DistributionModel())->getDisItem([
+        $item   = (new DistributionModel())->getDisItem([
             'd.hcp_accountid'  => $hcpAccountID,
             'r.role_jifen_key' => 'dp',
             'd.is_effective'   => 1

@@ -208,7 +208,7 @@ class DistributionRecruitModel extends BaseModel
             $fields = [
                 'log.user_accountid as accountId', 'log.hcp_accountid as hcpAccountId', 'u.mobile', 'log.id',
                 'log.remark', 'log.user_id as userId', 'u.real_name as realName', 'log.create_time as createTime',
-                'hcp.real_name as hcpName', 'r.title as roleName', 'r.id as roleId'
+                'hcp.real_name as hcpName', 'hcp.mobile as hcpMobile', 'r.title as roleName', 'r.id as roleId'
             ];
         }
 
