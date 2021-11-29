@@ -164,12 +164,12 @@ class DoctorActivitySquareService
             'target_url' => !empty($params['targetUrl']) ? $params['targetUrl'] : '',
         ];
 
-        !empty($params['startTime']) && $data['start_time'] = $params['startTime'];
-        !empty($params['endTime']) && $data['end_time'] = $params['endTime'];
+        isset($params['startTime']) && $data['start_time'] = $params['startTime'];
+        isset($params['endTime']) && $data['end_time'] = $params['endTime'];
         !empty($params['isShow']) && $data['is_show'] = $params['isShow'];
-        !empty($params['description']) && $data['description'] = $params['description'];
+        isset($params['description']) && $data['description'] = $params['description'];
         !empty($params['sort']) && $data['sort'] = $params['sort'];
-        !empty($params['buttonDesc']) && $data['button_desc'] = $params['buttonDesc'];
+        isset($params['buttonDesc']) && $data['button_desc'] = $params['buttonDesc'];
         !empty($params['managerName']) && $data['manager_name'] = $params['managerName'];
         !empty($params['managerId']) && $data['manager_id'] = $params['managerId'];
 
