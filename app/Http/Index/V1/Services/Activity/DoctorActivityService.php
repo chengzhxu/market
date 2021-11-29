@@ -297,7 +297,7 @@ class DoctorActivityService
         if ($endTime && $lastTime) $lastDiffDays = diffDays($endTime, $lastTime);
 
         //todo 进行中 or 已结束 的活动不能更新为 未开始 状态
-        if (strtotime($startTime) > time()) return '不能更新为未开始状态';
+        if (strtotime($startTime) > time() || strtotime($endTime) < time()) return '不能更新活动进行状态';
 
         foreach ($oldStage as $key => $os) {
             $step = $key + 1;
