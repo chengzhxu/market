@@ -190,11 +190,11 @@ class DoctorActivityService
 
             $stageModel = new DoctorActivityStageModel();
             $newStage   = $params['stageData'];
-            if ($isStart) {                     //活动已开始/结束 - 更新原有活动阶段信息，避免阶段ID变更
+            if ($isStart) {                     //活动已开始 or 结束 - 更新原有活动阶段信息，避免阶段ID变更
                 $oldStage = $stageModel->search(['activity_id' => $params['id']]);
                 $oldStage = json_decode(json_encode($oldStage), TRUE);
 
-                $stageMsg = $this->checkStageFieldsOfUpdate($oldStage, $newStage, $data['end_time'], $data['last_time']);
+                $stageMsg = $this->checkStageFieldsOfUpdate($oldStage, $newStage, $data['start_time'], $data['end_time'], $data['last_time']);
                 if ($stageMsg) return ['code' => 410004, 'msg' => '活动已开始/已结束，' . $stageMsg];
             } else {                              //未开始活动 - 删除活动阶段信息并新增
                 $stageModel->delStage(['activity_id' => $params['id']]);
@@ -288,13 +288,16 @@ class DoctorActivityService
     }
 
 
-    private function checkStageFieldsOfUpdate(array $oldStage, array $newStage, $endTime, $lastTime)
+    private function checkStageFieldsOfUpdate(array $oldStage, array $newStage, $startTime, $endTime, $lastTime)
     {
         if ( !$oldStage || !$newStage) return '活动阶段信息不能为空';
 
         $stageModel   = new DoctorActivityStageModel();
         $lastDiffDays = 0;
         if ($endTime && $lastTime) $lastDiffDays = diffDays($endTime, $lastTime);
+
+        //todo 进行中 or 已结束 的活动不能更新为 未开始 状态
+        if (strtotime($startTime) > time()) return '不能更新为未开始状态';
 
         foreach ($oldStage as $key => $os) {
             $step = $key + 1;
