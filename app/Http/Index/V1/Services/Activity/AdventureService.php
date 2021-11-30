@@ -371,7 +371,7 @@ class AdventureService
         }
 
         if ($item['type'] === 'youzanCoupon') {
-            $couponInfo = (new YouZanService())->youzanCouponDetail($item['source_id'], FALSE);
+            $couponInfo = (new YouZanService())->youzanCouponDetail(intval($data['source_id']), FALSE);
 
             if (isset($couponInfo['data']['stock_qty'])) {
                 if (intval($couponInfo['data']['stock_qty']) < $data['quantity']) {
