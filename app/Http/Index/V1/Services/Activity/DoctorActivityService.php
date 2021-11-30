@@ -620,7 +620,7 @@ class DoctorActivityService
             $activity = (new DoctorActivityModel())->first($where, $fields);        //活动信息（必须是上架的）
             if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
 
-            $timeStatus = 2;                    //活动进行状态 - 2:未开始；1：进行中；2：已结束
+            $timeStatus = 2;                    //活动进行状态 - 1:未开始；2：进行中；2：已结束
             $nowDate    = date('Y-m-d H:i:s');
             if ($activity->startTime > $nowDate) {
                 $timeStatus = 1;
@@ -711,10 +711,8 @@ class DoctorActivityService
             $rewardStatus = 0;          //阶段奖励状态
             if ( !empty($rewardRes[$stage['id']])) $rewardStatus = $rewardRes[$stage['id']];
 
-
-
             //进行中的不叠加奖励活动，阶段奖励均为不可领取
-            if ($timeStatus == 1 && $isSingle && $rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
+            if ($timeStatus == 2 && $isSingle && $rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 $rewardStatus = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK;
             }
             $stage['rewardStatus'] = $rewardStatus;
