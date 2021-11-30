@@ -48,20 +48,25 @@ class DoctorActivityService
             $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
             $fields   = [
                 'id', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg', 'manager_name as managerName',
-                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
-                'detail_url as detailUrl', 'last_time as lastTime', 'reward_start_time as rewardStartTime',
-                'is_show as isShow', 'create_time as createTime', 'update_time as updateTime'
+                'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime', 'is_show as isShow',
+                'detail_url as detailUrl', 'schema_detail_url as schemaDetailUrl', 'last_time as lastTime',
+                'reward_start_time as rewardStartTime', 'create_time as createTime', 'update_time as updateTime'
             ];
 
             [$list, $counts] = (new DoctorActivityModel())->getActivityList($where, $fields, $page, $pageSize);
             $activityIdArr      = array_column($list, 'id');
             $activityJoinCounts = (new DoctorActivityStatisticsModel())->getDoctorActivityJoinCount($activityIdArr);
+            $schemaUrl          = config('app.doctorActivityPushLink') ?? '';   //schema 地址
+            $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
+            $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
 
             foreach ($list as &$row) {
                 $row->rewardingTypeName = $this->selfActivityTypes($row->rewardingType);
                 $row->showStatusName    = $this->selfActivityShowStatus($row->isShow);
                 $row->timeStatusName    = $this->selfActivityTimeStatus($row->startTime, $row->endTime);
-                $row->joinNums          = !empty($activityJoinCounts[$row->id]) ? $activityJoinCounts[$row->id] : 0; //
+                if ( !$row->schemaDetailUrl) $row->schemaDetailUrl = $schemaUrl . '?id=' . $row->id;
+                if ( !$row->detailUrl) $row->detailUrl = $appHost . $appDetailRoute . '?id=' . $row->id;
+                $row->joinNums = !empty($activityJoinCounts[$row->id]) ? $activityJoinCounts[$row->id] : 0; //
             }
 
             $result = [
@@ -100,7 +105,11 @@ class DoctorActivityService
             //更新活动详情 URL
             $appHost        = config('yly.officetmpapp.host') ?? '';          //APP host
             $appDetailRoute = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $set            = ['detail_url' => $appHost . $appDetailRoute . '?id=' . $id];
+            $schemaUrl      = config('app.doctorActivityPushLink') ?? '';           //schema 地址
+            $set            = [
+                'detail_url'        => $appHost . $appDetailRoute . '?id=' . $id,
+                'schema_detail_url' => $schemaUrl . '?id=' . $id
+            ];
             (new DoctorActivityModel())->updateActivity(['id' => $id], $set);
 
             $stageData = !empty($params['stageData']) ? $params['stageData'] : [];
@@ -130,8 +139,9 @@ class DoctorActivityService
             'id', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg', 'manager_name as managerName',
             'rewarding_type as rewardingType', 'rules_text as rulesText', 'start_time as startTime', 'end_time as endTime',
             'last_time as lastTime', 'reward_start_time as rewardStartTime', 'is_show as isShow', 'detail_url as detailUrl',
-            'header_files as headerFiles', 'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
-            'receive_img as receiveImg', 'rules_img as rulesImg', 'create_time as createTime', 'update_time as updateTime'
+            'schema_detail_url as schemaDetailUrl', 'header_files as headerFiles', 'foot_files as footFiles',
+            'pic_img as picImg', 'myreward_img as myrewardImg', 'receive_img as receiveImg', 'rules_img as rulesImg',
+            'create_time as createTime', 'update_time as updateTime'
         ];
         $activity = (new DoctorActivityModel())->first(['id' => $id], $fields);
         if ( !$activity) return ['code' => 410002, 'msg' => '未找到对应的活动信息'];
@@ -185,9 +195,11 @@ class DoctorActivityService
             $data                = $this->doctorActivityToEntity($params);
             $data['update_time'] = $nowDate;
             //更新活动详情 URL
-            $appHost            = config('yly.officetmpapp.host') ?? '';          //APP host
-            $appDetailRoute     = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
-            $data['detail_url'] = $appHost . $appDetailRoute . '?id=' . $params['id'];
+            $appHost                   = config('yly.officetmpapp.host') ?? '';          //APP host
+            $appDetailRoute            = config('app.doctorActivityAppDetailRoute') ?? '';          //APP 活动详情route
+            $schemaUrl                 = config('app.doctorActivityPushLink') ?? '';           //schema 地址
+            $data['detail_url']        = $appHost . $appDetailRoute . '?id=' . $params['id'];
+            $data['schema_detail_url'] = $schemaUrl . '?id=' . $params['id'];
             if ( !$model->updateActivity(['id' => $params['id']], $data)) return ['code' => 410004, 'msg' => '活动更新失败'];
 
             $stageModel = new DoctorActivityStageModel();
@@ -597,8 +609,8 @@ class DoctorActivityService
             $fields   = [
                 'id as activityId', 'title', 'remark', 'description', 'share_thumbimg as shareThumbImg',
                 'rewarding_type as rewardingType', 'start_time as startTime', 'end_time as endTime',
-                'last_time as lastTime', 'detail_url as detailUrl', 'header_files as headerFiles',
-                'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
+                'last_time as lastTime', 'detail_url as detailUrl', 'schema_detail_url as schemaDetailUrl',
+                'header_files as headerFiles', 'foot_files as footFiles', 'pic_img as picImg', 'myreward_img as myrewardImg',
                 'receive_img as receiveImg', 'rules_img as rulesImg', 'rules_text as rulesText'
             ];
             $where    = [
