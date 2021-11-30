@@ -633,7 +633,7 @@ class DoctorActivityService
             $activity->startTime   = date('Y-m-d H:i', strtotime($activity->startTime));
             $activity->endTime     = date('Y-m-d H:i', strtotime($activity->endTime));
             $result                = ['activity' => $activity];
-            $result                = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus));
+            $result                = array_merge($result, $this->getDoctorActivityStageByAccount($params['activityId'], $hcpAccountId, $timeStatus, $activity->rewardingType));
 
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
             if ( !$hcpAccountId || !$middleDocInfo) {                       //未登录
@@ -659,7 +659,7 @@ class DoctorActivityService
     /**
      * 获取医生运营活动用户阶段信息
      */
-    private function getDoctorActivityStageByAccount(int $activityId, $accountId, int $timeStatus = 0)
+    private function getDoctorActivityStageByAccount(int $activityId, $accountId, int $timeStatus = 0, int $activityType = 0)
     {
         if ( !$activityId) return [];
 
@@ -702,6 +702,7 @@ class DoctorActivityService
         $targetList       = $this->selfActivityTarget();
         $currentStageFlag = FALSE;
         $currentIndex     = -1;
+        $isSingle         = $activityType == DoctorActivityModel::ACTIVITY_TYPE_SINGLE ? TRUE : FALSE;     //不叠加奖励
         foreach ($stageData as $key => &$stage) {
             if ( !$stage['goodsId']) continue;
             if ($stage['id'] == $stageId) $currentIndex = $key;
@@ -709,6 +710,13 @@ class DoctorActivityService
             $currentStage = 0;          //是否当前阶段
             $rewardStatus = 0;          //阶段奖励状态
             if ( !empty($rewardRes[$stage['id']])) $rewardStatus = $rewardRes[$stage['id']];
+
+
+
+            //进行中的不叠加奖励活动，阶段奖励均为不可领取
+            if ($timeStatus == 1 && $isSingle && $rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
+                $rewardStatus = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK;
+            }
             $stage['rewardStatus'] = $rewardStatus;
 
             //进行中 - 未领取的最小阶段
