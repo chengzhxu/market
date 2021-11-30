@@ -774,13 +774,15 @@ class DoctorActivityService
             if ($stage->activity_id != $params['activityId']) return ['code' => 410002, 'msg' => '活动与当前阶段不匹配'];
 
             $rewardModel = new DoctorActivityRewardModel();
-            if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {     //不叠加奖励，仅能领取一次
-                $singleWhere = [
-                    'activity_id' => $params['activityId'],
-                    'account_id'  => $params['accountId'],
-                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE
-                ];
-                if ($rewardModel->first($singleWhere)) return ['code' => 410002, 'msg' => '该活动奖品已领取，不可重复领取'];
+            if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {     //不叠加奖励，仅能领取最高阶段奖励
+                if ($nowTime < $activity->end_time) return ['code' => 410003, 'msg' => "活动未结束，请耐心等待哦"];
+
+//                $singleWhere = [
+//                    'activity_id' => $params['activityId'],
+//                    'account_id'  => $params['accountId'],
+//                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE
+//                ];
+//                if ($rewardModel->first($singleWhere)) return ['code' => 410002, 'msg' => '该活动奖品已领取，不可重复领取'];
             }
 
             //todo 对比阶段目标是否完成
@@ -802,27 +804,29 @@ class DoctorActivityService
                 'account_id'  => $params['accountId'],
                 'stage_id'    => $params['stageId']
             ];
-            $reward      = $rewardModel->first($rewardWhere);
+//            $reward      = $rewardModel->first($rewardWhere);
+            $reward = $rewardModel->getRewardStageByAccount($params['accountId'], $params['activityId']);
             if ( !$reward) return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
-            if ($reward->status == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE) {
+            if ($reward->stageId != $params['stageId']) return ['code' => 410003, 'msg' => '您只能领取最高阶段的奖品哦'];
+            if ($reward->rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE) {
                 return ['code' => 410003, 'msg' => '您的阶段奖品已领取，不可重复领取'];
             }
-            if ($reward->status == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK) {
-                return ['code' => 410003, 'msg' => '您的活动奖品已领取，不可重复领取'];
+            if ($reward->rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK) {
+                return ['code' => 410003, 'msg' => '您只能领取最高阶段的奖品哦'];
             }
-            if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
+            if ($reward->rewardStatus !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
-            if (strtotime($reward->reward_start_time) > 0 && $reward->reward_start_time > $nowTime) {
+            if (strtotime($reward->rewardStartTime) > 0 && $reward->rewardStartTime > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦"];
             }
 
             //发放奖励 - check 奖品
-            $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->store_goods_id]);
+            $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->storeGoodsId]);
             if ( !$storeGoods) return ['code' => 410004, 'msg' => '无效奖品信息'];
             $wefParams    = [
                 'accountId' => $params['accountId'],
-                'storeId'   => $reward->store_goods_id,
+                'storeId'   => $reward->storeGoodsId,
                 'remark'    => "name=" . $activity->title . ";活动奖励"
             ];
             $wefRes       = (new AdventureWelfareService())->handel($wefParams);
@@ -849,13 +853,16 @@ class DoctorActivityService
                 return ['code' => 410004, 'msg' => '奖励领取失败，请稍后重试'];
             }
             if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {         //不叠加奖励, 其他阶段奖励不可再领取
-                $singleWhere         = [
+                $singleWhere = [
                     ['activity_id', '=', $params['activityId']],
                     ['account_id', '=', $params['accountId']],
                     ['stage_id', '<>', $params['stageId']]
                 ];
-                $rewardSet['status'] = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK;  //锁定奖励
-                $rewardModel->updateReward($singleWhere, $rewardSet);
+                $singleSet   = [
+                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK,     //锁定奖励
+                    'update_time' => $nowTime
+                ];
+                $rewardModel->updateReward($singleWhere, $singleSet);
             }
 
             DB::commit();
@@ -1157,7 +1164,7 @@ class DoctorActivityService
             }
 
             if ($isFinish) {            //完成阶段目标
-                if ( !$this->finishActivityStage($params, $finishStage)) {
+                if ( !$this->finishActivityStage($params, $finishStage, $activity->rewarding_type)) {
                     return ['code' => 410004, 'msg' => '阶段奖励发放失败'];
                 }
             }
@@ -1186,7 +1193,7 @@ class DoctorActivityService
     /**
      * 完成活动阶段目标
      */
-    private function finishActivityStage(array $params, $stage = [], $stageId = 0)
+    private function finishActivityStage(array $params, $stage = [], int $activityType, int $stageId = 0)
     {
         $hcpAccountId = !empty($params['hcpAccountId']) ? $params['hcpAccountId'] : '';     //医生 accountId
         $activityId   = !empty($params['activityId']) ? $params['activityId'] : 0;          //活动ID
@@ -1230,7 +1237,21 @@ class DoctorActivityService
             }
             $rewardData['status'] = DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE;
 
-            $rewardModel->addDataGetId($rewardData);
+            $rewardModel->addDataGetId($rewardData);            //添加奖励阶段
+
+            if ($activityType == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {            //不叠加奖励 - 其他完成阶段锁定
+                $singleWhere = [
+                    ['activity_id', '=', $activityId],
+                    ['account_id', '=', $hcpAccountId],
+                    ['stage_id', '<>', $stage['id']],
+                    ['status', '=', DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE]
+                ];
+                $singleSet   = [
+                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK,     //锁定奖励
+                    'update_time' => date('Y-m-d H:i:s')
+                ];
+                $rewardModel->updateReward($singleWhere, $singleSet);
+            }
         }
 
         return TRUE;
