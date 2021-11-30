@@ -50,6 +50,35 @@ class DoctorActivityRewardModel extends BaseModel
     }
 
 
+    /**
+     * 我的完成阶段
+     */
+    public function getRewardStageByAccount($accountId, int $activityId = 0, bool $isHigh = TRUE)
+    {
+        if ( !$accountId || !$activityId) return [];
+
+        $fields = [
+            'reward.id as rewardId', 'reward.stage_id as stageId', 'reward.status as rewardStatus',
+            'reward.reward_start_time as rewardStartTime', 'reward.store_goods_id as storeGoodsId'
+            , 'stage.sort as stageSort'
+        ];
+        $where  = [
+            'reward.account_id'  => $accountId,
+            'reward.activity_id' => $activityId
+        ];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as reward')
+            ->leftJoin('market_doctor_incentive_stage as stage', 'reward.stage_id', '=', 'stage.id')
+            ->where($where)
+            ->orderBy('stage.sort', 'desc');
+
+        if ($isHigh) return $db->first($fields);
+
+        return $db->get($fields);
+    }
+
+
     public function updateReward(array $where, array $set)
     {
         if ( !$where || !$set) return FALSE;
