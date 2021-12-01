@@ -668,6 +668,8 @@ class MiddleService
             'templateParam' => $params
         ];
 
+        if ( !empty($params['title'])) $data['title'] = $params['title'];
+
         $result = $this->request('/yly-push/v1/Jpush/sendJPush', $data);
         $result = json_decode($result, TRUE);
 
