@@ -738,12 +738,10 @@ class DoctorActivityService
         //没有未领取阶段
         if ( !$currentStageFlag && $stageData) {
             $index = 0;
-            if ($timeStatus == 1 && !empty($stageData[$currentIndex + 1])) {         //进行中 - 停留在冲刺阶段
-                $index = $currentIndex + 1;
-            }
-            if ($timeStatus == 2 && !empty($stageData[$currentIndex])) {             //已结束 - 停留在当前阶段
-                $index = $currentIndex;
-            }
+
+            if ($timeStatus == 2 && !empty($stageData[$currentIndex + 1])) $index = $currentIndex + 1; //进行中 - 停留在冲刺阶段
+            if ($timeStatus == 3 && !empty($stageData[$currentIndex])) $index = $currentIndex;  //已结束 - 停留在当前阶段
+
             $stageData[$index]['currentStage'] = 1;
         }
 
