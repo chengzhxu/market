@@ -690,8 +690,9 @@ class DoctorActivityService
             }
 
             //阶段奖励
-            $rewardFields = ['stage_id', 'status'];
-            $rewardData   = (new DoctorActivityRewardModel())->search($where, [], NULL, $rewardFields);
+            $rewardFields       = ['stage_id', 'status'];
+            $where['is_delete'] = 0;
+            $rewardData         = (new DoctorActivityRewardModel())->search($where, [], NULL, $rewardFields);
             foreach ($rewardData as $reward) {
                 $rewardRes[$reward->stage_id] = $reward->status;
             }
@@ -1244,7 +1245,8 @@ class DoctorActivityService
         $rewardData  = [
             'activity_id' => $activityId,
             'account_id'  => $hcpAccountId,
-            'stage_id'    => $stage['id']
+            'stage_id'    => $stage['id'],
+            'is_delete'   => 0
         ];
         if ( !$rewardModel->first($rewardData)) {
             $rewardData['store_goods_id'] = $stage['store_goods_id'];
