@@ -522,7 +522,7 @@ class DistributionService
         !empty($params['realName']) && $where[] = ['u.real_name', '=', $params['realName']];
         !empty($params['hcpName']) && $where[] = ['l.hcp_name', '=', $params['hcpName']];
         !empty($params['hcpMobile']) && $where[] = ['l.hcp_mobile', '=', $params['hcpMobile']];
-        !empty($params['hcpMobile']) && $where[] = ['l.hcp_accountid', '=', $params['hcpAccountId']];
+        !empty($params['hcpAccountId']) && $where[] = ['l.hcp_accountid', '=', $params['hcpAccountId']];
 
         [$result, $counts] = (new VisitingLogModel())->getVisitingList($where, $page, $pageSize);
 
