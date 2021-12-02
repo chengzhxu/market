@@ -243,8 +243,8 @@ class DistributionModel extends BaseModel
 
         $db = DB::connection()
             ->table($this->tableName, 'log')
-            ->join('market_sfe_users as u', 'u.id', '=', 'log.user_id')
-            ->join('market_sfe_role as r', 'u.role_id', '=', 'r.id')
+            ->leftJoin('market_sfe_users as u', 'u.id', '=', 'log.user_id')
+            ->leftJoin('market_sfe_role as r', 'u.role_id', '=', 'r.id')
             ->leftJoin('market_sfe_users as hcp', 'hcp.account_id', '=', 'log.hcp_accountid')
             ->where($filter);
 
