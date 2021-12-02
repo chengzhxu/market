@@ -37,7 +37,8 @@ class DoctorActivityRewardModel extends BaseModel
         ];
         $where  = [
             'reward.account_id' => $accountId,
-            'reward.status'     => $status
+            'reward.status'     => $status,
+            'is_delete'         => 0
         ];
 
         return DB::connection($this->conn)
@@ -64,7 +65,8 @@ class DoctorActivityRewardModel extends BaseModel
         ];
         $where  = [
             'reward.account_id'  => $accountId,
-            'reward.activity_id' => $activityId
+            'reward.activity_id' => $activityId,
+            'is_delete'          => 0
         ];
 
         $db = DB::connection($this->conn)
