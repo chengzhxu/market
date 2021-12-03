@@ -772,7 +772,7 @@ class DoctorActivityService
             //check 医生
             $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
             if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-                return ['code' => 410002, 'msg' => '不符合活动参与条件'];
+                return ['code' => 410088, 'msg' => '不符合活动参与条件'];
             }
 
             //check 活动
