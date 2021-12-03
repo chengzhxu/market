@@ -794,12 +794,8 @@ class DoctorActivityService
             if ($activity->rewarding_type == DoctorActivityModel::ACTIVITY_TYPE_SINGLE) {     //不叠加奖励，仅能领取最高阶段奖励
                 if ($nowTime < $activity->end_time) return ['code' => 410003, 'msg' => "活动未结束，请耐心等待哦"];
 
-//                $singleWhere = [
-//                    'activity_id' => $params['activityId'],
-//                    'account_id'  => $params['accountId'],
-//                    'status'      => DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE
-//                ];
-//                if ($rewardModel->first($singleWhere)) return ['code' => 410002, 'msg' => '该活动奖品已领取，不可重复领取'];
+                $reward = $rewardModel->getRewardStageByAccount($params['accountId'], $params['activityId']);
+                if ( !$reward || $reward->stageId != $params['stageId']) return ['code' => 410003, 'msg' => '您只能领取最高阶段的奖品哦'];
             }
 
             //todo 对比阶段目标是否完成
@@ -821,29 +817,27 @@ class DoctorActivityService
                 'account_id'  => $params['accountId'],
                 'stage_id'    => $params['stageId']
             ];
-//            $reward      = $rewardModel->first($rewardWhere);
-            $reward = $rewardModel->getRewardStageByAccount($params['accountId'], $params['activityId']);
+            $reward      = $rewardModel->first($rewardWhere);
             if ( !$reward) return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
-            if ($reward->stageId != $params['stageId']) return ['code' => 410003, 'msg' => '您只能领取最高阶段的奖品哦'];
-            if ($reward->rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE) {
+            if ($reward->status == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_RECEIVE) {
                 return ['code' => 410003, 'msg' => '您的阶段奖品已领取，不可重复领取'];
             }
-            if ($reward->rewardStatus == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK) {
+            if ($reward->status == DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_LOCK) {
                 return ['code' => 410003, 'msg' => '您只能领取最高阶段的奖品哦'];
             }
-            if ($reward->rewardStatus !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
+            if ($reward->status !== DoctorActivityRewardModel::ACTIVITY_REWARD_STATUS_UNRECEIVE) {
                 return ['code' => 410003, 'msg' => '您还未达到领奖条件'];
             }
-            if (strtotime($reward->rewardStartTime) > 0 && $reward->rewardStartTime > $nowTime) {
+            if (strtotime($reward->reward_start_time) > 0 && $reward->rewardStartTime > $nowTime) {
                 return ['code' => 410003, 'msg' => "还未到活动领奖时间哦"];
             }
 
             //发放奖励 - check 奖品
-            $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->storeGoodsId]);
+            $storeGoods = (new AdventureStoreModel())->first(['id' => $reward->store_goods_id]);
             if ( !$storeGoods) return ['code' => 410004, 'msg' => '无效奖品信息'];
             $wefParams    = [
                 'accountId' => $params['accountId'],
-                'storeId'   => $reward->storeGoodsId,
+                'storeId'   => $reward->store_goods_id,
                 'remark'    => "name=" . $activity->title . ";活动奖励"
             ];
             $wefRes       = (new AdventureWelfareService())->handel($wefParams);
