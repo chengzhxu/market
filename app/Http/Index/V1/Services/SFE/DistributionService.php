@@ -577,7 +577,7 @@ class DistributionService
             $filter            = [
                 'user_id'       => $row->userId,
                 'hcp_accountid' => $row->hcpAccountId,
-                'is_effective'  => 1
+//                'is_effective'  => 1
             ];
             $row->connect      = $this->model->first($filter, ['scan_time', 'last_time']);
             $row->accountId    = strval($row->accountId);
