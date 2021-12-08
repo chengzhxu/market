@@ -26,6 +26,7 @@ class DoctorActivityService
     {
         try {
             $where = [];
+            if ( !empty($params['id'])) $where[] = ['id', '=', $params['id']];
             if ( !empty($params['title'])) $where[] = ['title', 'like', '%' . $params['title'] . '%'];
             if ( !empty($params['isShow']) && $params['isShow'] > 0) $where[] = ['is_show', '=', $params['isShow']];
             if ( !empty($params['timeStatus']) && $params['timeStatus'] > 0) {
