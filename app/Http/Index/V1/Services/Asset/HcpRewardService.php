@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Services\Asset;
 
 use App\Http\Index\V1\Models\Market\ScoreLogModel;
+use App\Http\Index\V1\Services\Activity\DoctorActivityService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
@@ -110,6 +111,15 @@ class HcpRewardService implements Rewardface
             if ( !empty($params['push_msg'])) {
                 $pushMsg = str_replace('{$nickName}', substr($params['userInfo']['phone'], 7), $params['push_msg']);
             }
+
+            $activityData = [
+                'hcpAccountId' => $params['fromAccountId'],
+                'targetType'   => 'recruit',
+                'sourceId'     => $params['accountId']
+            ];
+
+            $res = (new DoctorActivityService())->doctorJoinActivity($activityData);
+            Log::info('miniRecruit-doctorJoinActivity', [$res, $activityData]);
 
             return $this->payReward($jifenParams, $pushMsg);
         } else {

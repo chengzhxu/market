@@ -21,6 +21,7 @@ use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Services\Activity\DocInviteService;
+use App\Http\Index\V1\Services\Activity\DoctorActivityService;
 
 class MiddleUser
 {
@@ -201,4 +202,21 @@ class MiddleUser
         return ['data' => [], 'code' => 200, 'msg' => 'success'];
     }
 
+    /**
+     * 完成一次有效咨询
+     * @param array $params
+     * @return array
+     */
+    public function consultingValid(array $params)
+    {
+        $data = [
+            'hcpAccountId' => $params['accountId'],
+            'targetType'   => 'consult',
+            'sourceId'     => $params['consultNo']
+        ];
+        $res  = (new DoctorActivityService())->doctorJoinActivity($data);
+        Log::info('consultingValid', [$res, $params]);
+
+        return ['data' => [], 'code' => 200, 'msg' => 'success'];
+    }
 }

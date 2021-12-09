@@ -19,6 +19,17 @@ class AdventureStoreModel extends BaseModel
     protected $tableName = 'market_adventure_store';
 
     /**
+     * 奖品类型
+     */
+    const ADVENTURE_STORE_BUGUHUA = 'buguhua';              //布谷花
+    const ADVENTURE_STORE_YZCOUPON = 'youzanCoupon';        //有赞优惠券
+    const ADVENTURE_STORE_BALANCE = 'balance';              //现金红包
+    const ADVENTURE_STORE_OTCOUPON = 'othersCoupon';        //第三方优惠券
+    const ADVENTURE_STORE_PRIVILEGE = 'privilege';          //特权卡
+    const ADVENTURE_STORE_CREDITS = 'credits';              //壹学分
+    const ADVENTURE_STORE_DEFULTLUCK = 'defultLuck';        //默认不中奖奖品
+
+    /**
      * 库存汇总
      * @param $id
      * @return int
