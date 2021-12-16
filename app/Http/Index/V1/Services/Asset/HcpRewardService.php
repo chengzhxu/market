@@ -53,7 +53,7 @@ class HcpRewardService implements Rewardface
 
     public function miniRecruit(array $params)
     {
-        $remark  = !empty($params['userInfo']['nickName']) ? "name={$params['userInfo']['nickName']};用户注册" : '用户注册';
+        $remark  = !empty($params['consumerInfo']['nickName']) ? "name={$params['consumerInfo']['nickName']};用户注册" : '用户注册';
         $pushMsg = '';
 
         $jifenParams = [
@@ -65,15 +65,17 @@ class HcpRewardService implements Rewardface
             'score'      => $params['score'],
             'title'      => $params['title'],
             'remark'     => $remark,
+            'mobile'     => $params['consumerInfo']['phone']
         ];
 
-        $reportsMode = (new ScoreLogModel())->first(
-            ['consumer_accountid' => $params['accountId'], 'store_id' => $params['store_id']]
+        $reportsMode = (new ScoreLogModel())->getScoreLog(
+            ['store_id' => $params['store_id']],
+            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
         );
 
         if (empty($reportsMode)) {
             if ( !empty($params['push_msg'])) {
-                $pushMsg = str_replace('{$nickName}', substr($params['userInfo']['phone'], 7), $params['push_msg']);
+                $pushMsg = str_replace('{$nickName}', substr($params['consumerInfo']['phone'], 7), $params['push_msg']);
             }
 
             return $this->payReward($jifenParams, $pushMsg);
@@ -89,7 +91,7 @@ class HcpRewardService implements Rewardface
             return ['code' => 31055, 'msg' => '已超过7天有效期'];
         }
 
-        $remark  = !empty($params['userInfo']['nickName']) ? "name={$params['userInfo']['nickName']};APP登录" : 'APP登录';
+        $remark  = !empty($params['consumerInfo']['nickName']) ? "name={$params['consumerInfo']['nickName']};APP登录" : 'APP登录';
         $pushMsg = '';
 
         $jifenParams = [
@@ -101,15 +103,17 @@ class HcpRewardService implements Rewardface
             'score'      => $params['score'],
             'title'      => $params['title'],
             'remark'     => $remark,
+            'mobile'     => $params['consumerInfo']['phone']
         ];
 
-        $reportsMode = (new ScoreLogModel())->first(
-            ['consumer_accountid' => $params['accountId'], 'store_id' => $params['store_id']]
+        $reportsMode = (new ScoreLogModel())->getScoreLog(
+            ['store_id' => $params['store_id']],
+            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
         );
 
         if (empty($reportsMode)) {
             if ( !empty($params['push_msg'])) {
-                $pushMsg = str_replace('{$nickName}', substr($params['userInfo']['phone'], 7), $params['push_msg']);
+                $pushMsg = str_replace('{$nickName}', substr($params['consumerInfo']['phone'], 7), $params['push_msg']);
             }
 
             $activityData = [
@@ -138,10 +142,12 @@ class HcpRewardService implements Rewardface
             'score'      => $params['score'],
             'title'      => $params['title'],
             'remark'     => '完成疫苗预约',
+            'mobile'     => $params['consumerInfo']['phone']
         ];
 
-        $reportsMode = (new ScoreLogModel())->first(
-            ['consumer_accountid' => $params['accountId'], 'store_id' => $params['store_id']]
+        $reportsMode = (new ScoreLogModel())->getScoreLog(
+            ['store_id' => $params['store_id']],
+            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
         );
 
         if (empty($reportsMode)) {
@@ -163,10 +169,12 @@ class HcpRewardService implements Rewardface
             'score'      => $params['score'],
             'title'      => $params['title'],
             'remark'     => '完成指定疫苗预约',
+            'mobile'     => $params['consumerInfo']['phone']
         ];
 
-        $reportsMode = (new ScoreLogModel())->first(
-            ['consumer_accountid' => $params['accountId'], 'store_id' => $params['store_id']]
+        $reportsMode = (new ScoreLogModel())->getScoreLog(
+            ['store_id' => $params['store_id']],
+            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
         );
 
         if (empty($reportsMode)) {
@@ -189,6 +197,7 @@ class HcpRewardService implements Rewardface
             'remark'             => $jifenParams['remark'],
             'item_id'            => $jifenParams['item_id'],
             'title'              => $jifenParams['title'],
+            'mobile'             => $jifenParams['mobile'],
         ];
 
         $id = $reportsMode->addDataGetId($data);

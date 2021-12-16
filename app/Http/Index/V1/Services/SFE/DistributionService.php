@@ -684,8 +684,8 @@ class DistributionService
             $params['hcpAccountId'] = !empty($middleUser) ? $middleUser['data']['id'] : 1;
         }
 
-        $where[] = ['hcp.role_id', '=', 1];
-        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountId', '=', $params['hcpAccountId']];
+//        $where[] = ['hcp.role_id', '=', 1];
+        !empty($params['hcpAccountId']) && $where[] = ['log.hcp_accountid', '=', $params['hcpAccountId']];
         !empty($params['mobile']) && $where[] = ['u.mobile', '=', $params['mobile']];
         !empty($params['roleId']) && $where[] = ['u.role_id', '=', $params['roleId']];
         isset($params['isEffective']) && $where[] = ['log.is_effective', '=', $params['isEffective']];

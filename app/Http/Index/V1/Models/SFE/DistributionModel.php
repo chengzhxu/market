@@ -235,7 +235,7 @@ class DistributionModel extends BaseModel
         if (empty($fields)) {
             $fields = [
                 'log.scan_time as scanTime', 'log.last_time as lastTime', 'log.hcp_accountid as hcpAccountId',
-                'log.remark','u.mobile', 'log.id', 'log.user_id as userId', 'u.real_name as realName', 'r.id as roleId',
+                'log.remark', 'u.mobile', 'log.id', 'log.user_id as userId', 'u.real_name as realName', 'r.id as roleId',
                 'log.is_effective as isEffective', 'hcp.real_name as hcpName', 'r.title as roleName',
                 'hcp.mobile as hcpMobile'
             ];
@@ -245,7 +245,10 @@ class DistributionModel extends BaseModel
             ->table($this->tableName, 'log')
             ->leftJoin('market_sfe_users as u', 'u.id', '=', 'log.user_id')
             ->leftJoin('market_sfe_role as r', 'u.role_id', '=', 'r.id')
-            ->leftJoin('market_sfe_users as hcp', 'hcp.account_id', '=', 'log.hcp_accountid')
+            ->leftJoin('market_sfe_users as hcp', function ($join) {
+                $join->on('hcp.account_id', '=', 'log.hcp_accountid')
+                    ->where('hcp.role_id', '=', 1);
+            })
             ->where($filter);
 
         $count = 0;

@@ -50,7 +50,7 @@ class Reward
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
         }
 
-        $params['userInfo'] = $user;
+        $params['consumerInfo'] = $user;
 
         return $service->payoffHandle($params);
     }
@@ -82,7 +82,7 @@ class Reward
             return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
         }
 
-        $params['userInfo'] = $user;
+        $params['consumerInfo'] = $user;
 
         return $service->payoffHandle($params);
 
@@ -123,6 +123,8 @@ class Reward
             return ['data' => [], 'code' => 31058, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
         }
 
+        $params['consumerInfo'] = $user;
+
         return $service->payoffHandle($params);
     }
 
@@ -156,6 +158,8 @@ class Reward
         $params['itemId']         = 'MP1010004';
 
         $service = $this->serviceDevice($params);
+
+        $params['consumerInfo'] = $user;
 
         return $service->payoffHandle($params);
     }
