@@ -258,4 +258,6 @@ return [
     'doctorActivityPushTemplateCode' => "PS_DOCTOR_ACTIVITY",     //活动极光推送跳转模板Code
     'doctorActivityAppDetailRoute'   => "/vaccine-map/doctorActivity/pages/activityDetail/index",   //APP端活动详情 route
 
+    #布谷健康 clientId
+    'buguHealthClientIds'            => [5001, 5002],
 ];
