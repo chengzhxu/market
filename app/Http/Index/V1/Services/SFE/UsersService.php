@@ -369,7 +369,7 @@ class UsersService extends BaseService
         $qrCodeUrl = '';
 
         if ($accountId) {
-            $user = $this->model->fetchRow(['account_id' => $accountId]);
+            $user = $this->model->fetchRow(['account_id' => $accountId, 'is_enable' => 1]);
             if ($user) {
                 $result = $this->createUserQrCode($user->id);
 
