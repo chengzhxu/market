@@ -688,11 +688,7 @@ class ActivityService
         $babyList     = [];         //宝宝工具
 
         $paramsArr = $babyId ? ['babyId=' . $babyId] : [];
-        $isHipp    = FALSE;
-        if ($channel == 'xibao') {
-            $isHipp      = TRUE;
-            $paramsArr[] = 'from=' . $channel;
-        }
+        $isHipp    = $channel == 'xibao';
         $paramsStr = implode('&', $paramsArr);
 
         if ($host) {
