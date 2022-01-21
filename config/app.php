@@ -260,4 +260,21 @@ return [
 
     #布谷健康 clientId
     'buguHealthClientIds'            => [5001, 5002],
+
+    #孕期营养测评
+    'questionnaireHttpUrl'           => '/vaccine-map/evaluation/pages/answerDetail/index?id=17000',
+    'questionnaireImgUrl'            => '',
+    'hippQuestionnaireImgUrl'        => 'https://d-appimg.doctopia.com.cn/ylyoss-dev-app/1/202201/head/66b43ba92d7116a371a6d89631272229.png',
+    #孕期体重管理
+    'pregnantWeightHttpUrl'          => '/vaccine-map/weightTool/pages/index/index',
+    'pregnantWeightImgUrl'           => '',
+    'hippPregnantWeightImgUrl'       => 'https://appimg.doctopia.com.cn/hipptools/hippDocImImg/hippPregnantWeightDocImImg.png',
+    #宝宝成长发育
+    'babyGrowthHttpUrl'              => '/vaccine-map/childrenGraw/pages/index',
+    'babyGrowthImgUrl'               => '',
+    'hippBabyGrowthImgUrl'           => 'https://appimg.doctopia.com.cn/hipptools/hippDocImImg/hippGrowthDocImImg.png',
+    #宝宝喂养工具
+    'babyFeedHttpUrl'                => '/vaccine-map/babyFeed/pages/index/index',
+    'babyFeedImgUrl'                 => '',
+    'hippBabyFeedImgUrl'             => 'https://appimg.doctopia.com.cn/hipptools/hippDocImImg/hippFeedDocImImg.png',
 ];

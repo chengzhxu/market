@@ -596,6 +596,9 @@ class ActivityService
 
     public function getCampaignList($params)
     {
+        $channel = !empty($params['from']) ? $params['from'] : '';      //渠道来源
+        $userId  = !empty($params['userId']) ? $params['userId'] : '';      //用户ID
+
         $result = [];
 
         $hippRes = (new MarketingAssistantService())->getRate(['type' => 1, 'accountId' => $params['accountId']]);
@@ -643,8 +646,102 @@ class ActivityService
             ];
         }
 
+        //获取 banner 信息
+        $middleService      = new MiddleService();
+        $banner             = [];
+        $kindType           = $channel == 'xibao' ? 41 : 42;
+        $operateActivityArr = $middleService->selectOperateActivity($kindType);
+        foreach ($operateActivityArr as $row) {
+            if ($row['imageUrl']) {
+                $banner[] = [
+                    'imgUrl' => $row['imageUrl'],
+                    'link'   => $row['forwardUrl']
+                ];
+            }
+        }
+
+        $babyId     = 0;
+        $babyStatus = -1;
+        if ($userId) {
+            $baby = $middleService->getUserCurrentBaby($userId);
+            if ( !empty($baby)) {
+                $babyId     = $baby['id'];
+                $babyStatus = $baby['babyStatus'];
+            }
+        }
+        $toolsList = $this->getToolList($babyId, $babyStatus, $channel);      //获取相关工具
+        $banner    = array_merge($banner, $toolsList);
+
+        $result['banner'] = $banner;
+
         return $result;
     }
+
+    //获取相关工具
+    private function getToolList($babyId, $babyStatus, $channel)
+    {
+        $host    = config('yly.officetmpapp.host') ?? '';          //APP host
+        $appList = config('app');
+
+        $tools        = [];
+        $pregnantList = [];         //孕妈工具
+        $babyList     = [];         //宝宝工具
+
+        $paramsArr = $babyId ? ['babyId=' . $babyId] : [];
+        $isHipp    = FALSE;
+        if ($channel == 'xibao') {
+            $isHipp      = TRUE;
+            $paramsArr[] = 'from=' . $channel;
+        }
+        $paramsStr = implode('&', $paramsArr);
+
+        if ($host) {
+            //宝宝发育
+            $imgUrl = $isHipp ? $appList['hippBabyGrowthImgUrl'] : $appList['babyGrowthImgUrl'];
+            if ( !empty($appList['babyGrowthHttpUrl']) && $imgUrl) {
+                $babyList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['babyGrowthHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+            //宝宝喂养
+            $imgUrl = $isHipp ? $appList['hippBabyFeedImgUrl'] : $appList['babyFeedImgUrl'];
+            if ( !empty($appList['babyFeedHttpUrl']) && $imgUrl) {
+                $babyList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['babyFeedHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+            //孕期营养测评
+            $imgUrl = $isHipp ? $appList['hippQuestionnaireImgUrl'] : $appList['questionnaireImgUrl'];
+            if ( !empty($appList['questionnaireHttpUrl']) && $imgUrl) {
+                $pregnantList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['questionnaireHttpUrl'] . '&' . $paramsStr
+                ];
+            }
+            //孕期体重
+            $imgUrl = $isHipp ? $appList['hippPregnantWeightImgUrl'] : $appList['pregnantWeightImgUrl'];
+            if ( !empty($appList['pregnantWeightHttpUrl']) && $imgUrl) {
+                $pregnantList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['pregnantWeightHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+
+            if ($babyStatus == 1) {           //已出生 - 宝宝工具
+                $tools = array_merge($tools, $babyList);
+            } else if ($babyStatus == 0) {     //未出生 - 孕妈工具
+                $tools = array_merge($tools, $pregnantList);
+            } else {                            //全部工具
+                $tools = array_merge($tools, $pregnantList);
+                $tools = array_merge($tools, $babyList);
+            }
+        }
+
+        return $tools;
+    }
+
 
     public function getHcpMiniPoster($params)
     {
@@ -798,7 +895,7 @@ EOF;
 EOF;
         }
 
-        $summary = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
+        $summary    = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
         $summaryTwo = mb_substr($goodsDetail['summary'], 12, 17, 'utf-8');
 
         $data = [

@@ -357,9 +357,12 @@ class MiddleService
      * 查询大牌运营列表
      * @return array
      */
-    public function selectOperateActivity()
+    public function selectOperateActivity(int $kindType = 0)
     {
-        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', [], 'get');
+        $data = [];
+        if ($kindType) $data['kindType'] = $kindType;
+
+        $result = $this->request('/yly-system/operateactivity/selectOperateActivity', $data, 'get');
 
         $result = json_decode($result, TRUE);
         if ( !$result) {
