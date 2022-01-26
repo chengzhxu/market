@@ -646,9 +646,6 @@ class ActivityService
                     ]
                 ];
             }
-        } else {
-            $result['xibao']   = [];
-            $result['vaccine'] = [];
         }
 
         //获取 banner 信息
