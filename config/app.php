@@ -264,7 +264,7 @@ return [
     #孕期营养测评
     'questionnaireHttpUrl'           => '/vaccine-map/evaluation/pages/answerDetail/index?id=17000',
     'questionnaireImgUrl'            => '',
-    'hippQuestionnaireImgUrl'        => 'https://d-appimg.doctopia.com.cn/ylyoss-dev-app/1/202201/head/66b43ba92d7116a371a6d89631272229.png',
+    'hippQuestionnaireImgUrl'        => 'https://appimg.doctopia.com.cn/ylyoss-app/1/202202/head/5bd4e835f8e61187003352f8f0c35955.png',
     #孕期体重管理
     'pregnantWeightHttpUrl'          => '/vaccine-map/weightTool/pages/index/index',
     'pregnantWeightImgUrl'           => '',
