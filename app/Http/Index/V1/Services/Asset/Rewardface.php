@@ -26,6 +26,13 @@ interface Rewardface
     public function appLogin(array $params);
 
     /**
+     * 有效咨询佣金
+     * @param array $params
+     * @return mixed
+     */
+    public function consultingReward(array $params);
+
+    /**
      * 完成疫苗预约
      * @param array $params
      * @return mixed

@@ -15,11 +15,15 @@ use App\Http\Index\V1\Models\Market\ScoreLogModel;
 use App\Http\Index\V1\Services\Activity\DoctorActivityService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Redis;
 use App\Http\Index\V1\Models\SFE\CreditsModel;
 
 class HcpRewardService implements Rewardface
 {
+    const LOGIN_XUEFN_CODE = [
+        1 => 'APP101002',//次日登录
+        2 => 'APP101003',//次2日登录
+    ];
+
     public function payoffHandle(array $params)
     {
         Log::info('HcpRewardService', $params);
@@ -35,7 +39,7 @@ class HcpRewardService implements Rewardface
 
         $setting = (new CreditsModel())->first($filter, ['score', 'title', 'jifen_code', 'push_msg']);
 
-        if (empty($setting)) {
+        if (empty($setting) || $setting->score == 0) {
             return ['code' => 31052, 'msg' => '暂未配置该类型佣金'];
         }
 
@@ -85,11 +89,14 @@ class HcpRewardService implements Rewardface
 
     }
 
+
     public function appLogin(array $params)
     {
-        if (strtotime($params['finishTime']) - strtotime($params['registerTime']) > 604800) {
-            return ['code' => 31055, 'msg' => '已超过7天有效期'];
-        }
+        $scoreModel = new ScoreLogModel();
+        $firstLog   = $scoreModel->getScoreLog(
+            ['item_id' => $params['itemId']],
+            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
+        );
 
         $remark  = !empty($params['consumerInfo']['nickName']) ? "name={$params['consumerInfo']['nickName']};APP登录" : 'APP登录';
         $pushMsg = '';
@@ -106,29 +113,91 @@ class HcpRewardService implements Rewardface
             'mobile'     => $params['consumerInfo']['phone']
         ];
 
-        $reportsMode = (new ScoreLogModel())->getScoreLog(
-            ['store_id' => $params['store_id']],
-            ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
-        );
-
-        if (empty($reportsMode)) {
-            if ( !empty($params['push_msg'])) {
-                $pushMsg = str_replace('{$nickName}', substr($params['consumerInfo']['phone'], 7), $params['push_msg']);
+        if (empty($firstLog)) {
+            if (strtotime($params['finishTime']) - strtotime($params['registerTime']) > 604800) {
+                return ['code' => 31055, 'msg' => '首次登录已超过7天有效期'];
             }
 
-            $activityData = [
-                'hcpAccountId' => $params['fromAccountId'],
-                'targetType'   => 'recruit',
-                'sourceId'     => $params['accountId']
-            ];
-
-            $res = (new DoctorActivityService())->doctorJoinActivity($activityData);
-            Log::info('miniRecruit-doctorJoinActivity', [$res, $activityData]);
-
-            return $this->payReward($jifenParams, $pushMsg);
         } else {
-            return ['code' => 31054, 'msg' => '已存在学分记录'];
+            if ($firstLog->score >= 80) {
+                return ['code' => 31056, 'msg' => '历史已发放登录学分'];
+            }
+
+            $loginDate = date("Y-m-d", strtotime($params['finishTime']));
+            $dayNum    = diffDays(date("Y-m-d", strtotime($firstLog->create_time)), $loginDate);
+
+            if ( !isset(self::LOGIN_XUEFN_CODE[$dayNum])) {
+                return ['code' => 31057, 'msg' => '未配置对应学分规则'];
+            }
+
+            $loginCredits = (new CreditsModel())->first(
+                ['item_id' => self::LOGIN_XUEFN_CODE[$dayNum], 'role_id' => 1],
+                ['item_id', 'score', 'title', 'jifen_code', 'push_msg']
+            );
+
+            if (empty($loginCredits)) {
+                return ['code' => 31052, 'msg' => '暂未配置该类型佣金'];
+            }
+
+            if ($scoreModel->getScoreLog(['item_id' => $loginCredits->item_id],
+                ['consumer_accountid' => $params['accountId'], 'mobile' => $params['consumerInfo']['phone']]
+            )) {
+                return ['code' => 31058, 'msg' => '学分已发放'];
+            }
+
+            $jifenParams['item_id']  = $loginCredits->item_id;
+            $jifenParams['store_id'] = $loginCredits->jifen_code;
+            $jifenParams['score']    = $loginCredits->score;
+            $jifenParams['title']    = $loginCredits->title;
+            $jifenParams['push_msg'] = $loginCredits->push_msg;
         }
+
+        if ( !empty($params['push_msg'])) {
+            $pushMsg = str_replace('{$nickName}', substr($params['consumerInfo']['phone'], 7), $params['push_msg']);
+        }
+
+        $activityData = [
+            'hcpAccountId' => $params['fromAccountId'],
+            'targetType'   => 'recruit',
+            'sourceId'     => $params['accountId']
+        ];
+
+        (new DoctorActivityService())->doctorJoinActivity($activityData);
+
+        return $this->payReward($jifenParams, $pushMsg);
+    }
+
+    public function consultingReward(array $params)
+    {
+        $filter = [
+            ['consumer_accountid', '=', $params['accountId']],
+            ['hcp_accountid', '=', $params['fromAccountId']],
+            ['item_id', '=', $params['itemId']],
+            ['create_time', '>=', date("Y-m-d 00:00:00")],
+            ['create_time', '<=', date("Y-m-d 23:59:59")],
+        ];
+
+        if ((new ScoreLogModel())->first($filter, ['id'])) {
+            return ['code' => 31054, 'msg' => '已存在学分记录'];
+        };
+
+        $remark = '用户咨询';
+        !empty($params['consumerInfo']['nickName']) && $remark = "name={$params['consumerInfo']['nickName']};用户咨询";
+
+        $jifenParams = [
+            'module'     => 'market',
+            'account_id' => $params['fromAccountId'],
+            'consumerid' => $params['accountId'],
+            'item_id'    => $params['itemId'],
+            'store_id'   => $params['store_id'],
+            'score'      => $params['score'],
+            'title'      => $params['title'],
+            'remark'     => $remark,
+            'mobile'     => $params['consumerInfo']['phone'],
+            'uniqueId'   => $params['fromAccountId'] . "-" . $params['accountId'] . "-" . date("Ymd"),
+        ];
+
+        return $this->payReward($jifenParams);
     }
 
     public function completedVaccineBooked(array $params)

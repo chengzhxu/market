@@ -48,7 +48,7 @@ class EventService extends BaseService
 
         $eventModel = new EventLogModel();
         if ( !empty($eventModel->first(['event_id' => $eventArr['eventId']]))) {
-            return ['code' => 200];
+//            return ['code' => 200];
         }
 
         $eventLog = array_merge($eventLog, $eventUser);
