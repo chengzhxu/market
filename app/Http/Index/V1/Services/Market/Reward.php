@@ -94,6 +94,10 @@ class Reward
 
     public function consultingReward(array $params)
     {
+        if ($params['rewarding'] !== 0) {
+            return ['data' => [], 'code' => 31056, 'msg' => '暂不处理'];
+        }
+
         $params['registerSource'] = 'APP';
         $params['type']           = 'consultingReward';
         $params['itemId']         = 'APP101006';
