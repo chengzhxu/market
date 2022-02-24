@@ -145,6 +145,7 @@ class HcpRewardService implements Rewardface
                 return ['code' => 31058, 'msg' => '学分已发放'];
             }
 
+            $params['push_msg']      = $loginCredits->push_msg;
             $jifenParams['item_id']  = $loginCredits->item_id;
             $jifenParams['store_id'] = $loginCredits->jifen_code;
             $jifenParams['score']    = $loginCredits->score;
