@@ -94,7 +94,7 @@ class Reward
 
     public function consultingReward(array $params)
     {
-        if ($params['rewarding'] !== 0) {
+        if ($params['rewarding'] !== 1) {
             return ['data' => [], 'code' => 31056, 'msg' => '暂不处理'];
         }
 
