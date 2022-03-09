@@ -228,6 +228,7 @@ class OrderXueFen extends Base
 
                 $params['operator']   = $v->operator;
                 $params['account_id'] = $v->account_id;
+                $params['consumerid'] = $v->consumerid;
                 $params['store_id']   = $v->store_id;
                 $params['score']      = $v->num;
                 $params['module']     = $v->module;
