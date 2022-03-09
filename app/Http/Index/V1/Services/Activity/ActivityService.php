@@ -596,55 +596,150 @@ class ActivityService
 
     public function getCampaignList($params)
     {
+        $channel = !empty($params['from']) ? $params['from'] : '';      //渠道来源
+        $userId  = !empty($params['userId']) ? $params['userId'] : '';      //用户ID
+
         $result = [];
 
-        $hippRes = (new MarketingAssistantService())->getRate(['type' => 1, 'accountId' => $params['accountId']]);
+        if ($channel !== 'xibao') {           //喜宝不展示
+            $hippRes = (new MarketingAssistantService())->getRate(['type' => 1, 'accountId' => $params['accountId']]);
 
-        if ($hippRes['data']['status'] == 2) {
-            $result['xibao']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/03.png';
-            $result['xibao']['type']      = 'img';
-            $result['xibao']['url']       = $hippRes['data']['posterUrl'];
-            $result['xibao']['params']    = ['path' => ''];
-        }
+            if ($hippRes['data']['status'] == 2) {
+                $result['xibao']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/03.png';
+                $result['xibao']['type']      = 'img';
+                $result['xibao']['url']       = $hippRes['data']['posterUrl'];
+                $result['xibao']['params']    = ['path' => ''];
+            }
 
-        $config  = config('yly.wxconfig.vaccinationMini');
-        $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => 3]);
+            $config  = config('yly.wxconfig.vaccinationMini');
+            $niniRes = (new PartnerQrcodeModel())->first(['account_id' => $params['accountId'], 'type' => 3]);
 
-        if ( !empty($niniRes)) {
-            $result['vaccine']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/04.png';
-            $result['vaccine']['type']      = 'miniProgram';
-            $result['vaccine']['url']       = $niniRes->poster_url;
-            $result['vaccine']['params']    = [
-                'appId'      => $config['appId'],
-                'path'       => $config['page'] . "?code={$niniRes->qrcode_id}",
-                'envVersion' => $config['envVersion']
-            ];
-        }
+            if ( !empty($niniRes)) {
+                $result['vaccine']['posterUrl'] = 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/04.png';
+                $result['vaccine']['type']      = 'miniProgram';
+                $result['vaccine']['url']       = $niniRes->poster_url;
+                $result['vaccine']['params']    = [
+                    'appId'      => $config['appId'],
+                    'path'       => $config['page'] . "?code={$niniRes->qrcode_id}",
+                    'envVersion' => $config['envVersion']
+                ];
+            }
 
-        if (empty($result)) {
-            $result = [
-                'xibao' => [
-                    'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
-                    'type'      => 'webView',
-                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
-                    'params'    => [
-                        'path' => ''
+            if (empty($result)) {
+                $result = [
+                    'xibao' => [
+                        'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/01.png',
+                        'type'      => 'webView',
+                        'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100032753&idx=1&sn=676647ff9624e53001bf2ecb50f122e1&chksm=7b556f8f4c22e6992bb36804020acdcc32cc3ee26f583be5df552ee68aaa3a24c4f11e62981d#rd',
+                        'params'    => [
+                            'path' => ''
+                        ],
                     ],
-                ],
 
-                'vaccine' => [
-                    'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
-                    'type'      => 'webView',
-                    'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100034272&idx=1&sn=18fbaf65a59bbfd0fdc900883fcf3460&chksm=7b55699e4c22e088896bdf6f27444b90e17eb4c015248cb9ac9a9b6d4e02089b1f3c768b2d76#rd',
-                    'params'    => [
-                        'path' => ''
-                    ],
-                ]
-            ];
+                    'vaccine' => [
+                        'posterUrl' => 'https://appimg.doctopia.com.cn/pregnant/hcpcampaign/02.png',
+                        'type'      => 'webView',
+                        'url'       => 'http://mp.weixin.qq.com/s?__biz=MzU0NjgzMDg2NQ==&mid=100034272&idx=1&sn=18fbaf65a59bbfd0fdc900883fcf3460&chksm=7b55699e4c22e088896bdf6f27444b90e17eb4c015248cb9ac9a9b6d4e02089b1f3c768b2d76#rd',
+                        'params'    => [
+                            'path' => ''
+                        ],
+                    ]
+                ];
+            }
         }
+
+        //获取 banner 信息
+        $middleService      = new MiddleService();
+        $banner             = [];
+        $kindType           = $channel == 'xibao' ? 41 : 42;
+        $operateActivityArr = $middleService->selectOperateActivity($kindType);
+        foreach ($operateActivityArr as $row) {
+            if ($row['imageUrl']) {
+                $banner[] = [
+                    'imgUrl' => $row['imageUrl'],
+                    'link'   => $row['forwardUrl']
+                ];
+            }
+        }
+
+        $babyId     = 0;
+        $babyStatus = -1;
+        if ($userId) {
+            $baby = $middleService->getUserCurrentBaby($userId);
+            if ( !empty($baby)) {
+                $babyId     = $baby['id'];
+                $babyStatus = $baby['babyStatus'];
+            }
+        }
+        $toolsList = $this->getToolList($babyId, $babyStatus, $channel);      //获取相关工具
+        $banner    = array_merge($banner, $toolsList);
+
+        $result['banner'] = $banner;
 
         return $result;
     }
+
+    //获取相关工具
+    private function getToolList($babyId, $babyStatus, $channel)
+    {
+        $host    = config('yly.officetmpapp.host') ?? '';          //APP host
+        $appList = config('app');
+
+        $tools        = [];
+        $pregnantList = [];         //孕妈工具
+        $babyList     = [];         //宝宝工具
+
+        $paramsArr = $babyId ? ['babyId=' . $babyId] : [];
+        $isHipp    = $channel == 'xibao';
+        $paramsStr = implode('&', $paramsArr);
+
+        if ($host) {
+            //宝宝发育
+            $imgUrl = $isHipp ? $appList['hippBabyGrowthImgUrl'] : $appList['babyGrowthImgUrl'];
+            if ( !empty($appList['babyGrowthHttpUrl']) && $imgUrl) {
+                $babyList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['babyGrowthHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+            //宝宝喂养
+            $imgUrl = $isHipp ? $appList['hippBabyFeedImgUrl'] : $appList['babyFeedImgUrl'];
+            if ( !empty($appList['babyFeedHttpUrl']) && $imgUrl) {
+                $babyList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['babyFeedHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+            //孕期营养测评
+            $imgUrl = $isHipp ? $appList['hippQuestionnaireImgUrl'] : $appList['questionnaireImgUrl'];
+            if ( !empty($appList['questionnaireHttpUrl']) && $imgUrl) {
+                $pregnantList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['questionnaireHttpUrl'] . '&' . $paramsStr
+                ];
+            }
+            //孕期体重
+            $imgUrl = $isHipp ? $appList['hippPregnantWeightImgUrl'] : $appList['pregnantWeightImgUrl'];
+            if ( !empty($appList['pregnantWeightHttpUrl']) && $imgUrl) {
+                $pregnantList[] = [
+                    'imgUrl' => $imgUrl,
+                    'link'   => $host . $appList['pregnantWeightHttpUrl'] . '?' . $paramsStr
+                ];
+            }
+
+            if ($babyStatus == 1) {           //已出生 - 宝宝工具
+                $tools = array_merge($tools, $babyList);
+            } else if ($babyStatus == 0) {     //未出生 - 孕妈工具
+                $tools = array_merge($tools, $pregnantList);
+            } else {                            //全部工具
+                $tools = array_merge($tools, $pregnantList);
+                $tools = array_merge($tools, $babyList);
+            }
+        }
+
+        return $tools;
+    }
+
 
     public function getHcpMiniPoster($params)
     {
@@ -798,7 +893,7 @@ EOF;
 EOF;
         }
 
-        $summary = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
+        $summary    = mb_substr($goodsDetail['summary'], 0, 12, 'utf-8');
         $summaryTwo = mb_substr($goodsDetail['summary'], 12, 17, 'utf-8');
 
         $data = [
