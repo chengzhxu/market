@@ -299,11 +299,7 @@ class EventCampaign
 
     public function login(array $params)
     {
-        if ((empty($params['fromAccountId']) && empty($params['fromUserId']))
-            || empty($params['registerSource'])
-            || empty($params['identity'])
-            || empty($params['accountId'])
-        ) {
+        if (empty($params['registerSource']) || empty($params['identity']) || empty($params['accountId'])) {
             return FALSE;
         }
 

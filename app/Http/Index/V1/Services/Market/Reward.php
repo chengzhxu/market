@@ -62,6 +62,10 @@ class Reward
      */
     public function appLogin(array $params)
     {
+        if (empty($params['fromAccountId']) && empty($params['fromUserId'])) {
+            return ['data' => [], 'code' => 31053, 'msg' => '无邀请用户暂不发放佣金'];
+        }
+
         $risk = (new MiddleService())->getUserRiskRank($params['accountId']);
 
         if ( !empty($risk) && $risk['risk'] != 0) {
@@ -69,7 +73,7 @@ class Reward
         }
 
         $params['type']   = 'appLogin';
-        $params['itemId'] = 'MP1010002';
+        $params['itemId'] = 'APP101001';
         $service          = $this->serviceDevice($params);
 
         if (empty($service)) {
@@ -86,6 +90,36 @@ class Reward
 
         return $service->payoffHandle($params);
 
+    }
+
+    public function consultingReward(array $params)
+    {
+        if ($params['rewarding'] !== 1) {
+            return ['data' => [], 'code' => 31056, 'msg' => '暂不处理'];
+        }
+
+        $params['registerSource'] = 'APP';
+        $params['type']           = 'consultingReward';
+        $params['itemId']         = 'APP101006';
+        $params['fromAccountId']  = $params['accountId'];
+        unset($params['accountId']);
+        $params['accountId'] = $params['consumerAccountId'];
+
+        $user = (new MiddleService())->getMiddleUser($params['accountId']);
+
+        if (empty($user)) {
+            return ['data' => [], 'code' => 31057, 'msg' => '未找到用户来源'];
+        }
+
+        $service = $this->serviceDevice($params);
+
+        if (empty($service)) {
+            return ['data' => [], 'code' => 31054, 'msg' => '无佣金类型对应的服务暂不发放佣金'];
+        }
+
+        $params['consumerInfo'] = $user;
+
+        return $service->payoffHandle($params);
     }
 
     /**
@@ -175,6 +209,7 @@ class Reward
             case 'YLY_APP_CONSUMER_IPHONE':
                 if ( !empty($params['fromAccountId']) && $params['type'] != 'miniRecruit') {
                     $params['type'] == 'appLogin' && $params['itemId'] = 'APP101001';
+
                     $service = new HcpRewardService();
                 }
                 break;

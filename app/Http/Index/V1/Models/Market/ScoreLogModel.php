@@ -14,7 +14,7 @@ class ScoreLogModel extends BaseModel
 {
     protected $tableName = 'market_score_operate_log';
 
-    public function getScoreLog(array $filter, array $orFilter)
+    public function getScoreLog(array $filter, array $orFilter, $orderBy = ['id', 'asc'])
     {
         $db = DB::connection('db_conf')
             ->table($this->tableName)
@@ -24,7 +24,8 @@ class ScoreLogModel extends BaseModel
                     ->orWhere(function ($query) use ($orFilter) {
                         $query->where('mobile', $orFilter['mobile']);
                     });
-            });
+            })
+            ->orderBy($orderBy[0],$orderBy[1]);
 
         return $db->first();
     }
