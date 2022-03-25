@@ -161,26 +161,26 @@ class MallController extends BaseController
         $params = $this->validate($this->request, [
             'name'        => 'required|max:200',
             'mobile'      => 'string|max:20',
-            'emeail'      => 'email|max:50',
+            'email'       => 'string|max:50',
             'description' => 'required|max:200'
         ]);
 
-        if (empty($params['mobile']) && $params['emeail']) {
+        if (empty($params['mobile']) && $params['email']) {
             return $this->response([], '请填写一种联系方式', 400);
         }
 
         $data = [
             'user_name'   => $params['name'],
             'mobile'      => $params['mobile'] ?? '',
-            'emeail'      => $params['emeail'] ?? '',
+            'email'       => $params['email'] ?? '',
             'description' => $params['description'],
             'ip'          => $this->request->ip()
         ];
 
         (new NewCustomerModel())->saveTemVisitLog($data);
 
-        $content = "运营通知: \n有访客留言请及时处理,访客信息如下:\n姓名:{$data['user_name']}\n电话:{$data['mobile']}\n";
-        $content .= "邮箱:{$data['emeail']}\n需求描述:{$data['description']}";
+        $content = "运营通知： \n有访客留言请及时处理,访客信息如下\n姓名：{$data['user_name']}\n电话：{$data['mobile']}\n";
+        $content .= "邮箱：{$data['email']}\n需求：{$data['description']}";
 
         dingNotify($content, config('app.dingNotify.yunying_robot_token'));
 
