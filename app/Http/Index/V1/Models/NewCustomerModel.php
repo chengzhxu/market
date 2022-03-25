@@ -21,7 +21,7 @@ class NewCustomerModel extends BaseModel
             ->insertGetId($data);
     }
 
-    public function getConsumerInfo(array $filter, $filed = ['account_id','nickname','confinement_date'])
+    public function getConsumerInfo(array $filter, $filed = ['account_id', 'nickname', 'confinement_date'])
     {
         return DB::connection('db_conf')
             ->table('ylydatabase.t_wx_consumer_info')
@@ -29,5 +29,11 @@ class NewCustomerModel extends BaseModel
             ->first($filed);
     }
 
+    public function saveTemVisitLog($data)
+    {
+        return DB::connection('db_conf')
+            ->table('market.market_temporary_visit_log')
+            ->insertGetId($data);
+    }
 
 }

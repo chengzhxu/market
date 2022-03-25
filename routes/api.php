@@ -306,3 +306,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
     // SFE - 扫码创建与 HCP 的维护关系
     $router->get('/sfe/user/scan_qrcode', 'SalesEffectiveController@scanResult');
 });
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v1'], function ($router) {
+    //临时访客记录
+    $router->post('/user/temporary/visit', 'MallController@visitNotice');
+});
