@@ -166,11 +166,11 @@ class MallController extends BaseController
             'description' => 'max:200'
         ]);
 
-        if (empty($params['mobile']) && $params['email']) {
+        if (empty($params['mobile']) && empty($params['email'])) {
             return $this->response([], '请填写一种联系方式', 400);
         }
 
-        if (empty($params['theme']) && $params['description']) {
+        if (empty($params['theme']) && empty($params['description'])) {
             return $this->response([], '请填写主题或内容', 400);
         }
 
