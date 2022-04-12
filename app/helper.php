@@ -49,7 +49,7 @@ if ( !function_exists('httpCurl')) {
             }
         }
 
-        if (strpos($url, 'https') === TRUE) {
+        if (strpos($url, 'https') !== FALSE) {
             curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 2);
             curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, FALSE);
         }

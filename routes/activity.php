@@ -10,6 +10,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
     // 活动入口
     $router->post('/activity/new/sign_in', 'ActivityController@signIn');
+
+    $router->post('/asset/balance/contract/status', 'UserBalanceController@contractStatus');
+    $router->post('/asset/balance/contract', 'UserBalanceController@signContract');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
