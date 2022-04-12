@@ -26,21 +26,24 @@ class GongmaoService
         $fields = ['userName', 'identity', 'idFrontImg', 'idSideImg'];
         foreach ($fields as $v) {
             if (empty($params[$v])) {
-                return ['code' => 400, 'msg' => "{$v}不能为空"];
+                return ['code' => 22411, 'msg' => "{$v}不能为空"];
             }
         }
 
         $data = [
             'name'                     => $params['userName'],
             'identity'                 => $params['identity'],
-            'identityFrontBase64'      => file_get_contents($params['idFrontImg']),
-            'identityBackgroundBase64' => file_get_contents($params['idSideImg']),
+            'identityFrontBase64'      => $this->img_url_to_base64($params['idFrontImg']),
+            'identityBackgroundBase64' => $this->img_url_to_base64($params['idSideImg'])
         ];
 
-        $res = $this->request('/api/attachment/uploadIndentityFile', $data);
+        $res = json_decode($this->request('/api/attachment/uploadIndentityFile', $data), TRUE);
 
-        var_dump($res);
-        exit;
+        if (empty($res) || $res['success'] != TRUE) {
+            return ['code' => 22412, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
 
@@ -64,10 +67,13 @@ class GongmaoService
             'identity'        => $params['identity']
         ];
 
-        $res = $this->request('/api/employee/syncInfo', $data);
+        $res = json_decode($this->request('/api/employee/syncInfo', $data), TRUE);
 
-        var_dump($res);
-        exit;
+        if (empty($res) || $res['success'] != TRUE) {
+            return ['code' => 22413, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -88,10 +94,13 @@ class GongmaoService
             'identity' => $params['identity']
         ];
 
-        $res = $this->request('/api/employee/signContract', $data);
+        $res = json_decode($this->request('/api/employee/signContract', $data), TRUE);
 
-        var_dump($res);
-        exit;
+        if (empty($res) || $res['success'] != TRUE) {
+            return ['code' => 22414, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
 
@@ -114,11 +123,11 @@ class GongmaoService
 
         $res = json_decode($this->request('/api/employee/getContractStatusV2', $data), TRUE);
 
-        if (empty($res) || !$res['success']) {
+        if (empty($res) || $res['success'] != TRUE) {
             return ['status' => 1, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '查询第三方接口失败'];
         }
 
-        return ['status' => 'status', 'msg' => 'success'];
+        return ['status' => $res['data']['status'], 'msg' => 'success'];
     }
 
     /**
@@ -190,4 +199,14 @@ class GongmaoService
         return $stringSign;
     }
 
+
+    /**
+     * 图片链接转换为 base64 文件流
+     * @param $imgUrl
+     * @return string
+     */
+    public function img_url_to_base64($imgUrl)
+    {
+        return chunk_split(base64_encode(file_get_contents($imgUrl)));
+    }
 }

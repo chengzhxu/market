@@ -39,11 +39,32 @@ class UserBalanceController extends BaseController
         $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
 
         if (empty($item)) {
+            $data = [
+                'account_id'  => $params['accountId'],
+                'user_name'   => $params['userName'],
+                'mobile'      => $params['mobile'],
+                'identity'    => $params['identity'],
+                'idfront_img' => $params['idFrontImg'],
+                'idside_img'  => $params['idSideImg'],
+                'type'        => $this->withdrawType
+            ];
+
             $this->withdrawService->syncIdfile($params);
+            $syncUser = $this->withdrawService->syncUser($params);
+            if ($syncUser['code'] == 200) {
+                $data['syncuser_status'] = 2;
+            }
+
+            $model->addData($data);
         }
-        
-        var_dump($item);
-        exit;
+
+        if ($item->syncuser_status != 2) {
+            $this->withdrawService->syncIdfile($params);
+            $syncUser = $this->withdrawService->syncUser($params);
+            if ($syncUser['code'] == 200) {
+                $model->updateDataKV(['id' => $item->id], ['syncuser_status' => 2]);
+            }
+        }
 
         $res = $this->withdrawService->queryContractStatus($params);
 
@@ -66,7 +87,7 @@ class UserBalanceController extends BaseController
 
         $res = $this->withdrawService->signContract($params);
 
-        return $this->response($res);
+        return $this->response($params, $res['msg'], $res['code']);
 
     }
 
