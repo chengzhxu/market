@@ -139,6 +139,40 @@ class YlyxuefenService
         return $res;
     }
 
+
+    public function getUserBalance()
+    {
+        if (empty($params['mchid']) || empty($params['accountId'])) {
+            return ['code' => 400, 'msg' => '参数错误'];
+        }
+
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['account_id'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer',
+            'page'       => isset($params['page']) ? intval($params['page']) : 1,
+            'size'       => isset($params['size']) ? intval($params['size']) : 10
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::GETCREDITSLIST_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
     private function xueFenSign($params, $secret)
     {
         $params = array_filter($params, function ($item) {
