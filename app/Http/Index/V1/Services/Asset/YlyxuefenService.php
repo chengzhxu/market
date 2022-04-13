@@ -20,6 +20,7 @@ class YlyxuefenService
     const REFUNDRECORD_URL = 'index/ylycredits/refundRecord';
     const GETOWNEDCREDITS_URL = 'index/ylycredits/getOwnedCredits';
     const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
+    const USERBALANCE_URL = 'index/balance/balance';
 
     private $config;
 
@@ -140,23 +141,17 @@ class YlyxuefenService
     }
 
 
-    public function getUserBalance()
+    public function getUserBalance($accountId, $mchid = 'hcp')
     {
-        if (empty($params['mchid']) || empty($params['accountId'])) {
-            return ['code' => 400, 'msg' => '参数错误'];
-        }
-
         $data = [
-            'mchid'      => $params['mchid'],
-            'account_id' => $params['account_id'],
+            'mchid'      => $mchid,
+            'account_id' => $accountId,
             'nonce_str'  => randomKeys(6),
-            'key'        => 'yly_consumer',
-            'page'       => isset($params['page']) ? intval($params['page']) : 1,
-            'size'       => isset($params['size']) ? intval($params['size']) : 10
+            'key'        => 'yly_consumer'
         ];
 
         $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
-        $resJson      = httpPostJson($this->config['host'] . self::GETCREDITSLIST_URL, $data);
+        $resJson      = httpPostJson($this->config['host'] . self::USERBALANCE_URL, $data);
         $res          = json_decode($resJson, TRUE);
 
         if (empty($res) || empty($res['code'])) {

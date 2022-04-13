@@ -132,12 +132,13 @@ class GongmaoService
 
     /**
      * 提现
+     * 文档地址 https://opendoc.gongmall.com/shi-shi-ti-xian/ti-xian.html
      * @param array $params
      * @return array
      */
     public function withdraw(array $params)
     {
-        $fields = ['userName', 'mobile', 'accountId', 'identity'];
+        $fields = ['orderSn', 'mobile', 'actualMoney', 'identity', 'openId'];
         foreach ($fields as $v) {
             if (empty($params[$v])) {
                 return ['code' => 400, 'msg' => "{$v}不能为空"];
@@ -145,17 +146,21 @@ class GongmaoService
         }
 
         $data = [
-            'name'            => $params['userName'],
-            'mobile'          => $params['mobile'],
-            'workNumber'      => $params['accountId'],
-            'certificateType' => 1,
-            'identity'        => $params['identity']
+            'requestId'   => $params['orderSn'],
+            'name'        => $params['mobile'],
+            'amount'      => $params['actualMoney'],
+            'identity'    => $params['identity'],
+            'bankAccount' => $params['openId'],
+            'dateTime'    => date("YmdHis")
         ];
 
-        $res = $this->request('/api/withdraw/doWithdraw', $data);
+        $res = json_decode($this->request('/api/withdraw/doWithdraw', $data), TRUE);
 
-        var_dump($res);
-        exit;
+        if (empty($res) || $res['success'] != TRUE) {
+            return ['code' => 22415, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
+        }
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     private function request($apiurl, $params)

@@ -2,9 +2,167 @@
 
 namespace App\Http\Index\V1\Services\Asset;
 
+use App\Http\Index\V1\Models\Asset\ContractModel;
+use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
+use App\Http\Index\V1\Models\Asset\WithdrawModel;
 
 class YlyWithdrawService
 {
+    private $config = [];
 
+    public function __construct()
+    {
+        $this->config = [
+            'startDate'       => 12,
+            'maxWithDrawlNum' => 5,
+            'taxRate'         => 6.5,
+            'withdrawType'    => 'GM',
+            'maxApplyMoney'   => 5000,
+            'minApplyMoney'   => 100
+        ];
+    }
+
+
+    /**
+     * 发起提现
+     * @param array $params
+     * @param $provider //发起提现的Service
+     * @return array|mixed|string
+     * @throws \Exception
+     */
+    public function beginWithdraw(array $params, $provider)
+    {
+        $fields = ['accountId', 'withdrawMoney', 'actualMoney', 'tax'];
+        foreach ($fields as $v) {
+            if (empty($params[$v])) {
+                return ['code' => 400, 'msg' => "{$v}不能为空"];
+            }
+        }
+
+        if (date("d") < $this->config['startDate']) {
+            return ['code' => 400, 'msg' => '该日期不能提现'];
+        }
+
+        if ($params['withdrawMoney'] > $this->config['maxApplyMoney']
+            || $params['withdrawMoney'] < $this->config['minApplyMoney']) {
+            return ['code' => 400, 'msg' => '提现金额超过限额'];
+        }
+
+        $taxRate     = $params['withdrawMoney'] * $this->config['taxRate'] / 100;
+        $taxMoney    = ceil($taxRate * 100) / 100;
+        $actualMoney = $params['withdrawMoney'] - $taxRate;
+
+        if ($params['actualMoney'] != $actualMoney || $params['tax'] != $taxMoney) {
+            return ['code' => 400, 'msg' => '税费和实际计算金额不正确'];
+        }
+
+        $mode = new WithdrawModel();
+
+        if ($mode->aggWithdrawNum($params['accountId'], $this->config['withdrawType']) > $this->config['maxWithDrawlNum']) {
+            return ['code' => 400, 'msg' => '本月提现次数超过限制次数'];
+        }
+
+        $docInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
+
+        if (empty($docInfo) || $docInfo['appVerifyStatus'] != 3) {
+            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能提现'];
+        }
+
+        if (empty($docInfo['openId'])) {
+            return ['code' => 400, 'msg' => '提现需要绑定微信'];
+        }
+
+        $contractLog = (new ContractModel())->first(
+            ['account_id' => $params['accountId'], 'type' => $this->config['withdrawType']]
+        );
+
+        if (empty($contractLog) || $contractLog->contract_status != 2) {
+            return ['code' => 400, 'msg' => '您未进行签约，暂不能提现'];
+        }
+
+        $checkBlack = $this->blackCheck($docInfo['phone']);
+
+        if ($checkBlack['code'] != 200) {
+            return $checkBlack;
+        }
+
+        $jifenService = new YlyxuefenService();
+        $userBalance  = $jifenService->getUserBalance($params['accountId']);
+
+        if ($userBalance['code'] != 200 || $userBalance['data']['balance'] < $params['withdrawMoney']) {
+            return ['code' => 400, 'msg' => '账户余额不足，提现申请失败'];
+        }
+
+        $orderSn = $mode->createWithOrderSn($params['accountId'], $this->config['withdrawType']);
+
+        $withDraw = [
+            'orderSn'     => $orderSn,
+            'mobile'      => $contractLog->mobile,
+            'actualMoney' => $actualMoney,
+            'identity'    => $contractLog->identity,
+            'openId'      => $docInfo['openId'] ?? '1',
+            'salaryType'  => 4
+        ];
+
+        $withdrawRes = $provider->withdraw($withDraw);
+
+        if ($withdrawRes['code'] != 200) {
+//            return ['code' => 400, 'msg' => $withdrawRes['msg']];
+        }
+
+        $mode->addDataGetId([
+            'order_no'       => $orderSn,
+            'account_id'     => $params['accountId'],
+            'withdraw_money' => $params['withdrawMoney'],
+            'actual_money'   => $actualMoney,
+            'tax_money'      => $taxMoney,
+            'tax_rate'       => $this->config['taxRate'],
+            'type'           => $this->config['withdrawType'],
+            'status'         => 0,
+        ]);
+
+        return ['code' => 200, 'msg' => 'success'];
+    }
+
+    /**
+     * 获取提现记录
+     */
+    public function quetyWithdrawList(array $params)
+    {
+        if (empty($params['accountId'] || empty($params['type']))) {
+            return [];
+        }
+
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+        $filter = [
+            'account_id' => $params['accountId'],
+            'type'       => $params['type']
+        ];
+
+        $mode = new WithdrawModel();
+
+        $list = $mode->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+
+        return $list;
+    }
+
+    /**
+     * 查询是否是黑白名单用户
+     */
+    public function blackCheck($mobile)
+    {
+        $url = config('yly.doctor.web_host') . '/app/doctor/withdrawcheck';
+
+        $res = httpPostJson($url, ['mobile' => $mobile], ['token:' . env('DOCTOR_API_TOKEN')]);
+        $res = json_decode($res, TRUE);
+
+        if (empty($res)) {
+            return ['code' => 400, 'msg' => '风控校验未通过，暂不能提现'];
+        }
+
+        return $res;
+    }
 }

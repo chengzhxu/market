@@ -5,6 +5,7 @@ namespace App\Http\Index\V1\Controllers;
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Models\Asset\ContractModel;
 use App\Http\Index\V1\Services\Asset\GongmaoService;
+use App\Http\Index\V1\Services\Asset\YlyWithdrawService;
 use Illuminate\Http\Request;
 
 class UserBalanceController extends BaseController
@@ -15,7 +16,7 @@ class UserBalanceController extends BaseController
 
     public function __construct(Request $Request, GongmaoService $withdrawService)
     {
-        $this->withdrawType    = "Gongmao";
+        $this->withdrawType    = "GM";
         $this->request         = $Request;
         $this->withdrawService = $withdrawService;
     }
@@ -87,6 +88,12 @@ class UserBalanceController extends BaseController
 
         $res = $this->withdrawService->signContract($params);
 
+        if ($res['code'] == 200) {
+            (new ContractModel())->updateDataKV(
+                ['account_id' => $params['accountId'], 'type' => $this->withdrawType],
+                ['contract_status' => 2]);
+        }
+
         return $this->response($params, $res['msg'], $res['code']);
 
     }
@@ -112,7 +119,40 @@ class UserBalanceController extends BaseController
      */
     public function beginWithdraw()
     {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            'withdrawMoney,actualMoney,tax'
+        );
 
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 400);
+        }
+
+        $user   = $this->request->ylyAuthUser;
+        if(!empty($user)){
+            $params['accountId'] = $user->ylyAuthUser['accountId'];
+        }
+
+        $res = (new YlyWithdrawService())->beginWithdraw($params, $this->withdrawService);
+
+        return $this->response([], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 提现订单列表
+     */
+    public function withdrawOrders()
+    {
+        $params = $this->request->input();
+
+        $user   = $this->request->ylyAuthUser;
+        $params = array_merge($params, [
+            'type'      => $this->withdrawType,
+            'accountId' => !empty($user->ylyAuthUser['accountId']) ? $user->ylyAuthUser['accountId'] : 1
+        ]);
+
+        $list = (new YlyWithdrawService())->quetyWithdrawList($params);
+
+        return $this->response($list);
     }
 
     /**
