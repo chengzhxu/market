@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Index\V1\Models\Asset;
+
+use App\Http\Base\Models\BaseModel;
+use Illuminate\Support\Facades\DB;
+
+class WithdrawModel extends BaseModel
+{
+    protected $tableName = 'market_user_withdraw';
+
+    public function createWithOrderSn($accountId, string $type)
+    {
+        $orderSn = $type . $accountId . date("Ymd") . randomKeys(3);
+
+        if ($this->first(['order_no' => $orderSn])) {
+            $this->createWithOrderSn($accountId, $type);
+        }
+
+        return $orderSn;
+    }
+
+    public function aggWithdrawNum($accountId, $type)
+    {
+        $filter = [
+            ['account_id', '=', $accountId],
+            ['create_time', '>', date("Y-m-d 00:00:00")],
+            ['create_time', '<=', date("Y-m-d 23:59:59")],
+            ['status', '=', 3],
+            ['type', '=', $type],
+        ];
+
+        return DB::table($this->tableName)->where($filter)->count();
+    }
+}
