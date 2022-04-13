@@ -152,7 +152,7 @@ class UserBalanceController extends BaseController
 
         $list = (new YlyWithdrawService())->quetyWithdrawList($params);
 
-        return $this->response($list);
+        return $this->camelResponse($list);
     }
 
     /**
