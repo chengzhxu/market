@@ -29,7 +29,7 @@ class UserBalanceController extends BaseController
     public function contractStatus()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'accountId,mobile,userName,identity,idFrontImg,idSideImg'
+            'accountId'
         );
 
         if ($valida !== TRUE) {
@@ -39,32 +39,8 @@ class UserBalanceController extends BaseController
         $model = new ContractModel();
         $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
 
-        if (empty($item)) {
-            $data = [
-                'account_id'  => $params['accountId'],
-                'user_name'   => $params['userName'],
-                'mobile'      => $params['mobile'],
-                'identity'    => $params['identity'],
-                'idfront_img' => $params['idFrontImg'],
-                'idside_img'  => $params['idSideImg'],
-                'type'        => $this->withdrawType
-            ];
-
-            $this->withdrawService->syncIdfile($params);
-            $syncUser = $this->withdrawService->syncUser($params);
-            if ($syncUser['code'] == 200) {
-                $data['syncuser_status'] = 2;
-            }
-
-            $model->addData($data);
-        }
-
-        if ($item->syncuser_status != 2) {
-            $this->withdrawService->syncIdfile($params);
-            $syncUser = $this->withdrawService->syncUser($params);
-            if ($syncUser['code'] == 200) {
-                $model->updateDataKV(['id' => $item->id], ['syncuser_status' => 2]);
-            }
+        if (empty($item) || $item->syncuser_status != 2 || $item->contract_status != 2) {
+            return $this->response(['status' => 1]);
         }
 
         $res = $this->withdrawService->queryContractStatus($params);
@@ -86,23 +62,37 @@ class UserBalanceController extends BaseController
             return $this->camelResponse([], $valida, 63001);
         }
 
-        $res = $this->withdrawService->signContract($params);
+        $model = new ContractModel();
+        $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
+        
+        $data = [
+            'account_id'  => $params['accountId'],
+            'user_name'   => $params['userName'],
+            'mobile'      => $params['mobile'],
+            'identity'    => $params['identity'],
+            'idfront_img' => $params['idFrontImg'],
+            'idside_img'  => $params['idSideImg'],
+            'type'        => $this->withdrawType
+        ];
 
+        $this->withdrawService->syncIdfile($params);
+        $syncUser = $this->withdrawService->syncUser($params);
+        if ($syncUser['code'] == 200) {
+            $data['syncuser_status'] = 2;
+        }
+
+        $res = $this->withdrawService->signContract($params);
         if ($res['code'] == 200) {
-            (new ContractModel())->updateDataKV(
-                ['account_id' => $params['accountId'], 'type' => $this->withdrawType],
-                ['contract_status' => 2]);
+            $data['contract_status'] = 2;
+        }
+
+        if (empty($item)) {
+            $model->addData($data);
+        } else {
+            $model->updateDataKV(['id' => $item->id], $data);
         }
 
         return $this->response($params, $res['msg'], $res['code']);
-
-    }
-
-    /**
-     * 获取用户余额
-     */
-    public function getUserBalance()
-    {
 
     }
 
@@ -127,8 +117,8 @@ class UserBalanceController extends BaseController
             return $this->camelResponse([], $valida, 400);
         }
 
-        $user   = $this->request->ylyAuthUser;
-        if(!empty($user)){
+        $user = $this->request->ylyAuthUser;
+        if ( !empty($user)) {
             $params['accountId'] = $user['accountId'];
         }
 
@@ -142,13 +132,13 @@ class UserBalanceController extends BaseController
      */
     public function withdrawOrders()
     {
-        $params = $this->request->input();
+        $params         = $this->request->input();
+        $params['type'] = $this->withdrawType;
 
-        $user   = $this->request->ylyAuthUser;
-        $params = array_merge($params, [
-            'type'      => $this->withdrawType,
-            'accountId' => !empty($user['accountId']) ? $user['accountId'] : 1
-        ]);
+        $user = $this->request->ylyAuthUser;
+        if ( !empty($user['accountId'])) {
+            $params['accountId'] = $user['accountId'];
+        }
 
         $list = (new YlyWithdrawService())->quetyWithdrawList($params);
 

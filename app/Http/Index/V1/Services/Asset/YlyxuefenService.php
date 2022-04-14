@@ -21,6 +21,7 @@ class YlyxuefenService
     const GETOWNEDCREDITS_URL = 'index/ylycredits/getOwnedCredits';
     const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
     const USERBALANCE_URL = 'index/balance/balance';
+    const SETUPWITHDRAWAL_URL = '/index/balance/setupWithdrawal';
 
     private $config;
 
@@ -167,6 +168,37 @@ class YlyxuefenService
         return $res;
     }
 
+
+    /**
+     * @return mixed
+     */
+    public function applyWithdraw(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'money'      => $params['withdrawMoney'],
+            'batch'      => $params['orderSn'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::SETUPWITHDRAWAL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
 
     private function xueFenSign($params, $secret)
     {

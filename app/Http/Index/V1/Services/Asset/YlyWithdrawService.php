@@ -66,7 +66,7 @@ class YlyWithdrawService
         $docInfo = (new MiddleService())->getMiddleDocInfo($params['accountId']);
 
         if (empty($docInfo) || $docInfo['appVerifyStatus'] != 3) {
-            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能提现'];
+            return ['code' => 400, 'msg' => '您还未审核认证，暂不能提现'];
         }
 
         if (empty($docInfo['openId'])) {
@@ -96,6 +96,19 @@ class YlyWithdrawService
 
         $orderSn = $mode->createWithOrderSn($params['accountId'], $this->config['withdrawType']);
 
+        $apply = $jifenService->applyWithdraw(
+            [
+                'orderSn'       => $orderSn,
+                'mchid'         => 'hcp',
+                'accountId'     => $params['accountId'],
+                'withdrawMoney' => $params['withdrawMoney']
+            ]
+        );
+
+        if ($apply['code'] != 200) {
+            return ['code' => 400, 'msg' => $apply['提现申请失败,请稍后再试']];
+        }
+
         $mode->addDataGetId([
             'order_no'       => $orderSn,
             'account_id'     => $params['accountId'],
@@ -110,8 +123,11 @@ class YlyWithdrawService
         return ['code' => 200, 'msg' => 'success'];
     }
 
-
-    public function audit(){
+    /**
+     * 提现审核
+     */
+    public function audit()
+    {
 
 //        $withDraw = [
 //            'orderSn'     => $orderSn,
