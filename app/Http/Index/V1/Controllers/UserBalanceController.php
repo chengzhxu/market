@@ -4,6 +4,7 @@ namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Models\Asset\ContractModel;
+use App\Http\Index\V1\Models\Asset\WithdrawModel;
 use App\Http\Index\V1\Services\Asset\GongmaoService;
 use App\Http\Index\V1\Services\Asset\YlyWithdrawService;
 use Illuminate\Http\Request;
@@ -148,7 +149,7 @@ class UserBalanceController extends BaseController
             return $this->response([], $valida, 400);
         }
 
-        $res = (new YlyWithdrawService())->audit($params);
+        $res = (new YlyWithdrawService())->audit($params,$this->withdrawService);
 
         return $this->response([], $res['msg'], $res['code']);
     }

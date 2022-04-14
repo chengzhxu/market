@@ -138,7 +138,7 @@ class GongmaoService
      */
     public function withdraw(array $params)
     {
-        $fields = ['orderSn', 'mobile', 'actualMoney', 'identity', 'openId'];
+        $fields = ['realName', 'orderSn', 'mobile', 'actualMoney', 'identity', 'openId'];
         foreach ($fields as $v) {
             if (empty($params[$v])) {
                 return ['code' => 400, 'msg' => "{$v}不能为空"];
@@ -147,17 +147,19 @@ class GongmaoService
 
         $data = [
             'requestId'   => $params['orderSn'],
-            'name'        => $params['mobile'],
+            'name'        => $params['realName'],
+            'mobile'      => $params['mobile'],
             'amount'      => $params['actualMoney'],
             'identity'    => $params['identity'],
             'bankAccount' => $params['openId'],
+            'salaryType'  => 4,
             'dateTime'    => date("YmdHis")
         ];
 
         $res = json_decode($this->request('/api/withdraw/doWithdraw', $data), TRUE);
 
         if (empty($res) || $res['success'] != TRUE) {
-            return ['code' => 22415, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
+            return ['code' => 400, 'msg' => isset($res['errorMsg']) ? $res['errorMsg'] : '第三方接口失败'];
         }
 
         return ['code' => 200, 'msg' => 'success'];
