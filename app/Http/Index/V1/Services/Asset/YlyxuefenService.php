@@ -24,6 +24,7 @@ class YlyxuefenService
     const USERBALANCE_URL = 'index/balance/balance';
     const SETUPWITHDRAWAL_URL = '/index/balance/setupWithdrawal';
     const BALANCEDETAIL_URL = '/index/balance/balanceDetail';
+    const COMPLETEWITHDRAWAL_URL = '/index/balance/completeWithdrawal';
 
     private $config;
 
@@ -177,6 +178,7 @@ class YlyxuefenService
 
 
     /**
+     * 发起提现
      * @return mixed
      */
     public function applyWithdraw(array $params)
@@ -208,6 +210,43 @@ class YlyxuefenService
     }
 
 
+    /**
+     * 发起提现
+     * @return mixed
+     */
+    public function completeWithdraw(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'batch'      => $params['orderSn'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::COMPLETEWITHDRAWAL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '发起提现失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    /**
+     * 余额明细
+     * @param array $params
+     * @return array|mixed
+     */
     public function userBalanceDetail(array $params)
     {
         $data = [

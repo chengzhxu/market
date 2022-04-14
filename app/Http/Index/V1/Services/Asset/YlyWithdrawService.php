@@ -70,7 +70,7 @@ class YlyWithdrawService
         }
 
         if (empty($docInfo['openId'])) {
-//            return ['code' => 400, 'msg' => '提现需要绑定微信'];
+            return ['code' => 400, 'msg' => '提现需要绑定微信'];
         }
 
         $contractLog = (new ContractModel())->first(
@@ -127,24 +127,52 @@ class YlyWithdrawService
 
     /**
      * 提现审核
+     * 1拒绝 2.通过
      */
     public function audit(array $params, $provider)
     {
+        if ( !isset($params['status']) || empty($params['id'])) {
+            return ['code' => 400, 'msg' => '参数错误'];
+        }
+
+        $model = new WithdrawModel();
+        $item  = $model->first(['id' => $params['id']]);
+
+        if (empty($item) || $item->status != 0) {
+            return ['code' => 400, 'msg' => '未找到待审核数据'];
+        }
+
+        if ($params['status'] == 1) {
+            $model->updateDataKV(['id' => $item->id], ['status' => 2]);
+
+            return ['code' => 200, 'msg' => 'success'];
+        }
+
         $withDraw = [
-            'orderSn'     => $orderSn,
-            'mobile'      => $contractLog->mobile,
-            'actualMoney' => $actualMoney,
-            'identity'    => $contractLog->identity,
-            'openId'      => $docInfo['openId'] ?? '1',
-            'salaryType'  => 4
+            'orderSn'     => $item->order_no,
+            'mobile'      => $item->mobile,
+            'realName'    => $item->real_name,
+            'actualMoney' => $item->actual_money,
+            'identity'    => '420323199208260830',
+            'openId'      => 'o6Emuw7u6dKhhbK6Kf4qfRZ2MhJA'
         ];
 
         $withdrawRes = $provider->withdraw($withDraw);
 
         if ($withdrawRes['code'] != 200) {
-//            return ['code' => 400, 'msg' => $withdrawRes['msg']];
+            return ['code' => 400, 'msg' => $withdrawRes['msg']];
         }
 
+        $model->updateDataKV(['id' => $item->id], ['status' => 1]);
+        $balanceRes = (new YlyxuefenService())->completeWithdraw(
+            [
+                'mchid'     => 'hcp',
+                'accountId' => $item->account_id,
+                'orderSn'   => $item->order_no
+            ]
+        );
+
+        return ['code' => 200, 'msg' => 'success'];
     }
 
     /**
@@ -167,7 +195,7 @@ class YlyWithdrawService
         }
 
         $list = [];
-        
+
         if ( !empty($detail['data']['list'])) {
             foreach ($detail['data']['list'] as $k => $v) {
                 $list[$k]['changeAmount']    = $v['money'];
