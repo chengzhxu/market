@@ -129,10 +129,10 @@ class UserBalanceController extends BaseController
 
         $user   = $this->request->ylyAuthUser;
         if(!empty($user)){
-            $params['accountId'] = $user->ylyAuthUser['accountId'];
+            $params['accountId'] = $user['accountId'];
         }
 
-        $res = (new YlyWithdrawService())->beginWithdraw($params, $this->withdrawService);
+        $res = (new YlyWithdrawService())->beginWithdraw($params);
 
         return $this->response([], $res['msg'], $res['code']);
     }
@@ -147,7 +147,7 @@ class UserBalanceController extends BaseController
         $user   = $this->request->ylyAuthUser;
         $params = array_merge($params, [
             'type'      => $this->withdrawType,
-            'accountId' => !empty($user->ylyAuthUser['accountId']) ? $user->ylyAuthUser['accountId'] : 1
+            'accountId' => !empty($user['accountId']) ? $user['accountId'] : 1
         ]);
 
         $list = (new YlyWithdrawService())->quetyWithdrawList($params);

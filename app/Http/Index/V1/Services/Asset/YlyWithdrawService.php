@@ -31,7 +31,7 @@ class YlyWithdrawService
      * @return array|mixed|string
      * @throws \Exception
      */
-    public function beginWithdraw(array $params, $provider)
+    public function beginWithdraw(array $params)
     {
         $fields = ['accountId', 'withdrawMoney', 'actualMoney', 'tax'];
         foreach ($fields as $v) {
@@ -96,21 +96,6 @@ class YlyWithdrawService
 
         $orderSn = $mode->createWithOrderSn($params['accountId'], $this->config['withdrawType']);
 
-        $withDraw = [
-            'orderSn'     => $orderSn,
-            'mobile'      => $contractLog->mobile,
-            'actualMoney' => $actualMoney,
-            'identity'    => $contractLog->identity,
-            'openId'      => $docInfo['openId'] ?? '1',
-            'salaryType'  => 4
-        ];
-
-        $withdrawRes = $provider->withdraw($withDraw);
-
-        if ($withdrawRes['code'] != 200) {
-//            return ['code' => 400, 'msg' => $withdrawRes['msg']];
-        }
-
         $mode->addDataGetId([
             'order_no'       => $orderSn,
             'account_id'     => $params['accountId'],
@@ -123,6 +108,25 @@ class YlyWithdrawService
         ]);
 
         return ['code' => 200, 'msg' => 'success'];
+    }
+
+
+    public function audit(){
+
+//        $withDraw = [
+//            'orderSn'     => $orderSn,
+//            'mobile'      => $contractLog->mobile,
+//            'actualMoney' => $actualMoney,
+//            'identity'    => $contractLog->identity,
+//            'openId'      => $docInfo['openId'] ?? '1',
+//            'salaryType'  => 4
+//        ];
+//
+//        $withdrawRes = $provider->withdraw($withDraw);
+//
+//        if ($withdrawRes['code'] != 200) {
+////            return ['code' => 400, 'msg' => $withdrawRes['msg']];
+//        }
     }
 
     /**
