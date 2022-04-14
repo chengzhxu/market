@@ -64,7 +64,7 @@ class UserBalanceController extends BaseController
 
         $model = new ContractModel();
         $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
-        
+
         $data = [
             'account_id'  => $params['accountId'],
             'user_name'   => $params['userName'],
@@ -101,7 +101,15 @@ class UserBalanceController extends BaseController
      */
     public function getBalanceList()
     {
+        $params = $this->request->input();
+        $user   = $this->request->ylyAuthUser;
+        if ( !empty($user)) {
+            $params['accountId'] = $user['accountId'];
+        }
 
+        $res = (new YlyWithdrawService())->getBalanceList($params);
+
+        return $this->camelResponse($res['data']);
     }
 
     /**
@@ -128,19 +136,32 @@ class UserBalanceController extends BaseController
     }
 
     /**
+     * 提现审核
+     */
+    public function withDrawAudit()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            'status,id'
+        );
+
+        if ($valida !== TRUE) {
+            return $this->response([], $valida, 400);
+        }
+
+        $res = (new YlyWithdrawService())->audit($params);
+
+        return $this->response([], $res['msg'], $res['code']);
+    }
+
+
+    /**
      * 提现订单列表
      */
     public function withdrawOrders()
     {
-        $params         = $this->request->input();
-        $params['type'] = $this->withdrawType;
+        $params = $this->request->input();
 
-        $user = $this->request->ylyAuthUser;
-        if ( !empty($user['accountId'])) {
-            $params['accountId'] = $user['accountId'];
-        }
-
-        $list = (new YlyWithdrawService())->quetyWithdrawList($params);
+        $list = (new YlyWithdrawService())->queryWithdrawList($params);
 
         return $this->camelResponse($list);
     }

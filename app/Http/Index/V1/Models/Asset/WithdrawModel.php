@@ -32,4 +32,25 @@ class WithdrawModel extends BaseModel
 
         return DB::table($this->tableName)->where($filter)->count();
     }
+
+    public function queryOrders($filter = [], $fields = ['*'], $page = 0, $pageSize = 0, $isCount = TRUE)
+    {
+        $db = DB::connection('db_conf')
+            ->table($this->tableName)
+            ->where($filter);
+
+        $count = 0;
+        if ($isCount) {
+            $count = $db->count();
+        }
+
+        if ($page > 0) {
+            $db->forPage($page, $pageSize);
+        }
+
+        return [
+            'count' => $count,
+            'list'  => $db->orderBy('id', 'desc')->get($fields)->toArray()
+        ];
+    }
 }
