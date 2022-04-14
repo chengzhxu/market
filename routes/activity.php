@@ -170,6 +170,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
     $router->post('/asset/balance/withdraw', 'UserBalanceController@beginWithdraw');
     $router->get('/asset/balance/withdraw/orders', 'UserBalanceController@withdrawOrders');
+    $router->get('/asset/balance/list', 'UserBalanceController@getBalanceList');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {

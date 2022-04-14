@@ -70,7 +70,7 @@ class YlyWithdrawService
         }
 
         if (empty($docInfo['openId'])) {
-            return ['code' => 400, 'msg' => '提现需要绑定微信'];
+//            return ['code' => 400, 'msg' => '提现需要绑定微信'];
         }
 
         $contractLog = (new ContractModel())->first(
@@ -109,8 +109,10 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => $apply['提现申请失败,请稍后再试']];
         }
 
-        $mode->addDataGetId([
+        $mode->addData([
             'order_no'       => $orderSn,
+            'mobile'         => $docInfo['phone'],
+            'real_name'      => $docInfo['realName'],
             'account_id'     => $params['accountId'],
             'withdraw_money' => $params['withdrawMoney'],
             'actual_money'   => $actualMoney,
@@ -126,45 +128,77 @@ class YlyWithdrawService
     /**
      * 提现审核
      */
-    public function audit()
+    public function audit(array $params, $provider)
     {
+        $withDraw = [
+            'orderSn'     => $orderSn,
+            'mobile'      => $contractLog->mobile,
+            'actualMoney' => $actualMoney,
+            'identity'    => $contractLog->identity,
+            'openId'      => $docInfo['openId'] ?? '1',
+            'salaryType'  => 4
+        ];
 
-//        $withDraw = [
-//            'orderSn'     => $orderSn,
-//            'mobile'      => $contractLog->mobile,
-//            'actualMoney' => $actualMoney,
-//            'identity'    => $contractLog->identity,
-//            'openId'      => $docInfo['openId'] ?? '1',
-//            'salaryType'  => 4
-//        ];
-//
-//        $withdrawRes = $provider->withdraw($withDraw);
-//
-//        if ($withdrawRes['code'] != 200) {
-////            return ['code' => 400, 'msg' => $withdrawRes['msg']];
-//        }
+        $withdrawRes = $provider->withdraw($withDraw);
+
+        if ($withdrawRes['code'] != 200) {
+//            return ['code' => 400, 'msg' => $withdrawRes['msg']];
+        }
+
+    }
+
+    /**
+     * 获取用户余额
+     */
+    public function getBalanceList(array $params)
+    {
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
+
+        $params['mchid']    = 'hcp';
+        $params['page']     = $page;
+        $params['pageSize'] = $pageSize;
+        !empty($params['tabType']) && $params['balanceType'] = $params['tabType'];
+
+        $detail = (new YlyxuefenService())->userBalanceDetail($params);
+
+        if (empty($detail) || $detail['code'] != 200) {
+            return ['data' => ['list' => [], 'page' => $page, 'pageSize' => $pageSize]];
+        }
+
+        $list = [];
+        
+        if ( !empty($detail['data']['list'])) {
+            foreach ($detail['data']['list'] as $k => $v) {
+                $list[$k]['changeAmount']    = $v['money'];
+                $list[$k]['operateType']     = $v['type'];
+                $list[$k]['operateTypeDesc'] = $v['typeName'];
+                $list[$k]['updateTime']      = $v['createTime'];
+            }
+            $detail['data']['list'] = $list;
+        }
+
+        return $detail;
     }
 
     /**
      * 获取提现记录
      */
-    public function quetyWithdrawList(array $params)
+    public function queryWithdrawList(array $params)
     {
-        if (empty($params['accountId'] || empty($params['type']))) {
-            return [];
-        }
-
+        $filter   = [];
         $page     = !empty($params['page']) ? $params['page'] : 1;
-        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
 
-        $filter = [
-            'account_id' => $params['accountId'],
-            'type'       => $params['type']
-        ];
+        !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
+        !empty($params['orderNo']) && $filter[] = ['order_no', '=', $params['orderNo']];
+        !empty($params['realName']) && $filter[] = ['real_name', '=', $params['realName']];
 
         $mode = new WithdrawModel();
 
-        $list = $mode->search($filter, ['offset' => $page, 'limit' => $pageSize], 'id');
+        $list             = $mode->queryOrders($filter, ['*'], $page, $pageSize);
+        $list['page']     = $page;
+        $list['pageSize'] = $pageSize;
 
         return $list;
     }

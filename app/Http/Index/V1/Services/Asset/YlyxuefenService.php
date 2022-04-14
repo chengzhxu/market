@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\Asset;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
+use PHPUnit\Framework\Constraint\ExceptionMessage;
 
 class YlyxuefenService
 {
@@ -22,6 +23,7 @@ class YlyxuefenService
     const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
     const USERBALANCE_URL = 'index/balance/balance';
     const SETUPWITHDRAWAL_URL = '/index/balance/setupWithdrawal';
+    const BALANCEDETAIL_URL = '/index/balance/balanceDetail';
 
     private $config;
 
@@ -141,7 +143,12 @@ class YlyxuefenService
         return $res;
     }
 
-
+    /**
+     * 获取用户余额
+     * @param $accountId
+     * @param string $mchid
+     * @return array|mixed
+     */
     public function getUserBalance($accountId, $mchid = 'hcp')
     {
         $data = [
@@ -188,6 +195,36 @@ class YlyxuefenService
         $res          = json_decode($resJson, TRUE);
 
         if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '发起提现失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    public function userBalanceDetail(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'page'       => $params['page'],
+            'pageSize'   => $params['pageSize'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+        !empty($params['balanceType']) && $data['balance_type'] = $params['balanceType'];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::BALANCEDETAIL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
             Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
 
             return ['code' => 400, 'msg' => '请求学分服务失败', 'data' => ['balance' => 0]];
@@ -199,6 +236,7 @@ class YlyxuefenService
 
         return $res;
     }
+
 
     private function xueFenSign($params, $secret)
     {
