@@ -117,7 +117,7 @@ return [
 
     'GongMao' => [
         'host'      => env('GONGMAO_HOST', 'https://openapi-qa.gongmall.com'),
-        'appKey'    => env('GONGMAO_APPKEY', 'f927eeb4444e41f38a71177e05b47476'),
-        'appSecret' => env('GONGMAO_APPSECRET', '1ccb83a16438b8659a05668f25f19bd8'),
+        'appKey'    => env('GONGMAO_APPKEY', 'b7a4468239ce404190839f85cd9c301e'),
+        'appSecret' => env('GONGMAO_APPSECRET', 'd1e30f0f0cdbbae95543f62cf3cd1290'),
     ]
 ];

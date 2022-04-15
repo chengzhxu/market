@@ -177,7 +177,7 @@ class GongmaoService
         $params['sign']      = $this->getSign($params);
 
         $result = httpPostUrlencoded($apiurl, $params);
-        Log::info('GongMao-request', ['url' => $apiurl, 'params' => $params, 'res' => $result]);
+        Log::info('GongMao-request', ['url' => $apiurl, 'res' => $result]);
 
         return $result;
     }

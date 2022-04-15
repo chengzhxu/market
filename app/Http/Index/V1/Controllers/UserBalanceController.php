@@ -8,6 +8,8 @@ use App\Http\Index\V1\Models\Asset\WithdrawModel;
 use App\Http\Index\V1\Services\Asset\GongmaoService;
 use App\Http\Index\V1\Services\Asset\YlyWithdrawService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use function Matrix\trace;
 
 class UserBalanceController extends BaseController
 {
@@ -67,26 +69,32 @@ class UserBalanceController extends BaseController
         $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
 
         $data = [
-            'account_id'  => $params['accountId'],
-            'user_name'   => $params['userName'],
-            'mobile'      => $params['mobile'],
-            'identity'    => $params['identity'],
-            'idfront_img' => $params['idFrontImg'],
-            'idside_img'  => $params['idSideImg'],
-            'type'        => $this->withdrawType
+            'account_id'      => $params['accountId'],
+            'user_name'       => $params['userName'],
+            'mobile'          => $params['mobile'],
+            'identity'        => $params['identity'],
+            'idfront_img'     => $params['idFrontImg'],
+            'idside_img'      => $params['idSideImg'],
+            'type'            => $this->withdrawType,
+            'syncuser_status' => 2,
+            'contract_status' => 2
         ];
 
-        $this->withdrawService->syncIdfile($params);
+        $syncFile = $this->withdrawService->syncIdfile($params);
+        if ($syncFile['code'] != 200) {
+            return $this->response($params, $syncFile['msg'], $syncFile['code']);
+        }
+
         $syncUser = $this->withdrawService->syncUser($params);
-        if ($syncUser['code'] == 200) {
-            $data['syncuser_status'] = 2;
+        if ($syncUser['code'] != 200) {
+            return $this->response($params, $syncUser['msg'], $syncUser['code']);
         }
 
         $res = $this->withdrawService->signContract($params);
-        if ($res['code'] == 200) {
-            $data['contract_status'] = 2;
+        if ($res['code'] != 200) {
+            return $this->response($params, $res['msg'], $res['code']);
         }
-
+        
         if (empty($item)) {
             $model->addData($data);
         } else {
@@ -142,14 +150,14 @@ class UserBalanceController extends BaseController
     public function withDrawAudit()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'status,id'
+            'aduitStatus,auditComment,id'
         );
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 400);
         }
 
-        $res = (new YlyWithdrawService())->audit($params,$this->withdrawService);
+        $res = (new YlyWithdrawService())->audit($params, $this->withdrawService);
 
         return $this->response([], $res['msg'], $res['code']);
     }
@@ -168,10 +176,14 @@ class UserBalanceController extends BaseController
     }
 
     /**
-     * 提现成功
+     * 提现回调
      */
-    public function withdrawSuccess()
+    public function withdrawNotice()
     {
+        $params = $this->request->post();
 
+        Log::info('withdrawNotice', $params);
+
+        return $this->response();
     }
 }

@@ -131,7 +131,7 @@ class YlyWithdrawService
      */
     public function audit(array $params, $provider)
     {
-        if ( !isset($params['status']) || empty($params['id'])) {
+        if (empty($params['aduitStatus']) || empty($params['id'])) {
             return ['code' => 400, 'msg' => '参数错误'];
         }
 
@@ -142,7 +142,20 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => '未找到待审核数据'];
         }
 
-        if ($params['status'] == 1) {
+        $xuefenService = new YlyxuefenService();
+
+        if ($params['aduitStatus'] == 2) {
+
+            $back = $xuefenService->backWithdrawal([
+                'mchid'     => 'hcp',
+                'accountId' => $item->account_id,
+                'orderSn'   => $item->order_no
+            ]);
+
+            if ($back != 200) {
+                return ['code' => 200, 'msg' => '回滚用户余额失败,稍后再试'];
+            }
+
             $model->updateDataKV(['id' => $item->id], ['status' => 2]);
 
             return ['code' => 200, 'msg' => 'success'];
@@ -164,13 +177,6 @@ class YlyWithdrawService
         }
 
         $model->updateDataKV(['id' => $item->id], ['status' => 1]);
-        $balanceRes = (new YlyxuefenService())->completeWithdraw(
-            [
-                'mchid'     => 'hcp',
-                'accountId' => $item->account_id,
-                'orderSn'   => $item->order_no
-            ]
-        );
 
         return ['code' => 200, 'msg' => 'success'];
     }
@@ -229,6 +235,20 @@ class YlyWithdrawService
         $list['pageSize'] = $pageSize;
 
         return $list;
+    }
+
+    public function notice(){
+
+//
+//        $balanceRes = (new YlyxuefenService())->completeWithdraw(
+//            [
+//                'mchid'     => 'hcp',
+//                'accountId' => $item->account_id,
+//                'orderSn'   => $item->order_no
+//            ]
+//        );
+
+
     }
 
     /**
