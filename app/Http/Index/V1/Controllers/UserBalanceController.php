@@ -142,14 +142,14 @@ class UserBalanceController extends BaseController
     public function withDrawAudit()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'status,id'
+            'aduitStatus,auditComment,id'
         );
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 400);
         }
 
-        $res = (new YlyWithdrawService())->audit($params,$this->withdrawService);
+        $res = (new YlyWithdrawService())->audit($params, $this->withdrawService);
 
         return $this->response([], $res['msg'], $res['code']);
     }
