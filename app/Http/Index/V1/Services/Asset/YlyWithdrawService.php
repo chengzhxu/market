@@ -237,9 +237,9 @@ class YlyWithdrawService
         return $list;
     }
 
-    public function notice(){
+    public function notice()
+    {
 
-//
 //        $balanceRes = (new YlyxuefenService())->completeWithdraw(
 //            [
 //                'mchid'     => 'hcp',
@@ -248,8 +248,8 @@ class YlyWithdrawService
 //            ]
 //        );
 
-
     }
+
 
     /**
      * 查询是否是黑白名单用户

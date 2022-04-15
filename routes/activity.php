@@ -212,6 +212,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->get('/square/doctor/activity/list', 'DoctorActivityController@getSquareActivityList');       //活动列表
     $router->get('/square/doctor/activity/detail', 'DoctorActivityController@findSquareActivity');        //活动详情
 
+    $router->post('/asset/balance/withdraw/callback', 'UserBalanceController@withdrawNotice');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
