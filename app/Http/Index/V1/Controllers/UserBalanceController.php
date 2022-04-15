@@ -46,7 +46,9 @@ class UserBalanceController extends BaseController
             return $this->response(['status' => 1]);
         }
 
-        $res = $this->withdrawService->queryContractStatus($params);
+        $fields = ['userName' => $item->user_name, 'identity' => $item->identity];
+
+        $res = $this->withdrawService->queryContractStatus($fields);
 
         return $this->response($res);
     }
@@ -94,7 +96,7 @@ class UserBalanceController extends BaseController
         if ($res['code'] != 200) {
             return $this->response($params, $res['msg'], $res['code']);
         }
-        
+
         if (empty($item)) {
             $model->addData($data);
         } else {
