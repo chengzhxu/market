@@ -106,7 +106,7 @@ class YlyWithdrawService
         );
 
         if ($apply['code'] != 200) {
-            return ['code' => 400, 'msg' => $apply['提现申请失败,请稍后再试']];
+            return ['code' => 400, 'msg' => $apply['msg']];
         }
 
         $mode->addData([
