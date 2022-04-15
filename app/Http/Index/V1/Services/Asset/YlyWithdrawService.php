@@ -142,20 +142,16 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => '未找到待审核数据'];
         }
 
-        $withDraw = [
-            'orderSn'     => $item->order_no,
-            'mobile'      => $item->mobile,
-            'realName'    => $item->real_name,
-            'actualMoney' => $item->actual_money,
-            'identity'    => '420323199208260830',
-            'openId'      => 'o6Emuw7u6dKhhbK6Kf4qfRZ2MhJA'
-        ];
-
         $xuefenService = new YlyxuefenService();
 
         if ($params['aduitStatus'] == 2) {
 
-            $back = $xuefenService->backWithdrawal($withDraw);
+            $back = $xuefenService->backWithdrawal([
+                'mchid'     => 'hcp',
+                'accountId' => $item->account_id,
+                'orderSn'   => $item->order_no
+            ]);
+
             if ($back != 200) {
                 return ['code' => 200, 'msg' => '回滚用户余额失败,稍后再试'];
             }
@@ -165,6 +161,15 @@ class YlyWithdrawService
             return ['code' => 200, 'msg' => 'success'];
         }
 
+        $withDraw = [
+            'orderSn'     => $item->order_no,
+            'mobile'      => $item->mobile,
+            'realName'    => $item->real_name,
+            'actualMoney' => $item->actual_money,
+            'identity'    => '420323199208260830',
+            'openId'      => 'o6Emuw7u6dKhhbK6Kf4qfRZ2MhJA'
+        ];
+
         $withdrawRes = $provider->withdraw($withDraw);
 
         if ($withdrawRes['code'] != 200) {
@@ -172,13 +177,6 @@ class YlyWithdrawService
         }
 
         $model->updateDataKV(['id' => $item->id], ['status' => 1]);
-        $balanceRes = (new YlyxuefenService())->completeWithdraw(
-            [
-                'mchid'     => 'hcp',
-                'accountId' => $item->account_id,
-                'orderSn'   => $item->order_no
-            ]
-        );
 
         return ['code' => 200, 'msg' => 'success'];
     }
@@ -237,6 +235,20 @@ class YlyWithdrawService
         $list['pageSize'] = $pageSize;
 
         return $list;
+    }
+
+    public function notice(){
+
+//
+//        $balanceRes = (new YlyxuefenService())->completeWithdraw(
+//            [
+//                'mchid'     => 'hcp',
+//                'accountId' => $item->account_id,
+//                'orderSn'   => $item->order_no
+//            ]
+//        );
+
+
     }
 
     /**

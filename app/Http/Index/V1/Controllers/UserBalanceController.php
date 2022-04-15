@@ -8,6 +8,8 @@ use App\Http\Index\V1\Models\Asset\WithdrawModel;
 use App\Http\Index\V1\Services\Asset\GongmaoService;
 use App\Http\Index\V1\Services\Asset\YlyWithdrawService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use function Matrix\trace;
 
 class UserBalanceController extends BaseController
 {
@@ -168,10 +170,14 @@ class UserBalanceController extends BaseController
     }
 
     /**
-     * 提现成功
+     * 提现回调
      */
-    public function withdrawSuccess()
+    public function withdrawNotice()
     {
+        $params = $this->request->post();
 
+        Log::info('withdrawNotice',$params);
+
+        return $this->response();
     }
 }
