@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 class GongmaoService
 {
     private $config = [];
+    private $withdrawType = 'GM';
 
     public function __construct()
     {
@@ -183,7 +184,7 @@ class GongmaoService
     }
 
 
-    private function getSign(array $params)
+    public function getSign(array $params)
     {
         $secret = $this->config['appSecret'];
 
@@ -206,6 +207,10 @@ class GongmaoService
         return $stringSign;
     }
 
+    public function getType()
+    {
+        return $this->withdrawType;
+    }
 
     /**
      * 图片链接转换为 base64 文件流
