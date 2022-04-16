@@ -184,6 +184,8 @@ class UserBalanceController extends BaseController
     {
         $params = $this->request->post();
 
+        $res = (new YlyWithdrawService())->withdrawNotice($params, $this->withdrawService);
+
         Log::info('withdrawNotice', $params);
 
         return $this->response();
