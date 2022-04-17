@@ -123,6 +123,24 @@ class UserBalanceController extends BaseController
         return $this->camelResponse($res['data']);
     }
 
+
+    /**
+     * 获取余额列表
+     */
+    public function getCreditsList()
+    {
+        $params = $this->request->input();
+        $user   = $this->request->ylyAuthUser;
+        if ( !empty($user)) {
+            $params['accountId'] = $user['accountId'];
+        }
+
+        $res = (new YlyWithdrawService())->queryCreditsList($params);
+
+        return $this->camelResponse($res['data']);
+    }
+
+
     /**
      * 开始提现
      */
@@ -183,11 +201,14 @@ class UserBalanceController extends BaseController
     public function withdrawNotice()
     {
         $params = $this->request->post();
-
-        $res = (new YlyWithdrawService())->withdrawNotice($params, $this->withdrawService);
-
         Log::info('withdrawNotice', $params);
 
-        return $this->response();
+        $res = (new YlyWithdrawService())->withdrawNotice($params, $this->withdrawService);
+        Log::info('withdrawNotice-Res', [$res]);
+        if ($res) {
+            return json_encode(['success' => TRUE]);
+        }
+
+        return NULL;
     }
 }

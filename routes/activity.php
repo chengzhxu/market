@@ -169,7 +169,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/verificationcode', 'ActivityController@verificationcode');
 
     $router->post('/asset/balance/withdraw', 'UserBalanceController@beginWithdraw');
-    $router->get('/asset/balance/list', 'UserBalanceController@getBalanceList');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
@@ -218,6 +217,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
     $router->post('/asset/balance/withdraw/audit', 'UserBalanceController@withDrawAudit');
     $router->get('/asset/balance/withdraw/orders', 'UserBalanceController@withdrawOrders');
+    $router->get('/asset/manager/credits/list', 'UserBalanceController@getCreditsList');
+    $router->get('/asset/manager/balance/list', 'UserBalanceController@getBalanceList');
 });
 
 

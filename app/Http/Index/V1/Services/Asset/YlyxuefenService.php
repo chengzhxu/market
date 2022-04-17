@@ -115,17 +115,17 @@ class YlyxuefenService
 
     public function queryXuefenList($params)
     {
-        if (empty($params['mchid']) || empty($params['account_id'])) {
+        if (empty($params['mchid']) || empty($params['accountId'])) {
             return ['code' => 400, 'msg' => '参数错误'];
         }
 
         $data = [
             'mchid'      => $params['mchid'],
-            'account_id' => $params['account_id'],
+            'account_id' => $params['accountId'],
             'nonce_str'  => randomKeys(6),
             'key'        => 'yly_consumer',
             'page'       => isset($params['page']) ? intval($params['page']) : 1,
-            'size'       => isset($params['size']) ? intval($params['size']) : 10
+            'size'       => isset($params['pageSize']) ? intval($params['pageSize']) : 10
         ];
 
         $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
@@ -234,7 +234,7 @@ class YlyxuefenService
 
             return ['code' => 400, 'msg' => '完成提现失败', 'data' => ['balance' => 0]];
         }
-        
+
         if ($res['code'] != 200) {
             Log::error(['msg' => '完成提现失败', 'params' => $data, 'res' => $res]);
         }
