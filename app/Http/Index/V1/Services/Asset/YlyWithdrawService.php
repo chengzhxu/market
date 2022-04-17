@@ -6,6 +6,7 @@ use App\Http\Index\V1\Models\Asset\ContractModel;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\Log;
 use App\Http\Index\V1\Models\Asset\WithdrawModel;
+use function PHPSTORM_META\elementType;
 
 class YlyWithdrawService
 {
@@ -15,11 +16,11 @@ class YlyWithdrawService
     {
         $this->config = [
             'startDate'       => 12,
-            'maxWithDrawlNum' => 5,
+            'maxWithDrawlNum' => 10,
             'taxRate'         => 6.5,
             'withdrawType'    => 'GM',
-            'maxApplyMoney'   => 5000,
-            'minApplyMoney'   => 100
+            'maxApplyMoney'   => 50000,
+            'minApplyMoney'   => 1
         ];
     }
 
@@ -70,7 +71,7 @@ class YlyWithdrawService
         }
 
         if (empty($docInfo['openId'])) {
-            return ['code' => 400, 'msg' => '提现需要绑定微信'];
+//            return ['code' => 400, 'msg' => '提现需要绑定微信'];
         }
 
         $contractLog = (new ContractModel())->first(
@@ -113,6 +114,7 @@ class YlyWithdrawService
             'order_no'       => $orderSn,
             'mobile'         => $docInfo['phone'],
             'real_name'      => $docInfo['realName'],
+            'openid'         => $docInfo['openId'],
             'account_id'     => $params['accountId'],
             'withdraw_money' => $params['withdrawMoney'],
             'actual_money'   => $actualMoney,
@@ -161,13 +163,21 @@ class YlyWithdrawService
             return ['code' => 200, 'msg' => 'success'];
         }
 
+        $contract = (new ContractModel())->first(
+            ['account_id' => $item->account_id, 'contract_status' => 2, 'type' => $provider->getType()]
+        );
+
+        if (empty($contract)) {
+            return ['code' => 400, 'msg' => '未找到签约记录'];
+        }
+
         $withDraw = [
             'orderSn'     => $item->order_no,
             'mobile'      => $item->mobile,
             'realName'    => $item->real_name,
             'actualMoney' => $item->actual_money,
-            'identity'    => '420323199208260830',
-            'openId'      => 'o6Emuw7u6dKhhbK6Kf4qfRZ2MhJA'
+            'identity'    => $contract->identity,
+            'openId'      => $item->openid
         ];
 
         $withdrawRes = $provider->withdraw($withDraw);
@@ -188,6 +198,10 @@ class YlyWithdrawService
     {
         $page     = !empty($params['page']) ? $params['page'] : 1;
         $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
+
+        if (empty($params['accountId'])) {
+            return ['data' => ['list' => [], 'page' => $page, 'pageSize' => $pageSize]];
+        }
 
         $params['mchid']    = 'hcp';
         $params['page']     = $page;
@@ -216,6 +230,32 @@ class YlyWithdrawService
     }
 
     /**
+     * 获取学分明细
+     * @param array $params
+     * @return array|mixed
+     *
+     */
+    public function queryCreditsList(array $params)
+    {
+        $page     = !empty($params['page']) ? $params['page'] : 1;
+        $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 20;
+
+        if (empty($params['accountId'])) {
+            return ['data' => ['list' => [], 'page' => $page, 'pageSize' => $pageSize]];
+        }
+
+        $filter['mchid']     = 'hcp';
+        $filter['page']      = $page;
+        $filter['pageSize']  = $pageSize;
+        $filter['accountId'] = $params['accountId'];
+
+        $list = (new YlyxuefenService())->queryXuefenList($filter);
+
+        return $list;
+
+    }
+
+    /**
      * 获取提现记录
      */
     public function queryWithdrawList(array $params)
@@ -237,16 +277,70 @@ class YlyWithdrawService
         return $list;
     }
 
-    public function notice()
+    /**
+     * 提现回调通知
+     * @param array $params
+     */
+    public function withdrawNotice(array $params, $provider)
     {
+        if (empty($params) || empty($params['requestId']) || empty($params['status'])) {
+            return FALSE;
+        }
+        $model = new WithdrawModel();
+        $model->saveNoticeLog(
+            [
+                'request_id'   => $params['requestId'],
+                'status'       => $params['status'],
+                'request_body' => json_encode($params, 256)
+            ]
+        );
 
-//        $balanceRes = (new YlyxuefenService())->completeWithdraw(
-//            [
-//                'mchid'     => 'hcp',
-//                'accountId' => $item->account_id,
-//                'orderSn'   => $item->order_no
-//            ]
-//        );
+        $sign = $provider->getSign($params);
+
+        if ($sign != $params['sign']) {
+//            return FALSE;
+        }
+
+        $item = $model->first(['order_no' => $params['requestId']]);
+        if (empty($item) || $item->status != 1) {
+            return FALSE;
+        }
+
+        if ($params['status'] == 1) {
+
+            $balanceRes = (new YlyxuefenService())->completeWithdraw(
+                [
+                    'mchid'     => 'hcp',
+                    'accountId' => $item->account_id,
+                    'orderSn'   => $item->order_no
+                ]
+            );
+
+            if ($balanceRes['code'] == 200) {
+                $model->updateDataKV(['id' => $item->id], ['status' => 3]);
+
+                return TRUE;
+            }
+
+        } else {
+
+            $balanceRes = (new YlyxuefenService())->backWithdrawal(
+                [
+                    'mchid'     => 'hcp',
+                    'accountId' => $item->account_id,
+                    'orderSn'   => $item->order_no
+                ]
+            );
+
+            if ($balanceRes['code'] == 200) {
+                $model->updateDataKV(['id' => $item->id], ['status' => 3]);
+
+                return TRUE;
+            }
+
+        }
+
+        return FALSE;
 
     }
 

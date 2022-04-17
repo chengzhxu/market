@@ -53,4 +53,12 @@ class WithdrawModel extends BaseModel
             'list'  => $db->orderBy('id', 'desc')->get($fields)->toArray()
         ];
     }
+
+    public function saveNoticeLog(array $data)
+    {
+        DB::connection('db_conf')
+            ->table("market_withdraw_notice_log")
+            ->insert($data);
+    }
+
 }
