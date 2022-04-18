@@ -226,6 +226,8 @@ class YlyWithdrawService
             $detail['data']['list'] = $list;
         }
 
+        $detail['data']['count'] = $detail['data']['totalCount'];
+
         return $detail;
     }
 
@@ -251,8 +253,8 @@ class YlyWithdrawService
 
         $list = (new YlyxuefenService())->queryXuefenList($filter);
 
-        $list['data']['count'] = $list['data']['total'];
-        unset($list['data']['total']);
+        $list['data']['count']    = $list['data']['total'];
+        $list['data']['pageSize'] = $list['data']['size'];
 
         return $list;
     }

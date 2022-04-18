@@ -126,7 +126,7 @@ class UserBalanceController extends BaseController
 
 
     /**
-     * 获取余额列表
+     * 获取学分列表
      */
     public function getCreditsList()
     {
