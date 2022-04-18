@@ -251,9 +251,49 @@ class YlyWithdrawService
 
         $list = (new YlyxuefenService())->queryXuefenList($filter);
 
-        return $list;
+        $list['data']['count'] = $list['data']['total'];
+        unset($list['data']['total']);
 
+        return $list;
     }
+
+    /**
+     * 获取用户账户详情
+     * @param array $params
+     * @return array
+     */
+    public function getUserCreditsInfo(array $params)
+    {
+
+        $xfParams = [
+            'account_id' => $params['accountId'],
+            'mchid'      => 'hcp',
+        ];
+
+        $jifenService = new YlyxuefenService();
+        $credits      = $jifenService->queryTotalXuefen($xfParams);
+
+        $data = [
+            "totalScore"       => 0,
+            "availableScore"   => 0,
+            "ineffectiveScore" => 0,
+            "isLock"           => 0,
+            "balance"          => 0
+        ];
+
+        if ($credits['code'] == 200) {
+            $data = array_merge($data, $credits['data']);
+        }
+
+        $userBalance = $jifenService->getUserBalance($params['accountId']);
+
+        if ($userBalance['code'] == 200) {
+            $data['balance'] = $userBalance['data']['balance'];
+        }
+
+        return $data;
+    }
+
 
     /**
      * 获取提现记录

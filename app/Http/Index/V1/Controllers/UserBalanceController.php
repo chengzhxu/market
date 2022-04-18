@@ -7,6 +7,7 @@ use App\Http\Index\V1\Models\Asset\ContractModel;
 use App\Http\Index\V1\Models\Asset\WithdrawModel;
 use App\Http\Index\V1\Services\Asset\GongmaoService;
 use App\Http\Index\V1\Services\Asset\YlyWithdrawService;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use function Matrix\trace;
@@ -142,6 +143,22 @@ class UserBalanceController extends BaseController
 
 
     /**
+     * 获取余额列表
+     */
+    public function getCreditsInfo()
+    {
+        $params = $this->request->input();
+        $user   = $this->request->ylyAuthUser;
+        if ( !empty($user)) {
+            $params['accountId'] = $user['accountId'];
+        }
+
+        $data = (new YlyWithdrawService())->getUserCreditsInfo($params);
+
+        return $this->camelResponse($data);
+    }
+
+    /**
      * 开始提现
      */
     public function beginWithdraw()
@@ -180,6 +197,36 @@ class UserBalanceController extends BaseController
         $res = (new YlyWithdrawService())->audit($params, $this->withdrawService);
 
         return $this->response([], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 批量审核
+     */
+    public function withdrawBatchAudit()
+    {
+        $params = $this->request->json()->all();
+        if (empty($params) || empty($params['ids'])) {
+            return $this->response([], '请选择审核数据', 400);
+        }
+
+        $success = 0;
+        $total   = count($params['ids']);
+
+        foreach ($params['ids'] as $v) {
+            $filter = [
+                "aduitStatus"  => 1,
+                "auditComment" => "审核通过",
+                "id"           => $v
+            ];
+
+            $res = (new YlyWithdrawService())->audit($filter, $this->withdrawService);
+
+            if ($res['code'] == 200) {
+                $success++;
+            }
+        }
+
+        return $this->response([], "总计审核{$total}条数据，成功{$success}条");
     }
 
 
