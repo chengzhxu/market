@@ -56,7 +56,7 @@ class YlyweixinAuthenticate
             if ( !empty($yly_token)) {
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_token);
             } else {
-                return ['code' => 403, 'msg' => '用户未登陆'];
+//                return ['code' => 403, 'msg' => '用户未登陆'];
             }
         }
 
