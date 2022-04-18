@@ -16,7 +16,7 @@ class YlyWithdrawService
     {
         $this->config = [
             'startDate'       => 12,
-            'maxWithDrawlNum' => 10,
+            'maxWithDrawlNum' => 50,
             'taxRate'         => 6.5,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
@@ -71,7 +71,7 @@ class YlyWithdrawService
         }
 
         if (empty($docInfo['openId'])) {
-//            return ['code' => 400, 'msg' => '提现需要绑定微信'];
+            return ['code' => 400, 'msg' => '提现需要绑定微信'];
         }
 
         $contractLog = (new ContractModel())->first(
