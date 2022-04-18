@@ -219,6 +219,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/asset/balance/withdraw/orders', 'UserBalanceController@withdrawOrders');
     $router->get('/asset/manager/credits/list', 'UserBalanceController@getCreditsList');
     $router->get('/asset/manager/balance/list', 'UserBalanceController@getBalanceList');
+    $router->get('/asset/manager/credits/info', 'UserBalanceController@getCreditsInfo');
+    $router->post('/asset/balance/withdraw/batchaudit', 'UserBalanceController@withdrawBatchAudit');
 });
 
 
