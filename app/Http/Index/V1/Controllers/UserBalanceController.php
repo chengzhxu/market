@@ -143,7 +143,7 @@ class UserBalanceController extends BaseController
 
 
     /**
-     * 获取余额列表
+     * 获取账户详情
      */
     public function getCreditsInfo()
     {
