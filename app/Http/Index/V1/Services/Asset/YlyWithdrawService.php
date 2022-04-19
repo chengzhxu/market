@@ -218,10 +218,11 @@ class YlyWithdrawService
 
         if ( !empty($detail['data']['list'])) {
             foreach ($detail['data']['list'] as $k => $v) {
-                $list[$k]['changeAmount']    = $v['money'];
-                $list[$k]['operateType']     = $v['type'];
-                $list[$k]['operateTypeDesc'] = $v['typeName'];
-                $list[$k]['updateTime']      = $v['createTime'];
+                $list[$k]['changeAmount']     = $v['money'];
+                $list[$k]['operateType']      = $v['type'];
+                $list[$k]['operateTypeDesc']  = $v['typeName'];
+                $list[$k]['updateTime']       = $v['createTime'];
+                $list[$k]['changeStatusDesc'] = $v['statusName'];
             }
             $detail['data']['list'] = $list;
         }
