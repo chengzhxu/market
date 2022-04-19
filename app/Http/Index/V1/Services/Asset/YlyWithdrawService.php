@@ -54,7 +54,7 @@ class YlyWithdrawService
         $taxMoney    = ceil($taxMoney * 100) / 100;
         $actualMoney = $params['withdrawMoney'] - $taxMoney;
 
-        if ($params['actualMoney'] * 100 != $actualMoney * 100 || $params['tax'] * 100 != $taxMoney * 100) {
+        if ($params['actualMoney'] != strval($actualMoney) || $params['tax'] != strval($taxMoney)) {
             return ['code' => 400, 'msg' => '税费和实际计算金额不正确'];
         }
 
