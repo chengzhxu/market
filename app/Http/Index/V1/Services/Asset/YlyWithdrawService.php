@@ -383,7 +383,7 @@ class YlyWithdrawService
             );
 
             if ($balanceRes['code'] == 200) {
-                $model->updateDataKV(['id' => $item->id], ['status' => 3]);
+                $model->updateDataKV(['id' => $item->id], ['status' => 4]);
 
                 return TRUE;
             }
