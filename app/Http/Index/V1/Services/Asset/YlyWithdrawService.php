@@ -17,7 +17,7 @@ class YlyWithdrawService
         $this->config = [
             'startDate'       => 12,
             'maxWithDrawlNum' => 50,
-            'taxRate'         => 6.5,
+            'taxRate'         => 0.065,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
             'minApplyMoney'   => 1
@@ -50,7 +50,7 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => '提现金额超过限额'];
         }
 
-        $taxRate     = $params['withdrawMoney'] * $this->config['taxRate'] / 100;
+        $taxRate     = $params['withdrawMoney'] * $this->config['taxRate'];
         $taxMoney    = ceil($taxRate * 100) / 100;
         $actualMoney = $params['withdrawMoney'] - $taxRate;
 
