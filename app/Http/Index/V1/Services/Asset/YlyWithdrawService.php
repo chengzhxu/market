@@ -59,7 +59,7 @@ class YlyWithdrawService
         }
 
         $mode = new WithdrawModel();
-        
+
         if ($mode->aggWithdrawNum($params['accountId'], $this->config['withdrawType']) > $this->config['maxWithDrawlNum']) {
             return ['code' => 400, 'msg' => '本月提现次数超过限制次数'];
         }
@@ -154,7 +154,7 @@ class YlyWithdrawService
                 'orderSn'   => $item->order_no
             ]);
 
-            if ($back != 200) {
+            if ($back['code'] != 200) {
                 return ['code' => 200, 'msg' => '回滚用户余额失败,稍后再试'];
             }
 
