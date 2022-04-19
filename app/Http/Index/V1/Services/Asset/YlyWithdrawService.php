@@ -223,6 +223,7 @@ class YlyWithdrawService
                 $list[$k]['operateTypeDesc']  = $v['typeName'];
                 $list[$k]['updateTime']       = $v['createTime'];
                 $list[$k]['changeStatusDesc'] = $v['statusName'];
+                $list[$k]['changeStatus']     = $v['isOut'];
             }
             $detail['data']['list'] = $list;
         }
