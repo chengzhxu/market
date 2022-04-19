@@ -316,7 +316,7 @@ class YlyWithdrawService
 
         if ( !empty($res['list'])) {
             foreach ($res['list'] as &$v) {
-                $v->accountId = $v->account_id . '';
+                $v->account_id = $v->account_id . '';
             }
         }
 
