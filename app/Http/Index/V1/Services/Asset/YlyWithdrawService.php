@@ -50,16 +50,16 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => '提现金额超过限额'];
         }
 
-        $taxRate     = $params['withdrawMoney'] * $this->config['taxRate'];
-        $taxMoney    = ceil($taxRate * 100) / 100;
-        $actualMoney = $params['withdrawMoney'] - $taxRate;
+        $taxMoney    = $params['withdrawMoney'] * $this->config['taxRate'];
+        $taxMoney    = ceil($taxMoney * 100) / 100;
+        $actualMoney = $params['withdrawMoney'] - $taxMoney;
 
-        if ($params['actualMoney'] != $actualMoney || $params['tax'] != $taxMoney) {
+        if ($params['actualMoney'] * 100 != $actualMoney * 100 || $params['tax'] * 100 != $taxMoney * 100) {
             return ['code' => 400, 'msg' => '税费和实际计算金额不正确'];
         }
 
         $mode = new WithdrawModel();
-
+        
         if ($mode->aggWithdrawNum($params['accountId'], $this->config['withdrawType']) > $this->config['maxWithDrawlNum']) {
             return ['code' => 400, 'msg' => '本月提现次数超过限制次数'];
         }
@@ -312,11 +312,18 @@ class YlyWithdrawService
 
         $mode = new WithdrawModel();
 
-        $list             = $mode->queryOrders($filter, ['*'], $page, $pageSize);
-        $list['page']     = $page;
-        $list['pageSize'] = $pageSize;
+        $res = $mode->queryOrders($filter, ['*'], $page, $pageSize);
 
-        return $list;
+        if ( !empty($res['list'])) {
+            foreach ($res['list'] as &$v) {
+                $v->accountId = $v->account_id . '';
+            }
+        }
+
+        $res['page']     = $page;
+        $res['pageSize'] = $pageSize;
+
+        return $res;
     }
 
     /**
