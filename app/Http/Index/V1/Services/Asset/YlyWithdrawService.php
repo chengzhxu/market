@@ -16,7 +16,7 @@ class YlyWithdrawService
     {
         $this->config = [
             'startDate'       => 21,
-            'maxWithDrawlNum' => 20,
+            'maxWithDrawlNum' => 17,
             'taxRate'         => 0.065,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
