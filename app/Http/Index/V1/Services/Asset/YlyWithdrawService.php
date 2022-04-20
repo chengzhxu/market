@@ -311,6 +311,9 @@ class YlyWithdrawService
         !empty($params['mobile']) && $filter[] = ['mobile', '=', $params['mobile']];
         !empty($params['orderNo']) && $filter[] = ['order_no', '=', $params['orderNo']];
         !empty($params['realName']) && $filter[] = ['real_name', '=', $params['realName']];
+        !empty($params['timeStart']) && $filter[] = ['create_time', '>=', $params['timeStart']];
+        !empty($params['timeEnd']) && $filter[] = ['create_time', '<=', $params['timeEnd']];
+        isset($params['status']) && $filter[] = ['status', '=', $params['status']];
 
         $mode = new WithdrawModel();
 
