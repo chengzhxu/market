@@ -16,7 +16,7 @@ class YlyWithdrawService
     {
         $this->config = [
             'startDate'       => 12,
-            'maxWithDrawlNum' => 10,
+            'maxWithDrawlNum' => 15,
             'taxRate'         => 0.065,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
@@ -60,7 +60,7 @@ class YlyWithdrawService
 
         $mode = new WithdrawModel();
 
-        if ($mode->aggWithdrawNum($params['accountId'], $this->config['withdrawType']) > $this->config['maxWithDrawlNum']) {
+        if ($mode->aggWithdrawNum($params['accountId'], $this->config['withdrawType']) >= $this->config['maxWithDrawlNum']) {
             return ['code' => 400, 'msg' => '本月提现次数超过限制次数'];
         }
 
