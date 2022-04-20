@@ -313,6 +313,8 @@ class YlyWithdrawService
         !empty($params['realName']) && $filter[] = ['real_name', '=', $params['realName']];
         !empty($params['timeStart']) && $filter[] = ['create_time', '>=', $params['timeStart']];
         !empty($params['timeEnd']) && $filter[] = ['create_time', '<=', $params['timeEnd']];
+        !empty($params['startMoney']) && $filter[] = ['withdraw_money', '>=', $params['startMoney']];
+        !empty($params['endMoney']) && $filter[] = ['withdraw_money', '<=', $params['endMoney']];
         isset($params['status']) && $filter[] = ['status', '=', $params['status']];
 
         $mode = new WithdrawModel();
