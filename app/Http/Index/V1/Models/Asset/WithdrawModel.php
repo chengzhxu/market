@@ -24,8 +24,8 @@ class WithdrawModel extends BaseModel
     {
         $filter = [
             ['account_id', '=', $accountId],
-            ['create_time', '>', date("Y-m-d 00:00:00")],
-            ['create_time', '<=', date("Y-m-d 23:59:59")],
+            ['create_time', '>', date("Y-m-01 00:00:00")],
+            ['create_time', '<=', date("Y-m-t 23:59:59")],
             ['status', '=', 3],
             ['type', '=', $type],
         ];
