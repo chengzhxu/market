@@ -51,7 +51,7 @@ class YlyWithdrawService
         }
 
         $taxMoney    = $params['withdrawMoney'] * $this->config['taxRate'];
-        $taxMoney    = ceil($taxMoney * 100) / 100;
+        $taxMoney    = round($taxMoney, 2);
         $actualMoney = $params['withdrawMoney'] - $taxMoney;
 
         if ($params['actualMoney'] != strval($actualMoney) || $params['tax'] != strval($taxMoney)) {
@@ -158,7 +158,7 @@ class YlyWithdrawService
                 return ['code' => 400, 'msg' => '回滚用户余额失败,稍后再试'];
             }
 
-            $model->updateDataKV(['id' => $item->id], ['status' => 2, 'audit_comment'=>$params['auditComment']]);
+            $model->updateDataKV(['id' => $item->id], ['status' => 2, 'audit_comment' => $params['auditComment']]);
 
             return ['code' => 200, 'msg' => 'success'];
         }
@@ -186,7 +186,7 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => $withdrawRes['msg']];
         }
 
-        $model->updateDataKV(['id' => $item->id], ['status' => 1, 'audit_comment'=>$params['auditComment']]);
+        $model->updateDataKV(['id' => $item->id], ['status' => 1, 'audit_comment' => $params['auditComment']]);
 
         return ['code' => 200, 'msg' => 'success'];
     }
