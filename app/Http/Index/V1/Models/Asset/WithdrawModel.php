@@ -26,11 +26,10 @@ class WithdrawModel extends BaseModel
             ['account_id', '=', $accountId],
             ['create_time', '>', date("Y-m-01 00:00:00")],
             ['create_time', '<=', date("Y-m-t 23:59:59")],
-            ['status', '=', 3],
             ['type', '=', $type],
         ];
 
-        return DB::table($this->tableName)->where($filter)->count();
+        return DB::table($this->tableName)->where($filter)->whereIn('status',[0,3])->count();
     }
 
     public function queryOrders($filter = [], $fields = ['*'], $page = 0, $pageSize = 0, $isCount = TRUE)
