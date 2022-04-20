@@ -129,7 +129,7 @@ class YlyWithdrawService
 
     /**
      * 提现审核
-     * 1拒绝 2.通过
+     * 1.通过 2.拒绝
      */
     public function audit(array $params, $provider)
     {
@@ -155,10 +155,10 @@ class YlyWithdrawService
             ]);
 
             if ($back['code'] != 200) {
-                return ['code' => 200, 'msg' => '回滚用户余额失败,稍后再试'];
+                return ['code' => 400, 'msg' => '回滚用户余额失败,稍后再试'];
             }
 
-            $model->updateDataKV(['id' => $item->id], ['status' => 2]);
+            $model->updateDataKV(['id' => $item->id], ['status' => 2, 'audit_comment'=>$params['auditComment']]);
 
             return ['code' => 200, 'msg' => 'success'];
         }
@@ -186,7 +186,7 @@ class YlyWithdrawService
             return ['code' => 400, 'msg' => $withdrawRes['msg']];
         }
 
-        $model->updateDataKV(['id' => $item->id], ['status' => 1]);
+        $model->updateDataKV(['id' => $item->id], ['status' => 1, 'audit_comment'=>$params['auditComment']]);
 
         return ['code' => 200, 'msg' => 'success'];
     }

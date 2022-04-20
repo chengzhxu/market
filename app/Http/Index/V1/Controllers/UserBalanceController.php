@@ -187,14 +187,19 @@ class UserBalanceController extends BaseController
     public function withDrawAudit()
     {
         $valida = $this->validateCheck($params = $this->request->json()->all(),
-            'aduitStatus,auditComment,id'
+            'aduitStatus,id'
         );
 
         if ($valida !== TRUE) {
             return $this->response([], $valida, 400);
         }
 
-        $res = (new YlyWithdrawService())->audit($params, $this->withdrawService);
+        if (empty($params['auditComment']) && $params['aduitStatus'] == 2) {
+            return $this->response([], '驳回提现请填写审核意见', 400);
+        }
+
+        $params['auditComment'] = !empty($params['auditComment']) ? $params['auditComment'] : '';
+        $res                    = (new YlyWithdrawService())->audit($params, $this->withdrawService);
 
         return $this->response([], $res['msg'], $res['code']);
     }
