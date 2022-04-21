@@ -51,7 +51,7 @@ class YlyWithdrawService
         }
 
         $taxMoney    = $params['withdrawMoney'] * $this->config['taxRate'];
-        $taxMoney    = ceil($taxMoney*10000/100)/100;
+        $taxMoney    = ceil($taxMoney * 10000 / 100) / 100;
         $actualMoney = $params['withdrawMoney'] - $taxMoney;
 
         if ($params['actualMoney'] != strval($actualMoney) || $params['tax'] != strval($taxMoney)) {
@@ -149,6 +149,7 @@ class YlyWithdrawService
         if ($params['aduitStatus'] == 2) {
 
             $back = $xuefenService->backWithdrawal([
+                'is_remit'  => 0,
                 'mchid'     => 'hcp',
                 'accountId' => $item->account_id,
                 'orderSn'   => $item->order_no
@@ -382,6 +383,7 @@ class YlyWithdrawService
 
             $balanceRes = (new YlyxuefenService())->backWithdrawal(
                 [
+                    'is_remit'  => 1,
                     'mchid'     => 'hcp',
                     'accountId' => $item->account_id,
                     'orderSn'   => $item->order_no
