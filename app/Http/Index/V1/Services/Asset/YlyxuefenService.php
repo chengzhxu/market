@@ -250,6 +250,7 @@ class YlyxuefenService
     public function backWithdrawal(array $params)
     {
         $data = [
+            'is_remit'   => $params['is_remit'],
             'mchid'      => $params['mchid'],
             'account_id' => $params['accountId'],
             'batch'      => $params['orderSn'],
