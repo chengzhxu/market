@@ -15,12 +15,12 @@ class YlyWithdrawService
     public function __construct()
     {
         $this->config = [
-            'startDate'       => 5,
-            'maxWithDrawlNum' => 17,
+            'startDate'       => 1,
+            'maxWithDrawlNum' => 2,
             'taxRate'         => 0.065,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
-            'minApplyMoney'   => 0.3
+            'minApplyMoney'   => 1
         ];
     }
 
