@@ -20,7 +20,7 @@ class YlyWithdrawService
             'taxRate'         => 0.065,
             'withdrawType'    => 'GM',
             'maxApplyMoney'   => 50000,
-            'minApplyMoney'   => 1
+            'minApplyMoney'   => 50
         ];
     }
 
@@ -119,7 +119,7 @@ class YlyWithdrawService
             'withdraw_money' => $params['withdrawMoney'],
             'actual_money'   => $actualMoney,
             'tax_money'      => $taxMoney,
-            'tax_rate'       => $this->config['taxRate'],
+            'tax_rate'       => $this->config['taxRate'] * 100,
             'type'           => $this->config['withdrawType'],
             'status'         => 0,
         ]);
