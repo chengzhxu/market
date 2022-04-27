@@ -126,6 +126,12 @@ class SfeRewardService implements Rewardface
     }
 
 
+    public function consultingReward(array $params)
+    {
+        return ['code' => 200, 'msg' => 'success'];
+    }
+
+
     public function completedVaccineBooked(array $params)
     {
         $user = $params['user'];

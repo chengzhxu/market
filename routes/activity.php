@@ -10,6 +10,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
     // 活动入口
     $router->post('/activity/new/sign_in', 'ActivityController@signIn');
+    //查询签约
+    $router->post('/asset/balance/contract/status', 'UserBalanceController@contractStatus');
+    //签约
+    $router->post('/asset/balance/contract', 'UserBalanceController@signContract');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
@@ -164,6 +168,9 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     //获取验证码接口
     $router->get('/verificationcode', 'ActivityController@verificationcode');
 
+    $router->post('/asset/balance/withdraw', 'UserBalanceController@beginWithdraw');
+
+    $router->get('/asset/balance/list', 'UserBalanceController@getBalanceList');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['auth'], 'prefix' => '/v1/api'], function ($router) {
@@ -206,6 +213,16 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     $router->get('/square/doctor/activity/list', 'DoctorActivityController@getSquareActivityList');       //活动列表
     $router->get('/square/doctor/activity/detail', 'DoctorActivityController@findSquareActivity');        //活动详情
 
+    $router->post('/asset/balance/withdraw/callback', 'UserBalanceController@withdrawNotice');
+});
+
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['MiddleManger'], 'prefix' => '/v1'], function ($router) {
+    $router->post('/asset/balance/withdraw/audit', 'UserBalanceController@withDrawAudit');
+    $router->get('/asset/balance/withdraw/orders', 'UserBalanceController@withdrawOrders');
+    $router->get('/asset/manager/credits/list', 'UserBalanceController@getCreditsList');
+    $router->get('/asset/manager/balance/list', 'UserBalanceController@getBalanceList');
+    $router->get('/asset/manager/credits/info', 'UserBalanceController@getCreditsInfo');
+    $router->post('/asset/balance/withdraw/batchaudit', 'UserBalanceController@withdrawBatchAudit');
 });
 
 

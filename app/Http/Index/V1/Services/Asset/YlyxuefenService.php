@@ -13,6 +13,7 @@ namespace App\Http\Index\V1\Services\Asset;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redis;
+use PHPUnit\Framework\Constraint\ExceptionMessage;
 
 class YlyxuefenService
 {
@@ -20,6 +21,11 @@ class YlyxuefenService
     const REFUNDRECORD_URL = 'index/ylycredits/refundRecord';
     const GETOWNEDCREDITS_URL = 'index/ylycredits/getOwnedCredits';
     const GETCREDITSLIST_URL = 'index/ylycredits/getCreditsList';
+    const USERBALANCE_URL = 'index/balance/balance';
+    const SETUPWITHDRAWAL_URL = '/index/balance/setupWithdrawal';
+    const BALANCEDETAIL_URL = '/index/balance/balanceDetail';
+    const COMPLETEWITHDRAWAL_URL = '/index/balance/completeWithdrawal';
+    const BACKWITHDRAWAL_URL = '/index/balance/backWithdrawal';
 
     private $config;
 
@@ -109,17 +115,17 @@ class YlyxuefenService
 
     public function queryXuefenList($params)
     {
-        if (empty($params['mchid']) || empty($params['account_id'])) {
+        if (empty($params['mchid']) || empty($params['accountId'])) {
             return ['code' => 400, 'msg' => '参数错误'];
         }
 
         $data = [
             'mchid'      => $params['mchid'],
-            'account_id' => $params['account_id'],
+            'account_id' => $params['accountId'],
             'nonce_str'  => randomKeys(6),
             'key'        => 'yly_consumer',
             'page'       => isset($params['page']) ? intval($params['page']) : 1,
-            'size'       => isset($params['size']) ? intval($params['size']) : 10
+            'size'       => isset($params['pageSize']) ? intval($params['pageSize']) : 10
         ];
 
         $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
@@ -138,6 +144,172 @@ class YlyxuefenService
 
         return $res;
     }
+
+    /**
+     * 获取用户余额
+     * @param $accountId
+     * @param string $mchid
+     * @return array|mixed
+     */
+    public function getUserBalance($accountId, $mchid = 'hcp')
+    {
+        $data = [
+            'mchid'      => $mchid,
+            'account_id' => $accountId,
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::USERBALANCE_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    /**
+     * 发起提现
+     * @return mixed
+     */
+    public function applyWithdraw(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'money'      => $params['withdrawMoney'],
+            'batch'      => $params['orderSn'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::SETUPWITHDRAWAL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '发起提现失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '发起提现失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    /**
+     * 完成提现
+     * @return mixed
+     */
+    public function completeWithdraw(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'batch'      => $params['orderSn'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::COMPLETEWITHDRAWAL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '完成提现失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '完成提现失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '完成提现失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    /**
+     * 提现失败回滚冻结金额
+     * @return mixed
+     */
+    public function backWithdrawal(array $params)
+    {
+        $data = [
+            'is_remit'   => $params['is_remit'],
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'batch'      => $params['orderSn'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::BACKWITHDRAWAL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '提现回滚失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '提现回滚失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '提现回滚失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
+
+    /**
+     * 余额明细
+     * @param array $params
+     * @return array|mixed
+     */
+    public function userBalanceDetail(array $params)
+    {
+        $data = [
+            'mchid'      => $params['mchid'],
+            'account_id' => $params['accountId'],
+            'page'       => $params['page'],
+            'pageSize'   => $params['pageSize'],
+            'nonce_str'  => randomKeys(6),
+            'key'        => 'yly_consumer'
+        ];
+        !empty($params['balanceType']) && $data['balance_type'] = $params['balanceType'];
+
+        $data['sign'] = $this->xueFenSign($data, $this->config['keySecret']['yly_consumer']);
+        $resJson      = httpPostJson($this->config['host'] . self::BALANCEDETAIL_URL, $data);
+        $res          = json_decode($resJson, TRUE);
+
+        if (empty($res) || empty($res['code'])) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+
+            return ['code' => 400, 'msg' => '请求学分服务失败', 'data' => ['balance' => 0]];
+        }
+
+        if ($res['code'] != 200) {
+            Log::error(['msg' => '查询余额失败', 'params' => $data, 'res' => $res]);
+        }
+
+        return $res;
+    }
+
 
     private function xueFenSign($params, $secret)
     {

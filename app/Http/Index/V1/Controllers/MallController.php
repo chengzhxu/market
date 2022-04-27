@@ -11,6 +11,7 @@
 
 namespace App\Http\Index\V1\Controllers;
 
+use App\Http\Index\V1\Models\NewCustomerModel;
 use Illuminate\Http\Request;
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Common\MiddleService;
@@ -153,6 +154,43 @@ class MallController extends BaseController
         }
 
         return $this->response($data);
+    }
+
+    public function visitNotice()
+    {
+        $params = $this->validate($this->request, [
+            'name'        => 'required|max:200',
+            'mobile'      => 'string|max:20',
+            'email'       => 'string|max:50',
+            'theme'       => 'string|max:100',
+            'description' => 'max:200'
+        ]);
+
+        if (empty($params['mobile']) && empty($params['email'])) {
+            return $this->response([], '请填写一种联系方式', 400);
+        }
+
+        if (empty($params['theme']) && empty($params['description'])) {
+            return $this->response([], '请填写主题或内容', 400);
+        }
+
+        $data = [
+            'user_name'   => $params['name'],
+            'mobile'      => $params['mobile'] ?? '',
+            'email'       => $params['email'] ?? '',
+            'theme'       => $params['theme'] ?? '',
+            'description' => $params['description'] ?? '',
+            'ip'          => $this->request->ip()
+        ];
+
+        (new NewCustomerModel())->saveTemVisitLog($data);
+
+        $content = "运营通知： \n有访客留言请及时处理,访客信息如下\n姓名：{$data['user_name']}\n电话：{$data['mobile']}\n";
+        $content .= "邮箱：{$data['email']}\n主题：{$data['theme']}\n内容：{$data['description']}";
+
+        dingNotify($content, config('app.dingNotify.yunying_robot_token'));
+
+        return $this->response();
     }
 
 }

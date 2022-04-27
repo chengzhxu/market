@@ -113,5 +113,11 @@ return [
             'agentid'    => env('SFE_AGENTID', '1000002'),
             'corpsecret' => env('SFE_CORPSECRET', 'HbrQ1YjGF9Gdudmv5_M_zqmDdxxGhvwpqZnsbiHImCU'),
         ],
+    ],
+
+    'GongMao' => [
+        'host'      => env('GONGMAO_HOST', 'https://openapi-qa.gongmall.com'),
+        'appKey'    => env('GONGMAO_APPKEY', 'b7a4468239ce404190839f85cd9c301e'),
+        'appSecret' => env('GONGMAO_APPSECRET', 'd1e30f0f0cdbbae95543f62cf3cd1290'),
     ]
 ];
