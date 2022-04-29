@@ -51,7 +51,7 @@ class YlyWithdrawService
         }
 
         $taxMoney    = $params['withdrawMoney'] * $this->config['taxRate'];
-        $taxMoney    = ceil($taxMoney * 10000 / 100) / 100;
+        $taxMoney    = ceil(strval($taxMoney * 10000 / 100)) / 100;
         $actualMoney = $params['withdrawMoney'] - $taxMoney;
 
         if ($params['actualMoney'] != strval($actualMoney) || $params['tax'] != strval($taxMoney)) {
