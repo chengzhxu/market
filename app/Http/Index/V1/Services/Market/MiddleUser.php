@@ -223,6 +223,37 @@ class MiddleUser
 
 
     /**
+     * check 医生是否有资格参与活动（辉瑞三期 & 赛诺菲）
+     */
+    public function checkDocVaccineIdentity(array $params)
+    {
+        if (empty($params['docAccountId']) || empty($params['brand'])) {
+            return ['data' => [], 'code' => 310040, 'msg' => '参数传入失败'];
+        }
+        Log::info('checkDocVaccineIdentity', [$params]);
+
+        $middleService = new MiddleService();
+        $middleDocInfo = $middleService->getMiddleDocInfo($params['docAccountId']);
+
+        if (empty($middleDocInfo)) {
+            return ['data' => [], 'code' => 62020, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+        }
+
+        $disWhere = [
+            'r.title'         => $params['brand'],
+            'd.hcp_accountid' => $params['docAccountId'],
+            'd.is_effective'  => 1
+        ];
+        $fields   = ['u.account_id', 'u.real_name'];
+        $res      = (new DistributionModel())->getDisItem($disWhere, $fields);
+
+        Log::info('consultingValid', [$res, $params]);
+
+        return ['data' => $res, 'code' => 200, 'msg' => 'success'];
+    }
+
+
+    /**
      * 用户完成医生活动（辉瑞三期 & 赛诺菲）
      */
     public function docVaccineActivityTask(array $params)
