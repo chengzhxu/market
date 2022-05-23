@@ -2,7 +2,6 @@
 
 namespace App\Http\Index\V1\Controllers;
 
-
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\EventService;
 use Illuminate\Http\JsonResponse;
@@ -14,17 +13,18 @@ class EventController extends BaseController
     /**
      * 有赞 人人推送事件
      *
-     * @param  Request  $request
+     * @param Request $request
      * @return JsonResponse
      */
     public function push(Request $request)
     {
         $eventArr = $request->post();
-        $columns = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource'];
+        $columns  = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource'];
 
         foreach ($columns as $column) {
             if (empty($eventArr[$column])) {
                 Log::error(['msg' => $column . ' is empty', 'data' => $eventArr]);
+
                 return $this->response([], $column . ' is empty', 3005900);
             }
         }
@@ -36,8 +36,13 @@ class EventController extends BaseController
 //        }
 
         $result = (new EventService())->push($eventArr);
-        if (!empty($result['code']) && $result['code'] != 200) {
-            return $this->response([], $result['msg'], $result['code']);
+//        if (!empty($result['code']) && $result['code'] != 200) {
+//            return $this->response([], $result['msg'], $result['code']);
+//        }
+        if ( !empty($result['data']) && !empty($result['code'])) {
+            $msg = !empty($result['msg']) ? $result['msg'] : '';
+
+            return $this->response($result['data'], $msg, $result['code']);
         }
 
         return $this->response([]);
