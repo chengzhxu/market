@@ -39,6 +39,8 @@ class EventController extends BaseController
 //        if (!empty($result['code']) && $result['code'] != 200) {
 //            return $this->response([], $result['msg'], $result['code']);
 //        }
+        Log::info('eventPush', [$eventArr, $result]);
+
         if ( !empty($result['data']) && !empty($result['code'])) {
             $msg = !empty($result['msg']) ? $result['msg'] : '';
 
