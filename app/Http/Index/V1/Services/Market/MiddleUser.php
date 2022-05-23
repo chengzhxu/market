@@ -247,7 +247,7 @@ class MiddleUser
         $fields   = ['u.account_id', 'u.real_name'];
         $res      = (new DistributionModel())->getDisItem($disWhere, $fields);
 
-        Log::info('consultingValid', [$res, $params]);
+        Log::info('checkDocVaccineIdentity', [$res, $params]);
 
         return ['data' => $res, 'code' => 200, 'msg' => 'success'];
     }
