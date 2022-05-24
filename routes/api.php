@@ -311,3 +311,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'prefix' => '/v
     //临时访客记录
     $router->post('/user/temporary/visit', 'MallController@visitNotice');
 });
+
+//检查活动医生资格 - 辉瑞三期&赛诺菲
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'prefix' => '/v1/vaccine'], function ($router) {
+    $router->get('/activity/doc/identity', 'SalesEffectiveController@checkDocVaccineIdentity');
+});

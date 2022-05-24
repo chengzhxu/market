@@ -823,4 +823,35 @@ class DistributionService
         return ['code' => 200, 'msg' => 'success'];
 
     }
+
+
+    /**
+     * 检查品牌活动医生资格信息
+     */
+    public function checkDocBrandVaccineIdentity(array $params)
+    {
+        try {
+            if (empty($params['docAccountId'])) return ['code' => 510001, 'msg' => '医生AccountId传入失败'];
+            if (empty($params['brand'])) return ['code' => 510001, 'msg' => '品牌角色传入失败'];
+
+            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($params['docAccountId']);
+            if (empty($middleDocInfo)) {
+                return ['data' => [], 'code' => 510002, 'msg' => '您还未注册布谷医生，暂不能参加此活动'];
+            }
+
+            $disWhere = [
+                'r.title'         => $params['brand'],
+                'd.hcp_accountid' => $params['docAccountId'],
+                'd.is_effective'  => 1
+            ];
+            $fields   = ['u.account_id', 'u.real_name'];
+            $res      = $this->model->getDisItem($disWhere, $fields);
+
+            return ['code' => 200, 'msg' => '', 'data' => $res];
+        } catch (\Exception $e) {
+            Log::error($e->getMessage());
+
+            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+        }
+    }
 }

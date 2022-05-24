@@ -28,7 +28,7 @@ class SalesEffectiveController extends BaseController
     private $userService;
     private $disService;
 
-    public function __construct(Request $Request, RoleService $roleService, CreditsService $creditsService,
+    public function __construct(Request     $Request, RoleService $roleService, CreditsService $creditsService,
                                 TeamService $teamService, UsersService $userService, DistributionService $disService)
     {
         $this->request        = $Request;
@@ -638,5 +638,27 @@ class SalesEffectiveController extends BaseController
         return $this->response([], $result['msg'], $result['code']);
     }
 
+
+    /**
+     * 检查品牌活动医生资格信息
+     */
+    public function checkDocVaccineIdentity()
+    {
+        $params = $this->request->input();
+
+        $valida = $this->validateCheck($params,
+            [
+                'docAccountId' => 'required',
+                'brand'        => 'required',
+            ]
+        );
+
+        if ($valida !== TRUE) return $this->response([], $valida, 400);
+
+        $result = $this->disService->checkDocBrandVaccineIdentity($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
 
 }

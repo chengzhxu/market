@@ -83,19 +83,11 @@ class EventService extends BaseService
             return ['code' => 3005201, 'msg' => "campaign processor class method [" . $marketClass . "::handle] not exist"];
         }
 
-        $code = 200;
-        $data = [];
-        $msg  = '';
         foreach ($campaignCodes as $campaignCode) {
-            $res = $marketInstance->handle($campaignCode, $param);
-            if (isset($res['data']) && !empty($res['code'])) {
-                $code = $res['code'];
-                $data = $res['data'];
-                $msg  = !empty($res['msg']) ? $res['msg'] : '';
-            }
+            $marketInstance->handle($campaignCode, $param);
         }
 
-        return ['code' => $code, 'data' => $data, 'msg' => $msg];
+        return ['code' => 200];
     }
 
     /**
