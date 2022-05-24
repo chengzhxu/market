@@ -19,12 +19,11 @@ class EventController extends BaseController
     public function push(Request $request)
     {
         $eventArr = $request->post();
-        $columns  = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource'];
+        $columns = ['eventData', 'eventType', 'eventId', 'eventVersion', 'eventCategory', 'eventTime', 'eventSource'];
 
         foreach ($columns as $column) {
             if (empty($eventArr[$column])) {
                 Log::error(['msg' => $column . ' is empty', 'data' => $eventArr]);
-
                 return $this->response([], $column . ' is empty', 3005900);
             }
         }
@@ -36,15 +35,8 @@ class EventController extends BaseController
 //        }
 
         $result = (new EventService())->push($eventArr);
-//        if (!empty($result['code']) && $result['code'] != 200) {
-//            return $this->response([], $result['msg'], $result['code']);
-//        }
-        Log::info('eventPush', [$eventArr, $result]);
-
-        if ( !empty($result['data']) && !empty($result['code'])) {
-            $msg = !empty($result['msg']) ? $result['msg'] : '';
-
-            return $this->response($result['data'], $msg, $result['code']);
+        if (!empty($result['code']) && $result['code'] != 200) {
+            return $this->response([], $result['msg'], $result['code']);
         }
 
         return $this->response([]);
