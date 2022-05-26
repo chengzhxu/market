@@ -278,7 +278,7 @@ class MiddleUser
                 'module'     => 'market',
                 'account_id' => $params['docAccountId'],
                 'store_id'   => 78,
-                'uniqueId'   => $params['docAccountId'] . '-docVaccineActivity',
+                'uniqueId'   => $params['docAccountId'] . '-' .time(),
                 'score'      => intval($params['score']),
                 'remark'     => $remark,
             ];
