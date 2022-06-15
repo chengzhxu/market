@@ -273,12 +273,13 @@ class MiddleUser
         if ( !empty($params['score']) && intval($params['score']) > 0) {
             $brandName    = !empty($params['brand']) ? $params['brand'] : '';
             $activityName = !empty($params['activityTitle']) ? $params['activityTitle'] : '产检疫苗活动';
-            $remark       = "name=" . $brandName . "-" . $activityName . ";活动奖励";
+            $remark       = $brandName . "-" . $activityName;
+            $storeId      = !empty($params['storeId']) ? $params['storeId'] : 78;
             $jifenParams  = [
                 'module'     => 'market',
                 'account_id' => $params['docAccountId'],
-                'store_id'   => 78,
-                'uniqueId'   => $params['docAccountId'] . '-' .time(),
+                'store_id'   => $storeId,
+                'uniqueId'   => $params['docAccountId'] . '-' . time(),
                 'score'      => intval($params['score']),
                 'remark'     => $remark,
             ];
