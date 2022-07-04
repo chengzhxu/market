@@ -209,9 +209,9 @@ class UsersService extends BaseService
     {
         $recruitCode = randomKeys(4, TRUE);
 
-        if ( !$this->model->fetchRow(['recruit_code' => $recruitCode])) return $recruitCode;
+        if ($recruitCode && !$this->model->fetchRow(['recruit_code' => $recruitCode])) return $recruitCode;
 
-        $this->createUserRecruitCode();
+        return $this->createUserRecruitCode();
     }
 
 
