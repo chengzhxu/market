@@ -133,6 +133,9 @@ class DingdingTaskService
                 $operation_type = Q($record, 'operation_type') ? $record['operation_type'] : 'others';
                 $status         = 2;
                 $res            = $this->{$operation_type}($record);
+
+                Log::info('addProcessinstanceData', ['operation_type' => $operation_type, 'record' => $record, 'res' => $res]);
+
                 if (Q($res, 'code') !== 200) {    // 失败     status = 3
                     $status = 3;
                 }
@@ -526,12 +529,21 @@ class DingdingTaskService
      */
     private function getOwnerByMobile($params)
     {
-        $owner = (new DoctorModel())->findDoctor(['mobile' => $params['owner_mobile']], ['account_id']);
+        if(empty($params['owner_mobile'])) return [];
 
-        if ( !empty($owner)) {
-            return ['mchid' => 'hcp', 'account_id' => $owner->account_id];
+        $docInfo = (new MiddleService())->getMiddleDocInfoByMobile($params['owner_mobile']);
+        Log::info('getOwnerByMobile', ['params' => $params, 'docInfo' => $docInfo]);
+
+        if($docInfo && !empty($docInfo['id'])) {
+            return ['mchid' => 'hcp', 'account_id' => $docInfo['id']];
         }
 
+//        $owner = (new DoctorModel())->findDoctor(['mobile' => $params['owner_mobile']], ['account_id']);
+//
+//        if ( !empty($owner)) {
+//            return ['mchid' => 'hcp', 'account_id' => $owner->account_id];
+//        }
+//
         $owner = (new NhcpbModel())->queryProfessionalInfo(['xbinfo.mobile' => $params['owner_mobile']]);
         if ( !empty($owner)) {
             return ['mchid' => 'hcpb', 'account_id' => $owner->account_id];
