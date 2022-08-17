@@ -478,6 +478,32 @@ class MiddleService
         return $result['data'];
     }
 
+    /**
+     * 通过 mobile 查询医生信息
+     * @param $accountId
+     * @return array|bool|string
+     */
+    public function getMiddleDocInfoByMobile($mobile)
+    {
+        $data = [
+            'identityType' => 1,
+            'identifier' => $mobile,
+            'identity' => 'doctor'
+        ];
+
+        $result = $this->request('/yly-user/user/getDoctorInfo', $data, 'get');
+
+        $result = json_decode($result, TRUE);
+
+        Log::info('getMiddleDocInfoByMobile', ['params' => $data, 'res' => $result]);
+
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data']['users'];
+    }
+
 
     /**
      * 通过 account_id 批量查询医生信息
