@@ -50,11 +50,12 @@ class DingdingTaskService
         !empty($createUser) && $record['originator_name'] = $createUser['name'];
 
         $operation_type = [
-            'createOrder'     => '商城下单',
-            'appConsulting'   => '专属用户咨询',
-            'appRecruit'      => '邀请布谷用户注册',
-            'others'          => '其他',
-            'batchAddCredits' => '批量添加学分'
+            'createOrder'        => '商城下单',
+            'appConsulting'      => '专属用户咨询',
+            'appRecruit'         => '邀请布谷用户注册',
+            'others'             => '其他',
+            'batchAddCredits'    => '批量添加学分',
+            'batchDeductCredits' => '批量扣减学分'
         ];
 
         $keyValues = [
@@ -293,7 +294,7 @@ class DingdingTaskService
 
             } else {
                 $credits = (new CreditsService())->getHcpCredits($value['item_id'], $value['payment'], $value['num']);
-                Log::info('getGoodsDetail:', ['item_id' => $value['item_id'],'num'=>$value['num'] ,'res' => $credits]);
+                Log::info('getGoodsDetail:', ['item_id' => $value['item_id'], 'num' => $value['num'], 'res' => $credits]);
                 if ($credits) {
 
                     $xuefenParams['score']    = $credits;
@@ -487,6 +488,17 @@ class DingdingTaskService
     }
 
     /**
+     * 批量扣减学分
+     * @params $params
+     * @return array
+     */
+    public function batchDeductCredits($params)
+    {
+
+        return $this->deductCredits($params);
+    }
+
+    /**
      * 扣除用户学分
      * @params $params
      * @return array
@@ -505,13 +517,15 @@ class DingdingTaskService
         $xuefenParams = [
             'account_id' => $owner['account_id'],
             'module'     => 'app',
-            'remark'     => "钉钉流程扣除学分",
+            'remark'     => !empty($params['remark']) ? $params['remark'] : "钉钉流程扣除学分",
             'store_id'   => $jifenCode,
             'uniqueId'   => $params['process_id'],
             'score'      => abs($params['operation_num']),
         ];
 
-        !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];
+        !empty($params['effective_start_time']) && $xuefenParams['effectiveStartTime'] = $params['effective_start_time'];
+
+        !empty($params['diytime']) && $xuefenParams['effectiveStartTime'] = $params['diytime'];;
 
         $res = (new YlyxuefenService())->addXuefen($xuefenParams, 0);
 
@@ -529,12 +543,12 @@ class DingdingTaskService
      */
     private function getOwnerByMobile($params)
     {
-        if(empty($params['owner_mobile'])) return [];
+        if (empty($params['owner_mobile'])) return [];
 
         $docInfo = (new MiddleService())->getMiddleDocInfoByMobile($params['owner_mobile']);
         Log::info('getOwnerByMobile', ['params' => $params, 'docInfo' => $docInfo]);
 
-        if($docInfo && !empty($docInfo['id'])) {
+        if ($docInfo && !empty($docInfo['id'])) {
             return ['mchid' => 'hcp', 'account_id' => $docInfo['id']];
         }
 
