@@ -106,7 +106,7 @@ class DingdingTaskService
                 $arr['operation_num'] = isset($_v['num']) ? $_v['num'] : 0;
                 $arr['owner_name']    = isset($_v['name']) ? $_v['name'] : '';
                 if (isset($_v['remark'])) {
-                    $arr['remark'] = $_v['remark'];
+                    $arr['remark'] = "name=" . $_v['remark'];
                 }
                 $arr['effective_start_time'] = isset($_v['effectiveStartTime']) ? $_v['effectiveStartTime'] : '';
                 $arr['process_id']           = Q($record, 'process_id') . '_' . $_k;
