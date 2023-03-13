@@ -279,9 +279,12 @@ return [
     'hippBabyFeedImgUrl'             => 'https://appimg.doctopia.com.cn/ylyoss-app/1/202202/head/ed2fcb3048af53d6bba94ced3dd3e5de.jpeg',
 
     //辉瑞保险项目
-    'pfizer_insurance' => [
-        'appid' => 'wx4a8eb392236c13a3',
+    'pfizer_insurance'               => [
+        'appid'      => 'wx4a8eb392236c13a3',
+        'source'     => 'yly',
+        'jzCardId'   => '111222333',
+        'jzEncryptKey' => '101jz_pfizer_insurance',
         'encryptKey' => '101jz_pfizer_insurance',
-        'mpPath' => '',
+        'mpPath'     => '',
     ],
 ];

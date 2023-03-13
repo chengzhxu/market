@@ -41,7 +41,7 @@ class PfizerService
                 return ['code' => 810002, 'msg' => '您还未审核认证，不能参加该活动'];
             }
 
-            $where = [
+            $where    = [
                 ['status', '=', 1],
                 ['dead_time', '>', date('Y-m-d H:s:i')]
             ];
@@ -82,6 +82,7 @@ class PfizerService
             $where = [
                 'doc_account_id' => $params['docAccountId'],
                 'mobile'         => $params['mobile'],
+                'card_id'        => $this->pfizerConfig['jzCardId'],
                 'is_delete'      => 0
             ];
             $row   = $model->first($where, ['id']);
@@ -89,12 +90,20 @@ class PfizerService
                 $data = [
                     'doc_account_id' => $params['docAccountId'],
                     'mobile'         => $params['mobile'],
-                    'last_scan_time' => date('Y-m-d H:i:s')
+                    'last_scan_time' => date('Y-m-d H:i:s'),
+                    'card_id'        => $this->pfizerConfig['jzCardId']
                 ];
                 $model->addData($data);
             } else {
-                $model->updateData(['id' => $row['id']], ['last_scan_time' => date('Y-m-d H:i:s')]);
+                $model->updateData([['id', $row->id]], ['last_scan_time' => date('Y-m-d H:i:s')]);
             }
+
+            $encryptParams = [
+                'mobile' => $params['mobile'],
+                'source' => $this->pfizerConfig['source'],
+                'cardId' => $this->pfizerConfig['jzCardId']
+            ];
+            $result        = ['encryptParams' => aesEncrypt($encryptParams, $this->pfizerConfig['jzEncryptKey'])];
 
             InsuranceLog::logs($params['docAccountId'], $params['mobile'], 'scan');
 
@@ -106,7 +115,7 @@ class PfizerService
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
 
-        return ['code' => 200, 'msg' => ''];
+        return ['code' => 200, 'msg' => '', 'data' => $result];
     }
 
 
@@ -118,8 +127,8 @@ class PfizerService
             $model = new InsuranceDoctorModel();
             $where = ['doc_account_id' => $docAccountId];
             $row   = $model->first($where, ['id', 'qr_code', 'overdue_time']);
-            if ($row && !empty($row['qr_code']) && !empty($row['overdue_time']) && strtotime($row['overdue_time']) > time()) {
-                return $row['qr_code'];
+            if ($row && !empty($row->qr_code) && !empty($row->overdue_time) && strtotime($row->overdue_time) > time()) {
+                return $row->qr_code;
             }
 
             if ( !$this->pfizerConfig) return FALSE;
@@ -142,7 +151,7 @@ class PfizerService
             $expireDate = !empty($qrCode['expireDate']) ? $qrCode['expireDate'] : date('Y-m-d H:i:s', time() + 3600 * 24 * 365);
             $data       = ['qr_code' => $qrCode['qrCodeUrl'], 'overdue_time' => $expireDate];
             if ($row) {
-                $flag = $model->updateData(['id' => $row['id']], $data);
+                $flag = $model->updateData([['id', $row->id]], $data);
             } else {
                 $data['doc_account_id'] = $docAccountId;
                 $flag                   = $model->addData($data);
@@ -211,7 +220,7 @@ class PfizerService
             }
 
             if ($updateData) {
-                $model->updateData(['id' => $lastRow['id']], $updateData);
+                $model->updateData([['id', $lastRow['id']]], $updateData);
             }
 
             InsuranceLog::logs($docAccountId, $params['mobile'], 'createOrder', $params);
@@ -275,7 +284,7 @@ class PfizerService
                     $doType = 'audit_order_reject';
                     break;
             }
-            if ($set) $model->updateData(['id' => $order['id']], $set);
+            if ($set) $model->updateData([['id', $order['id']]], $set);
 
             InsuranceLog::logs($order['doc_account_id'], $order['mobile'], $doType, $params);
 
@@ -327,7 +336,7 @@ class PfizerService
                 ];
                 $itemModel->addDataGetId($itemData);
             } else {
-                $itemModel->updateData($itemWhere, ['status' => InsuranceOrderItemModel::ORDER_STATUS_AUDITING]);
+                $itemModel->updateData([['id', $item->id]], ['status' => InsuranceOrderItemModel::ORDER_STATUS_AUDITING]);
             }
 
             InsuranceLog::logs($order['doc_account_id'], $params['mobile'], 'uploadInvoice', $params);
@@ -422,7 +431,7 @@ class PfizerService
                     $doType = 'audit_invoice_reject';
                     break;
             }
-            if ($set) $itemModel->updateData(['id' => $itemId], $set);
+            if ($set) $itemModel->updateData([['id', $itemId]], $set);
             if ($isSendCredit) {
                 $this->sendDocCredit($order['doc_account_id'], $task['credits']);
             }

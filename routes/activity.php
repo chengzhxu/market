@@ -227,5 +227,12 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 
 //辉瑞保险项目 - 小程序
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
-    $router->get('/doctor/pfizer/activity/info', 'DoctorActivityController@findPfizerInsurance');                     //活动详情
+    $router->get('/doctor/pfizer/activity/info', 'DoctorActivityController@findPfizerInsurance');       //活动详情
+});
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1/'], function ($router) {
+    $router->post('/doctor/pfizer/activity/scan', 'DoctorActivityController@joinPfizerInsurance');      //参与记录
+
+    $router->post('/doctor/pfizer/activity/order/create', 'DoctorActivityController@createPfizerOrder');        //创建投保单
+    $router->post('/doctor/pfizer/activity/invoice/upload', 'DoctorActivityController@uploadOrderInvoice');     //上传发票
+    $router->post('/doctor/pfizer/activity/invoice/audit', 'DoctorActivityController@auditOrderInvoice');       //审核发票
 });

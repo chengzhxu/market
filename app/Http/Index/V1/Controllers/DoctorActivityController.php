@@ -133,4 +133,43 @@ class DoctorActivityController extends BaseController
         return $this->response($data, $result['msg'], $result['code']);
     }
 
+    /**
+     * 用户参与记录
+    */
+    public function joinPfizerInsurance(){
+        $params = $this->request->input();
+
+        $result       = (new PfizerService())->joinActivity($params);
+        $data         = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+    /**
+     * 创建保单
+    */
+    public function createPfizerOrder(){
+        $params = $this->request->input();
+
+        dd($params);
+    }
+
+    /**
+     * 上传保单发票
+     */
+    public function uploadOrderInvoice(){
+        $params = $this->request->input();
+
+        dd($params);
+    }
+
+    /**
+     * 审核保单发票
+     */
+    public function auditOrderInvoice(){
+        $params = $this->request->input();
+
+        dd($params);
+    }
+
 }
