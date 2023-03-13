@@ -36,10 +36,10 @@ class PfizerService
             if (empty($docAccountId)) return ['code' => 810001, 'msg' => '医生AccountId不能为空'];
 
             //check 医生
-//            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($docAccountId);
-//            if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-//                return ['code' => 810002, 'msg' => '您还未审核认证，不能参加该活动'];
-//            }
+            $middleDocInfo = (new MiddleService())->getMiddleDocInfo($docAccountId);
+            if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+                return ['code' => 810002, 'msg' => '您还未审核认证，不能参加该活动'];
+            }
 
             $where = [
                 ['status', '=', 1],
