@@ -7,6 +7,7 @@ use App\Http\Index\V1\Services\Activity\DoctorActivityService;
 use App\Http\Index\V1\Services\Activity\DoctorActivitySquareService;
 use App\Http\Index\V1\Services\Activity\PfizerService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class DoctorActivityController extends BaseController
 {
@@ -122,7 +123,7 @@ class DoctorActivityController extends BaseController
 
 
     /**
-     * 辉瑞保险项目活动详情
+     * 辉瑞保险项目 活动详情
      */
     public function findPfizerInsurance()
     {
@@ -134,42 +135,76 @@ class DoctorActivityController extends BaseController
     }
 
     /**
-     * 用户参与记录
-    */
-    public function joinPfizerInsurance(){
+     * 辉瑞保险项目 用户参与记录
+     */
+    public function joinPfizerInsurance()
+    {
         $params = $this->request->input();
 
-        $result       = (new PfizerService())->joinActivity($params);
-        $data         = !empty($result['data']) ? $result['data'] : [];
+        $result = (new PfizerService())->joinActivity($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        Log::info(__METHOD__, ['return' => $result]);
 
         return $this->response($data, $result['msg'], $result['code']);
     }
 
     /**
-     * 创建保单
-    */
-    public function createPfizerOrder(){
-        $params = $this->request->input();
+     * 辉瑞保险项目 医生记录页面数据概览
+     */
+    public function docPfizerOverview()
+    {
+        $params                 = $this->request->input();
+        $params['docAccountId'] = $this->request->ylyAuthUser['accountId'];
 
-        dd($params);
+        $result = (new PfizerService())->pfizerOverview($params);
+
+        return $this->response($result);
     }
 
     /**
-     * 上传保单发票
+     * 辉瑞保险项目 创建保单
      */
-    public function uploadOrderInvoice(){
+    public function createPfizerOrder()
+    {
         $params = $this->request->input();
 
-        dd($params);
+        $result = (new PfizerService())->createOrder($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        Log::info(__METHOD__, ['return' => $result]);
+
+        return $this->response($data, $result['msg'], $result['code']);
     }
 
     /**
-     * 审核保单发票
+     * 辉瑞保险项目 上传保单发票
      */
-    public function auditOrderInvoice(){
+    public function uploadOrderInvoice()
+    {
         $params = $this->request->input();
 
-        dd($params);
+        $result = (new PfizerService())->uploadInvoice($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        Log::info(__METHOD__, ['return' => $result]);
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+    /**
+     * 辉瑞保险项目 审核保单发票
+     */
+    public function auditOrderInvoice()
+    {
+        $params = $this->request->input();
+
+        $result = (new PfizerService())->auditInvoice($params);
+        $data   = !empty($result['data']) ? $result['data'] : [];
+
+        Log::info(__METHOD__, ['return' => $result]);
+
+        return $this->response($data, $result['msg'], $result['code']);
     }
 
 }

@@ -8,6 +8,7 @@ use App\Http\Index\V1\Models\Activity\Pfizer\InsuranceModel;
 use App\Http\Index\V1\Models\Activity\Pfizer\InsuranceOrderItemModel;
 use App\Http\Index\V1\Models\Activity\Pfizer\InsuranceOrderModel;
 use App\Http\Index\V1\Models\Activity\Pfizer\InsuranceTaskModel;
+use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -76,26 +77,30 @@ class PfizerService
         DB::beginTransaction();
         try {
             if (empty($params['mobile'])) return ['code' => 810001, 'msg' => '手机号不能为空'];
-            if (empty($params['docAccountId'])) return ['code' => 810001, 'msg' => '医生AccountId不能为空'];
+            $docAccountId = !empty($params['docAccountId']) ? empty($params['docAccountId']) : NULL;
 
-            $model = new InsuranceOrderModel();
-            $where = [
-                'doc_account_id' => $params['docAccountId'],
-                'mobile'         => $params['mobile'],
-                'card_id'        => $this->pfizerConfig['jzCardId'],
-                'is_delete'      => 0
-            ];
-            $row   = $model->first($where, ['id']);
-            if ( !$row) {
-                $data = [
-                    'doc_account_id' => $params['docAccountId'],
+            if ($docAccountId) {
+                $model = new InsuranceOrderModel();
+                $where = [
+                    'doc_account_id' => $docAccountId,
                     'mobile'         => $params['mobile'],
-                    'last_scan_time' => date('Y-m-d H:i:s'),
-                    'card_id'        => $this->pfizerConfig['jzCardId']
+                    'card_id'        => $this->pfizerConfig['jzCardId'],
+                    'is_delete'      => 0
                 ];
-                $model->addData($data);
-            } else {
-                $model->updateData([['id', $row->id]], ['last_scan_time' => date('Y-m-d H:i:s')]);
+                $row   = $model->first($where, ['id']);
+                if ( !$row) {
+                    $data = [
+                        'doc_account_id' => $docAccountId,
+                        'mobile'         => $params['mobile'],
+                        'last_scan_time' => date('Y-m-d H:i:s'),
+                        'card_id'        => $this->pfizerConfig['jzCardId']
+                    ];
+                    $model->addData($data);
+                } else {
+                    $model->updateData([['id', $row->id]], ['last_scan_time' => date('Y-m-d H:i:s')]);
+                }
+
+                InsuranceLog::logs($docAccountId, $params['mobile'], 'scan');
             }
 
             $encryptParams = [
@@ -104,8 +109,6 @@ class PfizerService
                 'cardId' => $this->pfizerConfig['jzCardId']
             ];
             $result        = ['encryptParams' => aesEncrypt($encryptParams, $this->pfizerConfig['jzEncryptKey'])];
-
-            InsuranceLog::logs($params['docAccountId'], $params['mobile'], 'scan');
 
             DB::commit();
         } catch (\Exception $e) {
@@ -175,55 +178,60 @@ class PfizerService
         try {
             Log::info(__METHOD__, ['params' => $params]);
 
-            if (empty($params['orderNum'])) return ['code' => 810020, 'msg' => '投保单号不能为空'];
-            if (empty($params['mobile'])) return ['code' => 810021, 'msg' => '手机号不能为空'];
-            if (empty($params['cardId'])) return ['code' => 810021, 'msg' => '权益卡ID不能为空'];
-            $orderTime = !empty($params['orderTime']) ? $params['orderTime'] : date('Y-m-d H:i:s');
+            $decryptData = $this->decryptParams($params);
+            if ( !$decryptData) return ['code' => 810020, 'msg' => '请求参数异常'];
 
-            $model     = new InsuranceOrderModel();
-            $lastField = ['id', 'doc_account_id', 'order_num'];
-            $lastRow   = $model->findLastRow($params['mobile'], $lastField);
+            if (empty($decryptData['orderNum'])) return ['code' => 810021, 'msg' => '投保单号不能为空'];
+            if (empty($decryptData['mobile'])) return ['code' => 810021, 'msg' => '手机号不能为空'];
+            if (empty($decryptData['cardId'])) return ['code' => 810021, 'msg' => '权益卡ID不能为空'];
+            $orderTime = !empty($decryptData['orderTime']) ? $decryptData['orderTime'] : date('Y-m-d H:i:s');
+
+            $model = new InsuranceOrderModel();
+            $field = ['id', 'doc_account_id', 'order_num'];
+
+            $orderWhere = ['order_num' => $decryptData['orderNum']];
+            $order      = $model->first($orderWhere, $field);
+            if ($order) return ['code' => 810021, 'msg' => '投保单号已存在'];
+
+            $lastRow = $model->findLastRow($decryptData['mobile'], $field);
 
             $insertData = [];
             $updateData = [];
             $task       = $this->findTask(0, FALSE);
-            if ( !$lastRow || !empty($lastRow['order_num'])) {
+            if ( !$lastRow || !empty($lastRow->order_num)) {
                 //todo 平台医生
-                $docAccountId = !empty($lastRow['order_num']) ? $lastRow['doc_account_id'] : 101;
+                $docAccountId = !empty($lastRow->doc_account_id) ? $lastRow->doc_account_id : 101;
                 $insertData   = [
                     'doc_account_id' => $docAccountId,
-                    'mobile'         => $params['mobile'],
+                    'mobile'         => $decryptData['mobile'],
                     'last_scan_time' => date('Y-m-d H:i:s'),
-                    'card_id'        => $params['cardId'],
-                    'order_num'      => $params['orderNum'],
+                    'card_id'        => $decryptData['cardId'],
+                    'order_num'      => $decryptData['orderNum'],
                     'order_time'     => $orderTime,
                     'status'         => InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS,
-                    'credits'        => $task['credits'],
-                    'total_credits'  => $task['credits']
+                    'credits'        => $task->credits,
+                    'total_credits'  => $task->credits
                 ];
             } else {
                 //绑定保单号
-                $docAccountId = $lastRow['doc_account_id'];
+                $docAccountId = $lastRow->doc_account_id;
                 $updateData   = [
-                    'order_num'     => $params['orderNum'],
+                    'order_num'     => $decryptData['orderNum'],
                     'order_time'    => $orderTime,
                     'status'        => InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS,
-                    'credits'       => $task['credits'],
-                    'total_credits' => $task['credits']
+                    'credits'       => $task->credits,
+                    'total_credits' => $task->credits
                 ];
             }
 
-            $this->sendDocCredit($docAccountId, $task['credits']);           //发放医生学分
+            $flag = FALSE;
+            if ($insertData) $flag = $model->addData($insertData);
 
-            if ($insertData) {
-                $model->addData($insertData);
-            }
+            if ($updateData) $flag = $model->updateData([['id', $lastRow->id]], $updateData);
 
-            if ($updateData) {
-                $model->updateData([['id', $lastRow['id']]], $updateData);
-            }
+            if ($flag) $this->sendDocCredit($docAccountId, $task->credits);           //发放医生学分
 
-            InsuranceLog::logs($docAccountId, $params['mobile'], 'createOrder', $params);
+            InsuranceLog::logs($docAccountId, $decryptData['mobile'], 'createOrder', $decryptData);
 
             DB::commit();
         } catch (\Exception $e) {
@@ -309,37 +317,39 @@ class PfizerService
         try {
             Log::info(__METHOD__, ['params' => $params]);
 
-            if (empty($params['orderNum'])) return ['code' => 810040, 'msg' => '投保单号不能为空'];
-            if (empty($params['mobile'])) return ['code' => 810041, 'msg' => '手机号不能为空'];
-            $invoiceType = !empty($params['invoiceType']) ? $params['invoiceType'] : 0;
+            $decryptData = $this->decryptParams($params);
+            if ( !$decryptData) return ['code' => 810040, 'msg' => '请求参数异常'];
+
+            if (empty($decryptData['orderNum'])) return ['code' => 810041, 'msg' => '投保单号不能为空'];
+            if (empty($decryptData['mobile'])) return ['code' => 810041, 'msg' => '手机号不能为空'];
+            if (empty($decryptData['cardId'])) return ['code' => 810041, 'msg' => '权益卡ID不能为空'];
+            $invoiceType = !empty($decryptData['invoiceType']) ? $decryptData['invoiceType'] : 0;
             if ( !$invoiceType || !in_array($invoiceType, InsuranceOrderItemModel::INVOICE_TYPE_ARR)) {
                 return ['code' => 810042, 'msg' => '发票标识错误'];
             }
 
-            $order = $this->checkOrder($params['orderNum'], $params['mobile']);
-            if (is_array($order)) return ['code' => 810054, 'msg' => $order];
+            $order = $this->checkOrder($decryptData['orderNum'], $decryptData['mobile'], $decryptData['cardId']);
+            if (is_string($order)) return ['code' => 810044, 'msg' => $order];
 
             $taskId = $this->findTask($invoiceType);
 
             $itemModel = new InsuranceOrderItemModel();
             $itemWhere = [
-                'order_id'  => $order['id'],
+                'order_id'  => $order->id,
                 'task_id'   => $taskId,
                 'is_delete' => 0
             ];
             $item      = $itemModel->first($itemWhere, ['id', 'status']);
-            if ( !$item) {
-                $itemData = [
-                    'order_id' => $order['id'],
-                    'task_id'  => $taskId,
-                    'status'   => InsuranceOrderItemModel::ORDER_STATUS_AUDITING,
-                ];
-                $itemModel->addDataGetId($itemData);
-            } else {
-                $itemModel->updateData([['id', $item->id]], ['status' => InsuranceOrderItemModel::ORDER_STATUS_AUDITING]);
-            }
+            if ($item) return ['code' => 810055, 'msg' => '发票已存在'];
 
-            InsuranceLog::logs($order['doc_account_id'], $params['mobile'], 'uploadInvoice', $params);
+            $itemData = [
+                'order_id' => $order->id,
+                'task_id'  => $taskId,
+                'status'   => InsuranceOrderItemModel::ORDER_STATUS_AUDITING,
+            ];
+            $itemModel->addDataGetId($itemData);
+
+            InsuranceLog::logs($order->doc_account_id, $decryptData['mobile'], 'uploadInvoice', $decryptData);
 
             DB::commit();
         } catch (\Exception $e) {
@@ -348,6 +358,8 @@ class PfizerService
 
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
+
+        return ['code' => 200, 'msg' => ''];
     }
 
 
@@ -360,60 +372,73 @@ class PfizerService
         try {
             Log::info(__METHOD__, ['params' => $params]);
 
-            if (empty($params['orderNum'])) return ['code' => 810050, 'msg' => '投保单号不能为空'];
-            if (empty($params['mobile'])) return ['code' => 810051, 'msg' => '手机号不能为空'];
-            $invoiceType = !empty($params['invoiceType']) ? $params['invoiceType'] : 0;
-            $auditType   = !empty($params['auditType']) ? $params['$auditType'] : 0;
+            $decryptData = $this->decryptParams($params);
+            if ( !$decryptData) return ['code' => 810050, 'msg' => '请求参数异常'];
+
+            if (empty($decryptData['orderNum'])) return ['code' => 810051, 'msg' => '投保单号不能为空'];
+            if (empty($decryptData['mobile'])) return ['code' => 810051, 'msg' => '手机号不能为空'];
+            if (empty($decryptData['cardId'])) return ['code' => 810051, 'msg' => '权益卡ID不能为空'];
+            $invoiceType = !empty($decryptData['invoiceType']) ? $decryptData['invoiceType'] : 0;
+            $auditType   = !empty($decryptData['auditType']) ? $decryptData['auditType'] : 0;
             if ( !$invoiceType || !in_array($invoiceType, InsuranceOrderItemModel::INVOICE_TYPE_ARR)) {
                 return ['code' => 810052, 'msg' => '发票标识错误'];
             }
             if ( !$auditType || !in_array($auditType, InsuranceOrderItemModel::INVOICE_AUDIT_TYPE)) {
                 return ['code' => 810053, 'msg' => '审核类型错误'];
             }
-            $auditRemark = !empty($params['auditRemark']) ? $params['auditRemark'] : '';
+            $auditRemark = !empty($decryptData['auditRemark']) ? $decryptData['auditRemark'] : '';
 
-            $order = $this->checkOrder($params['orderNum'], $params['mobile']);
+            $orderModel = new InsuranceOrderModel();
+            $order      = $this->checkOrder($decryptData['orderNum'], $decryptData['mobile'], $decryptData['cardId'], $orderModel);
             if (is_string($order)) return ['code' => 810054, 'msg' => $order];
 
             $task = $this->findTask($invoiceType, FALSE);
 
             $itemModel = new InsuranceOrderItemModel();
             $itemWhere = [
-                'order_id'  => $order['id'],
-                'task_id'   => $task['id'],
+                'order_id'  => $order->id,
+                'task_id'   => $task->id,
                 'is_delete' => 0
             ];
             $item      = $itemModel->first($itemWhere, ['id', 'status']);
             if ( !$item) {
                 $itemData = [
-                    'order_id' => $order['id'],
-                    'task_id'  => $task['id'],
+                    'order_id' => $order->id,
+                    'task_id'  => $task->id,
                     'status'   => InsuranceOrderItemModel::ORDER_STATUS_AUDITING,
                 ];
                 $itemId   = $itemModel->addDataGetId($itemData);
             } else {
-                $itemId = $item['id'];
+                if ($item->status == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) {
+                    return ['code' => 810055, 'msg' => '该发票已审核通过，不能重复审核'];
+                }
+                $itemId = $item->id;
             }
 
             $set          = [];
             $doType       = '';
             $isSendCredit = FALSE;
+            $fCredits     = 0;          //pending 学分
+            $isFinish     = 0;          //投保单发票是否全部上传完成且审核通过
             switch ($auditType) {
                 case InsuranceOrderItemModel::INVOICE_AUDIT_TYPE_SUCCESS:       //通过
-                    $taskWhere   = [
-                        ['status', '=', 1],
-                        ['index', '<', $invoiceType],
-                        ['index', '!=', 0],
-                    ];
-                    $upTask      = (new InsuranceTaskModel())->getListAll($taskWhere, ['id', 'credits']);
-                    $upTaskIdArr = array_column($upTask, 'id');
+                    $tasks       = (new InsuranceTaskModel())->taskList();
+                    $upTaskIdArr = [];
+                    $downTaskArr = [];
+                    foreach ($tasks as $t) {
+                        if ($t->index < $invoiceType) {
+                            $upTaskIdArr[] = $t->id;
+                        } else if ($t->index != $invoiceType) {
+                            $downTaskArr[] = ['id' => $t->id, 'credits' => $t->credits];
+                        }
+                    }
                     //判断前置任务是否都已完成
-                    $upInvoiceFlag = $itemModel->checkUpInvoice($upTaskIdArr, $order['id']);
+                    $upInvoiceFlag = $itemModel->checkUpInvoice($upTaskIdArr, $order->id);
                     $status        = InsuranceOrderItemModel::ORDER_STATUS_PEND;
                     if ($upInvoiceFlag) {               //通过前置任务
                         $status       = InsuranceOrderItemModel::ORDER_STATUS_SUCCESS;
                         $isSendCredit = TRUE;
-                        $this->auditUpTask($order['id'], $upTaskIdArr);
+                        [$fCredits, $isFinish] = $this->auditUpTask($order->doc_account_id, $order->id, $downTaskArr, $itemModel);
                     }
                     $set    = [
                         'status'       => $status,
@@ -433,10 +458,17 @@ class PfizerService
             }
             if ($set) $itemModel->updateData([['id', $itemId]], $set);
             if ($isSendCredit) {
-                $this->sendDocCredit($order['doc_account_id'], $task['credits']);
+                $this->sendDocCredit($order->doc_account_id, $task->credits);
+                $fCredits += $task->credits;
             }
 
-            InsuranceLog::logs($order['doc_account_id'], $params['mobile'], $doType, $params);
+            $orderSet = [];
+            if ($fCredits) $orderSet['total_credits'] = $order->total_credits + $fCredits;
+            if ($isFinish) $orderSet['is_finish'] = 1;
+
+            if ($orderSet) $orderModel->updateDataKV(['id' => $order->id], $orderSet);
+
+            InsuranceLog::logs($order->doc_account_id, $decryptData['mobile'], $doType, $decryptData);
 
             DB::commit();
         } catch (\Exception $e) {
@@ -445,19 +477,33 @@ class PfizerService
 
             return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
         }
+
+        return ['code' => 200, 'msg' => ''];
     }
 
 
-    private function checkOrder($orderNum = '', $mobile = '')
+    private function decryptParams(array $params)
+    {
+        if (empty($params['data'])) return FALSE;
+
+        $decryptData = aesDecrypt($params['data'], $this->pfizerConfig['jzEncryptKey']);
+        if ( !$decryptData) return FALSE;
+
+        return json_decode($decryptData, TRUE);
+    }
+
+
+    private function checkOrder($orderNum = '', $mobile = '', $cardId = '', $orderModel = NULL)
     {
         if ( !$orderNum || !$mobile) return "投保单号和手机号不能为空";
 
-        $orderModel = new InsuranceOrderModel();
+        if ( !$orderModel) $orderModel = new InsuranceOrderModel();
         $orderWhere = ['order_num' => $orderNum];
-        $field      = ['id', 'doc_account_id', 'mobile'];
+        $field      = ['id', 'doc_account_id', 'mobile', 'card_id', 'total_credits'];
         $order      = $orderModel->first($orderWhere, $field);
         if ( !$order) return '未找到对应的投保信息';
-        if ($order['mobile'] != $mobile) return '投保信息与当前用户不匹配';
+        if ($order->mobile != $mobile) return '投保信息与当前用户不匹配';
+        if ($cardId && $order->card_id != $cardId) return '投保信息与当前用户不匹配';
 
         return $order;
     }
@@ -477,24 +523,185 @@ class PfizerService
             $taskId   = $taskModel->addDataGetId($taskData);
             $task     = ['id' => $taskId, 'credits' => 0];
         } else {
-            $taskId = $task['id'];
+            $taskId = $task->id;
         }
 
         return $onlyId ? $taskId : $task;
     }
 
     //通过前置任务
-    private function auditUpTask($orderId = '', $upTaskIdArr = [])
+    private function auditUpTask($docAccountId = '', $orderId = '', $upTaskArr = [], $itemModel = NULL)
     {
-        if ( !$orderId || !$upTaskIdArr) return FALSE;
+        if ( !$docAccountId || !$orderId || !$upTaskArr) return [0, 0];
 
+        if ( !$itemModel) $itemModel = new InsuranceOrderItemModel();
+
+        $where       = [
+            'order_id'  => $orderId,
+            'is_delete' => 0
+        ];
+        $field       = ['status', 'id'];
+        $totalCredit = 0;
+        $count       = 0;
+        foreach ($upTaskArr as $row) {
+            $where['task_id'] = $row['id'];
+            $item             = $itemModel->first($where, $field);
+            if ( !$item) continue;
+            if ($item->status == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) $count++;
+
+            if ($item->status == InsuranceOrderItemModel::ORDER_STATUS_PEND) {
+                $this->sendDocCredit($docAccountId, $row['credits'], TRUE);
+                $itemModel->updateDataKV(['id' => $item->id], ['status' => InsuranceOrderItemModel::ORDER_STATUS_SUCCESS]);
+                $totalCredit += $row['credits'];
+                $count++;
+            } else {
+                break;
+            }
+        }
+        $isFinish = $count == count($upTaskArr) ? 1 : 0;
+
+        return [$totalCredit, $isFinish];
     }
 
     /**
      * 发放医生学分
      */
-    private function sendDocCredit($docAccountId = 0, $credit = 0)
+    private function sendDocCredit($docAccountId = 0, $credit = 0, $isPending = FALSE)
     {
+        if ( !$docAccountId || !$credit) return FALSE;
 
+        $middleService = new MiddleService();
+        $middleDocInfo = $middleService->getMiddleDocInfo($docAccountId);
+        if (empty($middleDocInfo)) FALSE;
+
+        $uniqueId = $docAccountId . '_pfizer_' . time();
+        if ($isPending) $uniqueId .= '_1';
+        $jifenParams = [
+            'module'     => 'market',
+            'account_id' => $docAccountId,
+            'store_id'   => 78,
+            'uniqueId'   => $uniqueId,
+            'score'      => $credit,
+            'remark'     => "name=辉瑞疫苗投保;活动奖励",
+        ];
+
+        $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
+
+        Log::info('docPfizerInsurance', [$jifenParams, $jifenRes]);
+
+        if ($jifenRes['code'] == 200) return TRUE;
+
+        return FALSE;
+    }
+
+    /**
+     * 医生记录概览
+     */
+    public function pfizerOverview(array $params)
+    {
+        try {
+            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+
+            if ( !$docAccountId) return [];
+
+            $model    = new InsuranceOrderModel();
+            $page     = !empty($params['page']) ? $params['page'] : 1;
+            $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+            $where = [
+                'doc_account_id' => $docAccountId,
+                'is_delete'      => 0
+            ];
+
+            $orderField = ['id', 'mobile', 'status', 'credits', 'total_credits as totalCredits', 'is_finish as isFinish'];
+            $orderList  = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'last_scan_time', $orderField);
+            $orderList  = json_decode(json_encode($orderList), TRUE);
+            if ($orderList) {
+                $orderIdArr = array_column($orderList, 'id');
+                $itemModel  = new InsuranceOrderItemModel();
+                $taskModel  = new InsuranceTaskModel();
+
+                $itemList = $itemModel->fetchItemList($orderIdArr);
+                $itemList = json_decode(json_encode($itemList), TRUE);
+                $itemArr  = [];
+                foreach ($itemList as $item) {
+                    $itemArr[$item['orderId']][$item['taskId']] = $item;
+                }
+
+                $taskList  = $taskModel->taskList(FALSE);
+                $taskList  = json_decode(json_encode($taskList), TRUE);
+                $orderTask = [];
+                if ($taskList) {
+                    $orderTask = $taskList[0];
+                    unset($taskList[0]);
+                }
+                $taskCreditArr = array_column($taskList, 'credits');
+                $taskCredits   = array_sum($taskCreditArr);
+
+                foreach ($orderList as &$row) {
+                    $row['noCredits'] = $taskCredits;
+                    $nextTips         = '';
+                    if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
+                        $row['noCredits'] += $row['credits'];
+                    }
+                    $items = [
+                        [
+                            'name'    => $orderTask ? $orderTask['name'] : '',
+                            'status'  => $row['status'],
+                            'credits' => $orderTask ? $orderTask['credits'] : 0
+                        ]
+                    ];
+                    foreach ($taskList as $key => $task) {
+                        $item = isset($itemArr[$row['id']][$task['id']]) ? $itemArr[$row['id']][$task['id']] : [];
+                        if ($item) {
+                            $nextTips = '';
+                            if (empty($row['lastTime']) || $row['lastTime'] < $item['updateTime']) {
+                                $row['lastTime'] = date('Y-m-d H:i', strtotime($item['updateTime']));
+                            }
+                            if ($item['status'] == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) {
+                                $nextTips         = $key != count($taskList) ? '督促上传第【' . ($key + 1) . '】张发票' : '';
+                                $row['noCredits'] -= $task['credits'];
+                            } else {
+                                $nextTips = '第【' . $key . '】张发票审核中';
+                            }
+                            $items[] = [
+                                'name'    => $task['name'],
+                                'status'  => $item['status'],
+                                'credits' => $task['credits']
+                            ];
+                        } else {
+                            $items[] = [
+                                'name'    => $task['name'],
+                                'status'  => 0,
+                                'credits' => $task['credits']
+                            ];
+                            if ( !$nextTips) $nextTips = '督促上传第【' . $key . '】张发票';
+                        }
+                    }
+                    if ($row['isFinish'] == 1) $nextTips = '已完成';
+
+                    $row['nextTips'] = $nextTips;
+                    $row['item']     = $items;
+                }
+            }
+
+            $totalUser          = $model->count($where, 'id');
+            $totalCredit        = $model->sumCredit($docAccountId);
+            $where['is_finish'] = 1;
+            $finishUser         = $model->count($where, 'id');
+
+            return [
+                'total'         => $totalUser,
+                'finishedCount' => $finishUser,
+                'inCount'       => $totalUser - $finishUser,
+                'credits'       => $totalCredit,
+                'page'          => $page,
+                'list'          => $orderList
+            ];
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['params' => $params, 'errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+
+            return [];
+        }
     }
 }

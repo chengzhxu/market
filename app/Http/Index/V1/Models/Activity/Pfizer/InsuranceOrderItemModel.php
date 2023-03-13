@@ -46,17 +46,32 @@ class InsuranceOrderItemModel extends BaseModel
             'is_delete' => 0
         ];
 
-        $fTask = DB::connection($this->conn)->table($this->table())
+        $fTask      = DB::connection($this->conn)->table($this->table())
             ->where($where)
             ->whereIn('task_id', $upTaskIdArr)
             ->groupBy('task_id')
             ->orderBy('task_id', 'desc')
-            ->select(['task_id']);
-
+            ->get(['task_id']);
+        $fTask      = json_decode(json_encode($fTask), TRUE);
         $fTaskIdArr = array_column($fTask, 'task_id');
 
         if ( !array_diff($upTaskIdArr, $fTaskIdArr)) return TRUE;
 
         return FALSE;
+    }
+
+    public function fetchItemList($orderIdArr = [])
+    {
+        if ( !$orderIdArr) return [];
+
+        $where = ['is_delete' => 0];
+        $field = [
+            'status', 'audit_time as auditTime', 'task_id as taskId',
+            'order_id as orderId', 'update_time as updateTime'
+        ];
+
+        return DB::connection($this->conn)->table($this->tableName)
+            ->where($where)->whereIn('order_id', $orderIdArr)
+            ->get($field);
     }
 }

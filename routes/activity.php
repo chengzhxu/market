@@ -228,6 +228,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
 //辉瑞保险项目 - 小程序
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
     $router->get('/doctor/pfizer/activity/info', 'DoctorActivityController@findPfizerInsurance');       //活动详情
+    $router->get('/doctor/pfizer/activity/overview', 'DoctorActivityController@docPfizerOverview');       //活动参与情况概览
 });
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1/'], function ($router) {
     $router->post('/doctor/pfizer/activity/scan', 'DoctorActivityController@joinPfizerInsurance');      //参与记录
