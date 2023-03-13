@@ -40,4 +40,29 @@ class InsuranceOrderModel extends BaseModel
             ->orderBy('last_scan_time', 'desc')
             ->first($fields);
     }
+
+    public function countUser($docAccountId = NULL, $isFinish = FALSE)
+    {
+        if ( !$docAccountId) return 0;
+
+        $where = [
+            'doc_account_id' => $docAccountId,
+            'is_delete'      => 0
+        ];
+        if ($isFinish) $where['is_finish'] = 1;
+
+        return DB::connection($this->conn)->table($this->table())->where($where)->count();
+    }
+
+    public function sumCredit($docAccountId = NULL)
+    {
+        if ( !$docAccountId) return 0;
+
+        $where = [
+            'doc_account_id' => $docAccountId,
+            'is_delete'      => 0
+        ];
+
+        return DB::connection($this->conn)->table($this->table())->where($where)->sum('total_credits');
+    }
 }
