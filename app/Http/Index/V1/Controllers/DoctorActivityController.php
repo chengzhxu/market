@@ -5,6 +5,7 @@ namespace App\Http\Index\V1\Controllers;
 use App\Http\Base\Controllers\BaseController;
 use App\Http\Index\V1\Services\Activity\DoctorActivityService;
 use App\Http\Index\V1\Services\Activity\DoctorActivitySquareService;
+use App\Http\Index\V1\Services\Activity\PfizerService;
 use Illuminate\Http\Request;
 
 class DoctorActivityController extends BaseController
@@ -115,6 +116,19 @@ class DoctorActivityController extends BaseController
 
         $result = (new DoctorActivitySquareService())->findSquareActivity($activityId);
         $data   = !empty($result['data']) ? $result['data'] : [];
+
+        return $this->response($data, $result['msg'], $result['code']);
+    }
+
+
+    /**
+     * 辉瑞保险项目活动详情
+     */
+    public function findPfizerInsurance()
+    {
+        $docAccountId = $this->request->ylyAuthUser['accountId'];
+        $result       = (new PfizerService())->findActivityInfo($docAccountId);
+        $data         = !empty($result['data']) ? $result['data'] : [];
 
         return $this->response($data, $result['msg'], $result['code']);
     }
