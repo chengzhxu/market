@@ -22,13 +22,6 @@ class InsuranceLog extends BaseModel
             'return'         => is_array($return) ? json_encode($return, JSON_UNESCAPED_UNICODE) : $return
         ];
 
-        return self::addData($data);
-    }
-
-    public function addData(array $data)
-    {
-        if ($data) {
-            return DB::connection($this->conn)->table($this->tableName)->insertGetId($data);
-        }
+        return (new InsuranceLog())->addDataGetId($data);
     }
 }
