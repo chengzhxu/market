@@ -225,4 +225,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/asset/balance/withdraw/batchaudit', 'UserBalanceController@withdrawBatchAudit');
 });
 
-
+//辉瑞保险项目 - 小程序
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    $router->get('/doctor/pfizer/activity/info', 'DoctorActivityController@findPfizerInsurance');                     //活动详情
+});

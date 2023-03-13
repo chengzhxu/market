@@ -517,3 +517,41 @@ if ( !function_exists('diffDays')) {
     }
 }
 
+
+/*
+ * AES-128-ECB 加密
+ * @parem data              数据
+ * @parem $key              密钥
+ *
+ * @return string
+ */
+if ( !function_exists('aesEncrypt')) {
+    function aesEncrypt($data, $key = '')
+    {
+        if ( !$data || !$key) return NULL;
+
+        if (is_array($data)) $data = json_encode($data, JSON_UNESCAPED_UNICODE);
+        $data = openssl_encrypt($data, 'AES-128-ECB', $key, OPENSSL_RAW_DATA);
+
+        return base64_encode($data);
+    }
+}
+
+/*
+ * AES-128-ECB 解密
+ * @parem data              加密数据
+ * @parem $key              密钥
+ *
+ * @return string
+ */
+if ( !function_exists('aesDecrypt')) {
+    function aesDecrypt($data, $key = '')
+    {
+        if ( !$data || !$key) return NULL;
+
+        $encrypted = base64_decode($data);
+
+        return openssl_decrypt($encrypted, 'AES-128-ECB', $key, OPENSSL_RAW_DATA);
+    }
+}
+
