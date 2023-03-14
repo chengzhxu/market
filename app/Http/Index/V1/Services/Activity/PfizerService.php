@@ -488,7 +488,7 @@ class PfizerService
     {
         if (empty($params['data'])) return FALSE;
 
-        $decryptData = aesDecrypt($params['data'], $this->pfizerConfig['jzEncryptKey']);
+        $decryptData = aesDecrypt($params['data'], $this->pfizerConfig['encryptKey']);
         if ( !$decryptData) return FALSE;
 
         return json_decode($decryptData, TRUE);
