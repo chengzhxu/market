@@ -46,7 +46,7 @@ class PfizerService
                 ['status', '=', 1],
                 ['dead_time', '>', date('Y-m-d H:s:i')]
             ];
-            $activity = (new InsuranceModel())->first($where, ['title', 'desc', 'img']);
+            $activity = (new InsuranceModel())->first($where, ['title', 'desc', 'img', 'credits']);
             if ( !$activity) return ['code' => 810002, 'msg' => '活动已结束'];
 
             $qrCode = $this->createDoctorQrCode($docAccountId);
