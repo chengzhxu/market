@@ -280,11 +280,11 @@ return [
 
     //辉瑞保险项目
     'pfizer_insurance'               => [
-        'appid'      => 'wx4a8eb392236c13a3',
-        'source'     => 'yly',
-        'jzCardId'   => '111222333',
-        'jzEncryptKey' => '101jz_pfizer_insurance',
-        'encryptKey' => '101jz_pfizer_insurance',
-        'mpPath'     => '',
+        'appid'        => env('PFIZER_INSURANCE_APPID', 'wx4a8eb392236c13a3'),
+        'source'       => env('PFIZER_INSURANCE_SOURCE', 'yly'),
+        'jzCardId'     => env('PFIZER_INSURANCE_JZ_CARD_ID', '111222333'),
+        'jzEncryptKey' => env('PFIZER_INSURANCE_JZ_ENCRYPT_KEY', '101jz_pfizer_insurance'),
+        'encryptKey'   => env('PFIZER_INSURANCE_ENCRYPT_KEY', '101jz_pfizer_insurance'),
+        'mpPath'       => env('PFIZER_INSURANCE_MP_PATH', ''),
     ],
 ];
