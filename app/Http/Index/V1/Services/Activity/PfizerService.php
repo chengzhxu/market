@@ -605,6 +605,7 @@ class PfizerService
             if ( !$docAccountId) return [];
 
             $model    = new InsuranceOrderModel();
+            $type     = !empty($params['type']) ? $params['type'] : 0;          //类型 - 0：全部；1：已完成；2：进行中
             $page     = !empty($params['page']) ? $params['page'] : 1;
             $pageSize = !empty($params['pageSize']) ? $params['pageSize'] : 10;
 
@@ -612,6 +613,17 @@ class PfizerService
                 'doc_account_id' => $docAccountId,
                 'is_delete'      => 0
             ];
+
+            $totalUser          = $model->count($where, 'id');
+            $totalCredit        = $model->sumCredit($docAccountId);
+            switch ($type) {
+                case 1:
+                    $where['is_finish'] = 1;
+                    break;
+                case 2:
+                    $where['is_finish'] = 0;
+                    break;
+            }
 
             $orderField = ['id', 'mobile', 'status', 'credits', 'total_credits as totalCredits', 'is_finish as isFinish'];
             $orderList  = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'last_scan_time', $orderField);
@@ -685,8 +697,6 @@ class PfizerService
                 }
             }
 
-            $totalUser          = $model->count($where, 'id');
-            $totalCredit        = $model->sumCredit($docAccountId);
             $where['is_finish'] = 1;
             $finishUser         = $model->count($where, 'id');
 
