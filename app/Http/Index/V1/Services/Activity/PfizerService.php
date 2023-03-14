@@ -78,6 +78,7 @@ class PfizerService
         try {
             if (empty($params['mobile'])) return ['code' => 810001, 'msg' => '手机号不能为空'];
             $docAccountId = !empty($params['docAccountId']) ? empty($params['docAccountId']) : NULL;
+            $nickname     = !empty($params['nickname']) ? empty($params['nickname']) : NULL;
 
             if ($docAccountId) {
                 $model = new InsuranceOrderModel();
@@ -92,6 +93,7 @@ class PfizerService
                     $data = [
                         'doc_account_id' => $docAccountId,
                         'mobile'         => $params['mobile'],
+                        'nickname'       => $nickname,
                         'last_scan_time' => date('Y-m-d H:i:s'),
                         'card_id'        => $this->pfizerConfig['jzCardId']
                     ];
@@ -614,8 +616,8 @@ class PfizerService
                 'is_delete'      => 0
             ];
 
-            $totalUser          = $model->count($where, 'id');
-            $totalCredit        = $model->sumCredit($docAccountId);
+            $totalUser   = $model->count($where, 'id');
+            $totalCredit = $model->sumCredit($docAccountId);
             switch ($type) {
                 case 1:
                     $where['is_finish'] = 1;
@@ -625,7 +627,9 @@ class PfizerService
                     break;
             }
 
-            $orderField = ['id', 'mobile', 'status', 'credits', 'total_credits as totalCredits', 'is_finish as isFinish'];
+            $orderField = [
+                'id', 'mobile', 'nickname', 'status', 'credits', 'total_credits as totalCredits', 'is_finish as isFinish'
+            ];
             $orderList  = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'last_scan_time', $orderField);
             $orderList  = json_decode(json_encode($orderList), TRUE);
             if ($orderList) {
