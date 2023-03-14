@@ -655,6 +655,9 @@ class PfizerService
                 $taskCredits   = array_sum($taskCreditArr);
 
                 foreach ($orderList as &$row) {
+                    if (checkMobile($row['mobile'])) {
+                        $row['mobile'] = substr_replace($row['mobile'], '****', 3, 4);
+                    }
                     $row['noCredits'] = $taskCredits;
                     $nextTips         = '';
                     if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
