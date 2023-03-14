@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Log;
+use App\Utils\ConstantsUtil;
 
 if ( !function_exists('Q')) {
     function Q(...$args)
@@ -517,7 +518,6 @@ if ( !function_exists('diffDays')) {
     }
 }
 
-
 /*
  * AES-128-ECB 加密
  * @parem data              数据
@@ -552,6 +552,25 @@ if ( !function_exists('aesDecrypt')) {
         $encrypted = base64_decode($data);
 
         return openssl_decrypt($encrypted, 'AES-128-ECB', $key, OPENSSL_RAW_DATA);
+    }
+}
+
+/*
+ * 检查手机号
+ * @parem mobile              手机号
+ *
+ * @return bool
+ */
+if ( !function_exists('checkMobile')) {
+    function checkMobile($mobile = '')
+    {
+        if ( !$mobile) return FALSE;
+
+        if (preg_match(ConstantsUtil::CHECK_MOBILE, $mobile)) {
+            return TRUE;
+        } else {
+            return FALSE;
+        }
     }
 }
 
