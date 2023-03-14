@@ -77,7 +77,7 @@ class PfizerService
         DB::beginTransaction();
         try {
             if (empty($params['mobile'])) return ['code' => 810001, 'msg' => '手机号不能为空'];
-            $docAccountId = !empty($params['docAccountId']) ? empty($params['docAccountId']) : NULL;
+            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
             $nickname     = !empty($params['nickname']) ? empty($params['nickname']) : NULL;
 
             if ($docAccountId) {
@@ -106,9 +106,9 @@ class PfizerService
             }
 
             $encryptParams = [
-                'mobile' => $params['mobile'],
-                'source' => $this->pfizerConfig['source'],
-                'cardId' => $this->pfizerConfig['jzCardId']
+                'phone'      => $params['mobile'],
+                'channel'    => $this->pfizerConfig['source'],
+                'serverCode' => $this->pfizerConfig['jzCardId']
             ];
             $result        = ['encryptParams' => aesEncrypt($encryptParams, $this->pfizerConfig['jzEncryptKey'])];
 
@@ -147,7 +147,7 @@ class PfizerService
                 'inviterId'       => $docAccountId,
                 'inviterRole'     => 'Doctor',
                 'inviteChannel'   => 'YLY_APP_HEALTH',
-                'page'            => $path,
+                'page'            => $path . '?doctorId=' . $docAccountId,
                 'sceneExtendJson' => $scene
             ];
             $qrCode = (new MiddleService())->getMiniQRCode($params);
@@ -231,7 +231,7 @@ class PfizerService
 
             if ($updateData) $flag = $model->updateData([['id', $lastRow->id]], $updateData);
 
-            if ($flag) $this->sendDocCredit($docAccountId, $task->credits);           //发放医生学分
+            if ($flag) $this->sendDocCredit($docAccountId, $task->credits, 0);           //发放医生学分
 
             InsuranceLog::logs($docAccountId, $decryptData['mobile'], 'createOrder', $decryptData);
 
@@ -431,7 +431,7 @@ class PfizerService
                         if ($t->index < $invoiceType) {
                             $upTaskIdArr[] = $t->id;
                         } else if ($t->index != $invoiceType) {
-                            $downTaskArr[] = ['id' => $t->id, 'credits' => $t->credits];
+                            $downTaskArr[] = ['id' => $t->id, 'credits' => $t->credits, 'index' => $t->index];
                         }
                     }
                     //判断前置任务是否都已完成
@@ -460,7 +460,7 @@ class PfizerService
             }
             if ($set) $itemModel->updateData([['id', $itemId]], $set);
             if ($isSendCredit) {
-                $this->sendDocCredit($order->doc_account_id, $task->credits);
+                $this->sendDocCredit($order->doc_account_id, $task->credits, $invoiceType);
                 $fCredits += $task->credits;
             }
 
@@ -552,7 +552,7 @@ class PfizerService
             if ($item->status == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) $count++;
 
             if ($item->status == InsuranceOrderItemModel::ORDER_STATUS_PEND) {
-                $this->sendDocCredit($docAccountId, $row['credits'], TRUE);
+                $this->sendDocCredit($docAccountId, $row['credits'], $row['index']);
                 $itemModel->updateDataKV(['id' => $item->id], ['status' => InsuranceOrderItemModel::ORDER_STATUS_SUCCESS]);
                 $totalCredit += $row['credits'];
                 $count++;
@@ -568,7 +568,7 @@ class PfizerService
     /**
      * 发放医生学分
      */
-    private function sendDocCredit($docAccountId = 0, $credit = 0, $isPending = FALSE)
+    private function sendDocCredit($docAccountId = 0, $credit = 0, $index = 0)
     {
         if ( !$docAccountId || !$credit) return FALSE;
 
@@ -576,15 +576,27 @@ class PfizerService
         $middleDocInfo = $middleService->getMiddleDocInfo($docAccountId);
         if (empty($middleDocInfo)) FALSE;
 
-        $uniqueId = $docAccountId . '_pfizer_' . time();
-        if ($isPending) $uniqueId .= '_1';
+        $remark = 'PCV13投保单激活';
+        switch ($index) {
+            case 1:
+                $remark = 'PCV13首次宣教';
+                break;
+            case 2:
+                $remark = 'PCV13第2次宣教';
+                break;
+            case 3:
+                $remark = 'PCV13第3次宣教';
+                break;
+        }
+
+        $uniqueId    = $docAccountId . '_pfizer_' . time() . '_' . randomKeys(6);
         $jifenParams = [
             'module'     => 'market',
             'account_id' => $docAccountId,
             'store_id'   => 78,
             'uniqueId'   => $uniqueId,
             'score'      => $credit,
-            'remark'     => "name=辉瑞疫苗投保;活动奖励",
+            'remark'     => "name={$remark};活动奖励",
         ];
 
         $jifenRes = (new YlyxuefenService())->addXuefen($jifenParams);
@@ -661,6 +673,7 @@ class PfizerService
                     $row['noCredits'] = $taskCredits;
                     $nextTips         = '';
                     if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
+                        $nextTips         = '投保单待创建';
                         $row['noCredits'] += $row['credits'];
                     }
                     $items = [
