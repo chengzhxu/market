@@ -201,8 +201,7 @@ class PfizerService
             $updateData = [];
             $task       = $this->findTask(0, FALSE);
             if ( !$lastRow || !empty($lastRow->order_num)) {
-                //todo 平台医生
-                $docAccountId = !empty($lastRow->doc_account_id) ? $lastRow->doc_account_id : 101;
+                $docAccountId = !empty($lastRow->doc_account_id) ? $lastRow->doc_account_id : $this->pfizerConfig['ylyDocAccountId'];
                 $insertData   = [
                     'doc_account_id' => $docAccountId,
                     'mobile'         => $decryptData['mobile'],
@@ -273,7 +272,6 @@ class PfizerService
             $set    = [];
             switch ($auditType) {
                 case InsuranceOrderModel::ORDER_AUDIT_TYPE_SUCCESS:           //审核通过
-                    //todo 获取保单学分 AND 发放医生学分
                     $task = $this->findTask(0, FALSE);
                     $set  = [
                         'status'        => InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS,
