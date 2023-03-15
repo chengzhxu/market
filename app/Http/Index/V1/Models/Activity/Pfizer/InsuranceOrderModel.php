@@ -29,7 +29,7 @@ class InsuranceOrderModel extends BaseModel
 
 //        $lineTimes = time() - 24 * 3600;
 //        $time      = date('Y-m-d H:i:s', $lineTimes);
-        $where     = [
+        $where = [
             ['mobile', '=', $mobile],
             ['is_delete', '=', 0],
 //            ['last_scan_time', '>', $time]
