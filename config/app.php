@@ -280,11 +280,12 @@ return [
 
     //辉瑞保险项目
     'pfizer_insurance'               => [
-        'appid'        => env('PFIZER_INSURANCE_APPID', 'wx4a8eb392236c13a3'),
-        'source'       => env('PFIZER_INSURANCE_SOURCE', 'ea03e9698595031b81f0ba62ac74dafe'),
-        'jzCardId'     => env('PFIZER_INSURANCE_JZ_CARD_ID', 'HRXM-JBBSHK-20230220'),
-        'jzEncryptKey' => env('PFIZER_INSURANCE_JZ_ENCRYPT_KEY', '101jz_pfizer_insurance'),
-        'encryptKey'   => env('PFIZER_INSURANCE_ENCRYPT_KEY', '101jz_pfizer_insurance'),
-        'mpPath'       => env('PFIZER_INSURANCE_MP_PATH', 'pages/vaccine2023/index'),
+        'appid'           => env('PFIZER_INSURANCE_APPID', 'wx4a8eb392236c13a3'),
+        'source'          => env('PFIZER_INSURANCE_SOURCE', 'ea03e9698595031b81f0ba62ac74dafe'),
+        'jzCardId'        => env('PFIZER_INSURANCE_JZ_CARD_ID', 'HRXM-JBBSHK-20230220'),
+        'jzEncryptKey'    => env('PFIZER_INSURANCE_JZ_ENCRYPT_KEY', '101jz_pfizer_insurance'),
+        'encryptKey'      => env('PFIZER_INSURANCE_ENCRYPT_KEY', '101jz_pfizer_insurance'),
+        'mpPath'          => env('PFIZER_INSURANCE_MP_PATH', 'pages/vaccine2023/index'),
+        'ylyDocAccountId' => env('PFIZER_INSURANCE_DOC_ACCOUNT_ID', '1204293304735768577'),
     ],
 ];
