@@ -80,8 +80,8 @@ class PfizerService
             $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
             $nickname     = !empty($params['nickname']) ? empty($params['nickname']) : NULL;
 
+            $model = new InsuranceOrderModel();
             if ($docAccountId) {
-                $model = new InsuranceOrderModel();
                 $where = [
                     'doc_account_id' => $docAccountId,
                     'mobile'         => $params['mobile'],
@@ -103,12 +103,16 @@ class PfizerService
                 }
 
                 InsuranceLog::logs($docAccountId, $params['mobile'], 'scan');
+            } else {      //获取最后一次扫码医生
+                $lastRow = $model->findLastRow($params['mobile'], $this->pfizerConfig['jzCardId'], ['doc_account_id']);
+                if ($lastRow) $docAccountId = $lastRow->doc_account_id;
             }
 
             $encryptParams = [
                 'phone'      => $params['mobile'],
                 'channel'    => $this->pfizerConfig['source'],
-                'serverCode' => $this->pfizerConfig['jzCardId']
+                'serverCode' => $this->pfizerConfig['jzCardId'],
+                'doctorCode' => $docAccountId ?? $this->pfizerConfig['ylyDocAccountId']
             ];
             $result        = ['encryptParams' => aesEncrypt($encryptParams, $this->pfizerConfig['jzEncryptKey'])];
 
@@ -186,23 +190,29 @@ class PfizerService
             if (empty($decryptData['orderNum'])) return ['code' => 810021, 'msg' => '投保单号不能为空'];
             if (empty($decryptData['mobile'])) return ['code' => 810021, 'msg' => '手机号不能为空'];
             if (empty($decryptData['cardId'])) return ['code' => 810021, 'msg' => '权益卡ID不能为空'];
-            $orderTime = !empty($decryptData['orderTime']) ? $decryptData['orderTime'] : date('Y-m-d H:i:s');
+            $orderTime    = !empty($decryptData['orderTime']) ? $decryptData['orderTime'] : date('Y-m-d H:i:s');
+            $docAccountId = !empty($decryptData['doctorCode']) ? $decryptData['doctorCode'] : $this->pfizerConfig['ylyDocAccountId'];
 
             $model = new InsuranceOrderModel();
-            $field = ['id', 'doc_account_id', 'order_num'];
+            $field = ['id', 'order_num'];
 
             $orderWhere = ['order_num' => $decryptData['orderNum']];
             $order      = $model->first($orderWhere, $field);
             if ($order) return ['code' => 810021, 'msg' => '投保单号已存在'];
 
-            $lastRow = $model->findLastRow($decryptData['mobile'], $field);
+            $where   = [
+                'doc_account_id' => $docAccountId,
+                'mobile'         => $decryptData['mobile'],
+                'card_id'        => $decryptData['cardId'],
+                'is_delete'      => 0
+            ];
+            $lastRow = $model->first($where, $field);
 
             $insertData = [];
             $updateData = [];
             $task       = $this->findTask(0, FALSE);
             if ( !$lastRow || !empty($lastRow->order_num)) {
-                $docAccountId = !empty($lastRow->doc_account_id) ? $lastRow->doc_account_id : $this->pfizerConfig['ylyDocAccountId'];
-                $insertData   = [
+                $insertData = [
                     'doc_account_id' => $docAccountId,
                     'mobile'         => $decryptData['mobile'],
                     'last_scan_time' => date('Y-m-d H:i:s'),
@@ -215,8 +225,7 @@ class PfizerService
                 ];
             } else {
                 //绑定保单号
-                $docAccountId = $lastRow->doc_account_id;
-                $updateData   = [
+                $updateData = [
                     'order_num'     => $decryptData['orderNum'],
                     'order_time'    => $orderTime,
                     'status'        => InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS,
@@ -230,7 +239,7 @@ class PfizerService
 
             if ($updateData) $flag = $model->updateData([['id', $lastRow->id]], $updateData);
 
-            if ($flag) $this->sendDocCredit($docAccountId, $task->credits, 0);           //发放医生学分
+            if ($flag) $this->sendDocCredit($docAccountId, $task->credits);           //发放医生学分
 
             InsuranceLog::logs($docAccountId, $decryptData['mobile'], 'createOrder', $decryptData);
 

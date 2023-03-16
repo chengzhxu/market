@@ -23,16 +23,14 @@ class InsuranceOrderModel extends BaseModel
     const ORDER_AUDIT_TYPE = [self::ORDER_AUDIT_TYPE_SUCCESS, self::ORDER_AUDIT_TYPE_REJECT];
 
 
-    public function findLastRow($mobile = '', $fields = ['*'])
+    public function findLastRow($mobile = '', $cardId = '', $fields = ['*'])
     {
-        if ( !$mobile) return [];
+        if ( !$mobile || !$cardId) return [];
 
-//        $lineTimes = time() - 24 * 3600;
-//        $time      = date('Y-m-d H:i:s', $lineTimes);
         $where = [
             ['mobile', '=', $mobile],
+            ['card_id', '=', $cardId],
             ['is_delete', '=', 0],
-//            ['last_scan_time', '>', $time]
         ];
 
         return DB::connection($this->conn)->table($this->tableName)
