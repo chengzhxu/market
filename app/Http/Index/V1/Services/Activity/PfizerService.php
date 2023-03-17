@@ -653,7 +653,8 @@ class PfizerService
             }
 
             $orderField = [
-                'id', 'mobile', 'nickname', 'status', 'credits', 'total_credits as totalCredits', 'is_finish as isFinish'
+                'id', 'mobile', 'nickname', 'status', 'credits', 'total_credits as totalCredits',
+                'is_finish as isFinish', 'update_time as lastTime'
             ];
             $orderList  = $model->search($where, ['offset' => $page, 'limit' => $pageSize], 'last_scan_time', $orderField);
             $orderList  = json_decode(json_encode($orderList), TRUE);
@@ -684,6 +685,7 @@ class PfizerService
                         $row['mobile'] = substr_replace($row['mobile'], '****', 3, 4);
                     }
                     $row['noCredits'] = $taskCredits;
+                    $row['lastTime'] = date('Y-m-d H:i', strtotime($row['lastTime']));
                     $nextTips         = '';
                     if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
                         $nextTips         = '投保单待创建';
