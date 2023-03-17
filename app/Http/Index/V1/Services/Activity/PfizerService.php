@@ -185,6 +185,8 @@ class PfizerService
             Log::info(__METHOD__, ['params' => $params]);
 
             $decryptData = $this->decryptParams($params);
+            Log::info(__METHOD__, ['decryptData' => $decryptData]);
+
             if ( !$decryptData) return ['code' => 810020, 'msg' => '请求参数异常'];
 
             if (empty($decryptData['orderNum'])) return ['code' => 810021, 'msg' => '投保单号不能为空'];
@@ -327,6 +329,8 @@ class PfizerService
             Log::info(__METHOD__, ['params' => $params]);
 
             $decryptData = $this->decryptParams($params);
+            Log::info(__METHOD__, ['decryptData' => $decryptData]);
+
             if ( !$decryptData) return ['code' => 810040, 'msg' => '请求参数异常'];
 
             if (empty($decryptData['orderNum'])) return ['code' => 810041, 'msg' => '投保单号不能为空'];
@@ -382,6 +386,8 @@ class PfizerService
             Log::info(__METHOD__, ['params' => $params]);
 
             $decryptData = $this->decryptParams($params);
+            Log::info(__METHOD__, ['decryptData' => $decryptData]);
+
             if ( !$decryptData) return ['code' => 810050, 'msg' => '请求参数异常'];
 
             if (empty($decryptData['orderNum'])) return ['code' => 810051, 'msg' => '投保单号不能为空'];
