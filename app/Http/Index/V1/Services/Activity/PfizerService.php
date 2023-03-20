@@ -685,7 +685,7 @@ class PfizerService
                         $row['mobile'] = substr_replace($row['mobile'], '****', 3, 4);
                     }
                     $row['noCredits'] = $taskCredits;
-                    $row['lastTime'] = date('Y-m-d H:i', strtotime($row['lastTime']));
+                    $row['lastTime']  = date('Y-m-d H:i', strtotime($row['lastTime']));
                     $nextTips         = '';
                     if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
                         $nextTips         = '投保单待创建';
@@ -701,14 +701,14 @@ class PfizerService
                     foreach ($taskList as $key => $task) {
                         $item = isset($itemArr[$row['id']][$task['id']]) ? $itemArr[$row['id']][$task['id']] : [];
                         if ($item) {
-                            $nextTips = '';
+                            //$nextTips = '';
                             if (empty($row['lastTime']) || $row['lastTime'] < $item['updateTime']) {
                                 $row['lastTime'] = date('Y-m-d H:i', strtotime($item['updateTime']));
                             }
                             if ($item['status'] == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) {
-                                $nextTips         = $key != count($taskList) ? '督促上传第【' . ($key + 1) . '】张发票' : '';
+                                //$nextTips         = $key != count($taskList) ? '督促上传第【' . ($key + 1) . '】张发票' : '';
                                 $row['noCredits'] -= $task['credits'];
-                            } else {
+                            } else if ( !$nextTips) {
                                 $nextTips = '第【' . $key . '】张发票审核中';
                             }
                             $items[] = [
