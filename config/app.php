@@ -286,6 +286,6 @@ return [
         'jzEncryptKey'    => env('PFIZER_INSURANCE_JZ_ENCRYPT_KEY', '101jz_pfizer_insurance'),
         'encryptKey'      => env('PFIZER_INSURANCE_ENCRYPT_KEY', '101jz_pfizer_insurance'),
         'mpPath'          => env('PFIZER_INSURANCE_MP_PATH', 'pages/vaccine2023/index'),
-        'ylyDocAccountId' => env('PFIZER_INSURANCE_DOC_ACCOUNT_ID', '1204293304735768577'),
+        'ylyDocAccountId' => env('PFIZER_INSURANCE_DOC_ACCOUNT_ID', '1406855800478162946'),
     ],
 ];
