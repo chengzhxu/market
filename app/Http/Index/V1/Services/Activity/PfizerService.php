@@ -627,7 +627,7 @@ class PfizerService
     public function pfizerOverview(array $params)
     {
         try {
-            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+            $docAccountId = '1204293304735768577';//!empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
 
             if ( !$docAccountId) return [];
 
@@ -688,7 +688,7 @@ class PfizerService
                     $row['lastTime']  = date('Y-m-d H:i', strtotime($row['lastTime']));
                     $nextTips         = '';
                     if ($row['status'] != InsuranceOrderModel::ORDER_STATUS_AUDIT_SUCCESS) {
-                        $nextTips         = '投保单待创建';
+                        $nextTips         = '待激活';
                         $row['noCredits'] += $row['credits'];
                     }
                     $items = [
@@ -705,12 +705,21 @@ class PfizerService
                             if (empty($row['lastTime']) || $row['lastTime'] < $item['updateTime']) {
                                 $row['lastTime'] = date('Y-m-d H:i', strtotime($item['updateTime']));
                             }
-                            if ($item['status'] == InsuranceOrderItemModel::ORDER_STATUS_SUCCESS) {
-                                //$nextTips         = $key != count($taskList) ? '督促上传第【' . ($key + 1) . '】张发票' : '';
-                                $row['noCredits'] -= $task['credits'];
-                            } else if ( !$nextTips) {
-                                $nextTips = '第【' . $key . '】张发票审核中';
+                            switch ($item['status']) {
+                                case InsuranceOrderItemModel::ORDER_STATUS_SUCCESS:
+                                    $row['noCredits'] -= $task['credits'];
+                                    break;
+                                case InsuranceOrderItemModel::ORDER_STATUS_AUDITING:
+                                    if ( !$nextTips) $nextTips = '第' . number2Chinese($key) . '张审核中';
+                                    break;
+                                case InsuranceOrderItemModel::ORDER_STATUS_AUDIT_FAIL:
+                                    if ( !$nextTips) $nextTips = '第' . number2Chinese($key) . '张审核失败';
+                                    break;
+                                case InsuranceOrderItemModel::ORDER_STATUS_PEND:
+                                    if ( !$nextTips) $nextTips = '第' . number2Chinese($key) . '张待通过';
+                                    break;
                             }
+
                             $items[] = [
                                 'name'    => $task['name'],
                                 'status'  => $item['status'],
@@ -722,7 +731,7 @@ class PfizerService
                                 'status'  => 0,
                                 'credits' => $task['credits']
                             ];
-                            if ( !$nextTips) $nextTips = '督促上传第【' . $key . '】张发票';
+                            if ( !$nextTips) $nextTips = '待上传第' . number2Chinese($key) . '张';
                         }
                     }
                     if ($row['isFinish'] == 1) $nextTips = '已完成';
