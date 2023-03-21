@@ -77,7 +77,7 @@ class PfizerService
         DB::beginTransaction();
         try {
             if (empty($params['mobile'])) return ['code' => 810001, 'msg' => '手机号不能为空'];
-            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : $this->pfizerConfig['ylyDocAccountId'];
             $nickname     = !empty($params['nickname']) ? empty($params['nickname']) : NULL;
 
             $model = new InsuranceOrderModel();
