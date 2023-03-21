@@ -151,7 +151,7 @@ class PfizerService
                 'inviterId'       => $docAccountId,
                 'inviterRole'     => 'Doctor',
                 'inviteChannel'   => 'YLY_APP_HEALTH',
-                'page'            => $path . '?doctorId=' . $docAccountId,
+                'page'            => $path,
                 'sceneExtendJson' => $scene
             ];
             $qrCode = (new MiddleService())->getMiniQRCode($params);
