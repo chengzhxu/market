@@ -627,7 +627,7 @@ class PfizerService
     public function pfizerOverview(array $params)
     {
         try {
-            $docAccountId = '1204293304735768577';//!empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
 
             if ( !$docAccountId) return [];
 
