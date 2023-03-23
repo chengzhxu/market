@@ -77,7 +77,7 @@ class PfizerService
         DB::beginTransaction();
         try {
             if (empty($params['mobile'])) return ['code' => 810001, 'msg' => '手机号不能为空'];
-            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : $this->pfizerConfig['ylyDocAccountId'];
+            $docAccountId = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
             $nickname     = !empty($params['nickname']) ? empty($params['nickname']) : NULL;
 
             $model = new InsuranceOrderModel();
@@ -90,29 +90,40 @@ class PfizerService
                 ];
                 $row   = $model->first($where, ['id']);
                 if ( !$row) {
-                    $data = [
+                    $insertData = [
                         'doc_account_id' => $docAccountId,
                         'mobile'         => $params['mobile'],
                         'nickname'       => $nickname,
                         'last_scan_time' => date('Y-m-d H:i:s'),
                         'card_id'        => $this->pfizerConfig['jzCardId']
                     ];
-                    $model->addData($data);
                 } else {
                     $model->updateData([['id', $row->id]], ['last_scan_time' => date('Y-m-d H:i:s')]);
                 }
-
-                InsuranceLog::logs($docAccountId, $params['mobile'], 'scan');
             } else {      //获取最后一次扫码医生
                 $lastRow = $model->findLastRow($params['mobile'], $this->pfizerConfig['jzCardId'], ['doc_account_id']);
-                if ($lastRow) $docAccountId = $lastRow->doc_account_id;
+                if ($lastRow) {
+                    $docAccountId = $lastRow->doc_account_id;
+                } else {
+                    $insertData = [
+                        'doc_account_id' => $this->pfizerConfig['ylyDocAccountId'],
+                        'mobile'         => $params['mobile'],
+                        'nickname'       => $nickname,
+                        'last_scan_time' => date('Y-m-d H:i:s'),
+                        'card_id'        => $this->pfizerConfig['jzCardId']
+                    ];
+                }
             }
+
+            if ( !empty($insertData)) $model->addData($insertData);
+            if ( !$docAccountId) $docAccountId = $this->pfizerConfig['ylyDocAccountId'];
+            InsuranceLog::logs($docAccountId, $params['mobile'], 'scan');
 
             $encryptParams = [
                 'phone'      => $params['mobile'],
                 'channel'    => $this->pfizerConfig['source'],
                 'serverCode' => $this->pfizerConfig['jzCardId'],
-                'doctorCode' => $docAccountId ?? $this->pfizerConfig['ylyDocAccountId']
+                'doctorCode' => $docAccountId
             ];
             $result        = ['encryptParams' => aesEncrypt($encryptParams, $this->pfizerConfig['jzEncryptKey'])];
 
@@ -547,7 +558,8 @@ class PfizerService
     //通过前置任务
     private function auditUpTask($docAccountId = '', $orderId = '', $upTaskArr = [], $itemModel = NULL)
     {
-        if ( !$docAccountId || !$orderId || !$upTaskArr) return [0, 0];
+        if ( !$docAccountId || !$orderId) return [0, 0];
+        if ( !$upTaskArr) return [0, 1];
 
         if ( !$itemModel) $itemModel = new InsuranceOrderItemModel();
 
