@@ -90,7 +90,7 @@ return [
     ],
 
     'addMoneySecret'=>env('ADD_MONEY_SECRET','g*j&Bs2rn04^HpVS'),
-    'saberHost'=>env('SABER_HOST','https://d-saber.doctopia.com.cn'),
+    'saberHost'=>env('SABER_HOST','https://t-saber.doctopia.com.cn'),
     'buguXueyuan'=>env('BUGU_XUEYUAN','https://mp.weixin.qq.com/mp/homepage?__biz=MzU5ODU5NzMxMg==&hid=2&sn=ec4485c991e282212246a5e628b85f2c&scene=18n'),
 
     'DingdingConfig' => [

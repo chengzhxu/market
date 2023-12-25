@@ -32,9 +32,11 @@ class SalesEffectiveController extends BaseController
         $this->disService  = $disService;
         $this->teamService = $teamService;
         $this->userService = $userService;
-        $qyWechatUser      = $this->request->qyWechatUser;
-        $user              = (new UsersService())->getUserItem(['mobile' => $qyWechatUser->mobile, 'is_enable' => 1]);
-
+        if (!empty($this->request->qyWechatUser)) {
+            $user = (new UsersService())->getUserItem(['mobile' => $this->request->qyWechatUser->mobile, 'is_enable' => 1]);
+        } else if (!empty($this->request->ylyAuthUser)) {
+            $user = (new UsersService())->getUserItem(['account_id' => $this->request->ylyAuthUser->accounId, 'is_enable' => 1]);
+        }
         if ( !empty($user)) {
             $this->sfeUser = $user;
         } else {

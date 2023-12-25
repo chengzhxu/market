@@ -53,14 +53,16 @@ class QywechatAuthMiddleware
         $requestUrl = env('APP_URL') . $request->getRequestUri();
 
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
+            if (strpos($request->userAgent(), 'wxwork') !== FALSE) {
+                //wxwork 有这个为企业微信 非企业微信走微信
+                if (empty($yly_token)) {
+                    $config = ['corpid' => $corpid, 'corpsecret' => $config['sfe']['corpsecret']];
 
-            if (empty($yly_token)) {
-                $config = ['corpid' => $corpid, 'corpsecret' => $config['sfe']['corpsecret']];
+                    return (new InsiderService($config))->mobileAuth($requestUrl);
+                }
 
-                return (new InsiderService($config))->mobileAuth($requestUrl);
+                $request->qyWechatUser = json_decode(decrypt($yly_token));
             }
-
-            $request->qyWechatUser = json_decode(decrypt($yly_token));
         } else {
             $yly_token = $request->header($cookieKey);
             empty($yly_token) && $yly_token = $request->cookie($cookieKey);
