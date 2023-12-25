@@ -115,8 +115,8 @@ return [
     ],
 
     'pushMsg'          => [
-        'host'           => env('ZHONG_TAI.HOST', 'https://d-ylygw.doctopia.com.cn'),
-        'outernet_host'  => env('ZHONG_TAI.OUTERNET_HOST', 'https://d-ylygw.doctopia.com.cn'),
+        'host'           => env('ZHONG_TAI.HOST', 'https://t-ylygw.doctopia.com.cn'),
+        'outernet_host'  => env('ZHONG_TAI.OUTERNET_HOST', 'https://t-ylygw.doctopia.com.cn'),
         'auth'           => env('ZHONG_TAI.AUTH', 'Ylytk MTAwMzpid2c1dzNrYWs3'),
         'uploadBucket'   => env('ZHONG_TAI.UPLOD_BUCKET', 'ylyoss-dev-app'),
         'uploadType'     => "1",
@@ -131,7 +131,7 @@ return [
         'temp_msg_url' => '/index/Msgwechat/getSendMsgForTemp',
     ],
     'ylyJiFen'         => [
-        'host'      => env('YLYJIFEN.HOST', 'https://d-ylyjifen.doctopia.com.cn/'),
+        'host'      => env('YLYJIFEN.HOST', 'https://t-ylyjifen.doctopia.com.cn/'),
         'keySecret' => [
             'yly_consumer' => env('YLYJIFEN.KEYSECRET.YLY_CONSUMER', '737207BFFF986B451956DB85A7C8D380'),
         ]

@@ -18,6 +18,7 @@ class MiddleMpAuthService
     public function __construct($config = [])
     {
         $this->mpconfig['appId']     = !empty($config['appId']) ? $config['appId'] : config('yly.wxconfig.consumer.appId');
+        $this->mpconfig['doc_appId'] = config('app.wxAppId.doctor');
         $this->mpconfig['mpAuthUrl'] = !empty($config['mpAuthUrl']) ? $config['mpAuthUrl'] : config('app.pushMsg.outernet_host');
     }
 
@@ -25,11 +26,11 @@ class MiddleMpAuthService
      * 跳转中台授权
      * @param $targetUrl
      */
-    public function auth($targetUrl)
+    public function auth($targetUrl, $isDoctor = false)
     {
         $url    = $this->mpconfig['mpAuthUrl'] . '/yly-front/v1/auth/wxgetcode';
         $params = [
-            'appId'     => $this->mpconfig['appId'],
+            'appId'     => $isDoctor ? $this->mpconfig['doc_appId'] : $this->mpconfig['appId'],
             'targeturl' => $targetUrl
         ];
         $redirect_url = $url. '?' . http_build_query($params);

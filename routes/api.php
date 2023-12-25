@@ -272,7 +272,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middle
 
 });
 
-$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['qywechatAuth'], 'prefix' => '/v1'], function ($router) {
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['YlyDocWx','qywechatAuth'], 'prefix' => '/v1'], function ($router) {
 
     $router->get('/sfe/index', 'SalesEffectiveController@index');
     $router->get('/sfe/mychp', 'SalesEffectiveController@mychp');
