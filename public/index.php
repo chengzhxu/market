@@ -11,8 +11,7 @@
 |
 */
 $origin = isset($_SERVER['HTTP_ORIGIN']) ? $_SERVER['HTTP_ORIGIN'] : '*';
-// 之前是$origin 这里直接改为全部*
-header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Origin:" . $origin);
 header("Access-Control-Allow-Credentials:true");
 header("Access-Control-Allow-Methods:GET, POST, PUT, DELETE, OPTIONS, PATCH");
 header("Access-Control-Allow-Headers:DNT,X-Mx-ReqToken,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Access-Control-Expose-Headers,Token,Authorization,Content-Range,Range,token,Accept,timestamp,noncestr,sign,fromId,yly_auth,appid,fromid,clientId,Blade-Auth,signature,clientId");
