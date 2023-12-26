@@ -26,12 +26,13 @@ class MiddleMpAuthService
      * 跳转中台授权
      * @param $targetUrl
      */
-    public function auth($targetUrl, $isDoctor = false)
+    public function auth($targetUrl, $isDoctor = false, $isBase = false)
     {
         $url    = $this->mpconfig['mpAuthUrl'] . '/yly-front/v1/auth/wxgetcode';
         $params = [
             'appId'     => $isDoctor ? $this->mpconfig['doc_appId'] : $this->mpconfig['appId'],
-            'targeturl' => $targetUrl
+            'targeturl' => $targetUrl,
+            'isBase' => $isBase
         ];
         $redirect_url = $url. '?' . http_build_query($params);
 

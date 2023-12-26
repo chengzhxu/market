@@ -25,7 +25,7 @@ class YlyDcotorWxAuth
             // 微信下，非企业微信
             if (strpos($request->userAgent(), 'wxwork') === FALSE) {
                 if (empty($yly_wxauth)) {
-                    return (new MiddleMpAuthService())->auth($request->url(), true);
+                    return (new MiddleMpAuthService())->auth($request->url(), true, true);
                 }
 
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
