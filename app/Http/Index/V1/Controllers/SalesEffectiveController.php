@@ -35,7 +35,14 @@ class SalesEffectiveController extends BaseController
         if (!empty($this->request->qyWechatUser)) {
             $user = (new UsersService())->getUserItem(['mobile' => $this->request->qyWechatUser->mobile, 'is_enable' => 1]);
         } else if (!empty($this->request->ylyAuthUser)) {
-            $user = (new UsersService())->getUserItem(['account_id' => $this->request->ylyAuthUser['accountId'], 'is_enable' => 1]);
+            if (empty($this->request->ylyAuthUser['accountId'])) {
+                // 中台过来没有用户信息 登录
+                $url = config('yly.officetmpapp.host') . '/main/sfe/wxLogin';
+                header("Location: $url");
+                lumenExit();
+            }  else {
+                $user = (new UsersService())->getUserItem(['account_id' => $this->request->ylyAuthUser['accountId'], 'is_enable' => 1]);
+            }
         }
         if ( !empty($user)) {
             $this->sfeUser = $user;
