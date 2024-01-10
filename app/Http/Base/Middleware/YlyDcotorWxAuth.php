@@ -24,6 +24,8 @@ class YlyDcotorWxAuth
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
             // 微信下，非企业微信
             if (strpos($request->userAgent(), 'wxwork') === FALSE) {
+
+                empty($yly_wxauth) && $yly_wxauth = $request->header('yly_auth');
                 if (empty($yly_wxauth)) {
                     return (new MiddleMpAuthService())->auth($request->url(), true, true);
                 }
