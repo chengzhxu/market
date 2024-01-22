@@ -18,7 +18,7 @@ class MiddleMpAuthService
     public function __construct($config = [])
     {
         $this->mpconfig['appId']     = !empty($config['appId']) ? $config['appId'] : config('yly.wxconfig.consumer.appId');
-        $this->mpconfig['doc_appId'] = !empty($config['doc_appId']) ? $config['doc_appId']:  config('app.wxAppId.doctor');
+        $this->mpconfig['doc_appId'] = config('app.wxAppId.doctor');
         $this->mpconfig['mpAuthUrl'] = !empty($config['mpAuthUrl']) ? $config['mpAuthUrl'] : config('app.pushMsg.outernet_host');
     }
 
