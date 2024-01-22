@@ -18,6 +18,8 @@ class ReportsModel extends BaseModel
 {
     protected $tableName = 'market_sfe_reports';
 
+    const TYPE_CGM = 5;
+
     public function getUserReports($filter, $page, $pageSize, $fields = [], $isCount = TRUE)
     {
         empty($fields) && $fields = [

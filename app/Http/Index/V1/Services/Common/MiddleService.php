@@ -487,8 +487,8 @@ class MiddleService
     {
         $data = [
             'identityType' => 1,
-            'identifier' => $mobile,
-            'identity' => 'doctor'
+            'identifier'   => $mobile,
+            'identity'     => 'doctor'
         ];
 
         $result = $this->request('/yly-user/user/getDoctorInfo', $data, 'get');
@@ -514,6 +514,26 @@ class MiddleService
     public function getMiddleDocList($accountIdList = [])
     {
         $result = $this->request('/yly-user/v1/doctorInfo/detailList', $accountIdList, 'post');
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 通过 account_id 批量查询用户信息
+     * @param array $accountIdList
+     *
+     * @return array
+     */
+    public function getMiddleUserList($accountIdList = NULL)
+    {
+        if ( !$accountIdList) return [];
+
+        $result = $this->request('/yly-user/v1/users/userDetailList', $accountIdList, 'post');
 
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {
@@ -566,6 +586,27 @@ class MiddleService
         $result = json_decode($result, TRUE);
         if ( !$result || $result['code'] != 200) {
             Log::error('getMiniQRCode', ['params' => $params, 'res' => $result]);
+
+            return [];
+        }
+
+        return $result['data'];
+    }
+
+    /**
+     * 生成公众号码
+     * @param array $params
+     * @return array
+     */
+    public function createOfficialQrCode(array $data)
+    {
+        if ( !$data) return [];
+
+        $result = $this->request('/yly-wx/v1/wxKeFu/getGzhQrcode', $data);
+
+        $result = json_decode($result, TRUE);
+        if ( !$result || $result['code'] != 200) {
+            Log::error('createOfficialQrCode', ['params' => $data, 'res' => $result]);
 
             return [];
         }
