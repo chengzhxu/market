@@ -19,7 +19,6 @@ class YlyDcotorWxAuth
     public function handle(Request $request, Closure $next, $guard = NULL)
     {
         $yly_wxauth = $request->cookie('yly_auth');
-        $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
 
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
             // 微信下，非企业微信
@@ -27,7 +26,8 @@ class YlyDcotorWxAuth
                 // 取带下划线的header总为空
                 empty($yly_wxauth) && $yly_wxauth = $request->header('yly-auth');
                 if (empty($yly_wxauth)) {
-                    return (new MiddleMpAuthService())->auth($request->url(), true, true);
+                    // sfe 没测试环境公众号 走线上公众号授权
+                    return (new MiddleMpAuthService(['doc_appId' => 'wx29789b394bafb7ea']))->auth($request->url(), true, true);
                 }
 
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
