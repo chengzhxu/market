@@ -288,4 +288,13 @@ return [
         'mpPath'          => env('PFIZER_INSURANCE_MP_PATH', 'pages/vaccine2023/index'),
         'ylyDocAccountId' => env('PFIZER_INSURANCE_DOC_ACCOUNT_ID', '1406855800478162946'),
     ],
+
+    //硅基活动
+    'cgm_config'                     => [
+        'officialAppid'   => env('CGM_OFFICIAL_APPID', 'wxfab41dce363cf682'),                   //101公众号appid
+        'gjAppKey'        => env('CGM_GJ_APPKEY', 'yibkkm4x3md3it7u'),        //硅基appKey
+        'sign_secret'     => env('CGM_SIGN_SECRET', 'IC5C10JIeYIuGF7b'),      //签名密钥
+        'gjHost'          => env('CGM_GJ_HOST', ''),                           //硅基请求地址
+        'gjSyncUserRoute' => env('CGM_GJ_SU_ROUTE', '')                         //硅基同步用户route
+    ],
 ];

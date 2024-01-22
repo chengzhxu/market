@@ -237,3 +237,15 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/doctor/pfizer/activity/invoice/upload', 'DoctorActivityController@uploadOrderInvoice');     //上传发票
     $router->post('/doctor/pfizer/activity/invoice/audit', 'DoctorActivityController@auditOrderInvoice');       //审核发票
 });
+
+//硅基活动 - 医生端
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1/'], function ($router) {
+    $router->get('/doctor/cgm/activity/info', 'CgmController@findCgmActivityInfo');      //活动详情
+    $router->get('/doctor/cgm/activity/records', 'CgmController@getCgmActivityRecords');     //参与记录
+});
+//硅基活动 - 用户端H5
+$router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' => [], 'prefix' => '/v1/'], function ($router) {
+    $router->post('/cgm/bind', 'CgmController@bingCgmMember');        //绑定 hcp & consumer
+    $router->get('/cgm/task/lists', 'CgmController@getCgmTaskList');     //任务列表
+    $router->post('/cgm/task/complete', 'CgmController@completeCgmTask');     //完成任务
+});
