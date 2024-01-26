@@ -240,13 +240,19 @@ class DistributionRecruitModel extends BaseModel
      *
      * @return int
      */
-    public function getHcpAccountId($userAccountId = 0)
+    public function getHcpAccountId($userAccountId = 0, $startTime = NULL, $endTime = NULL)
     {
         if ( !$userAccountId) return [];
 
-        return $db = DB::connection($this->conn)
+        $where = [['user_accountid', '=', $userAccountId]];
+        if($startTime && $endTime) {
+            $where[] = ['create_time', '>=', $startTime];
+            $where[] = ['create_time', '<=', $endTime];
+        }
+
+        return DB::connection($this->conn)
             ->table($this->tableName)
-            ->where('user_accountid', '=', $userAccountId)
+            ->where($where)
             ->get(['hcp_accountid']);
     }
 }

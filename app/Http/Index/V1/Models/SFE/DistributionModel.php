@@ -213,6 +213,28 @@ class DistributionModel extends BaseModel
         return $db->count();
     }
 
+    /**
+     * 获取团队绑定的 HCP 数量
+     * @param array $where
+     *
+     * @return int
+     */
+    public function getTeamHcpCounts($teamId = 0, $startTime = NULL, $endTime = NULL)
+    {
+        if ( !$teamId) return 0;
+
+        $where = [['u.team_id', '=', $teamId]];
+        if ($startTime && $endTime) {
+            $where[] = ['d.scan_time', '>=', $startTime];
+            $where[] = ['d.scan_time', '<=', $endTime];
+        }
+
+        return DB::connection($this->conn)
+            ->table($this->tableName . ' as d')
+            ->join('market_sfe_users as u', 'u.id', '=', 'd.user_id')
+            ->where($where)->count('d.id');
+    }
+
 
     /**
      * 获取销售绑定的 HCP AccountId
@@ -220,13 +242,19 @@ class DistributionModel extends BaseModel
      *
      * @return int
      */
-    public function getHcpAccountId($userAccountId = 0)
+    public function getHcpAccountId($userAccountId = 0, $startTime = NULL, $endTime = NULL)
     {
         if ( !$userAccountId) return [];
 
-        return $db = DB::connection($this->conn)
+        $where = [['user_accountid', '=', $userAccountId]];
+        if ($startTime && $endTime) {
+            $where[] = ['scan_time', '>=', $startTime];
+            $where[] = ['scan_time', '<=', $endTime];
+        }
+
+        return DB::connection($this->conn)
             ->table($this->tableName)
-            ->where('user_accountid', '=', $userAccountId)
+            ->where($where)
             ->get(['hcp_accountid as hcpAccountid']);
     }
 

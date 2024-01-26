@@ -50,4 +50,38 @@ class ReportsModel extends BaseModel
 
         return DB::connection()->select($query);
     }
+
+    public function sumScore($userId = 0, $startTime = NULL, $endTime = NULL)
+    {
+        if ( !$userId) return 0;
+
+        $where = [
+            ['user_id', '=', $userId],
+            ['reward_res', '=', 2]
+        ];
+        if ($startTime && $endTime) {
+            $where[] = ['create_time', '>=', $startTime];
+            $where[] = ['create_time', '<=', $endTime];
+        }
+
+        return DB::connection()->table($this->tableName)->where($where)->sum('score');
+    }
+
+    public function sumTeamScore($teamId = 0, $startTime = NULL, $endTime = NULL){
+        if ( !$teamId) return 0;
+
+        $where = [
+            ['u.team_id', '=', $teamId],
+            ['r.reward_res', '=', 2]
+        ];
+        if ($startTime && $endTime) {
+            $where[] = ['r.create_time', '>=', $startTime];
+            $where[] = ['r.create_time', '<=', $endTime];
+        }
+
+        return DB::connection()
+            ->table($this->tableName . ' as r')
+            ->join('market_sfe_users as u', 'u.id', '=', 'r.user_id')
+            ->where($where)->sum('r.score');
+    }
 }

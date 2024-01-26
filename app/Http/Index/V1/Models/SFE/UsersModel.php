@@ -25,7 +25,7 @@ class UsersModel extends BaseModel
      *
      * @return array
      */
-    public function findUser($filter = [])
+    public function findUser($filter = [], $fields = [])
     {
         $db = DB::connection($this->conn)
             ->table($this->tableName . ' as user')
@@ -34,16 +34,38 @@ class UsersModel extends BaseModel
             ->leftJoin($this->tableName . ' as m', 'user.parent_id', '=', 'm.id')
             ->where($filter);
 
-        $fields = [
-            'user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title',
-            'user.permissions_level as permissionsLevel', 'user.recruit_code as recruitCode',
-            'user.head_img as headImg', 'user.role_id as roleId', 'user.is_enable as isEnable',
-            'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
-            'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
-            'user.parent_id as parentId', 'role.title as roleName', 'role.hcp_effect_days as hcpEffectDays',
-            'role.role_jifen_code as roleJifenCode', 'team.team_name as teamName', 'm.real_name as parentRealName',
-            'm.mobile as parentMobile', 'role.role_jifen_key as roleJifenKey'
-        ];
+        if ( !$fields) {
+            $fields = [
+                'user.id', 'user.account_id as accountId', 'user.mobile', 'user.real_name as realName', 'user.title',
+                'user.permissions_level as permissionsLevel', 'user.recruit_code as recruitCode',
+                'user.head_img as headImg', 'user.role_id as roleId', 'user.is_enable as isEnable',
+                'user.is_show_reward as isShowReward', 'user.join_team_time as joinTeamTime',
+                'user.qrcode_url as qrcodeUrl', 'user.team_id as teamId', 'user.introducer_id as introducerId',
+                'user.parent_id as parentId', 'role.title as roleName', 'role.hcp_effect_days as hcpEffectDays',
+                'role.role_jifen_code as roleJifenCode', 'team.team_name as teamName', 'm.real_name as parentRealName',
+                'm.mobile as parentMobile', 'role.role_jifen_key as roleJifenKey', 'role.jifen_effect_days as jifenEffectDays'
+            ];
+        }
+
+        return $db->get($fields)->first() ?? [];
+    }
+
+    /**
+     * 获取指定用户信息
+     * @param array $filter
+     *
+     * @return array
+     */
+    public function findUserRole($userId = 0, $fields = ['user.*'])
+    {
+        if ( !$userId) return [];
+
+        $where = ['user.id' => $userId];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as user')
+            ->leftJoin('market_sfe_role as role', 'user.role_id', '=', 'role.id')
+            ->where($where);
 
         return $db->get($fields)->first() ?? [];
     }
@@ -64,7 +86,7 @@ class UsersModel extends BaseModel
             'u.permissions_level as permissionsLevel', 'u.recruit_code as recruitCode', 'u.head_img as headImg',
             'u.role_id as roleId', 'u.is_enable as isEnable', 'u.is_show_reward as isShowReward',
             'u.join_team_time as joinTeamTime', 'u.qrcode_url as qrcodeUrl', 'u.team_id as teamId',
-            'u.introducer_id as introducerId', 'u.create_time as createTime','iu.account_id as introducerAccountId',
+            'u.introducer_id as introducerId', 'u.create_time as createTime', 'iu.account_id as introducerAccountId',
             'iu.real_name as introducerRealName', 'r.title as roleTitle', 't.team_name as teamName'
         ];
 

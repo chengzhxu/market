@@ -373,15 +373,15 @@ class DistributionService
      *
      * @return int
      */
-    public function getHcpCountsByAccount($accountId = 0)
+    public function getHcpCountsByAccount($accountId = 0, $startTime = NULL, $endTime = NULL)
     {
         if ( !$accountId) return 0;
 
-        $disHcpAccountList = $this->model->getHcpAccountId($accountId);
+        $disHcpAccountList = $this->model->getHcpAccountId($accountId, $startTime, $endTime);
         $disHcpAccountList = json_decode(json_encode($disHcpAccountList), TRUE);
         $disHcpAccountIds  = array_column($disHcpAccountList, 'hcpAccountid');
 
-        $disRecruitHcpAccountList = (new DistributionRecruitModel())->getHcpAccountId($accountId);
+        $disRecruitHcpAccountList = (new DistributionRecruitModel())->getHcpAccountId($accountId, $startTime, $endTime);
         $disRecruitHcpAccountList = json_decode(json_encode($disRecruitHcpAccountList), TRUE);
         $disRecruitHcpAccountIds  = array_column($disRecruitHcpAccountList, 'hcpAccountid');
 
