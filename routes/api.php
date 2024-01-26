@@ -293,6 +293,10 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/user/refresh_visit_qrcode', 'SalesEffectiveController@refreshMyVisitQrcode');
     $router->get('/sfe/user/miniPoster', 'SalesEffectiveController@getMiniPoster');
 
+    $router->get('/sfe/cgm/data/overview', 'SalesEffectiveController@cgmDataOverView');
+    $router->get('/sfe/cgm/data/list', 'SalesEffectiveController@cgmDataList');
+    $router->get('/sfe/cgm/team/data/list', 'SalesEffectiveController@myTeamDataList');
+
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Manager', 'middleware' => ['auth'], 'prefix' => '/v1'], function ($router) {

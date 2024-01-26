@@ -12,6 +12,7 @@
 namespace App\Http\Index\V1\Controllers;
 
 use App\Http\Base\Controllers\BaseController;
+use App\Http\Index\V1\Services\Activity\CgmService;
 use App\Http\Index\V1\Services\SFE\DistributionService;
 use App\Http\Index\V1\Services\SFE\TeamService;
 use Illuminate\Http\Request;
@@ -32,15 +33,15 @@ class SalesEffectiveController extends BaseController
         $this->disService  = $disService;
         $this->teamService = $teamService;
         $this->userService = $userService;
-        if (!empty($this->request->qyWechatUser)) {
+        if ( !empty($this->request->qyWechatUser)) {
             $user = (new UsersService())->getUserItem(['mobile' => $this->request->qyWechatUser->mobile, 'is_enable' => 1]);
-        } else if (!empty($this->request->ylyAuthUser)) {
+        } else if ( !empty($this->request->ylyAuthUser)) {
             if (empty($this->request->ylyAuthUser['accountId'])) {
                 // 中台过来没有用户信息 登录
                 $url = config('yly.officetmpapp.host') . '/main/sfe/wxLogin';
                 header("Location: $url");
                 lumenExit();
-            }  else {
+            } else {
                 $user = (new UsersService())->getUserItem(['account_id' => $this->request->ylyAuthUser['accountId'], 'is_enable' => 1]);
             }
         }
@@ -233,6 +234,45 @@ class SalesEffectiveController extends BaseController
         $res = (new CreditsService())->getMyCreditsLog($params);
 
         return $this->response($res['data'], $res['msg'], $res['code']);
+    }
+
+    /**
+     * 硅基活动数据总览
+     */
+    public function cgmDataOverView()
+    {
+        $params           = $this->request->input();
+        $params['userId'] = $this->sfeUser->id;
+
+        $data = (new CgmService())->cgmOverView($params);
+
+        return $this->response($data);
+    }
+
+    /**
+     * 硅基活动数据列表
+     */
+    public function cgmDataList()
+    {
+        $params           = $this->request->input();
+        $params['userId'] = $this->sfeUser->id;
+
+        $data = (new CgmService())->cgmDataList($params);
+
+        return $this->response($data);
+    }
+
+    /**
+     * 销售团队行为数据统计
+     */
+    public function myTeamDataList()
+    {
+        $params           = $this->request->input();
+        $params['userId'] = $this->sfeUser->id;
+
+        $data = (new CgmService())->getTeamDataList($params);
+
+        return $this->response($data);
     }
 
     /**

@@ -9,10 +9,13 @@ use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityRecordsModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskRecordsModel;
+use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\ReportsModel;
+use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -497,12 +500,14 @@ class CgmService
         $item      = $itemModel->fetchRow($where, ['title', 'credits', 'score']);
         if ( !$item) return FALSE;
 
+        $remark = "name=CGM{$item->title};活动奖励";
+
         if ($item->credits) {        //todo 发放 consumer 学分
             $uniqueId = $consumerAccountId . '_cgm_' . time() . '_' . randomKeys(6);
             $cParams  = [
                 'account_id' => $consumerAccountId,
                 'module'     => 'market',
-                'remark'     => "name=CGM{$item->title};活动奖励",
+                'remark'     => $remark,
                 'store_id'   => 78,
                 'uniqueId'   => $uniqueId,
                 'score'      => $item->credits,
@@ -513,18 +518,218 @@ class CgmService
         }
 
         if ($item->score) {          //todo 发放 hcp 佣金
-            $hcpUser = (new UsersModel())->fetchRow(['account_id' => $docAccountId, 'is_enable' => 1], ['id']);
-            $data    = [
-                'user_id'        => $hcpUser->id,
-                'hcp_account_id' => $docAccountId,
-                'account_id'     => $consumerAccountId,
-                'item_id'        => $deviceCode,
-                'score'          => $item->score,
-                'title'          => 'CGM_' . $item->title,
-                'reward_res'     => 2,
-                'type'           => ReportsModel::TYPE_CGM
+            $where = [
+                'user.account_id'     => $docAccountId,
+                'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
             ];
-            (new ReportsModel())->addDataGetId($data);
+            $user  = (new UsersModel())->findUser($where);
+            if ( !$user) return FALSE;
+
+            $jifenParams = [
+//                'orderno'            => $deviceCode,
+                'remark'             => $remark,
+                'module'             => 'market',
+                'store_id'           => $user->roleJifenCode,
+                'account_id'         => $docAccountId,
+                'score'              => $item->score,
+                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifenEffectDays * 86400),
+                'remark'             => $item->title,
+                'consumerid'         => $consumerAccountId
+            ];
+            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
+            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
+
+            if ($jifenRes['code'] == 200) {
+                $data = [
+                    'user_id'             => $user->id,
+                    'hcp_account_id'      => $docAccountId,
+                    'account_id'          => $user->accountId,
+                    'consumer_account_id' => $consumerAccountId,
+                    'item_id'             => $deviceCode,
+                    'score'               => $item->score,
+                    'title'               => 'CGM_' . $item->title,
+                    'reward_res'          => 2,
+                    'type'                => ReportsModel::TYPE_CGM
+                ];
+                (new ReportsModel())->addDataGetId($data);
+            }
+        }
+    }
+
+    /**
+     * 活动数据总览
+     */
+    public function cgmOverView(array $params)
+    {
+        try {
+            $userId    = !empty($params['userId']) ? $params['userId'] : 0;
+            $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
+            $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
+
+            if ( !$userId) return [];
+
+            $fields = ['user.account_id', 'role.role_jifen_key as roleJifenKey'];
+            $user   = (new UsersModel())->findUserRole($userId, $fields);
+            if ( !$user || $user->roleJifenKey != RoleModel::CGM_GJ_KEY) return [];
+
+            $totalScore = (new ReportsModel())->sumScore($userId, $startTime, $endTime);               //获得佣金
+
+            //绑定用户数
+            $bindUserCount = (new CgmActivityBindModel())->countBindByUser($userId, $startTime, $endTime);
+
+            //用户任务数据
+            $rModel        = new CgmActivityRecordsModel();
+            $eduUserCount  = $rModel->fetchEduTaskCounts($userId, $startTime, $endTime);           //教育用户数
+            $anUserCount   = 0;               //新客激活设备数
+            $aoUserCount   = 0;               //老客激活设备数
+            $arUserCount   = 0;             //重复激活设备数
+            $deviceRecords = (new CgmActivityRecordsModel())->fetchActivateTaskCounts($userId, $startTime, $endTime);
+            foreach ($deviceRecords as $d) {
+                switch ($d->type) {
+                    case CgmActivityItemModel::TASK_TYPE_AN:
+                        $anUserCount = $d->counts;
+                        break;
+                    case CgmActivityItemModel::TASK_TYPE_AO:
+                        $aoUserCount = $d->counts;
+                        break;
+                    case CgmActivityItemModel::TASK_TYPE_AR:
+                        $arUserCount = $d->counts;
+                        break;
+                }
+            }
+
+            //hcp 数
+            $hcpCount = (new DistributionService())->getHcpCountsByAccount($user->account_id, $startTime, $endTime);
+
+            return [
+                'predictScore'  => $bindUserCount * $this->cgmConfig['cgmScoreRandomNum'],      //预计获得佣金数    todo 待定
+                'totalScore'    => floatval($totalScore),
+                'bindUserCount' => $bindUserCount,
+                'eduUserCount'  => $eduUserCount,
+                'anUserCount'   => $anUserCount,
+                'aoUserCount'   => $aoUserCount,
+                'arUserCount'   => $arUserCount,
+                'hcpCount'      => $hcpCount
+            ];
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+
+            return [];
+        }
+    }
+
+    /**
+     * 硅基活动数据列表
+     */
+    public function cgmDataList(array $params)
+    {
+        try {
+            $userId    = !empty($params['userId']) ? $params['userId'] : 0;
+            $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
+            $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
+            $page      = !empty($params['page']) ? $params['page'] : 1;
+            $pageSize  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+            //排序类型 - 0：hcp招募时间；1：绑定用户数；2：科普完成数；3：激活完成数
+            $orderType = !empty($params['orderType']) ? $params['orderType'] : 0;
+            $orderSort = !empty($params['orderSort']) ? $params['orderSort'] : 0;   //排序方式 - 0：倒序；1：正序
+
+            if ( !$userId) return [];
+
+            $fields = ['role.role_jifen_key as roleJifenKey'];
+            $user   = (new UsersModel())->findUserRole($userId, $fields);
+            if ( !$user || $user->roleJifenKey != RoleModel::CGM_GJ_KEY) return [];
+
+            $list = (new CgmActivityRecordsModel())->getCgmDataByUser($userId, $startTime, $endTime, $orderType, $orderSort, $page, $pageSize);
+
+            //补充 hcp 信息
+            if ( !empty($list)) {
+                $hcpAccountIdArr = array_column($list, 'hcpAccountId');
+                $hcpAccountList  = (new MiddleService())->getMiddleDocList($hcpAccountIdArr);
+                $hcpAccountArr   = [];
+                foreach ($hcpAccountList as $v) {
+                    $hcpAccountArr[$v['accountId']] = [
+//                        'accountId'      => $v['accountId'],
+                        'realName'       => $v['realName'],
+                        'hospitalName'   => $v['hospitalName'],
+                        'departmentName' => $v['departmentName'],
+                        'positionName'   => $v['positionName'],
+                        'verifyStatus'   => $v['verifyStatus'],
+                        'createTime'     => $v['createTime'],
+                        'avatar'         => $v['avatar'],
+                    ];
+                }
+                foreach ($list as &$row) {
+                    if (isset($hcpAccountArr[$row->hcpAccountId])) {
+                        $row = array_merge((array)$row, $hcpAccountArr[$row->hcpAccountId]);
+                    }
+                }
+            }
+
+            return $list;
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+
+            return [];
+        }
+    }
+
+    /**
+     * 团队数据统计
+     */
+    public function getTeamDataList(array $params)
+    {
+        try {
+            $userId    = !empty($params['userId']) ? $params['userId'] : 0;
+            $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
+            $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
+            $page      = !empty($params['page']) ? $params['page'] : 1;
+            $pageSize  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+
+            if ( !$userId) return [];
+
+            $where = [
+                'user.id'     => $userId,
+                'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
+            ];
+            $fields = ['user.account_id', 'user.team_id as teamId'];
+            $user   = (new UsersModel())->findUser($where, $fields);
+            if ( !$user || !$user->teamId) return [];
+
+            $totalScore = (new ReportsModel())->sumTeamScore($user->teamId, $startTime, $endTime);  //团队总佣金
+            $hcpCount   = (new DistributionModel())->getTeamHcpCounts($user->teamId, $startTime, $endTime);   //招募hcp数量
+            $ucWhere    = [['team_id', '=', $user->teamId]];
+            if ($startTime && $endTime) {
+                $ucWhere[] = ['join_team_time', '>=', $startTime];
+                $ucWhere[] = ['join_team_time', '<=', $endTime];
+            }
+            $userCount     = (new UsersModel())->getUserCounts($ucWhere);       //pc注册数
+            $bindCount     = (new CgmActivityBindModel())->countBindByTeam($user->teamId, $startTime, $endTime);    //绑定用户数
+            $recordModel   = new CgmActivityRecordsModel();
+            $activateCount = $recordModel->activateCountByTeam($user->teamId, $startTime, $endTime); //激活设备数
+
+            $list = $recordModel->getPcDataByTeam($user->teamId, $startTime, $endTime, $page, $pageSize);
+            foreach ($list as &$row) {
+                if ( !empty($row->mobile)) $row->mobile = substr_replace($row->mobile, '****', 3, 4);
+                $row->totalScore = number_format($row->totalScore);
+                $row->hcpCount = number_format($row->hcpCount);
+                $row->bindCount = number_format($row->bindCount);
+                $row->eduCount = number_format($row->eduCount);
+                $row->deviceCount = number_format($row->deviceCount);
+            }
+
+            return [
+                'totalScore'    => number_format($totalScore),
+                'hcpCount'      => number_format($hcpCount),
+                'userCount'     => number_format($userCount),
+                'bindCount'     => number_format($bindCount),
+                'activateCount' => number_format($activateCount),
+                'list'          => $list
+            ];
+
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+
+            return [];
         }
     }
 }
