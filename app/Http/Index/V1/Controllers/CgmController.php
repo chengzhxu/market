@@ -82,16 +82,16 @@ class CgmController extends BaseController
     /**
      * 硅基活动 - 激活设备
      */
-    public function activateDevice()
+    public function callback()
     {
-        $params       = $this->request->input();
-        $appId        = $this->request->header('appId', '');
-        $nonce        = $this->request->header('nonce', '');
-        $signatureApp = $this->request->header('signature-app', '');
+//        $params       = $this->request->input();
+//        $appId        = $this->request->header('appId', '');
+//        $nonce        = $this->request->header('nonce', '');
+//        $signatureApp = $this->request->header('signature-app', '');
+////
+//        $result = $this->service->activateCgmDevice($params, $appId, $nonce, $signatureApp);
 
-        $result = $this->service->activateCgmDevice($params, $appId, $nonce, $signatureApp);
-
-        return $this->response([], $result['msg'], $result['code']);
+        return 'SUCCESS';
     }
 
     /**
