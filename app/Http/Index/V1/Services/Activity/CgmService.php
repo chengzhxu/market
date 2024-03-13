@@ -415,15 +415,14 @@ class CgmService
         try {
             if ( !$appId || !$nonce || !$signatureApp) return ['code' => 840001, 'msg' => '参数缺失'];
 
-            $mobile       = !empty($params['mobile']) ? $params['mobile'] : NULL;
-            $deviceCode   = !empty($params['deviceCode']) ? $params['deviceCode'] : NULL;     //设备码
-            $activateTime = !empty($params['activateTime']) ? $params['activateTime'] : date("Y-m-d H:i:s");
+            $type    = !empty($params['type']) ? $params['type'] : NULL;
+            $content = !empty($params['content']) ? $params['content'] : NULL;
 
-            if ( !$mobile || !$deviceCode) return ['code' => 840002, 'msg' => '用户手机号和设备码不能为空'];
+            if ( !$type || !$content) return ['code' => 840002, 'msg' => '参数错误'];
 
             //解析签名
             $signSecret  = $this->cgmConfig['sign_secret'];
-            $jData       = ['activateTime' => $activateTime, 'deviceCode' => $deviceCode, 'mobile' => $mobile];
+            $jData       = ['content' => $content, 'type' => $type];
             $mySignature = md5($appId . $nonce . json_encode($jData) . $signSecret);
             //校验签名
             if (strtoupper($mySignature) != $signatureApp) return ['code' => 840003, 'msg' => '签名校验失败'];
@@ -687,8 +686,8 @@ class CgmService
 
             if ( !$userId) return [];
 
-            $where = [
-                'user.id'     => $userId,
+            $where  = [
+                'user.id'             => $userId,
                 'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
             ];
             $fields = ['user.account_id', 'user.team_id as teamId'];
@@ -710,10 +709,10 @@ class CgmService
             $list = $recordModel->getPcDataByTeam($user->teamId, $startTime, $endTime, $page, $pageSize);
             foreach ($list as &$row) {
                 if ( !empty($row->mobile)) $row->mobile = substr_replace($row->mobile, '****', 3, 4);
-                $row->totalScore = number_format($row->totalScore);
-                $row->hcpCount = number_format($row->hcpCount);
-                $row->bindCount = number_format($row->bindCount);
-                $row->eduCount = number_format($row->eduCount);
+                $row->totalScore  = number_format($row->totalScore);
+                $row->hcpCount    = number_format($row->hcpCount);
+                $row->bindCount   = number_format($row->bindCount);
+                $row->eduCount    = number_format($row->eduCount);
                 $row->deviceCount = number_format($row->deviceCount);
             }
 

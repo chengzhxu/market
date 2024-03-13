@@ -248,4 +248,6 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/cgm/bind', 'CgmController@bingCgmMember');        //绑定 hcp & consumer
     $router->get('/cgm/task/lists', 'CgmController@getCgmTaskList');     //任务列表
     $router->post('/cgm/task/complete', 'CgmController@completeCgmTask');     //完成任务
+
+    $router->post('/cgm/callback', 'CgmController@callback');     //硅基回调
 });
