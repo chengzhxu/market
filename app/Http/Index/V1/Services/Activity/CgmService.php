@@ -75,7 +75,7 @@ class CgmService
             if ( !$this->cgmConfig) return FALSE;
 
             //生成二维码
-            $scene      = 'doctor_cgm_activity';
+            $scene      = 'wx_h5_cgm_activity';
             $identity   = 'cgm_' . $cgmId . '_' . $docAccountId;
             $paramArr   = ['docAccountId' => strval($docAccountId), 'cgmId' => $cgmId];
             $qrCodeData = [
