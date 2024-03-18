@@ -84,14 +84,14 @@ class CgmController extends BaseController
      */
     public function callback()
     {
-//        $params       = $this->request->input();
-//        $appId        = $this->request->header('appId', '');
-//        $nonce        = $this->request->header('nonce', '');
-//        $signatureApp = $this->request->header('signature-app', '');
-////
-//        $result = $this->service->activateCgmDevice($params, $appId, $nonce, $signatureApp);
+        $params       = $this->request->input();
+        $appId        = $this->request->header('appId', '');
+        $nonce        = $this->request->header('nonce', '');
+        $signatureApp = $this->request->header('signature-app', '');
 
-        return 'SUCCESS';
+        $result = $this->service->activateCgmDevice($params, $appId, $nonce, $signatureApp);
+
+        return $result ? 'SUCCESS' : 'ERROR';
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityHcpModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityItemModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityRecordsModel;
+use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskBannerModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskRecordsModel;
 use App\Http\Index\V1\Models\SFE\DistributionModel;
@@ -15,6 +16,7 @@ use App\Http\Index\V1\Models\SFE\RoleModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
+use App\Http\Index\V1\Services\GjService;
 use App\Http\Index\V1\Services\SFE\DistributionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -121,13 +123,13 @@ class CgmService
     {
         DB::beginTransaction();
         try {
-            $docAccountId      = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+            $docAccountId      = !empty($params['docAccountId']) ? $params['docAccountId'] : $this->cgmConfig['defaultDoctorId'];
             $consumerAccountId = !empty($params['consumerAccountId']) ? $params['consumerAccountId'] : NULL;
-            $mobile            = !empty($params['mobile']) ? $params['mobile'] : NULL;
-            $openid            = !empty($params['openid']) ? $params['openid'] : NULL;
+//            $mobile            = !empty($params['mobile']) ? $params['mobile'] : NULL;
+            $openid = !empty($params['openid']) ? $params['openid'] : NULL;
 
             //todo 同步用户到硅基
-            $isNew = !empty($params['isNew']) ? $params['isNew'] : 0;
+//            $isNew = !empty($params['isNew']) ? $params['isNew'] : 0;
 
 //            $cgmUser = $this->syncCgmUser($mobile);
 //            if ( $cgmUser) {
@@ -144,9 +146,9 @@ class CgmService
                 $bindData = [
                     'hcp_account_id'      => $docAccountId,
                     'consumer_account_id' => $consumerAccountId,
-                    'mobile'              => $mobile,
+//                    'mobile'              => $mobile,
                     'openid'              => $openid,
-                    'is_new'              => $isNew,
+//                    'is_new'              => $isNew,
                     'bind_time'           => date("Y-m-d H:i:s")
                 ];
                 $flag     = $bindModel->addData($bindData);
@@ -179,7 +181,7 @@ class CgmService
 
         $nonce       = randomKeys(10, TRUE);
         $params      = ['mobile' => $mobile,];
-        $mySignature = md5($this->cgmConfig['gjAppKey'] . $nonce . json_encode($params) . $this->cgmConfig['sign_secret']);
+        $mySignature = md5($this->cgmConfig['gjAppKey'] . $nonce . json_encode($params) . $this->cgmConfig['signSecret']);
         $header      = [
             'Content-Type: application/json',
             'appId: ' . $this->cgmConfig['gjAppKey'],
@@ -290,7 +292,7 @@ class CgmService
     public function getEduTaskList(array $params)
     {
         try {
-//            $docAccountId      = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
+            $docAccountId      = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
             $consumerAccountId = !empty($params['consumerAccountId']) ? $params['consumerAccountId'] : NULL;
 
             $fields   = ['id', 'title', 'short_desc as shortDesc', 'desc', 'icon', 'picture'];
@@ -309,7 +311,14 @@ class CgmService
                 $task->isFinish = in_array($task->id, $fTaskIds) ? 1 : 0;
             }
 
-            return $taskList;
+            $doctorInfo = $docAccountId ? (new MiddleService())->getMiddleDocInfo($docAccountId) : [];
+            $bannerList = (new CgmTaskBannerModel())->fetchList(['picture', 'link']);
+
+            return [
+                'taskList'   => $taskList,
+                'doctorName' => $doctorInfo ? $doctorInfo['realName'] : '',
+                'bannerList' => $bannerList
+            ];
         } catch (\Exception $e) {
             Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
 
@@ -378,6 +387,9 @@ class CgmService
                 ];
                 $item      = (new CgmActivityItemModel())->fetchRow($itemWhere, ['id', 'credits']);
                 if ($item) {
+                    $flag = $this->issueRewards($consumerAccountId, $docAccountId, $cgm->id, CgmActivityItemModel::TASK_TYPE_EDU);
+                    if ( !$flag) return FALSE;
+
                     $record = [
                         'hcp_account_id'      => $docAccountId,
                         'consumer_account_id' => $consumerAccountId,
@@ -387,15 +399,16 @@ class CgmService
                         'finish_time'         => date("Y-m-d H:i:s")
                     ];
                     $rModel->addData($record);
-                    $this->issueRewards($consumerAccountId, $docAccountId, $cgm->id, CgmActivityItemModel::TASK_TYPE_EDU);
                 }
             } else if ($task->isFinish == 0) {       //完成记录
+                $flag = $this->issueRewards($consumerAccountId, $docAccountId, $cgm->id, CgmActivityItemModel::TASK_TYPE_EDU);
+                if ( !$flag) return FALSE;
+
                 $set = [
                     'is_finish'   => 1,
                     'finish_time' => date("Y-m-d H:i:s")
                 ];
                 $rModel->updateData(['id' => $task->id], $set);
-                $this->issueRewards($consumerAccountId, $docAccountId, $cgm->id, CgmActivityItemModel::TASK_TYPE_EDU);
             }
 
             return TRUE;
@@ -413,26 +426,114 @@ class CgmService
     {
         DB::beginTransaction();
         try {
-            if ( !$appId || !$nonce || !$signatureApp) return ['code' => 840001, 'msg' => '参数缺失'];
+            Log::info(__METHOD__, ['params' => $params, 'appId' => $appId, 'nonce' => $nonce, 'signatureApp' => $signatureApp]);
+
+            if ( !$nonce || !$signatureApp) return FALSE;
 
             $type    = !empty($params['type']) ? $params['type'] : NULL;
             $content = !empty($params['content']) ? $params['content'] : NULL;
 
-            if ( !$type || !$content) return ['code' => 840002, 'msg' => '参数错误'];
+            if ( !$type || !$content) return FALSE;
 
             //解析签名
-            $signSecret  = $this->cgmConfig['sign_secret'];
+            $signSecret  = $this->cgmConfig['signSecret'];
+            $appKey      = $appId ?? $this->cgmConfig['gjAppKey'];
             $jData       = ['content' => $content, 'type' => $type];
-            $mySignature = md5($appId . $nonce . json_encode($jData) . $signSecret);
+            $mySignature = md5($appKey . $nonce . json_encode($jData) . $signSecret);
+
+            Log::info(__METHOD__, ['mySignature' => $mySignature, 'signatureApp' => $signatureApp]);
+
             //校验签名
-            if (strtoupper($mySignature) != $signatureApp) return ['code' => 840003, 'msg' => '签名校验失败'];
+            if (strtoupper($mySignature) != $signatureApp) return FALSE;
+
+            //解析硅基数据
+            $bizIds = !empty($content['bizIds']) ? $content['bizIds'] : [];
+            $bizId  = 0;                                                                    //硅基资源ID
+            if ( !empty($bizIds)) {
+                $bizId = is_array($bizIds) ? $bizIds[0] : $bizIds;
+            }
+
+            $flag = FALSE;
+            switch ($type) {
+                case 201:
+                    $thirdBizId   = !empty($content['thirdBizId']) ? $content['thirdBizId'] : 0;           //用户 accountId
+                    $isAuthorized = !empty($content['isAuthorized']) ? $content['isAuthorized'] : FALSE; //用户是否授权第三方获取硅基资源数据
+                    $grantTime    = !empty($content['grantTime']) ? $content['grantTime'] : NULL;           //硅基授权时间
+                    $flag         = $this->cgmAuth($bizId, $thirdBizId, $isAuthorized, $grantTime);
+                    break;
+                case 20901:
+                    $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
+                    $deviceName   = !empty($content['deviceName']) ? $content['deviceName'] : '';    //设备名称
+                    $blueToothNum = !empty($content['blueToothNum']) ? $content['blueToothNum'] : '';    //蓝牙连接码
+                    $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
+                    $flag         = $this->cgmAddDevice($bizId, $deviceId, $deviceName, $deviceStatus, $blueToothNum);
+                    break;
+                case 20902:
+                    $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
+                    $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
+                    //todo check 设备佩戴起止时间 enableTime（判断新老用户）
+                    $flag         = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
+                    break;
+            }
+
+            DB::commit();
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+            DB::rollBack();
+
+            return FALSE;
+        }
+
+        return $flag;
+    }
+
+    //硅基授权回调
+    private function cgmAuth($bizId = 0, $thirdBizId = 0, $isAuthorized = FALSE, $grantTime = NULL)
+    {
+        if ( !$bizId || !$thirdBizId) return FALSE;
+
+        //获取用户信息
+        $bindModel  = new CgmActivityBindModel();
+        $where      = ['consumer_account_id' => $thirdBizId];
+        $bindFields = ['consumer_account_id', 'biz_id', 'is_new', 'activate_time', 'hcp_account_id'];
+        $consumer   = $bindModel->fetchRow($where, $bindFields);
+
+        Log::info(__METHOD__, ['consumerInfo' => $consumer]);
+
+        if ( !$consumer) return FALSE;
+
+        if (empty($consumer->bizId)) {
+            $set                  = ['bizId' => $bizId];
+            $set['is_authorized'] = $isAuthorized ? 1 : 0;
+            if ($grantTime) $set['grant_time'] = date('Y-m-d H:i:s', $grantTime);
+
+            $deviceList = (new GjService())->getDeviceList($bizId);
+
+            Log::info(__METHOD__, ['deviceList' => $deviceList]);
+
+            $set['is_new'] = $deviceList ? 1 : 0;
+
+            $bindModel->updateData($where, $set);
+        }
+
+        return TRUE;
+    }
+
+    //硅基添加设备回调
+    private function cgmAddDevice($bizId = 0, $deviceId = 0, $deviceName = NULL, $deviceStatus = 99, $blueToothNum = NULL)
+    {
+        try {
+            if ( !$bizId || !$deviceId) return FALSE;
 
             //获取用户信息
             $bindModel  = new CgmActivityBindModel();
+            $where      = ['biz_id' => $bizId];
             $bindFields = ['consumer_account_id', 'is_new', 'activate_time', 'hcp_account_id'];
-            $consumer   = $bindModel->fetchRow(['mobile' => $mobile], $bindFields);
+            $consumer   = $bindModel->fetchRow($where, $bindFields);
 
-            if ( !$consumer) return ['code' => 840004, 'msg' => '未找到对应的用户信息'];
+            Log::info(__METHOD__, ['consumerInfo' => $consumer]);
+
+            if ( !$consumer) return FALSE;
 
             $cgm = (new CgmActivityModel())->findActivityInfo();
 
@@ -447,6 +548,9 @@ class CgmService
                 $taskType                 = $consumer->is_new == 1 ? CgmActivityItemModel::TASK_TYPE_AN : CgmActivityItemModel::TASK_TYPE_AO;
                 $task                     = $rModel->checkTask($consumer->consumer_account_id, $taskType);
             }
+
+            $isFinish = $deviceStatus == 0 ? 1 : 0;
+            $set      = [];
             if ( !$task) {            //添加一条完成记录
                 $itemWhere = ['type' => $taskType];
                 if ($cgm) $itemWhere['cgm_id'] = $cgm->id;
@@ -457,33 +561,87 @@ class CgmService
                         'consumer_account_id' => $consumer->consumer_account_id,
                         'cgm_item_id'         => $item->id,
                         'credits'             => $item->credits,
-                        'device_code'         => $deviceCode,
-                        'is_finish'           => 1,
+                        'device_code'         => $deviceId,
+                        'device_name'         => $deviceName,
+                        'device_status'       => $deviceStatus,
+                        'blue_tooth_num'      => $blueToothNum,
+                        'is_finish'           => 0,
                         'finish_time'         => date("Y-m-d H:i:s")
                     ];
                     $rModel->addData($record);
-                    $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceCode);
-                }
-            } else if ($task->isFinish = 0) {       //完成记录
-                $set = [
-                    'device_code' => $deviceCode,
-                    'is_finish'   => 1,
-                    'finish_time' => date("Y-m-d H:i:s")
-                ];
-                $rModel->updateData(['id' => $task->id], $set);
-                $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceCode);
-            }
-            $bindModel->updateData(['mobile' => $mobile], $bindSet);
+                    if ($isFinish) {
+                        $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
+                        if ( !$flag) return FALSE;
 
-            DB::commit();
+                        $set['is_finish'] = $isFinish;
+                    }
+                }
+            } else if ($task->isFinish == 0 && $isFinish) {       //完成记录
+                $set  = [
+                    'device_code'    => $deviceId,
+                    'device_name'    => $deviceName,
+                    'device_status'  => $deviceStatus,
+                    'blue_tooth_num' => $blueToothNum,
+                    'finish_time'    => date("Y-m-d H:i:s")
+                ];
+                $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
+                if ( !$flag) return FALSE;
+
+                $set['is_finish'] = $isFinish;
+            }
+
+            if ($set) $bindModel->updateData($where, $bindSet);
         } catch (\Exception $e) {
             Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
-            DB::rollBack();
 
-            return ['code' => $e->getCode(), 'msg' => $e->getMessage()];
+            return FALSE;
         }
 
-        return ['code' => 200, 'msg' => ''];
+        return TRUE;
+    }
+
+    //硅基更新设备回调
+    private function cgmUpdateDevice($bizId = 0, $deviceId = 0, $deviceStatus = 99)
+    {
+        try {
+            if ( !$bizId || !$deviceId || $deviceStatus != 0) return FALSE;
+
+            //获取用户信息
+            $bindModel  = new CgmActivityBindModel();
+            $where      = ['biz_id' => $bizId];
+            $bindFields = ['consumer_account_id', 'is_new', 'activate_time', 'hcp_account_id'];
+            $consumer   = $bindModel->fetchRow($where, $bindFields);
+
+            Log::info(__METHOD__, ['consumerInfo' => $consumer]);
+
+            $rModel  = new CgmActivityRecordsModel();
+            $rFields = ['credits', 'is_finish', 'device_status'];
+            $record  = $rModel->fetchRow(['device_code' => $deviceId], $rFields);
+            if ( !$record || $record->credits == 0 || $record->is_finish == 1 || $record->device_status == 0) return FALSE;
+
+            $cgm = (new CgmActivityModel())->findActivityInfo();
+            if ( !$cgm) return FALSE;
+
+            if (strtotime($consumer->activate_time) > 0) {           //重复激活 - 奖励可重复发放
+                $taskType = CgmActivityItemModel::TASK_TYPE_AR;
+            } else {
+                $taskType = $consumer->is_new == 1 ? CgmActivityItemModel::TASK_TYPE_AN : CgmActivityItemModel::TASK_TYPE_AO;
+            }
+            $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
+            if ( !$flag) return FALSE;
+
+            $set = [
+                'is_finish'     => 1,
+                'device_status' => $deviceStatus
+            ];
+            $rModel->updateData(['device_code' => $deviceId], $set);
+        } catch (\Exception $e) {
+            Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
+
+            return FALSE;
+        }
+
+        return TRUE;
     }
 
     //发放奖励
@@ -553,6 +711,8 @@ class CgmService
                 (new ReportsModel())->addDataGetId($data);
             }
         }
+
+        return TRUE;
     }
 
     /**
