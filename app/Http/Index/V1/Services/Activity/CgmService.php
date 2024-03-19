@@ -326,7 +326,7 @@ class CgmService
 
             return [
                 'taskList'   => $taskList,
-                'doctorName' => $doctorInfo ? $doctorInfo['realName'] : '',
+                'doctorName' => !empty($doctorInfo['realName']) ? $doctorInfo['realName'] : (!empty($doctorInfo['nickName']) ? $doctorInfo['nickName'] : ''),
                 'bannerList' => $bannerList
             ];
         } catch (\Exception $e) {
