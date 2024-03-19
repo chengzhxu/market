@@ -83,7 +83,7 @@ class CgmService
 
             //生成二维码
             $scene      = 'wx_h5_cgm_activity';
-            $identity   = 'cgm_' . $cgmId . '_' . $docAccountId;
+            $identity   = 'h5_cgm_' . $cgmId . '_' . $docAccountId;
             $paramArr   = ['docAccountId' => strval($docAccountId), 'docName' => $doctorName, 'cgmId' => $cgmId];
             $qrCodeData = [
                 'appId'       => $this->cgmConfig['officialAppid'],                //公众号 APPID
