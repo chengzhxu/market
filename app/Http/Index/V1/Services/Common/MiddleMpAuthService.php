@@ -18,7 +18,9 @@ class MiddleMpAuthService
     public function __construct($config = [])
     {
         $this->mpconfig['appId']     = !empty($config['appId']) ? $config['appId'] : config('yly.wxconfig.consumer.appId');
-        $this->mpconfig['doc_appId'] = config('app.wxAppId.doctor');
+        $env = env('EVENT_ENVIRONMENT');
+        // 测试环境只有一个用户公众号，所以暂时将此处的测试公众号绑定在测试用户公众号下
+        $this->mpconfig['doc_appId'] = $env == 'pro' ? config('app.wxAppId.doctor') : config('app.wxAppId.consumer');
         $this->mpconfig['mpAuthUrl'] = !empty($config['mpAuthUrl']) ? $config['mpAuthUrl'] : config('app.pushMsg.outernet_host');
     }
 
