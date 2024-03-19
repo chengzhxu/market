@@ -316,8 +316,9 @@ class CgmService
                 $task->isFinish = in_array($task->id, $fTaskIds) ? 1 : 0;
             }
 
+            $consumer = (new CgmActivityBindModel())->fetchRow(['consumer_account_id' => $consumerAccountId], ['hcp_account_id', 'is_authorized']);
+
             if ( !$docAccountId) {
-                $consumer = (new CgmActivityBindModel())->fetchRow(['consumer_account_id' => $consumerAccountId], ['hcp_account_id']);
                 if ($consumer) $docAccountId = $consumer->hcp_account_id;
             }
 
@@ -325,9 +326,10 @@ class CgmService
             $bannerList = (new CgmTaskBannerModel())->fetchList(['picture', 'link']);
 
             return [
-                'taskList'   => $taskList,
-                'doctorName' => !empty($doctorInfo['realName']) ? $doctorInfo['realName'] : (!empty($doctorInfo['nickName']) ? $doctorInfo['nickName'] : ''),
-                'bannerList' => $bannerList
+                'taskList'     => $taskList,
+                'doctorName'   => !empty($doctorInfo['realName']) ? $doctorInfo['realName'] : (!empty($doctorInfo['nickName']) ? $doctorInfo['nickName'] : ''),
+                'bannerList'   => $bannerList,
+                'isAuthorized' => $consumer ? $consumer->is_authorized : 0
             ];
         } catch (\Exception $e) {
             Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
