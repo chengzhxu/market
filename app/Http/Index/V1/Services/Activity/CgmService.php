@@ -76,10 +76,15 @@ class CgmService
 
             if ( !$this->cgmConfig) return FALSE;
 
+            $middleService = new MiddleService();
+            $doctorName    = '';
+            $doctorInfo    = $middleService->getMiddleDocInfo($docAccountId);
+            if ($doctorInfo) $doctorName = $doctorInfo['realName'];
+
             //生成二维码
             $scene      = 'wx_h5_cgm_activity';
             $identity   = 'cgm_' . $cgmId . '_' . $docAccountId;
-            $paramArr   = ['docAccountId' => strval($docAccountId), 'cgmId' => $cgmId];
+            $paramArr   = ['docAccountId' => strval($docAccountId), 'docName' => $doctorName, 'cgmId' => $cgmId];
             $qrCodeData = [
                 'appId'       => $this->cgmConfig['officialAppid'],                //公众号 APPID
                 'scene'       => $scene,                        //场景值
@@ -89,7 +94,7 @@ class CgmService
                 'seconds'     => 365 * 24 * 3600,                //有效时间 - 秒
                 'foreverFlag' => TRUE
             ];
-            $qrCodeRes  = (new MiddleService())->createOfficialQrCode($qrCodeData);
+            $qrCodeRes  = $middleService->createOfficialQrCode($qrCodeData);
             if ( !$qrCodeRes) return FALSE;
 
             $qrcodeUrl  = $qrCodeRes['qrcodePath'];
@@ -311,6 +316,11 @@ class CgmService
                 $task->isFinish = in_array($task->id, $fTaskIds) ? 1 : 0;
             }
 
+            if ( !$docAccountId) {
+                $consumer = (new CgmActivityBindModel())->fetchRow(['consumer_account_id' => $consumerAccountId], ['hcp_account_id']);
+                if ($consumer) $docAccountId = $consumer->hcp_account_id;
+            }
+
             $doctorInfo = $docAccountId ? (new MiddleService())->getMiddleDocInfo($docAccountId) : [];
             $bannerList = (new CgmTaskBannerModel())->fetchList(['picture', 'link']);
 
@@ -472,7 +482,7 @@ class CgmService
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
                     $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
                     //todo check 设备佩戴起止时间 enableTime（判断新老用户）
-                    $flag         = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
+                    $flag = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
                     break;
             }
 
@@ -503,15 +513,23 @@ class CgmService
         if ( !$consumer) return FALSE;
 
         if (empty($consumer->bizId)) {
+            $isNew                = 1;
             $set                  = ['bizId' => $bizId];
             $set['is_authorized'] = $isAuthorized ? 1 : 0;
             if ($grantTime) $set['grant_time'] = date('Y-m-d H:i:s', $grantTime);
 
             $deviceList = (new GjService())->getDeviceList($bizId);
-
             Log::info(__METHOD__, ['deviceList' => $deviceList]);
 
-            $set['is_new'] = $deviceList ? 1 : 0;
+            if ($deviceList && $consumer->bind_time) {
+                $enableTimeArr = array_column($deviceList, 'enableTime');
+                sort($enableTimeArr);
+                $enableTime = $enableTimeArr ? intval($enableTimeArr[0] / 1000) : 0;
+
+                if ($enableTime && $enableTime < strtotime($consumer->bind_time)) $isNew = 0;
+            }
+
+            $set['is_new'] = $isNew;
 
             $bindModel->updateData($where, $set);
         }
@@ -604,7 +622,7 @@ class CgmService
     private function cgmUpdateDevice($bizId = 0, $deviceId = 0, $deviceStatus = 99)
     {
         try {
-            if ( !$bizId || !$deviceId || $deviceStatus != 0) return FALSE;
+            if ( !$bizId || !$deviceId) return FALSE;
 
             //获取用户信息
             $bindModel  = new CgmActivityBindModel();
@@ -622,18 +640,19 @@ class CgmService
             $cgm = (new CgmActivityModel())->findActivityInfo();
             if ( !$cgm) return FALSE;
 
-            if (strtotime($consumer->activate_time) > 0) {           //重复激活 - 奖励可重复发放
-                $taskType = CgmActivityItemModel::TASK_TYPE_AR;
-            } else {
-                $taskType = $consumer->is_new == 1 ? CgmActivityItemModel::TASK_TYPE_AN : CgmActivityItemModel::TASK_TYPE_AO;
-            }
-            $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
-            if ( !$flag) return FALSE;
+            $set = ['device_status' => $deviceStatus];
+            if ($deviceStatus == 0 || $deviceStatus == 1) {
+                if (strtotime($consumer->activate_time) > 0) {           //重复激活 - 奖励可重复发放
+                    $taskType = CgmActivityItemModel::TASK_TYPE_AR;
+                } else {
+                    $taskType = $consumer->is_new == 1 ? CgmActivityItemModel::TASK_TYPE_AN : CgmActivityItemModel::TASK_TYPE_AO;
+                }
+                $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
+                if ( !$flag) return FALSE;
 
-            $set = [
-                'is_finish'     => 1,
-                'device_status' => $deviceStatus
-            ];
+                $set['is_finish'] = 1;
+            }
+
             $rModel->updateData(['device_code' => $deviceId], $set);
         } catch (\Exception $e) {
             Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
