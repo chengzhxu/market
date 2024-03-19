@@ -300,7 +300,7 @@ class CgmService
             $docAccountId      = !empty($params['docAccountId']) ? $params['docAccountId'] : NULL;
             $consumerAccountId = !empty($params['consumerAccountId']) ? $params['consumerAccountId'] : NULL;
 
-            $fields   = ['id', 'title', 'short_desc as shortDesc', 'desc', 'icon', 'picture'];
+            $fields   = ['id', 'title', 'short_desc as shortDesc', 'desc', 'icon', 'picture', 'link', 'type'];
             $taskList = (new CgmTaskModel())->fetchList($fields);
 
             $fTaskIds = [];
