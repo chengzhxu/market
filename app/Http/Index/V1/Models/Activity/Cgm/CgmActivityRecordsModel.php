@@ -198,7 +198,7 @@ class CgmActivityRecordsModel
                 where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
                 and item.type in ({$anType},{$aoType},{$arType}))  acCount
                 from market_sfe_distribution dis
-                inner join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
+                left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
 
         $where     = " where dis.user_id = {$userId} {$bindWhere} ";
 
