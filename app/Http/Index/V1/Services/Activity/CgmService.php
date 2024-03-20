@@ -7,6 +7,7 @@ use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityHcpModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityItemModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmActivityRecordsModel;
+use App\Http\Index\V1\Models\Activity\Cgm\CgmCallbackLogModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskBannerModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskRecordsModel;
@@ -436,6 +437,15 @@ class CgmService
      */
     public function activateCgmDevice(array $params, $appId = NULL, $nonce = NULL, $signatureApp = NULL)
     {
+        $logModel = new CgmCallbackLogModel();
+        $log      = [
+            'params'       => $params,
+            'appId'        => $appId,
+            'nonce'        => $nonce,
+            'signatureApp' => $signatureApp
+        ];
+        $logId    = $logModel->addData(['params' => json_encode($log, TRUE)]);
+
         DB::beginTransaction();
         try {
             Log::info(__METHOD__, ['params' => $params, 'appId' => $appId, 'nonce' => $nonce, 'signatureApp' => $signatureApp]);
@@ -449,14 +459,14 @@ class CgmService
 
             //解析签名
             $signSecret  = $this->cgmConfig['signSecret'];
-            $appKey      = $appId ?? $this->cgmConfig['gjAppKey'];
+            $appKey      = $appId ? $appId : $this->cgmConfig['gjAppKey'];
             $jData       = ['content' => $content, 'type' => $type];
             $mySignature = md5($appKey . $nonce . json_encode($jData) . $signSecret);
 
             Log::info(__METHOD__, ['mySignature' => $mySignature, 'signatureApp' => $signatureApp]);
 
             //校验签名
-            if (strtoupper($mySignature) != $signatureApp) return FALSE;
+            if (strtoupper($mySignature) != strtoupper($signatureApp)) return FALSE;
 
             //解析硅基数据
             $bizIds = !empty($content['bizIds']) ? $content['bizIds'] : [];
@@ -470,7 +480,7 @@ class CgmService
                 case 201:
                     $thirdBizId   = !empty($content['thirdBizId']) ? $content['thirdBizId'] : 0;           //用户 accountId
                     $isAuthorized = !empty($content['isAuthorized']) ? $content['isAuthorized'] : FALSE; //用户是否授权第三方获取硅基资源数据
-                    $grantTime    = !empty($content['grantTime']) ? $content['grantTime'] : NULL;           //硅基授权时间
+                    $grantTime    = !empty($content['grantTime']) ? $content['grantTime'] / 1000 : NULL;           //硅基授权时间
                     $flag         = $this->cgmAuth($bizId, $thirdBizId, $isAuthorized, $grantTime);
                     break;
                 case 20901:
@@ -495,6 +505,7 @@ class CgmService
 
             return FALSE;
         }
+        $logModel->updateData(['id' => $logId], ['return' => $flag ? 1 : 0]);
 
         return $flag;
     }
@@ -514,9 +525,9 @@ class CgmService
 
         if ( !$consumer) return FALSE;
 
-        if (empty($consumer->bizId)) {
+        if (empty($consumer->biz_id)) {
             $isNew                = 1;
-            $set                  = ['bizId' => $bizId];
+            $set                  = ['biz_id' => $bizId];
             $set['is_authorized'] = $isAuthorized ? 1 : 0;
             if ($grantTime) $set['grant_time'] = date('Y-m-d H:i:s', $grantTime);
 
