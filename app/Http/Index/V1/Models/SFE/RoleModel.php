@@ -19,7 +19,7 @@ class RoleModel extends BaseModel
     protected $tableName = 'market_sfe_role';
     protected $conn = 'db_conf';
 
-    const CGM_GJ_KEY = 'cgm';           //硅基用户key
+    const CGM_GJ_KEY = 'guiji';           //硅基用户key
 
 
     /**
