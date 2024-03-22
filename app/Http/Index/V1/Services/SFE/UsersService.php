@@ -176,8 +176,9 @@ class UsersService extends BaseService
                     return ['code' => 310015, 'msg' => '中台用户创建失败'];
                 }
 
-                $data['account_id']   = $accountRes['accountId'];
-                $data['recruit_code'] = $this->createUserRecruitCode();
+                $data['account_id']     = $accountRes['accountId'];
+                $data['recruit_code']   = $this->createUserRecruitCode();
+                $data['join_team_time'] = date('Y-m-d H:i:s');
 
                 $res = $id = $this->model->addUser($data);
             }

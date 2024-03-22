@@ -301,5 +301,8 @@ return [
         'gjSyncUserRoute'   => env('CGM_GJ_SU_ROUTE', ''),                         //硅基同步用户route
         'gjAuthRoute'       => env('CGM_GJ_AUTH_ROUTE', '/open/merchant/token'),   //硅基授权route
         'gjGetDeviceRoute'  => env('CGM_GJ_GET_DEVICE_ROUTE', '/open/device/list/v2'),   //硅基获取设备列表route
+
+        'cgmWithdrawFromMail' => env('CGM_WITHDRAW_FROM_MAIL', 'runjoey@163.com'),    //提现申请发出邮件地址
+        'cgmWithdrawToMail' => env('CGM_WITHDRAW_TO_MAIL', 'chengzhxu@163.com'),    //提现申请接收邮件地址
     ],
 ];

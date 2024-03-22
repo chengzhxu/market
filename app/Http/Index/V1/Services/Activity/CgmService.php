@@ -906,6 +906,13 @@ class CgmService
                 $row->bindCount   = number_format($row->bindCount);
                 $row->eduCount    = number_format($row->eduCount);
                 $row->deviceCount = number_format($row->deviceCount);
+                if ($row->joinTeamTime) {
+                    $row->joinTeamTime = date('Y.m.d', strtotime($row->joinTeamTime));
+                } else {
+                    $row->joinTeamTime = date('Y.m.d', strtotime($row->createTime));
+                }
+
+                unset($row->createTime);
             }
 
             return [
@@ -922,5 +929,28 @@ class CgmService
 
             return [];
         }
+    }
+
+    /**
+     * 提现申请
+     */
+    public function withdraw($userId)
+    {
+        if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
+
+        $user = (new UsersModel())->findUserById($userId);
+        if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
+        if ( !$user->is_enable) return ['code' => 850003, 'msg' => '用户未启用，请联系管理员'];
+
+        $subject = "=?UTF-8?B?" . base64_encode("提现申请") . "?=";
+        $text    = $user->real_name . "（" . $user->mobile . "）" . "申请提现!";
+
+        // 设置邮件头部信息
+        $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'];
+
+        $flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
+        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+
+        return ['code' => 200, 'msg' => '申请成功'];
     }
 }

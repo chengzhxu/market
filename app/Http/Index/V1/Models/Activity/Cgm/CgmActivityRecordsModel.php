@@ -274,6 +274,7 @@ class CgmActivityRecordsModel
 
         $sql = "select
                 u.id userId, u.account_id hcpAccountId, u.real_name realName, u.mobile,
+                u.join_team_time joinTeamTime, u.create_time createTime,
                 (select sum(score)  from market_sfe_reports r
                 where r.user_id = u.id and r.reward_res = 2 {$scoreWhere} ) totalScore,
                 (select count(id) from market_sfe_distribution
@@ -287,7 +288,7 @@ class CgmActivityRecordsModel
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
                 where r.hcp_account_id = u.account_id and item.type in ($anType,$aoType,$arType)
                 and r.is_finish = 1 {$taskWhere} ) deviceCount
-                from market_sfe_users u where u.team_id = 8
+                from market_sfe_users u where u.team_id = {$teamId}
                 group by u.id order by u.join_team_time desc limit {$spage},{$pageSize} ";
 
         return DB::connection($this->conn)->select($sql);

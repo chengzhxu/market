@@ -276,6 +276,16 @@ class SalesEffectiveController extends BaseController
     }
 
     /**
+     * 销售提现申请
+     */
+    public function withdraw()
+    {
+        $result = (new CgmService())->withdraw($this->sfeUser->id);
+
+        return $this->response([], $result['msg'], $result['code']);
+    }
+
+    /**
      * 获取订单统计
      * @return \App\Http\Base\Controllers\json
      */
