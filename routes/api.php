@@ -296,6 +296,7 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->get('/sfe/cgm/data/overview', 'SalesEffectiveController@cgmDataOverView');
     $router->get('/sfe/cgm/data/list', 'SalesEffectiveController@cgmDataList');
     $router->get('/sfe/cgm/team/data/list', 'SalesEffectiveController@myTeamDataList');
+    $router->post('/sfe/cgm/withdraw', 'SalesEffectiveController@withdraw');   //提现申请
 
 });
 
