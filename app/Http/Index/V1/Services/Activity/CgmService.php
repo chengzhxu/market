@@ -706,14 +706,15 @@ class CgmService
             Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
         }
 
-        if ($item->score) {          //todo 发放 hcp 佣金
-            $where = [
-                'user.account_id'     => $docAccountId,
-                'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
-            ];
-            $user  = (new UsersModel())->findUser($where);
-            if ( !$user) return FALSE;
+        $flag  = TRUE;
+        $where = [
+            'user.account_id'     => $docAccountId,
+            'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
+        ];
+        $user  = (new UsersModel())->findUser($where);
+        if ( !$user) return FALSE;
 
+        if ($item->score) {          //todo 发放 hcp 佣金
             $jifenParams = [
 //                'orderno'            => $deviceCode,
                 'remark'             => $remark,
@@ -728,20 +729,22 @@ class CgmService
             $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
             Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
 
-            if ($jifenRes['code'] == 200) {
-                $data = [
-                    'user_id'             => $user->id,
-                    'hcp_account_id'      => $docAccountId,
-                    'account_id'          => $user->accountId,
-                    'consumer_account_id' => $consumerAccountId,
-                    'item_id'             => $deviceCode,
-                    'score'               => $item->score,
-                    'title'               => 'CGM_' . $item->title,
-                    'reward_res'          => 2,
-                    'type'                => ReportsModel::TYPE_CGM
-                ];
-                (new ReportsModel())->addDataGetId($data);
-            }
+            if ($jifenRes['code'] != 200) $flag = FALSE;
+        }
+
+        if ($flag) {                //即使佣金为0，也要生成一条记录
+            $data = [
+                'user_id'             => $user->id,
+                'hcp_account_id'      => $docAccountId,
+                'account_id'          => $user->accountId,
+                'consumer_account_id' => $consumerAccountId,
+                'item_id'             => $deviceCode,
+                'score'               => $item->score,
+                'title'               => 'CGM_' . $item->title,
+                'reward_res'          => 2,
+                'type'                => ReportsModel::TYPE_CGM
+            ];
+            (new ReportsModel())->addDataGetId($data);
         }
 
         return TRUE;
