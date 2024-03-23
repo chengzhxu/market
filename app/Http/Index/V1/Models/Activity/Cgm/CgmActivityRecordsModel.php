@@ -278,7 +278,7 @@ class CgmActivityRecordsModel
                 (select sum(score)  from market_sfe_reports r
                 where r.user_id = u.id and r.reward_res = 2 {$scoreWhere} ) totalScore,
                 (select count(id) from market_sfe_reports rep
-                where rep.user_id = u.id and rep.reward_res = 2 and type = 1 {$scoreWhere} ) orderNum,
+                where rep.user_id = u.id and rep.reward_res = 2 and rep.type = 1 {$scoreWhere} ) orderNum,
                 (select count(id) from market_sfe_distribution
                 where user_id = u.id {$hcpWhere} ) hcpCount,
                 (select count(id)  from market_sfe_cgm_consumer_bind bind
