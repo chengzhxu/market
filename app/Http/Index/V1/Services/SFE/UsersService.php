@@ -399,7 +399,7 @@ class UsersService extends BaseService
             $reward              = (new CreditsService())->getMyCredits(['accountId' => $item->accountId]);
             $item->reward        = $reward['data'];
             $item->hcpNum        = (new DistributionService())->getHcpCountsByAccount($item->accountId);
-            $item->teamUserCount = (new UsersModel())->getUserCounts(['team_id' => $item->teamId]);
+            $item->teamUserCount = $item->teamId ? (new UsersModel())->getUserCounts(['team_id' => $item->teamId]) : 0;
         }
 
         return $item;
