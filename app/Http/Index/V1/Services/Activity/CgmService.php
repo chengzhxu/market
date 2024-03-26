@@ -691,46 +691,47 @@ class CgmService
 
         $remark = "name=CGM{$item->title};活动奖励";
 
-        if ($item->credits) {        //todo 发放 hcp 学分
-            $uniqueId = $docAccountId . '_cgm_' . time() . '_' . randomKeys(6);
-            $cParams  = [
-                'account_id' => $docAccountId,
-                'module'     => 'market',
-                'remark'     => $remark,
-                'store_id'   => 78,
-                'uniqueId'   => $uniqueId,
-                'score'      => $item->credits,
-            ];
-            $cRes     = (new YlyxuefenService())->addXuefen($cParams);
-
-            Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
-        }
+//        if ($item->credits) {        //todo 发放 hcp 学分
+//            $uniqueId = $docAccountId . '_cgm_' . time() . '_' . randomKeys(6);
+//            $cParams  = [
+//                'account_id' => $docAccountId,
+//                'module'     => 'market',
+//                'remark'     => $remark,
+//                'store_id'   => 78,
+//                'uniqueId'   => $uniqueId,
+//                'score'      => $item->credits,
+//            ];
+//            $cRes     = (new YlyxuefenService())->addXuefen($cParams);
+//
+//            Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
+//        }
 
         $where = [
             'd.hcp_accountid'     => $docAccountId,
             'd.is_effective' => 1,
             'r.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
         ];
-        $user  = (new DistributionModel())->getDisItem($where);
+        $fields = ['d.user_id', 'd.user_accountid', 'r.jifen_effect_days', 'r.role_jifen_code'];
+        $user  = (new DistributionModel())->getDisItem($where, $fields);
         if ( !$user) return FALSE;
 
-//        if ($item->score) {
-//            $jifenParams = [
-////                'orderno'            => $deviceCode,
-//                'remark'             => $remark,
-//                'module'             => 'market',
-//                'store_id'           => $user->roleJifenCode,
-//                'account_id'         => $docAccountId,
-//                'score'              => $item->score,
-//                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifenEffectDays * 86400),
-//                'remark'             => $item->title,
-//                'consumerid'         => $consumerAccountId
-//            ];
-//            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
-//            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
-//
-//            if ($jifenRes['code'] != 200) $flag = FALSE;
-//        }
+        if ($item->score) {
+            $jifenParams = [
+//                'orderno'            => $deviceCode,
+                'remark'             => $remark,
+                'module'             => 'market',
+                'store_id'           => $user->role_jifen_code,
+                'account_id'         => $user->user_accountid,
+                'score'              => $item->score,
+                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifen_effect_days * 86400),
+                'remark'             => $item->title,
+                'consumerid'         => $consumerAccountId
+            ];
+            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
+            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
+
+            if ($jifenRes['code'] != 200) $flag = FALSE;
+        }
 
         //发放 pc 佣金
         $data = [
@@ -816,6 +817,9 @@ class CgmService
      */
     public function cgmDataList(array $params)
     {
+        $flag = $this->issueRewards(1737676737916100609, 1717478084761882625, 1);
+        print_r($flag);exit();
+
         try {
             $userId    = !empty($params['userId']) ? $params['userId'] : 0;
             $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
