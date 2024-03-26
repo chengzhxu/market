@@ -224,9 +224,11 @@ class SalesEffectiveController extends BaseController
     public function myRewardLog()
     {
         $params = $this->validate($this->request, [
-            'page'     => 'int',
-            'pageSize' => 'int',
-            'type'     => 'int'
+            'page'      => 'int',
+            'pageSize'  => 'int',
+            'type'      => 'int',
+            'startTime' => '',
+            'endTime'   => ''
         ]);
 
         $params['userId'] = $this->sfeUser->id;
