@@ -260,7 +260,7 @@ class CgmService
             //获取列表
             $records       = $model->fetchList($docAccountId, $page, $pageSize, $type);
             $consumerIdArr = array_unique(array_column($records, 'consumerAccountId'));
-            $consumerLists = (new MiddleService())->getMiddleUserList($consumerIdArr);
+            $consumerLists = (new MiddleService())->getMiddleUserList(array_values($consumerIdArr));
             $consumerArr   = [];
             foreach ($consumerLists as $c) {
                 $sex                   = $c['sex'] == 1 ? '男' : ($c['sex'] == 2 ? '女' : '未知');
@@ -706,13 +706,13 @@ class CgmService
 //            Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
 //        }
 
-        $where = [
-            'd.hcp_accountid'     => $docAccountId,
-            'd.is_effective' => 1,
+        $where  = [
+            'd.hcp_accountid'  => $docAccountId,
+            'd.is_effective'   => 1,
             'r.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
         ];
         $fields = ['d.user_id', 'd.user_accountid', 'r.jifen_effect_days', 'r.role_jifen_code'];
-        $user  = (new DistributionModel())->getDisItem($where, $fields);
+        $user   = (new DistributionModel())->getDisItem($where, $fields);
         if ( !$user) return FALSE;
 
         if ($item->score) {
