@@ -817,9 +817,6 @@ class CgmService
      */
     public function cgmDataList(array $params)
     {
-        $flag = $this->issueRewards(1737676737916100609, 1717478084761882625, 1);
-        print_r($flag);exit();
-
         try {
             $userId    = !empty($params['userId']) ? $params['userId'] : 0;
             $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
