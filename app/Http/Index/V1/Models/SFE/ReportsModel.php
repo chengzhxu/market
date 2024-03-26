@@ -43,9 +43,13 @@ class ReportsModel extends BaseModel
         return [$count, $db->orderBy('log.id', 'desc')->get($fields)->toArray()];
     }
 
-    public function getStatistics($userId)
+    public function getStatistics($userId, $startTime = NULL, $endTime = NULL)
     {
         $query = "SELECT count(type) as num,type FROM market_sfe_reports WHERE user_id = {$userId}";
+
+        if ($startTime) $query .= " AND create_time >= '{$startTime}' ";
+        if ($endTime) $query .= " AND create_time <= '{$endTime}' ";
+
         $query .= " GROUP BY type";
 
         return DB::connection()->select($query);
@@ -67,7 +71,8 @@ class ReportsModel extends BaseModel
         return DB::connection()->table($this->tableName)->where($where)->sum('score');
     }
 
-    public function sumTeamScore($teamId = 0, $startTime = NULL, $endTime = NULL){
+    public function sumTeamScore($teamId = 0, $startTime = NULL, $endTime = NULL)
+    {
         if ( !$teamId) return 0;
 
         $where = [
