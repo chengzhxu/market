@@ -691,10 +691,10 @@ class CgmService
 
         $remark = "name=CGM{$item->title};活动奖励";
 
-        if ($item->credits) {        //todo 发放 consumer 学分
-            $uniqueId = $consumerAccountId . '_cgm_' . time() . '_' . randomKeys(6);
+        if ($item->credits) {        //todo 发放 hcp 学分
+            $uniqueId = $docAccountId . '_cgm_' . time() . '_' . randomKeys(6);
             $cParams  = [
-                'account_id' => $consumerAccountId,
+                'account_id' => $docAccountId,
                 'module'     => 'market',
                 'remark'     => $remark,
                 'store_id'   => 78,
@@ -706,7 +706,6 @@ class CgmService
             Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
         }
 
-        $flag  = TRUE;
         $where = [
             'user.account_id'     => $docAccountId,
             'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
@@ -714,38 +713,37 @@ class CgmService
         $user  = (new UsersModel())->findUser($where);
         if ( !$user) return FALSE;
 
-        if ($item->score) {          //todo 发放 hcp 佣金
-            $jifenParams = [
-//                'orderno'            => $deviceCode,
-                'remark'             => $remark,
-                'module'             => 'market',
-                'store_id'           => $user->roleJifenCode,
-                'account_id'         => $docAccountId,
-                'score'              => $item->score,
-                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifenEffectDays * 86400),
-                'remark'             => $item->title,
-                'consumerid'         => $consumerAccountId
-            ];
-            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
-            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
+//        if ($item->score) {
+//            $jifenParams = [
+////                'orderno'            => $deviceCode,
+//                'remark'             => $remark,
+//                'module'             => 'market',
+//                'store_id'           => $user->roleJifenCode,
+//                'account_id'         => $docAccountId,
+//                'score'              => $item->score,
+//                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifenEffectDays * 86400),
+//                'remark'             => $item->title,
+//                'consumerid'         => $consumerAccountId
+//            ];
+//            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
+//            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
+//
+//            if ($jifenRes['code'] != 200) $flag = FALSE;
+//        }
 
-            if ($jifenRes['code'] != 200) $flag = FALSE;
-        }
-
-        if ($flag) {                //即使佣金为0，也要生成一条记录
-            $data = [
-                'user_id'             => $user->id,
-                'hcp_account_id'      => $docAccountId,
-                'account_id'          => $user->accountId,
-                'consumer_account_id' => $consumerAccountId,
-                'item_id'             => $deviceCode,
-                'score'               => $item->score,
-                'title'               => 'CGM_' . $item->title,
-                'reward_res'          => 2,
-                'type'                => ReportsModel::TYPE_CGM
-            ];
-            (new ReportsModel())->addDataGetId($data);
-        }
+        //发放 pc 佣金
+        $data = [
+            'user_id'             => $user->id,
+            'hcp_account_id'      => $docAccountId,
+            'account_id'          => $user->accountId,
+            'consumer_account_id' => $consumerAccountId,
+            'item_id'             => $deviceCode,
+            'score'               => $item->score,
+            'title'               => 'CGM_' . $item->title,
+            'reward_res'          => 2,
+            'type'                => ReportsModel::TYPE_CGM
+        ];
+        (new ReportsModel())->addDataGetId($data);
 
         return TRUE;
     }

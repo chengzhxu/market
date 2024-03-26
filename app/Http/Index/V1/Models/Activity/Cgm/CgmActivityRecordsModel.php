@@ -171,8 +171,8 @@ class CgmActivityRecordsModel
         $crWhere = "";
         $bindWhere = "";
         if($startTime && $endTime) {
-            $crWhere = " and cr.finish_time >= {$startTime} and cr.finish_time <= {$endTime} ";
-            $bindWhere = " and bind.bind_time >= {$startTime} and bind.bind_time <= {$endTime} ";
+            $crWhere = " and cr.finish_time >= '{$startTime}' and cr.finish_time <= '{$endTime}' ";
+            $bindWhere = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
         }
 
         $sql = "select
