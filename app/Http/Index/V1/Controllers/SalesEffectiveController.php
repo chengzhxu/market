@@ -293,6 +293,7 @@ class SalesEffectiveController extends BaseController
      */
     public function getRewardStat()
     {
+        $params           = $this->request->input();
         $params['userId'] = $this->sfeUser->id;
 
         $res = (new CreditsService())->statistics($params);

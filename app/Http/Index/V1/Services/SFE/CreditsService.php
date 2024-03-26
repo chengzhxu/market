@@ -107,7 +107,10 @@ class CreditsService
             return [];
         }
 
-        return (new ReportsModel())->getStatistics($params['userId']);
+        $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
+        $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
+
+        return (new ReportsModel())->getStatistics($params['userId'], $startTime, $endTime);
     }
 
 
