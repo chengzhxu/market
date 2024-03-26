@@ -707,10 +707,11 @@ class CgmService
         }
 
         $where = [
-            'user.account_id'     => $docAccountId,
-            'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
+            'd.hcp_accountid'     => $docAccountId,
+            'd.is_effective' => 1,
+            'r.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
         ];
-        $user  = (new UsersModel())->findUser($where);
+        $user  = (new DistributionModel())->getDisItem($where);
         if ( !$user) return FALSE;
 
 //        if ($item->score) {
@@ -733,9 +734,9 @@ class CgmService
 
         //发放 pc 佣金
         $data = [
-            'user_id'             => $user->id,
+            'user_id'             => $user->user_id,
             'hcp_account_id'      => $docAccountId,
-            'account_id'          => $user->accountId,
+            'account_id'          => $user->user_accountid,
             'consumer_account_id' => $consumerAccountId,
             'item_id'             => $deviceCode,
             'score'               => $item->score,

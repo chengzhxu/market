@@ -52,6 +52,8 @@ class CreditsService
     {
         $params['page']     = !empty($params['page']) ? $params['page'] : 1;
         $params['pageSize'] = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+        $startTime          = !empty($params['startTime']) ? $params['startTime'] : NULL;
+        $endTime            = !empty($params['endTime']) ? $params['endTime'] : NULL;
 
         $userInfo = (new UsersModel())->first(['id' => $params['userId'], 'is_enable' => 1]);
 
@@ -60,13 +62,18 @@ class CreditsService
         }
 
         $filter = [
-            'log.user_id'    => $userInfo->id,
-            'log.reward_res' => 2,
+            ['log.user_id', '=', $userInfo->id],
+            ['log.reward_res', '=', 2],
         ];
+        if ($startTime) $filter[] = ['log.create_time', '>=', $startTime];
+        if ($endTime) $filter[] = ['log.create_time', '<=', $endTime];
 
-        !empty($params['type']) && $filter['type'] = intval($params['type']);
+        !empty($params['type']) && $filter[] = ['type', '=', intval($params['type'])];
 
         [$count, $list] = (new ReportsModel())->getUserReports($filter, $params['page'], $params['pageSize']);
+        foreach ($list as &$row) {
+            $row->score = number_format($row->score, 2);
+        }
 
         $result = [
             'page'     => $params['page'],
