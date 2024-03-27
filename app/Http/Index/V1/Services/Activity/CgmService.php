@@ -691,20 +691,20 @@ class CgmService
 
         $remark = "name=CGM{$item->title};活动奖励";
 
-//        if ($item->credits) {        //todo 发放 hcp 学分
-//            $uniqueId = $docAccountId . '_cgm_' . time() . '_' . randomKeys(6);
-//            $cParams  = [
-//                'account_id' => $docAccountId,
-//                'module'     => 'market',
-//                'remark'     => $remark,
-//                'store_id'   => 78,
-//                'uniqueId'   => $uniqueId,
-//                'score'      => $item->credits,
-//            ];
-//            $cRes     = (new YlyxuefenService())->addXuefen($cParams);
-//
-//            Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
-//        }
+        if ($item->credits) {        //todo 发放 hcp 学分
+            $uniqueId = $docAccountId . '_cgm_' . time() . '_' . randomKeys(6);
+            $cParams  = [
+                'account_id' => $docAccountId,
+                'module'     => 'market',
+                'remark'     => $remark,
+                'store_id'   => 78,
+                'uniqueId'   => $uniqueId,
+                'score'      => $item->credits,
+            ];
+            $cRes     = (new YlyxuefenService())->addXuefen($cParams);
+
+            Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
+        }
 
         $where  = [
             'd.hcp_accountid'  => $docAccountId,
