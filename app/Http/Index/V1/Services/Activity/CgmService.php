@@ -468,22 +468,21 @@ class CgmService
             //校验签名
             if (strtoupper($mySignature) != strtoupper($signatureApp)) return FALSE;
 
-            //解析硅基数据
-            $bizIds = !empty($content['bizIds']) ? $content['bizIds'] : [];
-            $bizId  = 0;                                                                    //硅基资源ID
-            if ( !empty($bizIds)) {
-                $bizId = is_array($bizIds) ? $bizIds[0] : $bizIds;
-            }
-
-            $flag = FALSE;
+            $bizId = 0;                                                                    //硅基资源ID
+            $flag  = FALSE;
             switch ($type) {
                 case 201:
+                    $bizIds = !empty($content['bizIds']) ? $content['bizIds'] : [];
+                    if ( !empty($bizIds)) {
+                        $bizId = is_array($bizIds) ? $bizIds[0] : $bizIds;
+                    }
                     $thirdBizId   = !empty($content['thirdBizId']) ? $content['thirdBizId'] : 0;           //用户 accountId
                     $isAuthorized = !empty($content['isAuthorized']) ? $content['isAuthorized'] : FALSE; //用户是否授权第三方获取硅基资源数据
                     $grantTime    = !empty($content['grantTime']) ? $content['grantTime'] / 1000 : NULL;           //硅基授权时间
                     $flag         = $this->cgmAuth($bizId, $thirdBizId, $isAuthorized, $grantTime);
                     break;
                 case 20901:
+                    if ( !empty($content['bizId'])) $bizId = $content['bizId'];
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
                     $deviceName   = !empty($content['deviceName']) ? $content['deviceName'] : '';    //设备名称
                     $blueToothNum = !empty($content['blueToothNum']) ? $content['blueToothNum'] : '';    //蓝牙连接码
@@ -491,6 +490,7 @@ class CgmService
                     $flag         = $this->cgmAddDevice($bizId, $deviceId, $deviceName, $deviceStatus, $blueToothNum);
                     break;
                 case 20902:
+                    if ( !empty($content['bizId'])) $bizId = $content['bizId'];
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
                     $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
                     //todo check 设备佩戴起止时间 enableTime（判断新老用户）
