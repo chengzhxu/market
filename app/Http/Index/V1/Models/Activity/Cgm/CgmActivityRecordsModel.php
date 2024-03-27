@@ -266,10 +266,10 @@ class CgmActivityRecordsModel
         $bindWhere = "";
         $taskWhere = "";
         if($startTime && $endTime) {
-            $scoreWhere = " and create_time >= {$startTime} and create_time <= {$endTime} ";
-            $hcpWhere = " and scan_time >= {$startTime} and scan_time <= {$endTime} ";
-            $bindWhere = " and bind.bind_time >= {$startTime} and bind.bind_time <= {$endTime} ";
-            $taskWhere = " and r.finish_time >= {$startTime} and r.finish_time <= {$endTime} ";
+            $scoreWhere = " and create_time >= '{$startTime}' and create_time <= '{$endTime}' ";
+            $hcpWhere = " and scan_time >= '{$startTime}' and scan_time <= '{$endTime}' ";
+            $bindWhere = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
+            $taskWhere = " and r.finish_time >= '{$startTime}' and r.finish_time <= '{$endTime}' ";
         }
 
         $sql = "select
