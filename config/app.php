@@ -291,18 +291,19 @@ return [
 
     //硅基活动
     'cgm_config'                     => [
-        'officialAppid'     => env('CGM_OFFICIAL_APPID', 'wxfab41dce363cf682'),     //101公众号appid
-        'defaultDoctorId'   => env('CGM_DOCTOR_ID', '1273506918314360834'),     //默认医生ID
-        'cgmScoreRandomNum' => env('CGM_SCORE_RANDOM_NUM', 3.88),                   //预计获得佣金随机数
-        'gjAppKey'          => env('CGM_GJ_APPKEY', 'f4z4ck1zqo7bahfh'),        //硅基appKey
-        'secret'            => env('CGM_SIGN_SECRET', 'xQ5uG7fY4iX7zT4kS4qA4kN4oL5xW9eD'),      //密钥
-        'signSecret'        => env('CGM_SIGN_SECRET', 'wW3yC8wU0lP8dP6u'),      //签名密钥
-        'gjHost'            => env('CGM_GJ_HOST', 'https://api-open.sisensing.com'), //硅基请求地址
-        'gjSyncUserRoute'   => env('CGM_GJ_SU_ROUTE', ''),                         //硅基同步用户route
-        'gjAuthRoute'       => env('CGM_GJ_AUTH_ROUTE', '/open/merchant/token'),   //硅基授权route
-        'gjGetDeviceRoute'  => env('CGM_GJ_GET_DEVICE_ROUTE', '/open/device/list/v2'),   //硅基获取设备列表route
+        'officialAppid'      => env('CGM_OFFICIAL_APPID', 'wxfab41dce363cf682'),     //101公众号appid
+        'defaultDoctorId'    => env('CGM_DOCTOR_ID', '1273506918314360834'),     //默认医生ID
+        'defaultPcAccountId' => env('CGM_PC_ACCOUNT_ID', '1214457079921319937'),     //默认 PC accountId
+        'cgmScoreRandomNum'  => env('CGM_SCORE_RANDOM_NUM', 3.88),                   //预计获得佣金随机数
+        'gjAppKey'           => env('CGM_GJ_APPKEY', 'f4z4ck1zqo7bahfh'),        //硅基appKey
+        'secret'             => env('CGM_SIGN_SECRET', 'xQ5uG7fY4iX7zT4kS4qA4kN4oL5xW9eD'),      //密钥
+        'signSecret'         => env('CGM_SIGN_SECRET', 'wW3yC8wU0lP8dP6u'),      //签名密钥
+        'gjHost'             => env('CGM_GJ_HOST', 'https://api-open.sisensing.com'), //硅基请求地址
+        'gjSyncUserRoute'    => env('CGM_GJ_SU_ROUTE', ''),                         //硅基同步用户route
+        'gjAuthRoute'        => env('CGM_GJ_AUTH_ROUTE', '/open/merchant/token'),   //硅基授权route
+        'gjGetDeviceRoute'   => env('CGM_GJ_GET_DEVICE_ROUTE', '/open/device/list/v2'),   //硅基获取设备列表route
 
         'cgmWithdrawFromMail' => env('CGM_WITHDRAW_FROM_MAIL', 'runjoey@163.com'),    //提现申请发出邮件地址
-        'cgmWithdrawToMail' => env('CGM_WITHDRAW_TO_MAIL', 'chengzhxu@163.com'),    //提现申请接收邮件地址
+        'cgmWithdrawToMail'   => env('CGM_WITHDRAW_TO_MAIL', 'chengzhxu@163.com'),    //提现申请接收邮件地址
     ],
 ];

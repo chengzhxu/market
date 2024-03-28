@@ -70,6 +70,20 @@ class UsersModel extends BaseModel
         return $db->get($fields)->first() ?? [];
     }
 
+    public function findUserRoleByAccountId($userAccountId = 0, $fields = ['user.*'])
+    {
+        if ( !$userAccountId) return [];
+
+        $where = ['user.account_id' => $userAccountId];
+
+        $db = DB::connection($this->conn)
+            ->table($this->tableName . ' as user')
+            ->leftJoin('market_sfe_role as role', 'user.role_id', '=', 'role.id')
+            ->where($where);
+
+        return $db->get($fields)->first() ?? [];
+    }
+
 
     /**
      * 获取用户列表
@@ -232,5 +246,18 @@ class UsersModel extends BaseModel
             ->join('market_qywecaht_users as qy', 'u.mobile', '=', 'qy.mobile')
             ->where($filter)
             ->first($fields);
+    }
+
+
+    public function getUserByTeam($teamId = 0, $fields = ['u.*'])
+    {
+        if ( !$teamId) return [];
+
+        $where = ['u.team_id' => $teamId];
+
+        return DB::connection($this->conn)
+            ->table($this->tableName . ' as u')
+            ->leftJoin('market_sfe_role as r', 'u.role_id', '=', 'r.id')
+            ->where($where)->get($fields)->toArray();
     }
 }
