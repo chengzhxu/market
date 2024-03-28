@@ -14,11 +14,13 @@ use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskRecordsModel;
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\ReportsModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
+use App\Http\Index\V1\Models\SFE\TeamSettingModel;
 use App\Http\Index\V1\Models\SFE\UsersModel;
 use App\Http\Index\V1\Services\Asset\YlyxuefenService;
 use App\Http\Index\V1\Services\Common\MiddleService;
 use App\Http\Index\V1\Services\GjService;
 use App\Http\Index\V1\Services\SFE\DistributionService;
+use App\Http\Index\V1\Services\SFE\UsersService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -711,43 +713,139 @@ class CgmService
             'd.is_effective'   => 1,
             'r.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
         ];
-        $fields = ['d.user_id', 'd.user_accountid', 'r.jifen_effect_days', 'r.role_jifen_code'];
+        $fields = ['d.user_id', 'd.user_accountid', 'r.jifen_effect_days', 'r.role_jifen_code', 'u.team_id as teamId'];
         $user   = (new DistributionModel())->getDisItem($where, $fields);
-        if ( !$user) return FALSE;
+        if ( !$user) {          //给到默认 PC
+            $pcAccountId = $this->cgmConfig['defaultPcAccountId'];
+            if ( !$pcAccountId) return FALSE;
 
-        if ($item->score) {
-            $jifenParams = [
-//                'orderno'            => $deviceCode,
-                'remark'             => $remark,
-                'module'             => 'market',
-                'store_id'           => $user->role_jifen_code,
-                'account_id'         => $user->user_accountid,
-                'score'              => $item->score,
-                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifen_effect_days * 86400),
-                'remark'             => $item->title,
-                'consumerid'         => $consumerAccountId
+            $fields = [
+                'user.id as user_id', 'user.account_id as user_accountid', 'user.team_id as teamId',
+                'role.jifen_effect_days', 'role.role_jifen_code'
             ];
-            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
-            Log::info('cgmConsumerIssueRewards', [$jifenParams, $jifenRes]);
-
-            if ($jifenRes['code'] != 200) $flag = FALSE;
+            $user   = (new UsersModel())->findUserRoleByAccountId($pcAccountId, $fields);
         }
 
-        //发放 pc 佣金
-        $data = [
-            'user_id'             => $user->user_id,
-            'hcp_account_id'      => $docAccountId,
-            'account_id'          => $user->user_accountid,
-            'consumer_account_id' => $consumerAccountId,
-            'item_id'             => $deviceCode,
-            'score'               => $item->score,
-            'title'               => 'CGM_' . $item->title,
-            'reward_res'          => 2,
-            'type'                => ReportsModel::TYPE_CGM
-        ];
-        (new ReportsModel())->addDataGetId($data);
+        $this->grantSalesScore($user, $item->score, $consumerAccountId, $docAccountId, $deviceCode, $remark, $item->title);
 
         return TRUE;
+    }
+
+    //团队分佣 （上级分完，剩余全部分给当前 pc，同级不分）
+    private function grantSalesScore($user = NULL, $score = 0, $consumerAccountId = 0, $docAccountId = 0, $deviceCode = NULL, $remark = '', $itemTitle = '')
+    {
+        if ( !$user || !$consumerAccountId) return FALSE;
+
+        $reportModel = new ReportsModel();
+        $reScore     = $score;
+        if ( !empty($user->teamId)) {
+            $teamSetting = (new TeamSettingModel())->queryTeamReward(['team_id' => $user->teamId, 'reward_type' => 'sellGoods']);
+
+            if ( !empty($teamSetting->reward_setting)) {
+                $scoreSetting = json_decode($teamSetting->reward_setting, TRUE);
+                krsort($scoreSetting);
+                $userTeams  = (new UsersService())->getUserTeams($user->teamId);
+                $userParent = [];
+                (new UsersService())->getUserParent($user->user_id, $userParent);
+
+                $userLevelCount = [];
+                foreach ($userTeams as $ut) {
+                    if (isset($userLevelCount[$ut->level])) {
+                        $userLevelCount[$ut->level]++;
+                    } else {
+                        $userLevelCount[$ut->level] = 1;
+                    }
+                }
+
+                $myLevel = 99;
+                if (isset($userTeams[$user->user_accountid])) {
+                    $myLevel = $userTeams[$user->user_accountid]->level;
+                }
+
+                $fields      = ['u.id', 'u.account_id', 'r.role_jifen_code', 'r.jifen_effect_days'];
+                $userRoles   = (new UsersModel())->getUserByTeam($user->teamId, $fields);
+                $userRoleArr = [];
+                foreach ($userRoles as $ur) {
+                    $userRoleArr[$ur->account_id] = $ur;
+                }
+
+                foreach ($userParent as $list) {
+                    $userLevel = $userTeams[$list->account_id]->level;
+
+                    if ( !isset($scoreSetting[$userLevel]) || empty($scoreSetting[$userLevel]) || $userLevel >= $myLevel) {
+                        continue;
+                    }
+
+                    $userRole = !empty($userRoleArr[$list->account_id]) ? $userRoleArr[$list->account_id] : [];
+                    if ( !$userRole) continue;
+
+                    $levelScore = $score * ($scoreSetting[$userLevel] / 100);
+                    if (isset($userLevelCount[$userLevel]) && $userLevelCount[$userLevel] > 1) {
+                        $levelScore = sprintf("%.2f", $levelScore / $userLevelCount[$userLevel]);
+                    }
+
+                    if ($levelScore >= 0) {
+                        if ($levelScore > 0) {
+                            $jifenParams = [
+                                'remark'             => $remark,
+                                'module'             => 'market',
+                                'store_id'           => $userRole->role_jifen_code,
+                                'account_id'         => $userRole->account_id,
+                                'score'              => $levelScore,
+                                'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $userRole->jifen_effect_days * 86400),
+                                'consumerid'         => $consumerAccountId
+                            ];
+                            $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
+                            Log::info('grantSalesScoreTeam', [$jifenParams, $jifenRes]);
+                        }
+
+                        $data = [
+                            'user_id'             => $userRole->id,
+                            'hcp_account_id'      => $docAccountId,
+                            'account_id'          => $userRole->account_id,
+                            'consumer_account_id' => $consumerAccountId,
+                            'item_id'             => $deviceCode,
+                            'score'               => $levelScore,
+                            'title'               => 'CGM_' . $itemTitle,
+                            'reward_res'          => 2,
+                            'type'                => ReportsModel::TYPE_CGM
+                        ];
+                        $reportModel->addDataGetId($data);
+
+                        $reScore = $reScore - $levelScore;
+                    }
+                }
+            }
+        }
+
+        if ($reScore >= 0) {
+            if ($reScore > 0) {
+                $jifenParams = [
+                    'remark'             => $remark,
+                    'module'             => 'market',
+                    'store_id'           => $user->role_jifen_code,
+                    'account_id'         => $user->user_accountid,
+                    'score'              => $reScore,
+                    'effectiveStartTime' => date("Y-m-d 23:59:00", time() + $user->jifen_effect_days * 86400),
+                    'consumerid'         => $consumerAccountId
+                ];
+                $jifenRes    = (new YlyxuefenService())->addXuefen($jifenParams);
+                Log::info('grantSalesScorePc', [$jifenParams, $jifenRes]);
+            }
+
+            $data = [
+                'user_id'             => $user->user_id,
+                'hcp_account_id'      => $docAccountId,
+                'account_id'          => $user->user_accountid,
+                'consumer_account_id' => $consumerAccountId,
+                'item_id'             => $deviceCode,
+                'score'               => $reScore,
+                'title'               => 'CGM_' . $itemTitle,
+                'reward_res'          => 2,
+                'type'                => ReportsModel::TYPE_CGM
+            ];
+            $reportModel->addDataGetId($data);
+        }
     }
 
     /**
