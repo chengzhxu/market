@@ -488,13 +488,13 @@ class CgmService
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
                     $deviceName   = !empty($content['deviceName']) ? $content['deviceName'] : '';    //设备名称
                     $blueToothNum = !empty($content['blueToothNum']) ? $content['blueToothNum'] : '';    //蓝牙连接码
-                    $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
+                    $deviceStatus = isset($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
                     $flag         = $this->cgmAddDevice($bizId, $deviceId, $deviceName, $deviceStatus, $blueToothNum);
                     break;
                 case 20902:
                     if ( !empty($content['bizId'])) $bizId = $content['bizId'];
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
-                    $deviceStatus = !empty($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
+                    $deviceStatus = isset($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
                     //todo check 设备佩戴起止时间 enableTime（判断新老用户）
                     $flag = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
                     break;
