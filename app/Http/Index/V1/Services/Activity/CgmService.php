@@ -982,13 +982,19 @@ class CgmService
 
             if ( !$userId) return [];
 
-            $where  = [
+            $userModel = new UsersModel();
+            $where     = [
                 'user.id'             => $userId,
                 'role.role_jifen_key' => RoleModel::CGM_GJ_KEY                  //todo 硅基key
             ];
-            $fields = ['user.account_id', 'user.team_id as teamId'];
-            $user   = (new UsersModel())->findUser($where, $fields);
+            $fields    = ['user.account_id', 'user.team_id as teamId'];
+            $user      = $userModel->findUser($where, $fields);
             if ( !$user || !$user->teamId) return [];
+
+            //获取团队当前pc的下级（含跨级）
+            $childRes     = (new UsersService())->getUserChildByTeam($user->teamId, $userId);
+            $childIdArr   = array_column($childRes, 'id');
+            $childIdArr[] = $userId;
 
             $totalScore = (new ReportsModel())->sumTeamScore($user->teamId, $startTime, $endTime);  //团队总佣金
             $hcpCount   = (new DistributionModel())->getTeamHcpCounts($user->teamId, $startTime, $endTime);   //招募hcp数量
@@ -997,12 +1003,12 @@ class CgmService
                 $ucWhere[] = ['join_team_time', '>=', $startTime];
                 $ucWhere[] = ['join_team_time', '<=', $endTime];
             }
-            $userCount     = (new UsersModel())->getUserCounts($ucWhere);       //pc注册数
+            $userCount     = $userModel->getUserCounts($ucWhere);       //pc注册数
             $bindCount     = (new CgmActivityBindModel())->countBindByTeam($user->teamId, $startTime, $endTime);    //绑定用户数
             $recordModel   = new CgmActivityRecordsModel();
             $activateCount = $recordModel->activateCountByTeam($user->teamId, $startTime, $endTime); //激活设备数
 
-            $list = $recordModel->getPcDataByTeam($user->teamId, $startTime, $endTime, $page, $pageSize);
+            $list = $recordModel->getPcDataByTeam($user->teamId, $childIdArr, $startTime, $endTime, $page, $pageSize);
             foreach ($list as &$row) {
                 if ( !empty($row->mobile)) $row->mobile = substr_replace($row->mobile, '****', 3, 4);
                 $row->totalScore  = number_format($row->totalScore);
