@@ -584,6 +584,7 @@ class CgmService
 
             $isFinish = $deviceStatus == 0 ? 1 : 0;
             $set      = [];
+            $rId      = 0;
             if ( !$task) {            //添加一条完成记录
                 $itemWhere = ['type' => $taskType];
                 if ($cgm) $itemWhere['cgm_id'] = $cgm->id;
@@ -601,7 +602,7 @@ class CgmService
                         'is_finish'           => 0,
                         'finish_time'         => date("Y-m-d H:i:s")
                     ];
-                    $rModel->addData($record);
+                    $rId    = $rModel->addData($record);
                     if ($isFinish) {
                         $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
                         if ( !$flag) return FALSE;
@@ -620,10 +621,12 @@ class CgmService
                 $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
                 if ( !$flag) return FALSE;
 
+                $rId              = $task->id;
                 $set['is_finish'] = $isFinish;
             }
 
-            if ($set) $bindModel->updateData($where, $bindSet);
+            if ($bindSet) $bindModel->updateData($where, $bindSet);
+            if ($set && $rId) $rModel->updateData(['id' => $rId], $set);
         } catch (\Exception $e) {
             Log::error(__METHOD__, ['errMsg' => $e->getMessage(), 'errLine' => $e->getLine()]);
 
