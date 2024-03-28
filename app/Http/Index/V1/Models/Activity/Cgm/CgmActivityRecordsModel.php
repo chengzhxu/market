@@ -168,10 +168,10 @@ class CgmActivityRecordsModel
         $arType  = CgmActivityItemModel::TASK_TYPE_AR;
         $spage   = ($page - 1) * $pageSize;
 
-        $crWhere = "";
+        $crWhere   = "";
         $bindWhere = "";
-        if($startTime && $endTime) {
-            $crWhere = " and cr.finish_time >= '{$startTime}' and cr.finish_time <= '{$endTime}' ";
+        if ($startTime && $endTime) {
+            $crWhere   = " and cr.finish_time >= '{$startTime}' and cr.finish_time <= '{$endTime}' ";
             $bindWhere = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
         }
 
@@ -200,12 +200,12 @@ class CgmActivityRecordsModel
                 from market_sfe_distribution dis
                 left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
 
-        $where     = " where dis.user_id = {$userId} {$bindWhere} ";
+        $where = " where dis.user_id = {$userId} {$bindWhere} ";
 
         $orderBy = " order by ";
         switch ($orderType) {
             case 0:                     //招募时间
-                $orderBy   .= " dis.create_time ";
+                $orderBy .= " dis.create_time ";
                 break;
             case 1:                     //绑定用户数
                 $orderBy .= " bindCount ";
@@ -251,8 +251,9 @@ class CgmActivityRecordsModel
 
     /**
      * 获取指定团队 pc 行为数据
-    */
-    public function getPcDataByTeam($teamId = 0, $startTime = NULL, $endTime = NULL, $page = 1, $pageSize = 10){
+     */
+    public function getPcDataByTeam($teamId = 0, $childIdArr = [], $startTime = NULL, $endTime = NULL, $page = 1, $pageSize = 10)
+    {
         if ( !$teamId) return 0;
 
         $eduType = CgmActivityItemModel::TASK_TYPE_EDU;
@@ -262,14 +263,19 @@ class CgmActivityRecordsModel
         $spage   = ($page - 1) * $pageSize;
 
         $scoreWhere = "";
-        $hcpWhere = "";
-        $bindWhere = "";
-        $taskWhere = "";
-        if($startTime && $endTime) {
+        $hcpWhere   = "";
+        $bindWhere  = "";
+        $taskWhere  = "";
+        if ($startTime && $endTime) {
             $scoreWhere = " and create_time >= '{$startTime}' and create_time <= '{$endTime}' ";
-            $hcpWhere = " and scan_time >= '{$startTime}' and scan_time <= '{$endTime}' ";
-            $bindWhere = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
-            $taskWhere = " and r.finish_time >= '{$startTime}' and r.finish_time <= '{$endTime}' ";
+            $hcpWhere   = " and scan_time >= '{$startTime}' and scan_time <= '{$endTime}' ";
+            $bindWhere  = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
+            $taskWhere  = " and r.finish_time >= '{$startTime}' and r.finish_time <= '{$endTime}' ";
+        }
+
+        $childIds = "";
+        if ($childIdArr) {
+            $childIds = implode(',', $childIdArr);
         }
 
         $sql = "select
@@ -281,17 +287,21 @@ class CgmActivityRecordsModel
                 where rep.user_id = u.id and rep.reward_res = 2 and rep.type = 1 {$scoreWhere} ) orderNum,
                 (select count(id) from market_sfe_distribution
                 where user_id = u.id {$hcpWhere} ) hcpCount,
-                (select count(id)  from market_sfe_cgm_consumer_bind bind
-                where bind.hcp_account_id = u.account_id {$bindWhere} ) bindCount,
+                (select count(bind.id)  from market_sfe_cgm_consumer_bind bind
+                inner join market_sfe_distribution dis on dis.hcp_accountid = bind.hcp_account_id
+                where dis.user_accountid = u.account_id {$bindWhere} ) bindCount,
                 (select count(r.id)  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
-                where r.hcp_account_id = u.account_id and item.type = 0 and r.is_finish = {$eduType} {$taskWhere} ) eduCount,
+                inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
+                where dis.user_accountid = u.account_id and item.type = 0 and r.is_finish = {$eduType} {$taskWhere} ) eduCount,
                 (select count(DISTINCT r.device_code )  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
-                where r.hcp_account_id = u.account_id and item.type in ($anType,$aoType,$arType)
+                inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
+                where dis.user_accountid = u.account_id and item.type in ($anType,$aoType,$arType)
                 and r.is_finish = 1 {$taskWhere} ) deviceCount
                 from market_sfe_users u where u.team_id = {$teamId}
-                group by u.id order by u.join_team_time desc limit {$spage},{$pageSize} ";
+                and u.id in ({$childIds})
+                group by u.id order by u.join_team_time desc ";
 
         return DB::connection($this->conn)->select($sql);
     }

@@ -285,7 +285,7 @@ class UsersService extends BaseService
     /**
      * 获取指定团队用户的所有下级（包含跨级）
      */
-    private function getUserChildByTeam($teamId = 0, $userId = 0)
+    public function getUserChildByTeam($teamId = 0, $userId = 0)
     {
         $result = [];
 
