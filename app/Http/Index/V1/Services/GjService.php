@@ -72,8 +72,8 @@ class GjService
         $result = json_decode($result, TRUE);
         if (empty($result) || $result['code'] != 200 || empty($result['data'])) return [];
 
-        $data = json_decode($result['data'], TRUE);
+//        $data = json_decode($result['data'], TRUE);
 
-        return !empty($data['records']) ? $data['records'] : [];
+        return !empty($result['data']['records']) ? $result['data']['records'] : [];
     }
 }
