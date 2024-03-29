@@ -520,7 +520,7 @@ class CgmService
         //获取用户信息
         $bindModel  = new CgmActivityBindModel();
         $where      = ['consumer_account_id' => $thirdBizId];
-        $bindFields = ['consumer_account_id', 'biz_id', 'is_new', 'activate_time', 'hcp_account_id'];
+        $bindFields = ['consumer_account_id', 'biz_id', 'is_new', 'activate_time', 'hcp_account_id', 'bind_time'];
         $consumer   = $bindModel->fetchRow($where, $bindFields);
 
         Log::info(__METHOD__, ['consumerInfo' => $consumer]);
