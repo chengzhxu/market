@@ -1058,11 +1058,13 @@ class CgmService
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
-        ini_set('SMTP','smtp.163.com');//发件SMTP服务器
+        ini_set("SMTP", "smtp.163.com");
 
-        ini_set('smtp_port',25);//发件SMTP服务器端口
+        ini_set("smtp_port", "465");
 
-        ini_set('sendmail_from',$this->cgmConfig['cgmWithdrawFromMail']);//发件人邮箱
+        ini_set("auth_username", $this->cgmConfig['cgmWithdrawFromMail']);
+
+        ini_set("auth_password", "1352546.asd");
 
 
         $user = (new UsersModel())->findUserById($userId);

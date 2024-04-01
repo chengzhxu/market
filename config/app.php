@@ -303,7 +303,7 @@ return [
         'gjAuthRoute'        => env('CGM_GJ_AUTH_ROUTE', '/open/merchant/token'),   //硅基授权route
         'gjGetDeviceRoute'   => env('CGM_GJ_GET_DEVICE_ROUTE', '/open/device/list/v2'),   //硅基获取设备列表route
 
-        'cgmWithdrawFromMail' => env('CGM_WITHDRAW_FROM_MAIL', '544131893@qq.com'),    //提现申请发出邮件地址
+        'cgmWithdrawFromMail' => env('CGM_WITHDRAW_FROM_MAIL', 'lemontree_x@163.com'),    //提现申请发出邮件地址
         'cgmWithdrawToMail'   => env('CGM_WITHDRAW_TO_MAIL', 'chengzhxu@163.com'),    //提现申请接收邮件地址
     ],
 ];
