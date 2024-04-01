@@ -1058,9 +1058,6 @@ class CgmService
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
-        ini_set('SMTP_PORT', 465);
-        ini_set('SMTPSecure', 'ssl');
-
         $user = (new UsersModel())->findUserById($userId);
         if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
         if ( !$user->is_enable) return ['code' => 850003, 'msg' => '用户未启用，请联系管理员'];
@@ -1071,18 +1068,26 @@ class CgmService
         // 设置邮件头部信息
         $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'];
 
-        $flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
+        if (@mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers) === FALSE) {
+            throw new \Exception(
+                'withdrawErr'
+                . (@error_get_last()['信息'] ?? '')
+            );
+
+            return ['code' => 850004, 'msg' => '申请失败'];
+        }
+
+        //$flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
 
         $mailParams = [
             'toMail'  => $this->cgmConfig['cgmWithdrawToMail'],
             'subject' => $subject,
             'text'    => $text,
-            'headers' => $headers,
-            'flag'    => $flag
+            'headers' => $headers
         ];
         Log::info(__METHOD__, ['mailParams' => $mailParams]);
 
-        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+//        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
 
         return ['code' => 200, 'msg' => '申请成功'];
     }
