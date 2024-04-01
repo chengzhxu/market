@@ -1058,15 +1058,6 @@ class CgmService
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
-        ini_set("SMTP", "smtp.163.com");
-
-        ini_set("smtp_port", "465");
-
-        ini_set("auth_username", $this->cgmConfig['cgmWithdrawFromMail']);
-
-        ini_set("auth_password", "1352546.asd");
-
-
         $user = (new UsersModel())->findUserById($userId);
         if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
         if ( !$user->is_enable) return ['code' => 850003, 'msg' => '用户未启用，请联系管理员'];
@@ -1075,29 +1066,23 @@ class CgmService
         $text    = $user->real_name . "（" . $user->mobile . "）" . "申请提现!";
 
         // 设置邮件头部信息
-        $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'];
+        $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'] . "\r\n";
+        $headers .= "Reply-To: " . $this->cgmConfig['cgmWithdrawFromMail'] . "\r\n";
+        $headers .= "MIME-Version: 1.0" . "\r\n";
+        $headers .= "Content-type: text/html; charset=UTF-8" . "\r\n";
 
-        if (@mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers) === FALSE) {
-//            throw new \Exception(
-//                'withdrawErr'
-//                . (@error_get_last()['信息'] ?? '')
-//            );
-            Log::info(__METHOD__, ['withdrawErr' => @error_get_last()]);
-
-            return ['code' => 850004, 'msg' => '申请失败'];
-        }
-
-        //$flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
+        $flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
 
         $mailParams = [
             'toMail'  => $this->cgmConfig['cgmWithdrawToMail'],
             'subject' => $subject,
             'text'    => $text,
-            'headers' => $headers
+            'headers' => $headers,
+            'flag'    => $flag
         ];
         Log::info(__METHOD__, ['mailParams' => $mailParams]);
 
-//        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
 
         return ['code' => 200, 'msg' => '申请成功'];
     }
