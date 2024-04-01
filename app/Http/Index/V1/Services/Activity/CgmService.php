@@ -1069,10 +1069,11 @@ class CgmService
         $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'];
 
         if (@mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers) === FALSE) {
-            throw new \Exception(
-                'withdrawErr'
-                . (@error_get_last()['信息'] ?? '')
-            );
+//            throw new \Exception(
+//                'withdrawErr'
+//                . (@error_get_last()['信息'] ?? '')
+//            );
+            Log::info(__METHOD__, ['withdrawErr' => @error_get_last()]);
 
             return ['code' => 850004, 'msg' => '申请失败'];
         }
