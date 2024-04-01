@@ -1069,6 +1069,16 @@ class CgmService
         $headers = "From: " . $this->cgmConfig['cgmWithdrawFromMail'];
 
         $flag = mail($this->cgmConfig['cgmWithdrawToMail'], $subject, $text, $headers);
+
+        $mailParams = [
+            'toMail'  => $this->cgmConfig['cgmWithdrawToMail'],
+            'subject' => $subject,
+            'text'    => $text,
+            'headers' => $headers,
+            'flag'    => $flag
+        ];
+        Log::info(__METHOD__, ['mailParams' => $mailParams]);
+
         if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
 
         return ['code' => 200, 'msg' => '申请成功'];
