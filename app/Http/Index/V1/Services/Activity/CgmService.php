@@ -1006,7 +1006,7 @@ class CgmService
             $childIdArr   = array_column($childRes, 'id');
             $childIdArr[] = $userId;
 
-            $totalScore = (new ReportsModel())->sumTeamScore($user->teamId, $startTime, $endTime);  //团队总佣金
+            $totalScore = (new ReportsModel())->sumTeamScore($user->teamId, $childIdArr, $startTime, $endTime);  //团队总佣金
             $hcpCount   = (new DistributionModel())->getTeamHcpCounts($user->teamId, $startTime, $endTime);   //招募hcp数量
             $ucWhere    = [['team_id', '=', $user->teamId]];
             if ($startTime && $endTime) {
@@ -1021,7 +1021,7 @@ class CgmService
             $list = $recordModel->getPcDataByTeam($user->teamId, $childIdArr, $startTime, $endTime, $page, $pageSize);
             foreach ($list as &$row) {
                 if ( !empty($row->mobile)) $row->mobile = substr_replace($row->mobile, '****', 3, 4);
-                $row->totalScore  = number_format($row->totalScore);
+                $row->totalScore  = number_format($row->totalScore, 2);
                 $row->hcpCount    = number_format($row->hcpCount);
                 $row->bindCount   = number_format($row->bindCount);
                 $row->eduCount    = number_format($row->eduCount);
@@ -1036,7 +1036,7 @@ class CgmService
             }
 
             return [
-                'totalScore'    => number_format($totalScore),
+                'totalScore'    => number_format($totalScore, 2),
                 'hcpCount'      => number_format($hcpCount),
                 'userCount'     => number_format($userCount),
                 'bindCount'     => number_format($bindCount),

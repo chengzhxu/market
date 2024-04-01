@@ -71,7 +71,7 @@ class ReportsModel extends BaseModel
         return DB::connection()->table($this->tableName)->where($where)->sum('score');
     }
 
-    public function sumTeamScore($teamId = 0, $startTime = NULL, $endTime = NULL)
+    public function sumTeamScore($teamId = 0, $childIdArr = [], $startTime = NULL, $endTime = NULL)
     {
         if ( !$teamId) return 0;
 
@@ -84,9 +84,13 @@ class ReportsModel extends BaseModel
             $where[] = ['r.create_time', '<=', $endTime];
         }
 
-        return DB::connection()
+        $db = DB::connection()
             ->table($this->tableName . ' as r')
             ->join('market_sfe_users as u', 'u.id', '=', 'r.user_id')
-            ->where($where)->sum('r.score');
+            ->where($where);
+
+        if ($childIdArr) $db->whereIn('r.user_id', $childIdArr);
+
+        return $db->sum('r.score');
     }
 }
