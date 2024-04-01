@@ -218,6 +218,7 @@ class CgmService
             $record  = [
                 'hcp_account_id'      => $docAccountId,
                 'consumer_account_id' => $consumerAccountId,
+                'status'              => CgmActivityRecordsModel::STATUS_ON
             ];
             foreach ($items as $item) {
                 $record['cgm_item_id'] = $item->id;
@@ -271,6 +272,7 @@ class CgmService
             }
             foreach ($records as &$row) {
                 $row->showTime = $row->isFinish == 1 ? $row->finishTime : $row->createTime;
+                $row->showTime = date("Y-m-d", strtotime($row->showTime));
 
                 if (isset($consumerArr[$row->consumerAccountId])) {
                     $row = array_merge((array)$row, $consumerArr[$row->consumerAccountId]);
@@ -545,8 +547,16 @@ class CgmService
             }
 
             $set['is_new'] = $isNew;
-
             $bindModel->updateData($where, $set);
+
+            //新客 - 下架老客激活任务 or 老客 - 下架新客激活任务
+            $itemType = $isNew ? CgmActivityItemModel::TASK_TYPE_AO : CgmActivityItemModel::TASK_TYPE_AN;
+            $item     = (new CgmActivityItemModel())->fetchRow(['type' => $itemType], ['id']);
+            if ($item) {
+                $rWhere = ['consumer_account_id' => $thirdBizId, 'cgm_item_id' => $item->id];
+                $rSet   = ['status' => CgmActivityRecordsModel::STATUS_OFF];
+                (new CgmActivityRecordsModel())->updateData($rWhere, $rSet);
+            }
         }
 
         return TRUE;

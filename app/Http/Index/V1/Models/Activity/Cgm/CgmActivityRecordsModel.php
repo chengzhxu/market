@@ -9,10 +9,15 @@ class CgmActivityRecordsModel
     protected $conn = 'db_conf';
     protected $tabName = 'market_sfe_cgm_activity_records';
 
+    const STATUS_OFF = 0;
+    const STATUS_ON = 1;
+
 
     public function fetchRow($where = [], $fields = ['*'])
     {
         if ($where) return [];
+
+        $where['status'] = self::STATUS_ON;
 
         return DB::connection($this->conn)->table($this->tabName)->where($where)->first($fields);
     }
@@ -20,6 +25,8 @@ class CgmActivityRecordsModel
     public function addData($data = [])
     {
         if ( !$data) return FALSE;
+
+        $data['status'] = self::STATUS_ON;
 
         return DB::connection($this->conn)->table($this->tabName)->insertGetId($data);
     }
@@ -42,6 +49,8 @@ class CgmActivityRecordsModel
     {
         if ( !$where) return [];
 
+        $where['status'] = self::STATUS_ON;
+
         return DB::connection($this->conn)->table($this->tabName)
             ->where($where)->count('id');
     }
@@ -56,6 +65,7 @@ class CgmActivityRecordsModel
         $where = [
             ['dis.user_id', '=', $userId],
             ['r.is_finish', '=', 1],
+            ['r.status', '=', self::STATUS_ON],
             ['item.type', '=', CgmActivityItemModel::TASK_TYPE_EDU],
         ];
         if ($startTime && $endTime) {
@@ -78,7 +88,7 @@ class CgmActivityRecordsModel
         if ( !$userId) return 0;
 
         $eduType = CgmActivityItemModel::TASK_TYPE_EDU;
-        $where   = " dis.user_id = {$userId} and r.is_finish = 1 and item.type <> {$eduType}  ";
+        $where   = " dis.user_id = {$userId} and r.is_finish = 1 and r.status = 1 and item.type <> {$eduType}  ";
         if ($startTime && $endTime) {
             $where .= " and r.finish_time >= '$startTime' and r.finish_time <= '$endTime' ";
         }
@@ -96,6 +106,8 @@ class CgmActivityRecordsModel
     {
         if ( !$where) return [];
 
+        $where['status'] = self::STATUS_ON;
+
         return DB::connection($this->conn)->table($this->tabName)
             ->where($where)->sum('credits');
     }
@@ -107,7 +119,10 @@ class CgmActivityRecordsModel
     {
         if ( !$docAccountId) return [];
 
-        $where = ['r.hcp_account_id' => $docAccountId];
+        $where = [
+            'r.hcp_account_id' => $docAccountId,
+            'r.status'         => self::STATUS_ON
+        ];
         $order = 'r.create_time';
         switch ($type) {
             case 1:
@@ -141,6 +156,7 @@ class CgmActivityRecordsModel
 
         $where = [
             'r.consumer_account_id' => $consumerAccountId,
+            'r.status'              => self::STATUS_ON,
             'item.type'             => $type,
             'item.status'           => CgmActivityItemModel::TASK_STATUS_ON
         ];
@@ -179,23 +195,23 @@ class CgmActivityRecordsModel
                 dis.hcp_accountid hcpAccountId, count(DISTINCT bind.consumer_account_id) bindCount,
                 (select count(cr.id) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
-                where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
+                where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type = {$eduType})  eduCount,
                 (select count(DISTINCT cr.device_code) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
-                where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
+                where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type = {$anType})  anCount,
                 (select count(DISTINCT cr.device_code) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
-                where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
+                where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type = {$aoType})  aoCount,
                 (select count(DISTINCT cr.device_code) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
-                where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
+                where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type = {$arType})  arCount,
                 (select count(DISTINCT cr.device_code) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
-                where cr.hcp_account_id = dis.hcp_accountid and cr.is_finish = 1 {$crWhere}
+                where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type in ({$anType},{$aoType},{$arType}))  acCount
                 from market_sfe_distribution dis
                 left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
@@ -235,6 +251,7 @@ class CgmActivityRecordsModel
         $where   = [
             ['u.team_id', '=', $teamId],
             ['r.is_finish', '=', 1],
+            ['r.status', '=', self::STATUS_ON],
             ['item.type', '<>', $eduType]
         ];
         if ($startTime && $endTime) {
@@ -293,12 +310,13 @@ class CgmActivityRecordsModel
                 (select count(r.id)  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
                 inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
-                where dis.user_accountid = u.account_id and item.type = 0 and r.is_finish = {$eduType} {$taskWhere} ) eduCount,
+                where dis.user_accountid = u.account_id and item.type = {$eduType} and r.status = 1
+                and r.is_finish = 1 {$taskWhere} ) eduCount,
                 (select count(DISTINCT r.device_code )  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
                 inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
                 where dis.user_accountid = u.account_id and item.type in ($anType,$aoType,$arType)
-                and r.is_finish = 1 {$taskWhere} ) deviceCount
+                and r.is_finish = 1 and r.status = 1 {$taskWhere} ) deviceCount
                 from market_sfe_users u where u.team_id = {$teamId}
                 and u.id in ({$childIds})
                 group by u.id order by u.join_team_time desc ";
