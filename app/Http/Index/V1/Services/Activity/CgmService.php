@@ -1058,6 +1058,9 @@ class CgmService
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
+        ini_set('SMTP_PORT', 465);
+        ini_set('SMTPSecure', 'ssl');
+
         $user = (new UsersModel())->findUserById($userId);
         if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
         if ( !$user->is_enable) return ['code' => 850003, 'msg' => '用户未启用，请联系管理员'];
