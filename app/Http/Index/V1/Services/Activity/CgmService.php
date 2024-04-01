@@ -328,7 +328,7 @@ class CgmService
             }
 
             $doctorInfo = $docAccountId ? (new MiddleService())->getMiddleDocInfo($docAccountId) : [];
-            $bannerList = (new CgmTaskBannerModel())->fetchList(['picture', 'link']);
+            $bannerList = (new CgmTaskBannerModel())->fetchList(['title' ,'desc', 'picture', 'link']);
 
             return [
                 'taskList'     => $taskList,
