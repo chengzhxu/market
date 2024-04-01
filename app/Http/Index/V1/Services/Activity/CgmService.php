@@ -1058,6 +1058,13 @@ class CgmService
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
+        ini_set('SMTP','smtp.163.com');//发件SMTP服务器
+
+        ini_set('smtp_port',25);//发件SMTP服务器端口
+
+        ini_set('sendmail_from',$this->cgmConfig['cgmWithdrawFromMail']);//发件人邮箱
+
+
         $user = (new UsersModel())->findUserById($userId);
         if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
         if ( !$user->is_enable) return ['code' => 850003, 'msg' => '用户未启用，请联系管理员'];
