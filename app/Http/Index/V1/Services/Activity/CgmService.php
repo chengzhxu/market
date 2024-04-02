@@ -328,7 +328,7 @@ class CgmService
             }
 
             $doctorInfo = $docAccountId ? (new MiddleService())->getMiddleDocInfo($docAccountId) : [];
-            $bannerList = (new CgmTaskBannerModel())->fetchList(['title' ,'desc', 'picture', 'link']);
+            $bannerList = (new CgmTaskBannerModel())->fetchList(['title', 'desc', 'picture', 'link']);
 
             return [
                 'taskList'     => $taskList,
@@ -592,7 +592,7 @@ class CgmService
                 $task                     = $rModel->checkTask($consumer->consumer_account_id, $taskType);
             }
 
-            $isFinish = $deviceStatus == 0 ? 1 : 0;
+            $isFinish = 1;//$deviceStatus == 0 ? 1 : 0;
             $set      = [];
             $rId      = 0;
             if ( !$task) {            //添加一条完成记录
@@ -663,7 +663,7 @@ class CgmService
             $rModel  = new CgmActivityRecordsModel();
             $rFields = ['credits', 'is_finish', 'device_status'];
             $record  = $rModel->fetchRow(['device_code' => $deviceId], $rFields);
-            if ( !$record || $record->credits == 0 || $record->is_finish == 1 || $record->device_status == 0) return FALSE;
+            if ( !$record || $record->credits == 0 || $record->is_finish == 1) return TRUE;
 
             $cgm = (new CgmActivityModel())->findActivityInfo();
             if ( !$cgm) return FALSE;
