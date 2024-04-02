@@ -15,7 +15,7 @@ class CgmActivityRecordsModel
 
     public function fetchRow($where = [], $fields = ['*'])
     {
-        if ($where) return [];
+        if ( !$where) return [];
 
         $where['status'] = self::STATUS_ON;
 
@@ -123,14 +123,14 @@ class CgmActivityRecordsModel
             'r.hcp_account_id' => $docAccountId,
             'r.status'         => self::STATUS_ON
         ];
-        $order = 'r.create_time';
+        $order = 'r.finish_time';
         switch ($type) {
             case 1:
                 $where['r.is_finish'] = 1;
-                $order                = 'r.finish_time';
                 break;
             case  2:
                 $where['r.is_finish'] = 0;
+                $order                = 'r.create_time';
         }
         $fields = ['r.consumer_account_id as consumerAccountId', 'r.credits', 'r.is_finish as isFinish',
             'r.finish_time as finishTime', 'r.create_time as createTime', 'item.title', 'item.desc'
@@ -142,7 +142,8 @@ class CgmActivityRecordsModel
             ->where($where)
             ->select($fields)
             ->orderBy('r.is_finish', 'desc')
-            ->orderBy($order, 'desc');
+            ->orderBy($order, 'desc')
+            ->orderBy('r.create_time', 'desc');
 
         if ($page) $db->forPage($page, $pageSize);
 

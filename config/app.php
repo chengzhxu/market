@@ -292,7 +292,7 @@ return [
     //硅基活动
     'cgm_config'                     => [
         'officialAppid'      => env('CGM_OFFICIAL_APPID', 'wxfab41dce363cf682'),     //101公众号appid
-        'defaultDoctorId'    => env('CGM_DOCTOR_ID', '1273506918314360834'),     //默认医生ID
+        'defaultDoctorId'    => env('CGM_DOCTOR_ID', '1406855800478162946'),     //默认医生ID
         'defaultPcAccountId' => env('CGM_PC_ACCOUNT_ID', '1214457079921319937'),     //默认 PC accountId
         'cgmScoreRandomNum'  => env('CGM_SCORE_RANDOM_NUM', 3.88),                   //预计获得佣金随机数
         'gjAppKey'           => env('CGM_GJ_APPKEY', 'f4z4ck1zqo7bahfh'),        //硅基appKey
@@ -304,6 +304,6 @@ return [
         'gjGetDeviceRoute'   => env('CGM_GJ_GET_DEVICE_ROUTE', '/open/device/list/v2'),   //硅基获取设备列表route
 
         'cgmWithdrawFromMail' => env('CGM_WITHDRAW_FROM_MAIL', 'lemontree_x@163.com'),    //提现申请发出邮件地址
-        'cgmWithdrawToMail'   => env('CGM_WITHDRAW_TO_MAIL', 'chengzhxu@163.com'),    //提现申请接收邮件地址
+        'cgmWithdrawToMail'   => env('CGM_WITHDRAW_TO_MAIL', 'jiani.ren@doctopia.com.cn'),    //提现申请接收邮件地址
     ],
 ];
