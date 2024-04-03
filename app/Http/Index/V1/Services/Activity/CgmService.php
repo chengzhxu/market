@@ -11,6 +11,7 @@ use App\Http\Index\V1\Models\Activity\Cgm\CgmCallbackLogModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskBannerModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskModel;
 use App\Http\Index\V1\Models\Activity\Cgm\CgmTaskRecordsModel;
+use App\Http\Index\V1\Models\Activity\Cgm\CgmWithdrawApplyModel;
 use App\Http\Index\V1\Models\SFE\DistributionModel;
 use App\Http\Index\V1\Models\SFE\ReportsModel;
 use App\Http\Index\V1\Models\SFE\RoleModel;
@@ -359,7 +360,7 @@ class CgmService
             $bModel = new CgmActivityBindModel();
 
             $bind = $bModel->fetchRow(['consumer_account_id' => $consumerAccountId], ['hcp_account_id']);
-            if ( !$bind) return ['code' => 830001, 'msg' => '未找到对应的HCP信息'];
+            if ( !$bind) return ['code' => 830002, 'msg' => '未找到对应的HCP信息'];
 
             $rWhere   = ['consumer_id' => $consumerAccountId];
             $records  = $rModel->fetchList($rWhere, ['task_id']);
@@ -372,7 +373,8 @@ class CgmService
                     'task_id'        => $taskId
                 ];
                 $rModel->addData($record);
-                $this->completeDocTask($bind->hcp_account_id, $consumerAccountId);           //首次完成科教任务
+                $flag = $this->completeDocTask($bind->hcp_account_id, $consumerAccountId);           //首次完成科教任务
+                if ( !$flag) return ['code' => 830003, 'msg' => '任务完成失败'];
             }
 
             return ['code' => 200, 'msg' => ''];
@@ -615,7 +617,7 @@ class CgmService
                     $rId    = $rModel->addData($record);
                     if ($isFinish) {
                         $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
-                        if ( !$flag) return FALSE;
+                        if ( !$flag) return TRUE;       //回调返回成功，但是不执行逻辑
 
                         $set['is_finish'] = $isFinish;
                     }
@@ -629,7 +631,7 @@ class CgmService
                     'finish_time'    => date("Y-m-d H:i:s")
                 ];
                 $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
-                if ( !$flag) return FALSE;
+                if ( !$flag) return TRUE;       //回调返回成功，但是不执行逻辑
 
                 $rId              = $task->id;
                 $set['is_finish'] = $isFinish;
@@ -676,7 +678,7 @@ class CgmService
                     $taskType = $consumer->is_new == 1 ? CgmActivityItemModel::TASK_TYPE_AN : CgmActivityItemModel::TASK_TYPE_AO;
                 }
                 $flag = $this->issueRewards($consumer->consumer_account_id, $consumer->hcp_account_id, $cgm->id, $taskType, $deviceId);
-                if ( !$flag) return FALSE;
+                if ( !$flag) return TRUE;       //回调返回成功，但是不执行逻辑
 
                 $set['is_finish'] = 1;
             }
@@ -717,8 +719,9 @@ class CgmService
                 'score'      => $item->credits,
             ];
             $cRes     = (new YlyxuefenService())->addXuefen($cParams);
-
             Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
+
+            if ( !empty($cRes['code']) || $cRes['code'] != 200) return FALSE;
         }
 
         $where  = [
@@ -1082,7 +1085,19 @@ class CgmService
         ];
         Log::info(__METHOD__, ['mailParams' => $mailParams]);
 
-        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+//        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+
+        $logs = [
+            'user_id'         => $userId,
+            'user_account_id' => $user->account_id,
+            'real_name'       => $user->real_name,
+            'mobile'          => $user->mobile
+        ];
+        (new CgmWithdrawApplyModel())->addData($logs);
+
+        $content = "运营通知： \n有销售申请提现，销售信息如下\n姓名：{$user->real_name}\n电话：{$user->mobile}\n";
+
+        dingNotify($content, config('app.dingNotify.yunying_robot_token'));
 
         return ['code' => 200, 'msg' => '申请成功'];
     }
