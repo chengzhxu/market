@@ -84,8 +84,12 @@ class DistributionService
 
         $middleDocInfo = (new MiddleService())->getMiddleDocInfo($hcpAccountId);
 
-        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
-            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+//        if (empty($middleDocInfo) || $middleDocInfo['appVerifyStatus'] != 3) {
+//            return ['data' => [], 'code' => 76003, 'msg' => '您还未审核认证，暂不能参加此活动'];
+//        }
+
+        if ( !$middleDocInfo) {
+            return ['data' => [], 'code' => 76003, 'msg' => '未找到对应的用户信息'];
         }
 
         try {
