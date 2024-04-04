@@ -1105,6 +1105,6 @@ class CgmService
 
         dingNotify($content, config('app.dingNotify.yunying_robot_token'));
 
-        return ['code' => 200, 'msg' => '申请成功'];
+        return ['code' => 200, 'msg' => '申请成功！'];
     }
 }
