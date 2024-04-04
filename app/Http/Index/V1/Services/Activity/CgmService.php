@@ -1057,9 +1057,11 @@ class CgmService
     /**
      * 提现申请
      */
-    public function withdraw($userId)
+    public function withdraw($params, $userId)
     {
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
+
+        $type = !empty($params['type']) ? $params['type'] : 0;  //0:all; 1:只发送邮件
 
         $user = (new UsersModel())->findUserById($userId);
         if ( !$user) return ['code' => 850002, 'msg' => '未找到对应的用户信息'];
@@ -1085,7 +1087,11 @@ class CgmService
         ];
         Log::info(__METHOD__, ['mailParams' => $mailParams]);
 
-//        if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+        if ($type == 1) {
+            if ( !$flag) return ['code' => 850004, 'msg' => '申请失败'];
+
+            return ['code' => 200, 'msg' => '申请成功'];
+        }
 
         $logs = [
             'user_id'         => $userId,

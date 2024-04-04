@@ -282,7 +282,8 @@ class SalesEffectiveController extends BaseController
      */
     public function withdraw()
     {
-        $result = (new CgmService())->withdraw($this->sfeUser->id);
+        $params = $this->request->input();
+        $result = (new CgmService())->withdraw($params, $this->sfeUser->id);
 
         return $this->response([], $result['msg'], $result['code']);
     }
