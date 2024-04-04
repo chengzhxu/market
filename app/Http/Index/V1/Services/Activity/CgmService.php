@@ -1059,6 +1059,8 @@ class CgmService
      */
     public function withdraw($params, $userId)
     {
+        Log::info(__METHOD__, ['params' => $params]);
+
         if ( !$userId) ['code' => 850001, 'msg' => '参数传入失败'];
 
         $type = !empty($params['type']) ? $params['type'] : 0;  //0:all; 1:只发送邮件
