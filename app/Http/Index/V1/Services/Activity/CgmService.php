@@ -721,7 +721,7 @@ class CgmService
             $cRes     = (new YlyxuefenService())->addXuefen($cParams);
             Log::info('cgmConsumerIssueRewards', [$cParams, $cRes]);
 
-            if ( !empty($cRes['code']) || $cRes['code'] != 200) return FALSE;
+            if (empty($cRes['code']) || $cRes['code'] != 200) return FALSE;
         }
 
         $where  = [
