@@ -296,7 +296,7 @@ return [
         'defaultPcAccountId' => env('CGM_PC_ACCOUNT_ID', '1214457079921319937'),     //默认 PC accountId
         'cgmScoreRandomNum'  => env('CGM_SCORE_RANDOM_NUM', 3.88),                   //预计获得佣金随机数
         'gjAppKey'           => env('CGM_GJ_APPKEY', 'f4z4ck1zqo7bahfh'),        //硅基appKey
-        'secret'             => env('CGM_SIGN_SECRET', 'xQ5uG7fY4iX7zT4kS4qA4kN4oL5xW9eD'),      //密钥
+        'secret'             => env('CGM_SECRET', 'xQ5uG7fY4iX7zT4kS4qA4kN4oL5xW9eD'),      //密钥
         'signSecret'         => env('CGM_SIGN_SECRET', 'wW3yC8wU0lP8dP6u'),      //签名密钥
         'gjHost'             => env('CGM_GJ_HOST', 'https://api-open.sisensing.com'), //硅基请求地址
         'gjSyncUserRoute'    => env('CGM_GJ_SU_ROUTE', ''),                         //硅基同步用户route
