@@ -19,13 +19,13 @@ class YlyDcotorWxAuth
     public function handle(Request $request, Closure $next, $guard = NULL)
     {
         $yly_wxauth = $request->cookie('yly_auth');
-        $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
-
         if (strpos($request->userAgent(), 'MicroMessenger') !== FALSE) {
             // 微信下，非企业微信
             if (strpos($request->userAgent(), 'wxwork') === FALSE) {
+                empty($yly_wxauth) && $yly_wxauth = $request->header('token');
                 if (empty($yly_wxauth)) {
-                    return (new MiddleMpAuthService())->auth($request->url(), true, true);
+                    $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
+                    return (new MiddleMpAuthService())->auth($requestUrl, true, true);
                 }
 
                 $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
