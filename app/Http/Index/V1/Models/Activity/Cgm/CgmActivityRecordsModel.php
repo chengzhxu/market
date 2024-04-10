@@ -264,7 +264,8 @@ class CgmActivityRecordsModel
         return DB::connection($this->conn)
             ->table($this->tabName . ' as r')
             ->join('market_sfe_cgm_activity_item as item', 'item.id', '=', 'r.cgm_item_id')
-            ->join('market_sfe_users as u', 'u.account_id', '=', 'r.hcp_account_id')
+            ->join('market_sfe_distribution as dis', 'dis.hcp_accountid', '=', 'r.hcp_account_id')
+            ->join('market_sfe_users as u', 'u.id', '=', 'dis.user_id')
             ->where($where)->whereIn('u.id', $childIdArr)->count(DB::raw('DISTINCT(r.device_code)'));
     }
 
