@@ -936,7 +936,7 @@ class CgmService
             $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
             $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
             $page      = !empty($params['page']) ? $params['page'] : 1;
-            $pageSize  = !empty($params['pageSize']) ? $params['pageSize'] : 10;
+            $pageSize  = !empty($params['pageSize']) ? $params['pageSize'] : 20;
             //排序类型 - 0：hcp招募时间；1：绑定用户数；2：科普完成数；3：激活完成数
             $orderType = !empty($params['orderType']) ? $params['orderType'] : 0;
             $orderSort = !empty($params['orderSort']) ? $params['orderSort'] : 0;   //排序方式 - 0：倒序；1：正序
@@ -987,7 +987,7 @@ class CgmService
     public function getTeamDataList(array $params)
     {
         try {
-            $userId    = !empty($params['userId']) ? $params['userId'] : 0;
+            $userId    = 133;//!empty($params['userId']) ? $params['userId'] : 0;
             $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
             $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
             $page      = !empty($params['page']) ? $params['page'] : 1;
@@ -1010,16 +1010,16 @@ class CgmService
             $childIdArr[] = $userId;
 
             $totalScore = (new ReportsModel())->sumTeamScore($user->teamId, $childIdArr, $startTime, $endTime);  //团队总佣金
-            $hcpCount   = (new DistributionModel())->getTeamHcpCounts($user->teamId, $startTime, $endTime);   //招募hcp数量
+            $hcpCount   = (new DistributionModel())->getTeamHcpCounts($user->teamId, $startTime, $endTime, $childIdArr);   //招募hcp数量
             $ucWhere    = [['team_id', '=', $user->teamId]];
             if ($startTime && $endTime) {
                 $ucWhere[] = ['join_team_time', '>=', $startTime];
                 $ucWhere[] = ['join_team_time', '<=', $endTime];
             }
-            $userCount     = $userModel->getUserCounts($ucWhere);       //pc注册数
+            $userCount     = count($childIdArr);//$userModel->getUserCounts($ucWhere);       //pc注册数
             $bindCount     = (new CgmActivityBindModel())->countBindByTeam($user->teamId, $startTime, $endTime);    //绑定用户数
             $recordModel   = new CgmActivityRecordsModel();
-            $activateCount = $recordModel->activateCountByTeam($user->teamId, $startTime, $endTime); //激活设备数
+            $activateCount = $recordModel->activateCountByTeam($user->teamId, $startTime, $endTime, $childIdArr); //激活设备数
 
             $list = $recordModel->getPcDataByTeam($user->teamId, $childIdArr, $startTime, $endTime, $page, $pageSize);
             foreach ($list as &$row) {
