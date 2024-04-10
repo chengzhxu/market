@@ -218,7 +218,7 @@ class CgmActivityRecordsModel
                 from market_sfe_distribution dis
                 left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
 
-        $where = " where dis.user_id = {$userId} and bind.bind_time > dis.scan_time {$bindWhere} ";
+        $where = " where dis.user_id = {$userId} {$bindWhere} ";
 
         $orderBy = " order by ";
         switch ($orderType) {
