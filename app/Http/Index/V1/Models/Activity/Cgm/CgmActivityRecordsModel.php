@@ -218,7 +218,7 @@ class CgmActivityRecordsModel
                 from market_sfe_distribution dis
                 left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
 
-        $where = " where dis.user_id = {$userId} {$bindWhere} ";
+        $where = " where dis.user_id = {$userId} and bind.bind_time > dis.scan_time {$bindWhere} ";
 
         $orderBy = " order by ";
         switch ($orderType) {
@@ -245,7 +245,7 @@ class CgmActivityRecordsModel
     /**
      * 指定团队 hcp 绑定用户激活设备数
      */
-    public function activateCountByTeam($teamId = 0, $startTime = NULL, $endTime = NULL)
+    public function activateCountByTeam($teamId = 0, $startTime = NULL, $endTime = NULL, $childIdArr = [])
     {
         if ( !$teamId) return 0;
 
@@ -265,7 +265,7 @@ class CgmActivityRecordsModel
             ->table($this->tabName . ' as r')
             ->join('market_sfe_cgm_activity_item as item', 'item.id', '=', 'r.cgm_item_id')
             ->join('market_sfe_users as u', 'u.account_id', '=', 'r.hcp_account_id')
-            ->where($where)->count(DB::raw('DISTINCT(r.device_code)'));
+            ->where($where)->whereIn('u.id', $childIdArr)->count(DB::raw('DISTINCT(r.device_code)'));
     }
 
     /**

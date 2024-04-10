@@ -219,7 +219,7 @@ class DistributionModel extends BaseModel
      *
      * @return int
      */
-    public function getTeamHcpCounts($teamId = 0, $startTime = NULL, $endTime = NULL)
+    public function getTeamHcpCounts($teamId = 0, $startTime = NULL, $endTime = NULL, $childIdArr = [])
     {
         if ( !$teamId) return 0;
 
@@ -232,7 +232,7 @@ class DistributionModel extends BaseModel
         return DB::connection($this->conn)
             ->table($this->tableName . ' as d')
             ->join('market_sfe_users as u', 'u.id', '=', 'd.user_id')
-            ->where($where)->count('d.id');
+            ->where($where)->whereIn('u.id', $childIdArr)->count('d.id');
     }
 
 
