@@ -24,9 +24,9 @@ class YlyDcotorWxAuth
             if (strpos($request->userAgent(), 'wxwork') === FALSE) {
                 empty($yly_wxauth) && $yly_wxauth = $request->header('token');
                 if (!empty($yly_wxauth)) {
-                    // 可能存在测试和线上的token混淆，根据appid 区分环境
+                    // token 解析空的也需要重新授权
                     $jwt = (new JWT())->getPayload($yly_wxauth);
-                    if ((new MiddleMpAuthService())->isSameEnv($jwt, true)) {
+                    if (!empty($jwt)) {
                         $request->ylyAuthUser = $jwt;
                     } else {
                         // 重新授权

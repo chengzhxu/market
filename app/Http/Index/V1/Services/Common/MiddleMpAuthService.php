@@ -42,16 +42,5 @@ class MiddleMpAuthService
         exit;
     }
 
-    /**
-     * 判断当前jwt中的信息是不是和当前环境一致
-     */
-    public function isSameEnv($jwt, $isDoctor = false)
-    {
-        if (!empty($jwt['appid'])) {
-            return $jwt['appid'] == ($isDoctor ? $this->mpconfig['doc_appId'] : $this->mpconfig['appId']);
-        }
-        return true;
-    }
-
 
 }
