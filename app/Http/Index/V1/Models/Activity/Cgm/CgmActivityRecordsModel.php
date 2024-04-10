@@ -67,6 +67,7 @@ class CgmActivityRecordsModel
             ['r.is_finish', '=', 1],
             ['r.status', '=', self::STATUS_ON],
             ['item.type', '=', CgmActivityItemModel::TASK_TYPE_EDU],
+            ['r.finish_time', '>', 'dis.scan_time']
         ];
         if ($startTime && $endTime) {
             $where[] = ['r.finish_time', '>=', $startTime];
