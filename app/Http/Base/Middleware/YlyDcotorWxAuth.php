@@ -23,12 +23,21 @@ class YlyDcotorWxAuth
             // 微信下，非企业微信
             if (strpos($request->userAgent(), 'wxwork') === FALSE) {
                 empty($yly_wxauth) && $yly_wxauth = $request->header('token');
-                if (empty($yly_wxauth)) {
+                if (!empty($yly_wxauth)) {
+                    // token 解析空的也需要重新授权
+                    $jwt = (new JWT())->getPayload($yly_wxauth);
+                    if (!empty($jwt)) {
+                        $request->ylyAuthUser = $jwt;
+                    } else {
+                        // 重新授权
+                        $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
+                        return (new MiddleMpAuthService())->auth($requestUrl, true, true);
+                    }
+                } else {
                     $requestUrl = urlencode(env('APP_URL') . $request->getRequestUri());
                     return (new MiddleMpAuthService())->auth($requestUrl, true, true);
                 }
 
-                $request->ylyAuthUser = (new JWT())->getPayload($yly_wxauth);
             }
         } else {
 
