@@ -39,19 +39,17 @@ class CgmActivityBindModel
     {
         if ( !$userId) return 0;
 
-        $where = [
-            ['dis.user_id', '=', $userId],
-            ['bind.bind_time', '>', 'dis.scan_time']
-        ];
+        $where = " dis.user_id = {$userId} and bind.bind_time > dis.scan_time ";
         if ($startTime && $endTime) {
-            $where[] = ['bind.bind_time', '>=', $startTime];
-            $where[] = ['bind.bind_time', '<=', $endTime];
+            $where .= " and bind.bind_time >= {$startTime} and bind.bind_time <= {$endTime} ";
         }
 
-        return DB::connection($this->conn)
-            ->table($this->tabName . ' as bind')
-            ->join('market_sfe_distribution as dis', 'dis.hcp_accountid', '=', 'bind.hcp_account_id')
-            ->where($where)->count('bind.id');
+        $sql = "select count(bind.id) as counts from " . $this->tabName . " bind
+                inner join market_sfe_distribution dis on dis.hcp_accountid = bind.hcp_account_id where " . $where;
+        $res = DB::connection('db_conf')->select($sql);
+        $res = json_decode(json_encode($res), TRUE);
+
+        return $res ? $res[0]['counts'] : 0;
     }
 
     /**
@@ -63,16 +61,19 @@ class CgmActivityBindModel
     {
         if ( !$teamId) return 0;
 
-        $where = [['u.team_id', '=', $teamId]];
+        $where = "u.team_id = {$teamId} and bind.bind_time > dis.scan_time ";
+
         if ($startTime && $endTime) {
-            $where[] = ['bind.bind_time', '>=', $startTime];
-            $where[] = ['bind.bind_time', '<=', $endTime];
+            $where .= " and bind.bind_time >= {$startTime} and bind.bind_time <= {$endTime} ";
         }
 
-        return DB::connection($this->conn)
-            ->table($this->tabName . ' as bind')
-            ->join('market_sfe_distribution as dis', 'dis.hcp_accountid', '=', 'bind.hcp_account_id')
-            ->join('market_sfe_users as u', 'u.id', '=', 'dis.user_id')
-            ->where($where)->count('bind.id');
+        $sql = "select count(bind.id) counts from " . $this->tabName . " bind
+                inner join market_sfe_distribution as dis on dis.hcp_accountid = bind.hcp_account_id
+                inner join market_sfe_users as u on u.id = dis.user_id where " . $where;
+
+        $res = DB::connection($this->conn)->select($sql);
+        $res = json_decode(json_encode($res), TRUE);
+
+        return $res ? $res[0]['counts'] : 0;
     }
 }

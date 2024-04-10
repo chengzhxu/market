@@ -308,16 +308,16 @@ class CgmActivityRecordsModel
                 where user_id = u.id {$hcpWhere} ) hcpCount,
                 (select count(bind.id)  from market_sfe_cgm_consumer_bind bind
                 inner join market_sfe_distribution dis on dis.hcp_accountid = bind.hcp_account_id
-                where dis.user_accountid = u.account_id {$bindWhere} ) bindCount,
+                where dis.user_id = u.id and bind.bind_time > dis.scan_time {$bindWhere} ) bindCount,
                 (select count(r.id)  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
                 inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
-                where dis.user_accountid = u.account_id and item.type = {$eduType} and r.status = 1
+                where dis.user_id = u.id and item.type = {$eduType} and r.status = 1
                 and r.is_finish = 1 {$taskWhere} ) eduCount,
                 (select count(DISTINCT r.device_code )  from market_sfe_cgm_activity_records r
                 inner join market_sfe_cgm_activity_item item on item.id =. r.cgm_item_id
                 inner join market_sfe_distribution dis on dis.hcp_accountid = r.hcp_account_id
-                where dis.user_accountid = u.account_id and item.type in ($anType,$aoType,$arType)
+                where dis.user_id = u.id and item.type in ($anType,$aoType,$arType)
                 and r.is_finish = 1 and r.status = 1 {$taskWhere} ) deviceCount
                 from market_sfe_users u where u.team_id = {$teamId}
                 and u.id in ({$childIds})
