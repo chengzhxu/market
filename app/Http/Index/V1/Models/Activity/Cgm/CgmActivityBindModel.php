@@ -39,7 +39,7 @@ class CgmActivityBindModel
     {
         if ( !$userId) return 0;
 
-        $where = [['dis.user_id', '=', $userId]];
+        $where = [['dis.user_id', '=', $userId], ['bind.bind_time', '>=', 'dis.scan_time']];
         if ($startTime && $endTime) {
             $where[] = ['bind.bind_time', '>=', $startTime];
             $where[] = ['bind.bind_time', '<=', $endTime];

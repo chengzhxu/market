@@ -88,7 +88,7 @@ class CgmActivityRecordsModel
         if ( !$userId) return 0;
 
         $eduType = CgmActivityItemModel::TASK_TYPE_EDU;
-        $where   = " dis.user_id = {$userId} and r.is_finish = 1 and r.status = 1 and item.type <> {$eduType}  ";
+        $where   = " dis.user_id = {$userId} and r.is_finish = 1 and r.status = 1 and item.type <> {$eduType}  and r.finish_time >= dis.scan_time ";
         if ($startTime && $endTime) {
             $where .= " and r.finish_time >= '$startTime' and r.finish_time <= '$endTime' ";
         }
