@@ -194,8 +194,9 @@ class CgmActivityRecordsModel
             $bindWhere = " and bind.bind_time >= '{$startTime}' and bind.bind_time <= '{$endTime}' ";
         }
 
-        $sql = "select
-                dis.hcp_accountid hcpAccountId, count(DISTINCT bind.consumer_account_id) bindCount,
+        $sql = "select dis.hcp_accountid hcpAccountId,
+                (select count(bind.id) from market_sfe_cgm_consumer_bind bind
+                where bind.hcp_account_id = dis.hcp_accountid and bind.bind_time > dis.scan_time {$bindWhere})  bindCount,
                 (select count(cr.id) from market_sfe_cgm_activity_records cr
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
                 where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
@@ -216,10 +217,9 @@ class CgmActivityRecordsModel
                 inner join market_sfe_cgm_activity_item item on item.id = cr.cgm_item_id
                 where cr.hcp_account_id = dis.hcp_accountid and cr.status = 1 and cr.is_finish = 1 {$crWhere}
                 and item.type in ({$anType},{$aoType},{$arType}))  acCount
-                from market_sfe_distribution dis
-                left join market_sfe_cgm_consumer_bind bind on bind.hcp_account_id = dis.hcp_accountid";
+                from market_sfe_distribution dis";
 
-        $where = " where dis.user_id = {$userId} {$bindWhere} ";
+        $where = " where dis.user_id = {$userId}  ";
 
         $orderBy = " order by ";
         switch ($orderType) {
