@@ -987,7 +987,7 @@ class CgmService
     public function getTeamDataList(array $params)
     {
         try {
-            $userId    = 133;//!empty($params['userId']) ? $params['userId'] : 0;
+            $userId    = !empty($params['userId']) ? $params['userId'] : 0;
             $startTime = !empty($params['startTime']) ? $params['startTime'] : NULL;
             $endTime   = !empty($params['endTime']) ? $params['endTime'] : NULL;
             $page      = !empty($params['page']) ? $params['page'] : 1;
