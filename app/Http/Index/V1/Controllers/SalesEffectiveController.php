@@ -42,7 +42,7 @@ class SalesEffectiveController extends BaseController
                 header("Location: $url");
                 lumenExit();
             } else {
-                $user = (new UsersService())->getUserItem([['account_id', '=' ,$this->request->ylyAuthUser['accountId'], ['is_enable', '=', 1], ['role_id', '!=', 1]]]);
+                $user = (new UsersService())->getUserItem(['account_id' => $this->request->ylyAuthUser['accountId'], 'is_enable' => 1]);
             }
         }
         if ( !empty($user)) {
