@@ -14,6 +14,8 @@ $router->group(['namespace' => '\App\Http\Index\V1\Controllers', 'middleware' =>
     $router->post('/asset/balance/contract/status', 'UserBalanceController@contractStatus');
     //签约
     $router->post('/asset/balance/contract', 'UserBalanceController@signContract');
+    // 签约成功
+    $router->post('/asset/balance/contract/success', 'UserBalanceController@signSuccess');
 });
 
 $router->group(['namespace' => '\App\Http\Index\V1\Controllers\Mobile', 'middleware' => ['Ylyweixin'], 'prefix' => '/v1'], function ($router) {
