@@ -21,6 +21,8 @@ class UserBalanceController extends BaseController
     public function __construct(Request $Request, GongmaoService $withdrawService)
     {
         $this->withdrawType    = "GM";
+        // 工猫新的账户公司
+        $this->merchantType    = "DT";
         $this->request         = $Request;
         $this->withdrawService = $withdrawService;
     }
@@ -41,17 +43,50 @@ class UserBalanceController extends BaseController
         }
 
         $model = new ContractModel();
-        $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType]);
+        $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType, 'merchant_type' => $this->merchantType]);
 
         if (empty($item) || $item->syncuser_status != 2 || $item->contract_status != 2) {
             return $this->response(['status' => 1]);
         }
 
-        $fields = ['userName' => $item->user_name, 'identity' => $item->identity];
+        // 临时改 后续优化
+//        $fields = ['userName' => $item->user_name, 'identity' => $item->identity];
+//
+//        $res = $this->withdrawService->queryContractStatus($fields);
+//
+//        return $this->response($res);
+        return $this->response(['status' => 2,'msg' => 'success']);
+    }
 
-        $res = $this->withdrawService->queryContractStatus($fields);
+    /**
+     * 用工猫的签约页面成功后的跳转接口
+     */
+    public function signSuccess()
+    {
+        $valida = $this->validateCheck($params = $this->request->json()->all(),
+            'accountId,mobile,userName'
+        );
+        if ($valida !== TRUE) {
+            return $this->camelResponse([], $valida, 63001);
+        }
+        $model = new ContractModel();
+        $item  = $model->first(['account_id' => $params['accountId'], 'type' => $this->withdrawType, 'merchant_type' => $this->merchantType]);
+        $data = [
+            'account_id'      => $params['accountId'],
+            'user_name'       => $params['userName'],
+            'mobile'          => $params['mobile'],
+            'type'            => $this->withdrawType,
+            'merchant_type' => $this->merchantType,
+            'syncuser_status' => 2,
+            'contract_status' => 2
+        ];
+        if (empty($item)) {
+            $model->addData($data);
+        } else {
+            $model->updateDataKV(['id' => $item->id], $data);
+        }
 
-        return $this->response($res);
+        return $this->response(['status' => 2,'msg' => 'success']);
     }
 
     /**
