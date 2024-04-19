@@ -450,6 +450,7 @@ class CgmService
             'nonce'        => $nonce,
             'signatureApp' => $signatureApp
         ];
+        $isTry    = 0;
         $logId    = $logModel->addData(['params' => json_encode($log, TRUE)]);
 
         DB::beginTransaction();
@@ -499,8 +500,17 @@ class CgmService
                     if ( !empty($content['bizId'])) $bizId = $content['bizId'];
                     $deviceId     = !empty($content['deviceId']) ? $content['deviceId'] : 0;           //设备ID
                     $deviceStatus = isset($content['status']) ? $content['status'] : 99;           //设备状态 - 0:未开始监测；1:监测中；2:过期；3:初始化；4:异常
-                    //todo check 设备佩戴起止时间 enableTime（判断新老用户）
-                    $flag = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
+
+                    $lastTime   = !empty($content['lastTime']) ? $content['lastTime'] : 0;
+                    $enableTime = !empty($content['enableTime']) ? $content['enableTime'] : 0;
+                    $tryFlag    = $this->checkCgmIsTry($lastTime, $enableTime);
+                    if ( !$tryFlag) {
+                        //todo check 设备佩戴起止时间 enableTime（判断新老用户）
+                        $flag = $this->cgmUpdateDevice($bizId, $deviceId, $deviceStatus);
+                    } else {
+                        $flag  = TRUE;
+                        $isTry = 1;
+                    }
                     break;
             }
 
@@ -511,9 +521,24 @@ class CgmService
 
             return FALSE;
         }
-        $logModel->updateData(['id' => $logId], ['return' => $flag ? 1 : 0]);
+        $logSet['return'] = $flag ? 1 : 0;
+        if ($isTry) $logSet['is_try'] = $isTry;
+        $logModel->updateData(['id' => $logId], $logSet);
 
         return $flag;
+    }
+
+    //判断硅基设备是否为试戴
+    private function checkCgmIsTry($lastTime = 0, $enableTime = 0)
+    {
+        if ( !$lastTime || !$enableTime) return FALSE;
+
+        $diffTime  = $lastTime - $enableTime;
+        $checkTime = 24 * 60 * 60 * 7 * 1000;               // <=7天为试戴
+
+        if ($diffTime <= $checkTime) return TRUE;
+
+        return FALSE;
     }
 
     //硅基授权回调
